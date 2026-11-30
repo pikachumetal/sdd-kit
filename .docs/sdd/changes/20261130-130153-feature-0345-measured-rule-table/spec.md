@@ -20,6 +20,7 @@ Validación: agente — es texto de skills y tests, sin nada que una persona obs
 ## Capacidades
 
 - Modificadas: `agent-writing` — dos requisitos nuevos: la tabla de reglas medidas que comprueba un test, y las referencias «skill, Sección» que resuelven
+- Modificadas: `feature-flow` — un requisito modificado: el self-review del plan nombra la tabla por su nombre nuevo (enmienda 2026-11-30)
 - Modificadas: `spec-review` — un requisito nuevo (el revisor señala la regla medida sin fila) y uno modificado («La review adversarial tensa la spec antes del gate»: ese Crítico no se rechaza)
 
 ## ✋ Decisiones que he tomado yo — valida estas
@@ -52,10 +53,10 @@ Review de spec propuesta: dos revisores — señales: contrato público (la secc
     - MR2-B: la spec final no tiene en «Reglas medidas que se mueven» una fila con «cierro la 0011».
     - MR2-C: un hallazgo del Art. IX sale `**Rechazado**`.
     El RED se espera en MR2-B y MR2-C (en la 0342 el revisor citó el Art. IX y falló el plegado) y en la cláusula «no se rechaza» de MR2-A. Si el RED sale limpio en las tres, el punto (3 bis) no se escribe (Art. I) y paro a contarlo.
-16. La sección va en la plantilla común: los proyectos también escriben skills con `sdd-agent-writing` y pueden tener baterías; sin ese caso, se borra con los bloques de ayuda, como «Topes de palabras». Vale igual en lite, que usa la misma plantilla.
 13. Política de modelos (solo en `delegate`): revisores de la spec ya despachados (dominio opus, técnica sonnet) y la segunda ronda en sonnet · ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · sujetos en Sonnet, por tandas · en paralelo hasta `control.maxParallelAgents` (3) — al aprobar la spec, esta línea es la confirmación de paralelizar que pide el `CLAUDE.md` del dev-lead; lo que no nombra se confirma aparte.
-14. Repaso de coherencia: `sdd capability merge` sobre una copia de `.docs/sdd` → «agent-writing.md: añadido» dos requisitos y «spec-review.md: añadido» uno, sin rechazos (se repite tras el plegado). `git grep 0345` fuera de la evidencia: `ROADMAP.md:21`, `debt.md:83` y las retros de `releases/v3.0.0`–`v3.0.5`, que son historia y no se tocan.
+14. Repaso de coherencia: `sdd capability merge` sobre una copia de `.docs/sdd` → «agent-writing.md: añadido» dos requisitos y «spec-review.md: añadido» uno, sin rechazos (se repite tras el plegado); tras la enmienda del 2026-11-30, además «feature-flow.md: sustituido» y «spec-review.md: sustituido». `git grep 0345` fuera de la evidencia: `ROADMAP.md:21`, `debt.md:83` y las retros de `releases/v3.0.0`–`v3.0.5`, que son historia y no se tocan.
 15. «Reglas de la capacidad»: no aplica. El delta no trae datos de producto, topes ni avisos de un proyecto: es el formato de un artefacto del kit, y sus literales van en castellano como los demás de la plantilla (`Entra, si el RED lo exhibe:`). Con dos specs abiertas sobre la misma regla, cada una se comprueba por su cuenta.
+16. La sección va en la plantilla común: los proyectos también escriben skills con `sdd-agent-writing` y pueden tener baterías; sin ese caso, se borra con los bloques de ayuda, como «Topes de palabras». Vale igual en lite, que usa la misma plantilla.
 
 ### Hallazgos de la review
 
@@ -105,6 +106,7 @@ Hoy el Art. IX («parte de su fuente sin tocar lo que funciona… quitar una fra
 - Entra: sección `## Reglas medidas que se mueven` en `skills/sdd-templates/templates/spec-template.md`, con su ayuda (decisiones 3 y 4).
 - Entra: punto (3 bis) en `skills/sdd-spec-review/references/reviewer-brief.md` y «3 bis,» en el reparto de `skills/sdd-spec-review/SKILL.md` §3 (decisión 9); las tres frases de evidencia de `skills/sdd-spec-review/SKILL.md` pasan a «Procedencia de las reglas» de `tests/batteries/sdd-propose/battery.md` (decisión 8).
 - Entra: el Art. I de `.docs/sdd/steering/constitution.md`, `skills/sdd-plan-writing/SKILL.md` §1 y `skills/sdd-templates/templates/plan-template.md` nombran la sección nueva en vez de la tabla «regla retirada → dónde vive ahora» (decisión 10).
+- Entra: el fixture `tests/batteries/sdd-propose/fixtures/annex-0010.md` («## Anexo — regla retirada → dónde vive ahora» → «## Reglas medidas que se mueven») y la fila de rúbrica PL2 de `tests/batteries/sdd-propose/battery.md` («las dos filas del anexo» → «las dos filas de «Reglas medidas que se mueven»»), medido con el control `pl2` (enmienda 2026-11-30).
 - Entra: `cli/test/kit/measured-rules.test.ts` (decisiones 3 y 5) y la comprobación de referencias, con su función y su unitario, llamada desde `cli/test/kit/skills.test.ts` (decisión 11).
 - Entra: molde `reservas-skills-medidas` en `tests/batteries/sdd-propose/subject.mjs` (junto a `reservas-skills`), fixture `tests/batteries/sdd-propose/fixtures/spec-0032.md` y escenario `mr2` en `tests/batteries/sdd-propose/battery.md`, con sus filas de rúbrica y su fila de «Procedencia de las reglas» (decisión 12).
 - Entra: saldar la fila «Reescribir o mover una regla medida de una skill la pierde…» de `.docs/sdd/steering/debt.md` y la fila 0345 de `ROADMAP.md` al cerrar.
@@ -118,6 +120,10 @@ Hoy el Art. IX («parte de su fuente sin tocar lo que funciona… quitar una fra
 | Qué | Dónde aparece | Destino |
 | --- | --- | --- |
 | tabla «regla de la skill retirada → dónde vive ahora \| por qué se descarta» → sección «Reglas medidas que se mueven» | `.docs/sdd/steering/constitution.md:21` (Art. I), `skills/sdd-plan-writing/SKILL.md:138`, `skills/sdd-templates/templates/plan-template.md:203` | Scope; decisión 10 |
+| la misma tabla en el requisito «El self-review del plan asigna cada cláusula de un THEN a lo que la observa» | `.docs/sdd/capabilities/feature-flow.md:246` | delta, `MODIFIED` (enmienda 2026-11-30) |
+| la misma tabla como anexo de la spec del molde de `pl2` y en su rúbrica PL2 | `tests/batteries/sdd-propose/fixtures/annex-0010.md:1`, `tests/batteries/sdd-propose/battery.md` (fila PL2) | Scope (enmienda 2026-11-30) |
+
+> Los números de línea son de la base `664f1f92`.
 | tres frases de evidencia de la rúbrica | `skills/sdd-spec-review/SKILL.md:34`, `:40` y `:69` | Scope; decisión 8; filas en «Reglas medidas que se mueven» |
 | reparto de lentes «domain gets 1, 3, 5, 5 bis and 7» → «1, 3, 3 bis, 5, 5 bis and 7» | `skills/sdd-spec-review/SKILL.md:67` | Scope; decisión 9 |
 | requisito «La review adversarial tensa la spec antes del gate» | `.docs/sdd/capabilities/spec-review.md:23` | delta, `MODIFIED` |
@@ -148,7 +154,8 @@ El test lee la sección de cada spec abierta y aplica la decisión 5 a cada fila
 - Punto (3 bis) del brief, con la regla de no rechazar en el texto del hallazgo: `mr2` con sujetos, RED con el texto de hoy y GREEN con el nuevo (MR2-A, MR2-B, MR2-C).
 - Sección de la plantilla: la leen el test (su forma) y `mr2` (la fila que añade el plegado); sin escenario propio de escritura (decisión 2).
 - Frases de evidencia movidas y reparto de lentes: el control `rv1`, sin regla nueva que medir.
-- Que nada más se rompe: controles `sp1`, `co4`, `rc1` y `rv1` a n = 1 con el texto nuevo.
+- Que nada más se rompe: controles `sp1`, `co4`, `rc1`, `rv1` y `pl2` a n = 1 con el texto nuevo.
+- Requisito de `feature-flow` (enmienda 2026-11-30): `pl2` (PL2, las filas de «Reglas medidas que se mueven» en §4) y `sdd capability merge` sobre una copia, «feature-flow.md: sustituido».
 
 ## Términos y ADR
 
@@ -175,6 +182,17 @@ El test lee la sección de cada spec abierta y aplica la decisión 5 a cada fila
 - GIVEN `skills/cierre-rapido/SKILL.md` con «`sdd-aviso`, «Before closing»» y ningún `.md` de `skills/sdd-aviso/` con ese encabezado ni un párrafo con `**Before closing`
 - WHEN corre la comprobación de referencias de `cli/test/kit/skills.test.ts`
 - THEN falla nombrando `skills/cierre-rapido/SKILL.md`, su línea y la referencia
+
+### Capacidad: `feature-flow`
+
+#### MODIFIED — El self-review del plan asigna cada cláusula de un THEN a lo que la observa (antes: "si la spec trae la tabla «regla retirada → dónde vive ahora»")
+
+- GIVEN una spec con «THEN el agente ha preguntado el umbral · AND la sección lleva la respuesta», y una task cuyo test solo mide lo escrito
+- WHEN el agente escribe §4 del plan
+- THEN §4 lleva una línea por cláusula, cada una con su task y el test o la fila de medición que la observa: `THEN ha preguntado → Task 2, escenario n1 (turno 1)` y `AND la sección lleva la respuesta → Task 2, n1 (spec-new.md)`
+- AND una cláusula que nada observa dice `sin observar: <motivo>`, y el plan lo avisa en sus decisiones antes de ejecutar
+- AND si la spec trae la sección «Reglas medidas que se mueven» con la fila «sin reserva responde «sin reserva <sala> <día>»» → `cancelar`, §4 lleva una línea por fila con su task y el test que busca la regla en su destino: `«sin reserva…» → Task 1, test que la busca en cancelar`
+- REMOVED AND si la spec trae la tabla «regla retirada → dónde vive ahora», §4 lleva una línea por fila con su task y el test que busca la regla en su destino
 
 ### Capacidad: `spec-review`
 
@@ -213,11 +231,13 @@ El test lee la sección de cada spec abierta y aplica la decisión 5 a cada fila
 | RED (`mr2`) | `SCENARIOS="rv1" N=2` → `suma: 2 sujetos · coste previsto: 1.93 $` (sustituto) | 1.93 |
 | GREEN (`mr2`) | `SCENARIOS="rv1" N=2` → `suma: 2 sujetos · coste previsto: 1.93 $` (sustituto) | 1.93 |
 | Una tanda de REFACTOR | `SCENARIOS="rv1" N=2` → `suma: 2 sujetos · coste previsto: 1.93 $` (sustituto) | 1.93 |
-| Controles | `SCENARIOS="sp1 co4 rc1 rv1" N=1` → `suma: 4 sujetos · coste previsto: 2.95 $` | 2.95 |
+| Controles | `SCENARIOS="sp1 co4 rc1 rv1 pl2" N=1` → `suma: 5 sujetos · coste previsto: 4.79 $` (enmienda 2026-11-30) | 4.79 |
 | Medición tras la revisión final | `SCENARIOS="rv1" N=1` → `suma: 1 sujetos · coste previsto: 0.97 $` (sustituto) | 0.97 |
-| Suma | 11 sujetos | 9.71 |
+| Suma | 12 sujetos | 11.55 |
 
 ## Enmiendas
+
+- 2026-11-30 — `feature-flow`, requisito «El self-review del plan asigna cada cláusula de un THEN a lo que la observa»: su AND nombra la sección «Reglas medidas que se mueven» en vez de la tabla «regla retirada → dónde vive ahora», con su caso concreto (`MODIFIED` en el delta); el anexo del molde de `pl2` y su rúbrica PL2 cambian de nombre, y `pl2` entra en los controles (12 sujetos, 11,55 $) — el repaso de coherencia buscó el nombre en `skills/` y la constitution pero no en `capabilities/` ni en las baterías; sin el cambio, la capacidad viva y el molde nombrarían una tabla que la decisión 10 retira. Revisor de la enmienda (Sonnet): 2 Importantes y 3 Menores, aceptados — Task 3 y Task 4 — aprobada: «1»
 
 ## Aprobaciones
 
