@@ -17,7 +17,8 @@ afterAll(() => {
 });
 
 function git(cwd: string, args: string[]): void {
-  spawnSync('git', args, { cwd, env: cleanEnv, encoding: 'utf8' });
+  const result = spawnSync('git', args, { cwd, env: cleanEnv, encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
 }
 
 function put(root: string, path: string, text: string): void {
@@ -76,7 +77,8 @@ describe('sdd spec retired', () => {
     const hit = 'cita el texto retirado\n';
     const events = {
       '.docs/sdd/changes/x/spec.md': hit, '.docs/sdd/decisions/0001-a.md': hit, '.docs/sdd/field-reports/t.md': hit,
-      '.docs/sdd/kit-feedback/t.md': hit, 'CHANGELOG.md': hit, 'tests/x-green.md': hit, 'dist/a.md': hit,
+      '.docs/sdd/kit-feedback/t.md': hit, '.docs/sdd/specs/x/spec.md': hit, '.docs/sdd/releases/v1.0.0/release-notes.md': hit,
+      'specs/a.md': hit, 'CHANGELOG.md': hit, 'tests/x-green.md': hit, 'dist/a.md': hit,
       'dist/keep.md': hit, '.gitattributes': 'dist/** linguist-generated\ndist/keep.md -linguist-generated\n',
       'tests/batteries/a/battery.md': hit,
     };
@@ -84,10 +86,26 @@ describe('sdd spec retired', () => {
 
     const withSkills = await check(repo({ ...events, 'skills/a/SKILL.md': 'nada\n' }, spec));
     const failed = withSkills.out.split('\n').filter((line) => line.includes('no sale'));
-    expect(failed.map((line) => line.split(': ')[1].split(':')[0]).sort()).toEqual(['dist/keep.md', 'tests/batteries/a/battery.md']);
+    expect(failed.map((line) => line.split(': ')[1].split(':')[0]).sort()).toEqual(['dist/keep.md', 'specs/a.md', 'tests/batteries/a/battery.md']);
 
     const withoutSkills = await check(repo(events, spec));
     expect(withoutSkills.out).toContain('tests/x-green.md:1 no sale');
+  });
+
+  it('ignores the spec itself', async () => {
+    const root = repo({ 'docs/otro.md': '- Real: 1h\n' }, '');
+    put(root, 'docs/spec.md', table(row('`- Real:`', 'ninguno')));
+    const result = await check(root, [], join(root, 'docs/spec.md'));
+    expect(result.code, result.out).toBe(1);
+    expect(result.out.split('\n').filter((line) => line.includes('no sale'))).toEqual(['fila 1 «- Real:»: docs/otro.md:1 no sale en «Dónde aparece»']);
+  });
+
+  it('ignores the spec itself in a monorepo', async () => {
+    const root = repo({}, '');
+    put(root, 'apps/web/docs/spec.md', table(row('`- Real:`', 'ninguno')));
+    const result = await check(join(root, 'apps/web'), [], join(root, 'apps/web/docs/spec.md'));
+    expect(result.code, result.out).toBe(0);
+    expect(result.out).toContain('Lo que se retira: nombrados todos los aciertos (literales: 1, filas: 1)');
   });
 
   it('matches suffix, lines and globs', async () => {
@@ -105,6 +123,7 @@ describe('sdd spec retired', () => {
 
     for (const where of ['battery.md; x.ts', 'tery.md; x.ts', '`*`; x.ts']) {
       const loose = await check(repo(files, table(row('`literal largo`', where))));
+      expect(loose.code, where).toBe(1);
       expect(loose.out.split('\n').filter((line) => line.includes('battery.md') && line.includes('no sale')), where).toHaveLength(2);
     }
   });
@@ -164,8 +183,7 @@ describe('sdd spec retired', () => {
     put(outside, 'spec.md', table(row('`- Real:`', 'a.md')));
     // tmpdir() puede caer dentro de un repo (el .temp del worktree): el techo impide que git lo encuentre.
     vi.stubEnv('GIT_CEILING_DIRECTORIES', dirname(outside));
-    const failing = await check(outside, [], join(outside, 'spec.md'));
-    vi.unstubAllEnvs();
+    const failing = await check(outside, [], join(outside, 'spec.md')).finally(() => vi.unstubAllEnvs());
     expect(failing.code).toBe(1);
     expect(failing.out).toContain('git dijo:');
     expect(failing.out).not.toContain('nombrados todos los aciertos');
@@ -193,12 +211,14 @@ describe('sdd spec retired', () => {
   it('fails only the unnamed literal of a two-literal row', async () => {
     const files = { 'docs/a.md': 'primer literal\n', 'docs/b.md': 'segundo literal\n' };
     const result = await check(repo(files, table(row('`primer literal` y `segundo literal`', 'docs/a.md'))));
+    expect(result.code, result.out).toBe(1);
     expect(result.out.split('\n').filter((line) => line.includes('no sale'))).toEqual(['fila 1 «segundo literal»: docs/b.md:1 no sale en «Dónde aparece»']);
   });
 
   it('matches a non-ASCII path', async () => {
     const files = { 'docs/guía de uso.md': 'texto retirado\n' };
     const failing = await check(repo(files, table(row('«texto retirado»', 'ninguno'))));
+    expect(failing.code, failing.out).toBe(1);
     expect(failing.out).toContain('fila 1 «texto retirado»: docs/guía de uso.md:1 no sale');
     const passing = await check(repo(files, table(row('«texto retirado»', '`docs/guía de uso.md:1`'))));
     expect(passing.code, passing.out).toBe(0);

@@ -286,3 +286,24 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - Reglas medidas, «and the id of each roadmap row…» y «For anything retired with numbered steps…» → Task 2, `measured-rules.test.ts` (literal en su sitio). ✓
 - Topes de palabras de `sdd-spec-approval` → Task 2, `word-budget.test.ts`. ✓
 - Review Focus (5 líneas) → Task 1, los tests con su nombre. ✓
+
+### Task 3 — enmienda 2026-11-30: excluir `specs/`, `releases/` y la propia spec
+
+**Tras**: Task 2
+**Modelo**: Native, la sesión
+**Tests RED**: hilo principal · `cli/test/spec/retired.slow.test.ts`: «ignores event folders» con `.docs/sdd/specs/`, `.docs/sdd/releases/` y un `specs/a.md` de la raíz que sí falla; «ignores the spec itself» y su variante de monorepo
+**Superficies**: tooling
+**Verificación**: desde `cli/`, `pnpm exec vitest run test/spec/ --test-timeout 120000` → `Test Files  2 passed (2)`
+**Se prueba en la aplicación**: `node cli/bin/sdd.js spec retired --artifact <spec en docs/>` no cuenta la propia spec
+
+**Interfaces**:
+- Consume: `checkRetired(specPath, projectRoot)` y `excludedPathspecs(top, project)` de `cli/src/spec/retired.ts`.
+- Produce: nada.
+
+**Ficheros**: modificar `cli/src/spec/retired.ts` y `cli/test/spec/retired.slow.test.ts`; `dist/` con `moon run kit:build`.
+
+- [ ] **Step 1: RED** — los tests de arriba fallan.
+- [ ] **Step 2: Código**:
+  - `EVENT_FOLDERS` toma `CHANGE_FOLDER_NAMES` de `cli/src/cli/layout.ts` (`changes`, `specs`), más `DECISIONS_FOLDER`, `field-reports`, `kit-feedback` y `releases`.
+  - `excludedPathspecs` recibe además la ruta del artefacto: `realpath`, relativa a la raíz del repo, con `/` y en `:(exclude,literal)`. Si queda fuera del repo, no añade nada.
+- [ ] **Step 3: Verificación y commit**: `feat(cli): sdd spec retired no cuenta specs/, releases/ ni la propia spec`.

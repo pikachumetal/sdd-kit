@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isNamed, retiredRows } from '../../src/spec/retired.ts';
+import { isNamed, retiredRows, retiredVerdict } from '../../src/spec/retired.ts';
 
 const HEADING = '## Lo que se retira o cambia de forma';
 const PLACEHOLDER = '| <qué se retira o cambia de forma> | <fichero:línea, por sitio> | <delta · Scope · decisión N, con su motivo> |';
@@ -66,6 +66,21 @@ describe('retiredRows', () => {
   it('reads a CRLF spec', () => {
     const lines = spec(row('`- Real:`')).join('\r\n').split('\n');
     expect(retiredRows(lines)).toEqual(retiredRows(spec(row('`- Real:`'))));
+  });
+});
+
+describe('retiredVerdict', () => {
+  const row = { index: 1, literals: ['CLAUDE.md'], shortLiterals: [], tokens: ['docs/f00.md'] };
+  const hits = (count: number) => new Map(Array.from({ length: count }, (_, i) => [`docs/f${String(i).padStart(2, '0')}.md`, 1]));
+
+  it('summarizes more than 20 unnamed files in one line', () => {
+    const verdict = retiredVerdict([row], [{ row, literal: 'CLAUDE.md', hits: hits(22) }], new Set());
+    expect(verdict).toEqual({ code: 1, lines: ['fila 1 «CLAUDE.md»: 21 ficheros sin nombrar (docs/f01.md, docs/f02.md, docs/f03.md…); si es contexto, quítale las comillas'] });
+  });
+
+  it('drops generated files before judging', () => {
+    const verdict = retiredVerdict([row], [{ row, literal: 'CLAUDE.md', hits: hits(2) }], new Set(['docs/f01.md']));
+    expect(verdict).toEqual({ code: 0, lines: ['Lo que se retira: nombrados todos los aciertos (literales: 1, filas: 1)'] });
   });
 });
 

@@ -40,7 +40,8 @@ Review de spec propuesta: dos revisores — señales: MODIFIED (dos requisitos: 
    - Un literal de menos de 4 caracteres no se busca y da el aviso `fila <n> «<literal>»: menos de 4 caracteres, no se comprueba; cítalo con su contexto`. Un valor suelto como `.` casaría con casi cada línea, así que la forma «valor suelto» se cita con su contexto: `toBe('.')`.
    — si se buscara un nombre corto suelto, saldrían cientos de aciertos ajenos a la fila.
 4. Exclusiones del grep:
-   - los eventos que `docs-claims.test.ts` ya trata como tales: `.docs/sdd/changes/`, `.docs/sdd/decisions/`, `.docs/sdd/field-reports/`, `.docs/sdd/kit-feedback/` y `changelog.md` en cualquier carpeta y caja (`CHANGELOG.md` incluido);
+   - los eventos y las ADR de `.docs/sdd/`, que no se reescriben (Art. XI; enmienda 2026-11-30): `.docs/sdd/changes/` y `.docs/sdd/specs/` (la carpeta de antes de la 3.0.1), `.docs/sdd/decisions/`, `.docs/sdd/field-reports/`, `.docs/sdd/kit-feedback/` y `.docs/sdd/releases/`, y `changelog.md` en cualquier carpeta y caja (`CHANGELOG.md` incluido). Un `specs/` fuera de `.docs/sdd/` (un OpenAPI) sí se busca;
+   - el propio `--artifact` (enmienda 2026-11-30): cada literal de «Qué» está en él por fuerza. Su ruta se resuelve con `realpath` y se pasa relativa a la raíz del repo, con `/`. Si queda fuera del repo, no se excluye nada, porque `git grep` no lo ve;
    - `tests/*.md` del primer nivel, solo si la raíz tiene `skills/`;
    - los ficheros con `linguist-generated` a `set` o `true` en `git check-attr -z`, que en este repo es `dist/**`, por `.gitattributes`; con `-linguist-generated` o `=false` no se excluyen.
    — así coincide con la lista de eventos que ya usa la CLI (Art. XI: no se reescriben). `tests/*.md` es la evidencia de un kit de skills, y «tiene `skills/`» es su predicado observable (Art. II). Las baterías de `tests/batteries/**` no se excluyen porque fueron sitios perdidos en la 0345.
@@ -190,7 +191,7 @@ Lo que fija A:
 
 - Una spec cuyo literal está citado en `capabilities/` sin nombrar ese fichero falla con `capabilities/<fichero>:<línea>`, y con el fichero nombrado pasa. Va en `cli/test/spec/retired.slow.test.ts`, con un repo git temporal como los `*.slow.test.ts` de `cli/test/ids/`.
 - El mismo test cubre:
-  - las exclusiones: los eventos; `tests/*.md` con y sin `skills/`, frente a `tests/batteries/x.md`; `linguist-generated` frente a `-linguist-generated`;
+  - las exclusiones: los eventos, `.docs/sdd/specs/` y `.docs/sdd/releases/` incluidos, frente a un `specs/` de la raíz; el propio `--artifact`, también en un monorepo; `tests/*.md` con y sin `skills/`, frente a `tests/batteries/x.md`; `linguist-generated` frente a `-linguist-generated`;
   - el reconocimiento por sufijo, glob, colas `:18,88,104` y `:49-50`, nombre base ambiguo y glob `*`;
   - la flecha, «» frente a comillas invertidas, `\|`, el literal vacío y el corto;
   - la fila sin literal, el tope de 20 ficheros, la sección ausente, la tabla vacía, el fichero sin seguimiento y el error de git.
@@ -224,10 +225,17 @@ Lo que fija A:
 
 #### ADDED — `sdd spec retired` no cuenta la evidencia ni lo generado
 
-- GIVEN un repo con `skills/` y el literal de una fila en `changes/`, `decisions/`, `field-reports/` y `kit-feedback/` de `.docs/sdd/`, `CHANGELOG.md`, `tests/x-green.md`, `dist/a.md` (`linguist-generated`) y `tests/batteries/a/battery.md`
+- GIVEN un repo con `skills/` y el literal en `changes/`, `specs/`, `decisions/`, `field-reports/`, `kit-feedback/` y `releases/` de `.docs/sdd/`, `CHANGELOG.md`, `tests/x-green.md`, `dist/a.md` (generado), `specs/a.md` y `tests/batteries/a/battery.md`
 - WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md>` sin nombrar ninguno
-- THEN solo falla con `tests/batteries/a/battery.md:<línea>`
+- THEN solo falla con `specs/a.md:<línea>` y `tests/batteries/a/battery.md:<línea>`
 - AND sin `skills/` en la raíz, también falla con `tests/x-green.md:<línea>`
+
+#### ADDED — `sdd spec retired` no cuenta la propia spec
+
+- GIVEN la spec en `docs/spec.md`, fuera de las carpetas de eventos, con el literal `- Real:` en su tabla, y `- Real:` también en `docs/otro.md`, sin nombrar
+- WHEN se ejecuta `node sdd.js spec retired --artifact docs/spec.md`
+- THEN solo falla con `docs/otro.md:<línea>` y sale con 1
+- AND con `--project-root apps/web` y la spec en `apps/web/docs/spec.md`, tampoco sale la spec
 
 #### ADDED — `sdd spec retired` reconoce el fichero por sufijo o glob
 
@@ -278,7 +286,7 @@ Lo que fija A:
 
 #### Reglas de la capacidad — cli
 
-- **Dónde viven los datos**: `sdd init` escribe `.claude/settings.json`, `.claude/hooks/sdd-kit-loaded.mjs`, `.gitignore` y `.docs/sdd/sdd-kit.json` del proyecto; la versión, de `.claude-plugin/plugin.json` del kit; el bloque de settings, de su constante en `cli/src/init/`, y el hook, de `hooks/project/` del kit. `sdd upgrade` lee las migraciones de `skills/sdd-upgrade/references/migrations/` del kit cargado y escribe `.docs/sdd/sdd-kit.json`, o, con `--project-hook`, el hook y su entrada en settings. `sdd hook session-start` escribe la marca de la sesión en la carpeta temporal del sistema. `sdd hook session-end` lee el JSON de stdin, `CLAUDE_CODE_TMPDIR` y `CLAUDE_PROJECT_DIR`, borra esa marca y su `.warned`, y solo borra subcarpetas de `<CLAUDE_CODE_TMPDIR o la carpeta temporal del sistema>/claude/<carpeta del proyecto>/`. `sdd spec retired` lee la spec de `--artifact` y busca con `git grep` en el working tree de la raíz, ficheros sin seguimiento incluidos salvo los de `.gitignore`; el atributo `linguist-generated` sale de `git check-attr`.
+- **Dónde viven los datos**: `sdd init` escribe `.claude/settings.json`, `.claude/hooks/sdd-kit-loaded.mjs`, `.gitignore` y `.docs/sdd/sdd-kit.json` del proyecto; la versión, de `.claude-plugin/plugin.json` del kit; el bloque de settings, de su constante en `cli/src/init/`, y el hook, de `hooks/project/` del kit. `sdd upgrade` lee las migraciones de `skills/sdd-upgrade/references/migrations/` del kit cargado y escribe `.docs/sdd/sdd-kit.json`, o, con `--project-hook`, el hook y su entrada en settings. `sdd hook session-start` escribe la marca de la sesión en la carpeta temporal del sistema. `sdd hook session-end` lee el JSON de stdin, `CLAUDE_CODE_TMPDIR` y `CLAUDE_PROJECT_DIR`, borra esa marca y su `.warned`, y solo borra subcarpetas de `<CLAUDE_CODE_TMPDIR o la carpeta temporal del sistema>/claude/<carpeta del proyecto>/`. `sdd spec retired` lee la spec de `--artifact` y busca con `git grep` en el working tree de la raíz, ficheros sin seguimiento incluidos salvo los de `.gitignore`, y sin los eventos y las ADR de `.docs/sdd/`, los `tests/*.md` de un kit de skills, lo generado ni la propia spec; el atributo `linguist-generated` sale de `git check-attr`.
 - **Límites**: `--ignore` relativo a la raíz, sin vacío, absoluto, `..`, espacios al borde ni saltos de línea; una acción por llamada; `--mark`, solo una versión `X.Y.Z` numérica, con su `vX.Y.Z.md` en el kit y mayor que la del proyecto; `sdd hook session-end` borra solo las sesiones sin escrituras en las últimas 24 h, nunca la del `session_id`, y tras 1 s desde que arranca no empieza a borrar ninguna más; el id de una task, tramos de letras y dígitos separados por puntos con al menos un dígito, comparado como texto entero; `-C` de `sdd workspace`, `sdd task brief` y `sdd review package`, un directorio que existe; la lista de encabezados con forma de task, cinco como mucho; en `sdd spec retired`, un literal de menos de 4 caracteres no se busca, y más de 20 ficheros sin nombrar de un literal se resumen en una línea.
 - **Regla ante conflicto**: en `settings.json`, la hoja que ya existe manda sobre la de la init, salvo `autoMemoryEnabled` con `--memory-off`; en `sdd-kit.json`, `channel` y `updated` los fija la CLI, `version` la fija la CLI salvo que ya exista (la de un template), y en el resto gana el `--config`; con `sdd upgrade --mark`, `version` es la que se marca y el resto de claves se queda; en `sdd task start` y `sdd task brief`, para la primera comprobación que falla, en este orden: el directorio de `-C`, el repo, `tasks.md`, el bloque sin cerrar y la task no encontrada; un `.temp/sdd/.gitignore` que ya existe manda sobre el de la CLI; en `sdd spec retired`, un «» manda sobre las comillas invertidas que lleva dentro, y lo que va a la derecha de una `→` fuera de las comillas no se busca.
 - **Avisos**: `<clave>: la fija sdd init, se ignora`; `<ruta con puntos>: se deja <valor JSON>`; `autoMemoryEnabled: se deja true; pregunta al usuario si lo cambia`; `<ruta> no es JSON válido: no se toca`; `<ruta> no se puede fusionar: <ruta con puntos> no es un objeto`; `el proyecto ya está al día con el kit <versión>`; `sin sdd-kit.json: se aplican todas`; `init en curso: sigue con sdd-init`; `--mark <versión>: el kit no trae esa migración`; `--mark <versión>: el proyecto ya está en <versión>`; `panel: http://127.0.0.1:<puerto>/`; `<ruta>: no es una lista de pasos {id, title}`; `sdd-kit: no borro los temporales de Claude Code: sin session_id válido en la entrada del hook`; `sdd-kit: no borro los temporales de Claude Code: <base> no es una ruta absoluta`; `sdd-kit: no borro los temporales de Claude Code: no sale el nombre de la carpeta del proyecto de <ruta>`; `--<opción> y --project-root no van juntas`; `opción desconocida: «--<opción>»; la raíz del proyecto va en --project-root`; `Los verbos de tasks se ejecutan dentro del working tree de git en el que trabajas (directorio actual: <dir>). Si es un proyecto nuevo, haz git init y vuelve a lanzarlo.`; `Los verbos de tasks se ejecutan dentro del working tree de git en el que trabajas, con al menos un commit (directorio actual: <dir>). Si es un proyecto nuevo, haz git init y un primer commit, y vuelve a lanzarlo.`; `git dijo: <primera línea del stderr de git>`; `directorio de -C no válido: <dir>`; `el bloque de código abierto en la línea <n> de <plan> no se cierra y oculta los encabezados de task que le siguen: ciérralo en el plan y vuelve a lanzarlo`; `el bloque de código abierto en la línea <n> de <plan> no se cierra; no oculta ningún encabezado de task, así que el brief está completo`; `no hay encabezados de task: se escriben con la palabra inglesa «Task» («### Task 1: …») aunque el plan esté en otro idioma. Encabezados con forma de task:`; `fila <n> «<literal>»: <fichero>:<línea> no sale en «Dónde aparece»`; `fila <n> sin literal entre «» ni comillas invertidas: no se comprueba`; `<spec>: falta la sección «## Lo que se retira o cambia de forma»`; `fila <n> «<literal>»: menos de 4 caracteres, no se comprueba; cítalo con su contexto`; `fila <n> «<literal>»: <k> ficheros sin nombrar (<los tres primeros>…); si es contexto, quítale las comillas`; `Lo que se retira: nombrados todos los aciertos (literales: <n>, filas: <m>)`; `Lo que se retira: ningún literal que comprobar`; `Lo que se retira: sin filas`.
@@ -320,8 +328,11 @@ Lo que fija A:
 
 ## Enmiendas
 
+- 2026-11-30 — Las exclusiones suman `specs/`, `releases/` y el propio `--artifact` (decisión 4; ADDED «no cuenta la evidencia ni lo generado») — la revisión final, eje Spec, Important: `architecture.md` llama evento a `releases/`, y el Intent pide que el check no falle con evidencia. Ejes Arquitectura y Código, Minor: `specs/` y el artefacto. El GREEN lo vio: `t1` y `co7` acabaron nombrando su propia spec. Lo implementa la Task 3. Como el delta cambia, el `capability merge` de `capabilities/` se hace en el cierre; la fusión que se hizo antes de tiempo, sin commitear, se deshizo. Revisada por un sonnet: 8 hallazgos, todos aceptados. — aprobada (opción «Apruebo la enmienda»)
+
 ## Aprobaciones
 
 | Nombre | Fecha | Estado |
 | --- | --- | --- |
 | Àngel Delgado | 2026-11-30 | aprobada (opción «Apruebo») |
+| Àngel Delgado | 2026-11-30 | enmienda 2026-11-30 aprobada (opción «Apruebo la enmienda») |

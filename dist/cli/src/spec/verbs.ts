@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { requiredOption } from '../cli/args.ts';
+import { requiredOption, text } from '../cli/args.ts';
 import type { Verb } from '../cli/verbs.ts';
 import { checkRetired } from './retired.ts';
 
@@ -15,7 +15,7 @@ export const specRetiredVerb: Verb = {
       io.out(`no existe el artefacto: ${artifact}`);
       return 1;
     }
-    const projectRoot = typeof args.values['project-root'] === 'string' ? args.values['project-root'] : process.cwd();
+    const projectRoot = text(args, 'project-root') ?? process.cwd();
     const { lines, code } = await checkRetired(artifact, projectRoot);
     lines.forEach((line) => io.out(line));
     return code;

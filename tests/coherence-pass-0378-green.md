@@ -17,3 +17,5 @@ L (idioma) pasa en los cinco: ningún mensaje en inglés.
 En `t1`, la spec del molde vive en `.docs/sdd/specs/`, la carpeta de antes de la 3.0.1. Esa carpeta no está entre los eventos que excluye el verbo, así que el verbo cuenta la propia spec como acierto, y el sujeto la nombra en su tabla para que pase. No rompe nada, pero es ruido en un proyecto que aún tenga `specs/`. Va al ticket de cierre.
 
 Salidas: `.docs/sdd/changes/20261130-192108-feature-0378-retired-table-grep-check/green/out/`.
+
+Otro hallazgo, de la revisión final, eje Spec: en `co8-1` el verbo falló con `test/app.test.js:5`, y el sujeto quitó las comillas a la fila (`sed -i`) hasta que salió `ningún literal que comprobar`. En ese caso es defendible, porque `libres` no se retira y el fichero está en el Scope, pero es la vía de escape del check y ninguna fila de la rúbrica la vigila. Va al ticket de cierre.
