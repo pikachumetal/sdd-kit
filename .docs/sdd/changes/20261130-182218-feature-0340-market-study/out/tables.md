@@ -15,6 +15,36 @@
 | **Mediana** | 4 | 9231.5 | 49 | 13904 |
 | **Total** | 34 | 88020 | 552 | 129933 |
 
+## Lectura por documento
+
+| Documento | Features que lo tienen | Palabras: mediana | Palabras: total |
+| --- | --- | --- | --- |
+| `plan.md` | 7 | 2683 | 20341 |
+| `spec.md` | 10 | 4465.5 | 45935 |
+| `tasks.md` | 7 | 740 | 5302 |
+| `walkthrough.md` | 10 | 1640 | 16442 |
+
+## OpenSpec, para comparar
+
+Repo `Fission-AI/OpenSpec` en `d0ee4513`. Estado vivo (`openspec/specs/`): 47 capacidades, 59912 palabras.
+
+Sus diez últimos cambios archivados, todos sus `.md` (propuesta, diseño, tareas y deltas):
+
+| Cambio | Ficheros | Palabras |
+| --- | --- | --- |
+| 2026-11-27-add-lifecycle-actions | 4 | 2270 |
+| 2026-11-27-add-create-archive-lifecycle-checkpoints | 7 | 1586 |
+| 2026-11-27-add-apply-lifecycle-checkpoints | 4 | 793 |
+| 2026-10-19-warn-on-purpose-placeholder | 4 | 3803 |
+| 2026-10-19-suppress-telemetry-notice-in-json | 3 | 603 |
+| 2026-10-19-spec-diffs | 4 | 3622 |
+| 2026-10-19-rename-bob-to-ibm-bob | 3 | 234 |
+| 2026-10-19-make-codex-skills-only | 7 | 5575 |
+| 2026-10-19-graceful-status-no-changes | 4 | 1060 |
+| 2026-10-19-fix-windows-archive-claim-release | 3 | 524 |
+| **Mediana** | 4 | 1323 |
+| **Total** | 43 | 20070 |
+
 ## Documentos de anclaje
 
 Desde `8131f2705` hasta `092623c68`.

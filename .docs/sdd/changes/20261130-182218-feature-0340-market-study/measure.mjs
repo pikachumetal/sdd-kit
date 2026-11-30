@@ -61,6 +61,53 @@ function featureTable(rows) {
   ].join('\n');
 }
 
+function readingByDocument(features, files) {
+  const totals = new Map();
+  for (const folder of features) {
+    const prefix = `${CHANGES}${folder}/`;
+    for (const path of files.filter((f) => f.startsWith(prefix) && f.endsWith('.md') && !f.slice(prefix.length).includes('/'))) {
+      const name = path.slice(prefix.length);
+      const entry = totals.get(name) ?? { features: 0, words: [] };
+      entry.features++;
+      entry.words.push(wordsAt(REF, path));
+      totals.set(name, entry);
+    }
+  }
+  return [
+    '| Documento | Features que lo tienen | Palabras: mediana | Palabras: total |',
+    '| --- | --- | --- | --- |',
+    ...[...totals].sort().map(([name, e]) => `| \`${name}\` | ${e.features} | ${median(e.words)} | ${e.words.reduce((a, b) => a + b, 0)} |`),
+  ].join('\n');
+}
+
+const OPENSPEC_REF = 'd0ee4513';
+const OPENSPEC_ARCHIVE = 'openspec/changes/archive/';
+
+function openSpecTable() {
+  const repo = join(process.env.SDD_UPSTREAM_DIR ?? '', 'OpenSpec');
+  const run = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const files = run('ls-tree', '-r', '--name-only', OPENSPEC_REF, '--', OPENSPEC_ARCHIVE).split('\n').filter((f) => f.endsWith('.md'));
+  const changes = [...new Set(files.map((f) => f.slice(OPENSPEC_ARCHIVE.length).split('/')[0]))].sort().slice(-SAMPLE).reverse();
+  const rows = changes.map((change) => {
+    const md = files.filter((f) => f.startsWith(`${OPENSPEC_ARCHIVE}${change}/`));
+    const count = md.reduce((total, f) => total + words(run('show', `${OPENSPEC_REF}:${f}`)), 0);
+    return { change, files: md.length, words: count };
+  });
+  const specs = run('ls-tree', '-r', '--name-only', OPENSPEC_REF, '--', 'openspec/specs/').split('\n').filter((f) => f.endsWith('.md'));
+  const specWords = specs.reduce((total, f) => total + words(run('show', `${OPENSPEC_REF}:${f}`)), 0);
+  return [
+    `Repo \`Fission-AI/OpenSpec\` en \`${OPENSPEC_REF}\`. Estado vivo (\`openspec/specs/\`): ${specs.length} capacidades, ${specWords} palabras.`,
+    '',
+    `Sus diez últimos cambios archivados, todos sus \`.md\` (propuesta, diseño, tareas y deltas):`,
+    '',
+    '| Cambio | Ficheros | Palabras |',
+    '| --- | --- | --- |',
+    ...rows.map((r) => `| ${r.change} | ${r.files} | ${r.words} |`),
+    `| **Mediana** | ${median(rows.map((r) => r.files))} | ${median(rows.map((r) => r.words))} |`,
+    `| **Total** | ${sumOf(rows, 'files')} | ${sumOf(rows, 'words')} |`,
+  ].join('\n');
+}
+
 function anchorPeriodStart(oldestFeature) {
   const added = git('log', '--diff-filter=A', '--reverse', '--format=%H', REF, '--', `${CHANGES}${oldestFeature}`).split('\n').filter(Boolean);
   if (!added.length) fail(`no encuentro el commit que abre ${oldestFeature}`);
@@ -102,6 +149,8 @@ const rows = features.map((f) => measureFolder(f, files));
 checkSums(rows);
 const tables = [
   '## Features', '', featureTable(rows), '',
+  '## Lectura por documento', '', readingByDocument(features, files), '',
+  '## OpenSpec, para comparar', '', openSpecTable(), '',
   '## Documentos de anclaje', '', anchorTable(anchorPeriodStart(features.at(-1))), '',
 ].join('\n');
 mkdirSync(join(here, 'out'), { recursive: true });
