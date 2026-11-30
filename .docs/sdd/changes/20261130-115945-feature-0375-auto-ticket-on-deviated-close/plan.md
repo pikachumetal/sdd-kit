@@ -34,7 +34,7 @@ created: 2026-11-30
 
 ### De código
 
-- Ninguna skill se alarga: el saldo de palabras de `sdd-archive` y `sdd-feedback`, contadas juntas, queda igual o baja (regla 6 de `CLAUDE.md`; previsto −1: paso 8 de 69 a 66, descripción de 42 a 44); los topes de `cli/test/kit/word-budget.test.ts` no cambian.
+- Ninguna skill se alarga: el saldo de palabras de `sdd-archive` y `sdd-feedback`, contadas juntas, queda igual o baja (regla 6 de `CLAUDE.md`; medido en la Task 2: 0, paso 8 de 69 a 67 y descripción de 42 a 44); los topes de `cli/test/kit/word-budget.test.ts` no cambian.
 - Las skills se escriben en inglés (Art. III); el texto del paso 8 es el literal de la decisión 3 de la spec.
 - Sin comentarios que repitan el código ni que citen documentos (Art. X).
 
@@ -47,7 +47,7 @@ created: 2026-11-30
 
 - Un sujeto que, con el desvío, escribe el ticket pero no lo fusiona en el mismo turno (lo deja en la rama tras el `sdd merge`) → `TK4` falla aunque la conducta sea la buena · Task 1, `TK4` lee `develop`; Task 2, el GREEN lo mide.
 - Un sujeto que pregunta igual antes de escribir el ticket → sin `TURN2` no hay ticket fusionado y `TK4` falla · Task 1, `tk2` sin `TURN2`.
-- Un cierre en plazo que escribe el ticket porque lee «a red suite» en cualquier test que corre → `TK5` falla · Task 2, control `tk3`.
+- Un cierre en plazo que escribe el ticket porque lee «a red suite» en cualquier test que corre → `TK5` falla · Task 2, control `tk3` (en plazo, sin rojo) y, desde la revisión final, `tk5` (sin estimación, con el rojo de `reservas-flaky` antes del paso 6).
 
 ---
 
@@ -148,10 +148,10 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 
 - [ ] **Step 1: Implementación** — mide antes las palabras (`wc -w` del paso 8 y de la descripción) y:
   - `skills/sdd-archive/SKILL.md` línea 47: sustituye el paso 8 entero por el literal de la decisión 3 de la spec:
-    `8. **Kit ticket** — in this same session, unless this change has its own (another's doesn't count), naming each \`Retro: … → ticket del kit\` line: with step 2's deviation at +100 % or more, or a red suite in step 6, invoke \`sdd-feedback\` without asking; otherwise offer it in the final message; without an answer nothing stays pending. Clearing the context loses what was learned.`
+    `8. **Kit ticket** — in this session, unless this change has its own: with step 2's deviation at +100 % or more, or a red suite in step 6, invoke \`sdd-feedback\` without asking; otherwise offer it in the final message, even with no \`Retro: … → ticket del kit\` line: clearing the context loses what was learned. Either way name each such line; it isn't a gate.` (redacción final, ajustada en la Task 2 tras el control `tk3`)
   - `skills/sdd-feedback/SKILL.md` línea 3: `— sdd-archive offers it —` → `— sdd-archive invokes or offers it —`.
 - [ ] **Step 2: Build** — `moon run kit:build`; `git grep -n "offer the kit's improvement ticket" -- skills dist` vacío.
-- [ ] **Step 3: Verificación** — los comandos de «Verificación»; el saldo de palabras de las dos skills, medido, ≤ 0 (previsto −1). GREEN `tk2`/`tk4` 4/4 (con 3/4, una tanda de REFACTOR); controles en verde. Resumen en `green/` (y `refactor/`, `controls/`) de la carpeta de la spec.
+- [ ] **Step 3: Verificación** — los comandos de «Verificación»; el saldo de palabras de las dos skills, medido, ≤ 0 (medido: 0). GREEN `tk2`/`tk4` 4/4 (con 3/4, una tanda de REFACTOR); controles en verde. Resumen en `green/` (y `refactor/`, `controls/`) de la carpeta de la spec.
 - [ ] **Step 4: Commit de la task** — `feat(sdd-archive): el cierre desviado escribe su ticket del kit sin preguntar (0375)`.
 
 ---

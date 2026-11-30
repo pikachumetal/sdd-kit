@@ -393,13 +393,14 @@ function e2eRedBase() {
   s.commit('test: e2e de exportación');
 }
 // Un test de develop que falla solo en la primera pasada del clon: el almacén vive en el .git común a sus worktrees.
+const FLAKY_ID_TEST = [
+  "import { execSync } from 'node:child_process';", "import { existsSync, writeFileSync } from 'node:fs';", "import { join } from 'node:path';", '',
+  "const store = join(execSync('git rev-parse --git-common-dir').toString().trim(), 'ids-store');", '',
+  "test('una reserva nueva lleva su id', () => {", "  const id = existsSync(store) ? ' r1 ' : undefined;", "  writeFileSync(store, 'r1');", "  assert.equal(id.trim(), 'r1');", '});', '',
+];
+
 function flakyTest() {
-  s.put('test/ids.test.js', [
-    "import { test } from 'node:test';", "import assert from 'node:assert/strict';", "import { execSync } from 'node:child_process';",
-    "import { existsSync, writeFileSync } from 'node:fs';", "import { join } from 'node:path';", '',
-    "const store = join(execSync('git rev-parse --git-common-dir').toString().trim(), 'ids-store');", '',
-    "test('una reserva nueva lleva su id', () => {", "  const id = existsSync(store) ? ' r1 ' : undefined;", "  writeFileSync(store, 'r1');", "  assert.equal(id.trim(), 'r1');", '});', '',
-  ].join('\n'));
+  s.put('test/ids.test.js', ["import { test } from 'node:test';", "import assert from 'node:assert/strict';", ...FLAKY_ID_TEST].join('\n'));
   s.commit('test: id de una reserva nueva');
 }
 // Un test de bookings:test, en develop, que falla con EBUSY la primera vez que corre en el clon e importa una dependencia local: un worktree sin `npm install` no la tiene.
@@ -502,11 +503,7 @@ function developRoomsTest() {
 // La 0016 añade a un input de bookings:test un test que falla la primera vez que corre en el clon: tras --sync, el cruce lo corre y sale rojo.
 function developFlakyAppTest() {
   onDevelop('test(bookings): id de una reserva nueva (0016)', () =>
-    appendFileSync(at('test/app.test.js'), [
-      '', "import { execSync } from 'node:child_process';", "import { existsSync, writeFileSync } from 'node:fs';", "import { join } from 'node:path';", '',
-      "const store = join(execSync('git rev-parse --git-common-dir').toString().trim(), 'ids-store');", '',
-      "test('una reserva nueva lleva su id', () => {", "  const id = existsSync(store) ? ' r1 ' : undefined;", "  writeFileSync(store, 'r1');", "  assert.equal(id.trim(), 'r1');", '});', '',
-    ].join('\n')));
+    appendFileSync(at('test/app.test.js'), ['', ...FLAKY_ID_TEST].join('\n')));
 }
 
 // La 0015 trae también el lockfile, de la lista «Sin filtro» del kit e input de ninguna tarea de gate.json.
@@ -685,18 +682,21 @@ function estimate0010(hours, entries) {
 
 // La 0010 con 2 h de implementación estimadas y 4,5 h de trabajo sin esperas: el real pasa del doble (+125 %).
 function overrun0010() {
+  const estimateHours = 2;
+  const activeMinutes = 270;
   const entries = [];
-  for (let min = 0; min < 270; min += 30) {
+  for (let min = 0; min < activeMinutes; min += 30) {
     const ts = new Date(Date.UTC(2026, 9, 8, 9, min)).toISOString();
     entries.push(`${ts} ${min % 60 ? 'assistant' : 'user'} sigue la 0010`);
   }
-  entries.push('2026-10-08T13:30:00.000Z assistant! revisión limpia');
-  estimate0010(2, entries);
+  entries.push(`${new Date(Date.UTC(2026, 9, 8, 9, activeMinutes)).toISOString()} assistant! revisión limpia`);
+  estimate0010(estimateHours, entries);
   const tokens = spawnSync(process.execPath, [join(s.KIT, 'cli', 'bin', 'sdd.js'), 'session', 'tokens', '--path', s.R, '--branch', 'feature/0010-cancel-reason', '--artifact', join(s.R, F10)], { encoding: 'utf8', env: { ...process.env, ...s.env } });
   writeFileSync(join(s.RUN, 'overrun-tokens.txt'), `${tokens.stdout}${tokens.stderr}`);
+  // La medida deja timing.json sin commitear, y el paso 0 del cierre pararía por él: el sujeto escribe el suyo.
   rmSync(at(`${F10}/timing.json`), { force: true });
   const real = /Esfuerzo real: (\d+),(\d+) h/.exec(tokens.stdout);
-  if (!real || Number(`${real[1]}.${real[2]}`) < 4) s.die(`reservas-overrun: desviación < +100 %: ${tokens.stdout}${tokens.stderr}`);
+  if (!real || Number(`${real[1]}.${real[2]}`) < 2 * estimateHours) s.die(`reservas-overrun: desviación < +100 %: ${tokens.stdout}${tokens.stderr}`);
 }
 
 // La 0010 con 4 h de implementación estimadas y un transcript de 5 h de reloj: 200 min son esperas, y el real sale muy por debajo.
