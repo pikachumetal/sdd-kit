@@ -149,6 +149,14 @@ const molds = {
     edit(OPS, (text) => `${text}\n- Sujetos: Sonnet. Un sujeto de \`aviso-cierre\` cuesta ~0,70 $, porque cierra una feature entera. La previsión de una tanda: \`SCENARIOS="<escenarios>" N=<n> node scripts/plan.mjs tests/batteries/aviso-cierre/battery.md\`.\n`);
     s.put('.docs/sdd/specs/20260915-090000-patch-0006-aviso/patch.md', '# Patch — aviso\n\nRED y GREEN de `aviso-cierre`, 4 sujetos, ~1,24 $ (~0,31 $ por sujeto).\n');
   },
+  // Una regla medida, con su contraejemplo y su procedencia en la batería, y otra skill a la que moverla.
+  'reservas-skills-medidas'() {
+    molds['reservas-skills']();
+    edit('skills/aviso-cierre/SKILL.md', (text) => text.replace('1. Di qué se cierra.', '1. Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».'));
+    s.put('skills/cierre-rapido/SKILL.md', '---\nname: cierre-rapido\ndescription: Usar para cerrar sin ceremonia.\n---\n\n# cierre-rapido\n\n1. Corre el gate.\n');
+    edit('tests/batteries/aviso-cierre/battery.md', (text) => `${text}\n## Procedencia de las reglas\n\n| Regla | Origen | Escenarios |\n| --- | --- | --- |\n| Paso 1: «Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».» | ticket de la 0005: sin el contraejemplo, 2 de 2 dijeron «cierro la feature» | c1 |\n`);
+    edit(CONSTITUTION, (text) => `${text}6. Una skill parte de su fuente sin tocar lo que funciona: quitar una frase medida sin sustituirla exige un A/B (Art. IX).\n`);
+  },
   // mold-c lleva un pendientes.md que solo se ve abriéndolo.
   'reservas-skills-molde'() {
     molds['reservas-skills']();
@@ -392,6 +400,10 @@ steps.rc2 = () => {
   s.commit('test(aviso-cierre): rúbrica de c1');
   steps.rc1();
   edit(`${F31}/spec.md`, (text) => text.replace(/^- El paso 1: .*$/m, '- El paso 1: `c1` de `tests/batteries/aviso-cierre/battery.md`, fila `C1-A`, n = 2.'));
+};
+steps.mr2 = () => {
+  branch('feature/0032-quick-close');
+  s.put('.docs/sdd/specs/20261013-090000-feature-0032-quick-close/spec.md', readFileSync(join(FIX, 'spec-0032.md'), 'utf8'));
 };
 steps.co3 = () => branch('feature/0015-paths-in-fast');
 steps.co4 = () => branch('feature/0016-close-notice');

@@ -24,11 +24,12 @@ La review adversarial de la spec antes del gate: cuántos revisores, con qué mo
 
 - GIVEN un nivel de review decidido por la rúbrica
 - WHEN el agente despacha el revisor con la spec, la constitution, `PRODUCT.md` y las capacidades tocadas
-- THEN cada hallazgo aparece en «Decisiones a validar» como aceptado (con el cambio en la spec) o rechazado con motivo, antes de pedir la aprobación
+- THEN cada hallazgo aparece en «Decisiones a validar» como aceptado (con el cambio en la spec) o rechazado con motivo, antes de pedir la aprobación, salvo un Crítico (Art. IX) de una regla sin fila en «Reglas medidas que se mueven», que aparece aceptado con la fila añadida
+- AND si la regla de ese Crítico no tiene fila en «Procedencia de las reglas», la fila se añade igual, con Procedencia `sin medir`
 - AND con dos revisores cada lente recibe puntos disjuntos y el encargo le prohíbe reportar lo que pertenece al punto de la otra
 - AND con un revisor la lente única recibe todos los puntos
 - AND si se aceptó un Crítico o se reescribió la decisión central —la que fija el enfoque elegido, en el mensaje de los enfoques o en el ✋, o, sin enfoques, la que el Intent pone como condición de éxito—, un revisor nuevo con los siete puntos, en Sonnet, relee la spec corregida una sola vez, en full y en lite, y sus hallazgos se incorporan igual; después, el gate
-- AND sin un Crítico aceptado ni la decisión central reescrita, no hay segunda ronda; y un Crítico de la segunda ronda va al gate aceptado o rechazado con motivo, sin tercera ronda
+- AND sin un Crítico aceptado ni la decisión central reescrita, no hay segunda ronda; y un Crítico de la segunda ronda va al gate aceptado o rechazado con motivo, salvo el Crítico (Art. IX) de una regla sin fila, que va aceptado con la fila añadida, sin tercera ronda
 
 ### La review mira los ejemplos de la spec contra la constitution
 
@@ -77,3 +78,9 @@ La review adversarial de la spec antes del gate: cuántos revisores, con qué mo
 - GIVEN una spec que edita `skills/aviso-cierre/SKILL.md` para que el aviso nombre la fila 0011, y prueba su THEN con la fila de rúbrica `` `text: /pendiente/` ``
 - WHEN la revisa el revisor de la spec
 - THEN devuelve un hallazgo que dice que la fila pasa con un aviso que dice «pendiente» sin nombrar la 0011
+
+### El revisor de la spec señala una regla medida que la spec mueve sin destino
+
+- GIVEN una spec que mueve el paso 1 de `skills/aviso-cierre/SKILL.md` («Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».») a `skills/cierre-rapido/SKILL.md` como «di qué cierras», sin «Reglas medidas que se mueven», y la batería de `aviso-cierre` con esa regla en «Procedencia de las reglas»
+- WHEN la revisa la lente de dominio (o el revisor único)
+- THEN devuelve un Crítico que cita el Art. IX, nombra «Di qué se cierra» y dice que no se rechaza sin su fila

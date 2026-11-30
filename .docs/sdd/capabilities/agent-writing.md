@@ -26,3 +26,20 @@ cómo escribe y prueba el kit lo que lee un agente.
 - WHEN el agente escribe la previsión con `sdd-agent-writing`
 - THEN además de RED (3 sujetos) y GREEN (6) lleva una tanda de REFACTOR y una partida de controles, pasada de fix y cambio de modelo
 - AND el total no sale en 4,50 $
+
+### Una spec que mueve o reescribe reglas medidas dice el destino de cada una, y un test lo comprueba
+
+- GIVEN una spec abierta (sin `walkthrough.md`) con la fila «Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».» · `aviso-cierre · c1` · `skills/aviso-cierre/SKILL.md` · `` literal en `skills/cierre-rapido/SKILL.md` ``, la regla ya fuera de `aviso-cierre` y `cierre-rapido` diciendo «Di qué se cierra con su id»
+- WHEN corre `cli/test/kit/measured-rules.test.ts`
+- THEN falla nombrando la spec, la regla, `skills/aviso-cierre/SKILL.md` y `skills/cierre-rapido/SKILL.md`
+- AND con la regla aún en `skills/aviso-cierre/SKILL.md`, pasa
+- AND con la regla literal en `skills/cierre-rapido/SKILL.md`, aunque cambien los saltos de línea, pasa
+- AND una fila `` sustituida por «nombra el id» — RED y GREEN `tests/x-green.md` `` con la regla fuera de su origen y sin ese fichero, o con un Destino distinto de las cuatro formas, falla
+- AND una fila `descartada — <motivo>` con Procedencia `aviso-cierre · c1` y la regla fuera de su origen falla; con Procedencia `sin medir`, pasa
+- AND la misma fila en una spec con `walkthrough.md` o con `status: cancelled` no se mira
+
+### Cada referencia «skill, Sección» de una skill lleva a una sección que existe
+
+- GIVEN `skills/cierre-rapido/SKILL.md` con «`sdd-aviso`, «Before closing»» y ningún `.md` de `skills/sdd-aviso/` con ese encabezado ni un párrafo con `**Before closing`
+- WHEN corre la comprobación de referencias de `cli/test/kit/skills.test.ts`
+- THEN falla nombrando `skills/cierre-rapido/SKILL.md`, su línea y la referencia
