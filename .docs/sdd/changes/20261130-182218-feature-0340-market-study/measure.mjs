@@ -21,11 +21,12 @@ function fail(message) {
 }
 
 function closedFeatures(files) {
-  const folders = new Set(
-    files.filter((f) => f.endsWith('/walkthrough.md')).map((f) => f.slice(CHANGES.length).split('/')[0]),
-  );
-  const features = [...folders].filter((f) => /-feature-/.test(f)).sort();
-  if (features.length < SAMPLE) fail(`solo hay ${features.length} features cerradas en ${REF}`);
+  const closed = files
+    .map((f) => f.slice(CHANGES.length).split('/'))
+    .filter((parts) => parts.length === 2 && parts[1] === 'walkthrough.md')
+    .map((parts) => parts[0]);
+  const features = closed.filter((f) => /^\d{8}-\d{6}-feature-\d+-/.test(f)).sort();
+  if (features.length < SAMPLE) fail(`solo hay ${features.length} features cerradas en ${REF}: ${features.join(', ')}`);
   return features.slice(-SAMPLE).reverse();
 }
 
@@ -83,18 +84,21 @@ function readingByDocument(features, files) {
 const OPENSPEC_REF = 'd0ee4513';
 const OPENSPEC_ARCHIVE = 'openspec/changes/archive/';
 
+const openSpecGit = (...args) =>
+  execFileSync('git', args, { cwd: join(process.env.SDD_UPSTREAM_DIR ?? '', 'OpenSpec'), encoding: 'utf8', maxBuffer: 1 << 28 });
+const openSpecMarkdown = (prefix) =>
+  openSpecGit('ls-tree', '-r', '--name-only', OPENSPEC_REF, '--', prefix).split('\n').filter((f) => f.endsWith('.md'));
+const openSpecWords = (paths) => paths.reduce((total, f) => total + words(openSpecGit('show', `${OPENSPEC_REF}:${f}`)), 0);
+
 function openSpecTable() {
-  const repo = join(process.env.SDD_UPSTREAM_DIR ?? '', 'OpenSpec');
-  const run = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
-  const files = run('ls-tree', '-r', '--name-only', OPENSPEC_REF, '--', OPENSPEC_ARCHIVE).split('\n').filter((f) => f.endsWith('.md'));
+  const files = openSpecMarkdown(OPENSPEC_ARCHIVE);
   const changes = [...new Set(files.map((f) => f.slice(OPENSPEC_ARCHIVE.length).split('/')[0]))].sort().slice(-SAMPLE).reverse();
   const rows = changes.map((change) => {
     const md = files.filter((f) => f.startsWith(`${OPENSPEC_ARCHIVE}${change}/`));
-    const count = md.reduce((total, f) => total + words(run('show', `${OPENSPEC_REF}:${f}`)), 0);
-    return { change, files: md.length, words: count };
+    return { change, files: md.length, words: openSpecWords(md) };
   });
-  const specs = run('ls-tree', '-r', '--name-only', OPENSPEC_REF, '--', 'openspec/specs/').split('\n').filter((f) => f.endsWith('.md'));
-  const specWords = specs.reduce((total, f) => total + words(run('show', `${OPENSPEC_REF}:${f}`)), 0);
+  const specs = openSpecMarkdown('openspec/specs/');
+  const specWords = openSpecWords(specs);
   return [
     `Repo \`Fission-AI/OpenSpec\` en \`${OPENSPEC_REF}\`. Estado vivo (\`openspec/specs/\`): ${specs.length} capacidades, ${specWords} palabras.`,
     '',
@@ -136,10 +140,19 @@ function anchorTable(fromRef) {
   ].join('\n');
 }
 
+function folderWordsInOnePass(folder) {
+  const blobs = git('ls-tree', '-r', REF, '--', `${CHANGES}${folder}/`)
+    .split('\n')
+    .filter((line) => line.endsWith('.md'))
+    .map((line) => line.split(/\s+/)[2]);
+  return { files: blobs.length, words: blobs.reduce((total, sha) => total + words(git('cat-file', 'blob', sha)), 0) };
+}
+
 function checkSums(rows) {
   for (const row of rows) {
-    const listed = listAt(REF, `${CHANGES}${row.folder}/`).filter((f) => f.endsWith('.md')).length;
-    if (row.readFiles + row.evidenceFiles !== listed) fail(`no cuadra el número de .md de ${row.folder}`);
+    const { files, words: total } = folderWordsInOnePass(row.folder);
+    if (row.readFiles + row.evidenceFiles !== files) fail(`no cuadra el número de .md de ${row.folder}`);
+    if (row.readWords + row.evidenceWords !== total) fail(`no cuadran las palabras de ${row.folder}`);
   }
 }
 
