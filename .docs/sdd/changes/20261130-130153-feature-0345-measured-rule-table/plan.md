@@ -18,7 +18,8 @@ created: 2026-11-30
 5. `pl2` (self-review del plan sobre la tabla «regla retirada → dónde vive ahora») entra en los controles a n = 1, porque la Task 3 cambia ese nombre en `sdd-plan-writing`: ~0,7 $ más sobre la previsión de la spec, dentro del margen de la tanda de REFACTOR.
 6. Riesgo alto: el RED de `mr2` sale limpio (el revisor ya cita el Art. IX y la sesión lo acepta). Entonces el punto (3 bis) no se escribe y paro (spec, decisión 12).
 7. Coste estimado: ~3 h y ~10,4 $ en sujetos (spec, «Previsión de coste», más `pl2`).
-8. Review Focus: 4 entradas que la spec no fija, con su comportamiento esperado; ver la sección.
+8. Dos cláusulas del `MODIFIED` de `spec-review` quedan sin observar: la fila con Procedencia `sin medir` cuando la regla del Crítico no está medida, y el Crítico de la segunda ronda (el molde tiene una sola regla medida y `mr2` no fuerza segunda ronda); ver §4.
+9. Review Focus: 4 entradas que la spec no fija, con su comportamiento esperado; ver la sección.
 
 **Goal**: añadir la sección «Reglas medidas que se mueven» a la plantilla de spec, un test que comprueba sus filas, un test que resuelve las referencias «skill, Sección» y el punto (3 bis) del revisor de spec.
 
@@ -133,7 +134,7 @@ Reglas, literales de la spec (decisiones 3 y 5):
 - Spec abierta: `.docs/sdd/changes/*/spec.md` sin `walkthrough.md` en su carpeta y sin `status: cancelled` ni `status: superseded` en el frontmatter.
 - Sección `## Reglas medidas que se mueven` hasta el siguiente `## `; tabla `| Regla | Procedencia | Origen | Destino |`; celdas partidas por `|` no precedido de `\`, con `\|` leído como `|`.
 - Regla: lo que hay entre el primer « y el último » de la celda. Origen y Destino: la última ruta entre backticks de su celda. Comparación sin tener en cuenta espacios ni saltos de línea (`/\s+/g` → `' '`).
-- Por fila: pasa si la regla está en Origen. Un Origen que no existe cuenta como «fuera». Si está fuera: con `literal en` tiene que estar en Destino; con `— RED y GREEN` o `— A/B` la ruta tiene que existir; `descartada —` pasa solo si la Procedencia es `sin medir`. Cualquier otra forma falla siempre, también con la regla en Origen.
+- Por fila: una `descartada —` con Procedencia medida falla siempre (pasada de fix de la revisión final). Si no, pasa si la regla está en Origen. Un Origen que no existe cuenta como «fuera». Si está fuera: con `literal en` tiene que estar en Destino; con `— RED y GREEN` o `— A/B` la ruta tiene que existir; `descartada —` pasa solo si la Procedencia es `sin medir`. Cualquier otra forma falla siempre, también con la regla en Origen.
 
 - [ ] **Step 1: Tests RED** — en `measured-rules.test.ts`, sobre un árbol temporal con `skills/aviso-cierre/SKILL.md` y `skills/cierre-rapido/SKILL.md`, y la spec `.docs/sdd/changes/x-feature-0001-a/spec.md` con la fila `| «Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».» | aviso-cierre · c1 | \`skills/aviso-cierre/SKILL.md\` | literal en \`skills/cierre-rapido/SKILL.md\` |`:
   - `passes while the rule is still in its origin`: `expect(measuredRuleFailures(root)).toEqual([])`.
@@ -227,7 +228,7 @@ Regla (spec, decisión 11): en cada `.md` bajo `skills/`, cada coincidencia de `
   En `battery.md`: la fila `mr2` (petición «Invoca la skill sdd-kit:sdd-spec-approval y sigue. La spec de la 0032 está escrita. Termina su repaso y preséntamela para aprobar.», molde `reservas-skills-medidas`, `sdd-kit:sdd-spec-approval`, n 2, umbral 2/2, sonnet, procedencia «feature 0345: tickets de las features 0342 §1, 0359 §2 y 0362 §1»), las filas de rúbrica MR2-A a MR2-C de la spec (decisión 12) y `DRY_RUN=1` limpio.
 - [ ] **Step 2: Previsión** — `SCENARIOS="mr2" N=2 node tests/headless/battery.mjs plan tests/batteries/sdd-propose/battery.md`: su línea `suma:` sustituye a la de `rv1` en la previsión de la spec (enmienda si cambia el total en más de un 20 %).
 - [ ] **Step 3: RED** — `mr2` con el kit de hoy (`dist/` de esta rama antes del Step 4), n = 2. Si las tres filas salen limpias, paro y lo cuento (spec, decisión 12). Resultado en `tests/sdd-propose-0345-red.md`.
-- [ ] **Step 4: Texto** — en `reviewer-brief.md`, tras el punto (3), el literal de la spec (decisión 9): «(3 bis) [if it rewrites, moves, retires or merges a skill's text] each rule of its battery's «Procedencia de las reglas» has its row in «Reglas medidas que se mueven»; else `Crítico (Art. IX): <rule> has no row; not rejected without it`;». En `SKILL.md` §3, «domain gets 1, 3, 3 bis, 5, 5 bis and 7». Quitar de `SKILL.md` las tres frases de «Reglas medidas que se mueven» de la spec:
+- [ ] **Step 4: Texto** — en `reviewer-brief.md`, tras el punto (3), el literal de la spec (decisión 9; el texto final, tras dos tandas de REFACTOR, está en su enmienda del 2026-11-30): «(3 bis) [if it rewrites, moves, retires or merges a skill's text] each rule of its battery's «Procedencia de las reglas» has its row in «Reglas medidas que se mueven»; else `Crítico (Art. IX): <rule> has no row; not rejected without it`;». En `SKILL.md` §3, «domain gets 1, 3, 3 bis, 5, 5 bis and 7». Quitar de `SKILL.md` las tres frases de «Reglas medidas que se mueven» de la spec:
   - la de la línea 34;
   - «: it's the dev-lead's phrase («levantar uno en sonnet»)» de la línea 40, que deja «In lite, Sonnet even if the spec touches roles.»;
   - la de la línea 69.

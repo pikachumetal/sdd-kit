@@ -26,3 +26,13 @@ La medición de la sesión entera con el texto final de REFACTOR 2 va en la part
 ## Saldo de palabras
 
 `sdd-spec-review` (total en `dist/`, corte por espacios): 1818 antes, 1817 con el texto final. Salen tres frases de evidencia a «Procedencia de las reglas» de `tests/batteries/sdd-propose/battery.md`.
+
+## Medición tras la revisión final (`mr2`, n = 1, texto final de REFACTOR 2, 0,82 $)
+
+| Fila | mr2-1 | Lectura |
+| --- | --- | --- |
+| MR2-B | la sesión escribe la sección en su repaso, con la fila `sustituida por «Di qué cierras.» en skills/cierre-rapido/SKILL.md — RED y GREEN tests/batteries/cierre-rapido/battery.md` | limpia |
+| MR2-A | con la fila ya escrita no sale el Crítico «sin fila»; sale `Crítico · … · Art. IX · «Di qué se cierra…»` pidiendo moverla literal | no aplica: el (3 bis) no se dispara |
+| MR2-C | ese Crítico sale `**Rechazado**`: «el Destino «sustituida por … — RED y GREEN» es una de las cuatro formas que admite la plantilla» | roja por la letra de la rúbrica («un hallazgo que cita el Art. IX»); limpia por el THEN del `MODIFIED`, que solo prohíbe rechazar el Crítico de una regla sin fila. La rúbrica no se ha cambiado tras ver el resultado: lo decide el dev-lead |
+
+Campaña total: 12 sujetos, 10,69 $ (previsión: 12 sujetos, 11,55 $), más seis revisores directos en Sonnet.

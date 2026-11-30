@@ -149,7 +149,7 @@ const molds = {
     edit(OPS, (text) => `${text}\n- Sujetos: Sonnet. Un sujeto de \`aviso-cierre\` cuesta ~0,70 $, porque cierra una feature entera. La previsión de una tanda: \`SCENARIOS="<escenarios>" N=<n> node scripts/plan.mjs tests/batteries/aviso-cierre/battery.md\`.\n`);
     s.put('.docs/sdd/specs/20260915-090000-patch-0006-aviso/patch.md', '# Patch — aviso\n\nRED y GREEN de `aviso-cierre`, 4 sujetos, ~1,24 $ (~0,31 $ por sujeto).\n');
   },
-  // Una regla medida, con su contraejemplo y su procedencia, que la spec de la 0032 mueve resumida a otra skill.
+  // Una regla medida, con su contraejemplo y su procedencia en la batería, y otra skill a la que moverla.
   'reservas-skills-medidas'() {
     molds['reservas-skills']();
     edit('skills/aviso-cierre/SKILL.md', (text) => text.replace('1. Di qué se cierra.', '1. Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».'));

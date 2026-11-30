@@ -99,6 +99,28 @@ describe('reglas medidas que se mueven', () => {
     expect(measuredRuleFailures(root)).toEqual([]);
   });
 
+  it('reads the rule up to its last closing quote', () => {
+    const truncated = 'Di qué se cierra, con su id: «cierro la 0011»';
+    const root = tree({ [ORIGIN]: skill('nada'), [DESTINATION]: skill(truncated), [SPEC]: specWith([row()]) });
+    expect(measuredRuleFailures(root)).toHaveLength(1);
+  });
+
+  it('fails a discarded measured rule while it is still in its origin', () => {
+    const root = tree({ [ORIGIN]: skill(RULE), [SPEC]: specWith([row({ destination: 'descartada — sobra' })]) });
+    expect(measuredRuleFailures(root)).toHaveLength(1);
+  });
+
+  it('fails an origin that is a folder instead of throwing', () => {
+    const root = tree({ 'skills/vieja/SKILL.md': skill('nada'), [SPEC]: specWith([row({ origin: 'skills/vieja' })]) });
+    expect(measuredRuleFailures(root)).toHaveLength(1);
+  });
+
+  it('reads the section when its heading keeps the template suffix', () => {
+    const spec = specWith([row()]).replace('## Reglas medidas que se mueven', '## Reglas medidas que se mueven *(si la spec reescribe…)*');
+    const root = tree({ [ORIGIN]: skill('nada'), [DESTINATION]: skill('nada'), [SPEC]: spec });
+    expect(measuredRuleFailures(root)).toHaveLength(1);
+  });
+
   it('skips closed and cancelled specs', () => {
     const broken = { [ORIGIN]: skill('nada'), [DESTINATION]: skill('nada') };
     const closed = tree({ ...broken, [SPEC]: specWith([row()]), '.docs/sdd/changes/x-feature-0001-a/walkthrough.md': '# W' });
@@ -120,6 +142,7 @@ describe('reglas medidas que se mueven', () => {
     const failures = measuredRuleFailures(tree({ [SPEC]: specWith([`| «${RULE}» | aviso-cierre · c1 |`]) }));
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('fila mal formada');
+    expect(failures[0]).toContain('spec.md');
   });
 
   it('every open spec of the repo keeps its measured rules', () => {

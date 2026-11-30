@@ -13,7 +13,7 @@ approvers:
 
 # Spec — Una spec que mueve o reescribe reglas medidas dice el destino de cada una
 
-🦆 Cuando una feature del kit reescriba o mueva el texto de una skill con batería, su spec llevará una tabla con el destino de cada regla medida: «se queda literal en `skills/cierre-rapido/SKILL.md`», «sustituida por <pieza>, con su RED y GREEN», «sale, con su A/B» o, solo si no está medida, «descartada, por <motivo>». Un test comprueba que la regla sigue en su origen o ha llegado literal a su destino, y que la evidencia existe; así no se repite lo de la 0342, donde el porqué bajó parafraseado y dos escenarios cayeron. El revisor de la spec marca como Crítico una regla medida sin fila, y ese hallazgo sale escrito con «no se rechaza sin su fila», para que lo lea quien lo pliega. Otro test comprueba que cada referencia «`sdd-implement`, «Before each task»» lleva a una sección que existe.
+🦆 Cuando una feature del kit reescriba o mueva el texto de una skill con batería, su spec llevará una tabla con el destino de cada regla medida: «se queda literal en `skills/cierre-rapido/SKILL.md`», «sustituida por otra pieza, con su RED y GREEN», «sale, con su A/B» o, solo si no está medida, «descartada, por <motivo>». Un test comprueba que la regla sigue en su origen o ha llegado literal a su destino, y que la evidencia existe; así no se repite lo de la 0342, donde el porqué bajó parafraseado y dos escenarios cayeron. El revisor de la spec marca como Crítico una regla medida sin fila, y ese hallazgo sale escrito con «no se rechaza sin su fila», para que lo lea quien lo pliega. Otro test comprueba que cada referencia «`sdd-implement`, «Before each task»» lleva a una sección que existe.
 
 Validación: agente — es texto de skills y tests, sin nada que una persona observe aparte de lo que miden los tests y los sujetos; el repo valida en campo (`validation.mode: field`).
 
@@ -82,7 +82,7 @@ Review de spec propuesta: dos revisores — señales: contrato público (la secc
 - **Aceptado** — S2: el `MODIFIED` aún dejaba rechazar el Crítico del Art. IX en el THEN y en la segunda ronda → las dos cláusulas lo excluyen; si el revisor se equivoca y la regla no es medida, la fila se añade igual con Procedencia `sin medir`.
 - **Aceptado** — S3: `descartada` admitía una regla medida → falla salvo con `sin medir` (decisión 5, unitario y delta).
 - **Aceptado** — S4: Origen inexistente y dos specs sobre la misma regla → decisión 5 (cuenta como fuera del origen) y límite en la decisión 6.
-- **Aceptado** — S5: el predicado de (3 bis) era más estrecho que el de la obligación → «rewrites, moves, retires or merges» (decisión 9).
+- **Aceptado** — S5: el predicado de (3 bis) era más estrecho que el de la obligación → «rewrites, moves, retires or merges» (decisión 9); en la segunda tanda de REFACTOR, «retires» salió por el saldo de palabras, cubierto por «rewrites» (enmienda 2026-11-30 de la decisión 9).
 - **Aceptado** — S6: MR2-A podía pasar en RED → RED esperado en MR2-B, MR2-C y la cláusula «no se rechaza» de MR2-A; si sale limpio, no se escribe el punto (decisión 12).
 - **Aceptado** — S7: alcance del molde sin rutas → Scope con `subject.mjs` y `fixtures/spec-0032.md`.
 - **Aceptado** — S8 (en parte): la sección viaja a los proyectos → decisión 16 (plantilla común, se borra si no aplica, también en lite). **Rechazado** el nivel de release: lo decide `sdd-end-release` al cortar, y una sección opcional nueva no pide migración.
@@ -122,11 +122,11 @@ Hoy el Art. IX («parte de su fuente sin tocar lo que funciona… quitar una fra
 | tabla «regla de la skill retirada → dónde vive ahora \| por qué se descarta» → sección «Reglas medidas que se mueven» | `.docs/sdd/steering/constitution.md:21` (Art. I), `skills/sdd-plan-writing/SKILL.md:138`, `skills/sdd-templates/templates/plan-template.md:203` | Scope; decisión 10 |
 | la misma tabla en el requisito «El self-review del plan asigna cada cláusula de un THEN a lo que la observa» | `.docs/sdd/capabilities/feature-flow.md:246` | delta, `MODIFIED` (enmienda 2026-11-30) |
 | la misma tabla como anexo de la spec del molde de `pl2` y en su rúbrica PL2 | `tests/batteries/sdd-propose/fixtures/annex-0010.md:1`, `tests/batteries/sdd-propose/battery.md` (fila PL2) | Scope (enmienda 2026-11-30) |
-
-> Los números de línea son de la base `664f1f92`.
 | tres frases de evidencia de la rúbrica | `skills/sdd-spec-review/SKILL.md:34`, `:40` y `:69` | Scope; decisión 8; filas en «Reglas medidas que se mueven» |
 | reparto de lentes «domain gets 1, 3, 5, 5 bis and 7» → «1, 3, 3 bis, 5, 5 bis and 7» | `skills/sdd-spec-review/SKILL.md:67` | Scope; decisión 9 |
 | requisito «La review adversarial tensa la spec antes del gate» | `.docs/sdd/capabilities/spec-review.md:23` | delta, `MODIFIED` |
+
+Los números de línea de la tabla son de la base `664f1f92`.
 
 - Filas que implementa: 0345 → `ROADMAP.md:21` (fila de Now) y `.docs/sdd/steering/debt.md:83` (fila «Lista», columna 0345) · las cierra `sdd-archive`
 
@@ -173,7 +173,7 @@ El test lee la sección de cada spec abierta y aplica la decisión 5 a cada fila
 - THEN falla nombrando la spec, la regla, `skills/aviso-cierre/SKILL.md` y `skills/cierre-rapido/SKILL.md`
 - AND con la regla aún en `skills/aviso-cierre/SKILL.md`, pasa
 - AND con la regla literal en `skills/cierre-rapido/SKILL.md`, aunque cambien los saltos de línea, pasa
-- AND una fila `` sustituida por <pieza> — RED y GREEN `tests/x-green.md` `` con la regla fuera de su origen y sin ese fichero, o con un Destino distinto de las cuatro formas, falla
+- AND una fila `` sustituida por «nombra el id» — RED y GREEN `tests/x-green.md` `` con la regla fuera de su origen y sin ese fichero, o con un Destino distinto de las cuatro formas, falla
 - AND una fila `descartada — <motivo>` con Procedencia `aviso-cierre · c1` y la regla fuera de su origen falla; con Procedencia `sin medir`, pasa
 - AND la misma fila en una spec con `walkthrough.md` o con `status: cancelled` no se mira
 
@@ -236,6 +236,8 @@ El test lee la sección de cada spec abierta y aplica la decisión 5 a cada fila
 | Suma | 12 sujetos | 11.55 |
 
 ## Enmiendas
+
+- 2026-11-30 — decisión 9: el literal del (3 bis) cambió en dos tandas de REFACTOR (nombra `spec-template.md`; el hallazgo va en el formato de cuatro partes del brief, `Crítico · Art. IX · <rule> · add its row, never rejected`; sale «retires» por el saldo) — los sujetos no encontraban la sección y los revisores se comían «not rejected» (`tests/sdd-propose-0345-green.md`); no cambia ningún requisito, THEN ni el Scope — Task 4 — sin aprobar: lo señaló la revisión final (eje Spec, Importante 1) y va a ✋
 
 - 2026-11-30 — `feature-flow`, requisito «El self-review del plan asigna cada cláusula de un THEN a lo que la observa»: su AND nombra la sección «Reglas medidas que se mueven» en vez de la tabla «regla retirada → dónde vive ahora», con su caso concreto (`MODIFIED` en el delta); el anexo del molde de `pl2` y su rúbrica PL2 cambian de nombre, y `pl2` entra en los controles (12 sujetos, 11,55 $) — el repaso de coherencia buscó el nombre en `skills/` y la constitution pero no en `capabilities/` ni en las baterías; sin el cambio, la capacidad viva y el molde nombrarían una tabla que la decisión 10 retira. Revisor de la enmienda (Sonnet): 2 Importantes y 3 Menores, aceptados — Task 3 y Task 4 — aprobada: «1»
 

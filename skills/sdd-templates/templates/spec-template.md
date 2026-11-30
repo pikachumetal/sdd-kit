@@ -89,7 +89,7 @@ Validación: <dev-lead | agente> — <porqué>
 > - **Origen** y **Destino**: rutas desde la raíz del repo, entre backticks.
 > - **Destino**, una de cuatro formas: `` literal en `<ruta>` `` (una regla que cambia de fichero va literal, con su contraejemplo; reescribirla es otra regla) · `` sustituida por <pieza> — RED y GREEN `<ruta>` `` · `` sale — A/B `<ruta>` `` · `` descartada — <motivo> ``, solo con Procedencia `sin medir`.
 >
-> Un hallazgo `Crítico (Art. IX)` de la review se resuelve añadiendo su fila, no se rechaza. En el repo del kit la comprueba `cli/test/kit/measured-rules.test.ts`: mientras la regla siga en su Origen, pasa; cuando sale, tiene que estar literal en su Destino o tener su evidencia.
+> Un hallazgo `Crítico · Art. IX` de la review se resuelve añadiendo su fila: nunca se rechaza. En el repo del kit la comprueba `cli/test/kit/measured-rules.test.ts`: mientras la regla siga en su Origen, pasa; cuando sale, tiene que estar literal en su Destino o tener su evidencia.
 
 | Regla | Procedencia | Origen | Destino |
 | --- | --- | --- | --- |
