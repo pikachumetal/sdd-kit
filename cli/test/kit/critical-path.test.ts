@@ -7,6 +7,7 @@ import {
   addedLines, classify, extrasCommands, gitBase, readListIds, readVitestList,
   type BaseView, type ClassifyInput, type ListedTest,
 } from '../../../tests/critical-path/check.ts';
+import { cleanGitEnv } from './process.ts';
 import { writeTree } from './temp-tree.ts';
 
 const LIST = '.docs/sdd/steering/critical-path.md';
@@ -155,7 +156,7 @@ describe('extrasCommands', () => {
 
 describe('gitBase', () => {
   const git = (repo: string, ...args: string[]) =>
-    execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim();
+    execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8', env: cleanGitEnv }).trim();
   let repo = '';
   let plainRepo = '';
 

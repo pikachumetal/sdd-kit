@@ -8,6 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { isolatedEnv } from '../../cli/src/git/git.ts';
 
 export const LIST_PATH = '.docs/sdd/steering/critical-path.md';
 const TEST_DIR = 'cli/test';
@@ -136,7 +137,7 @@ export function extrasCommands(extras: ListedTest[], base: BaseView): string[][]
 function gitIn(repoRoot: string): (...args: string[]) => string | null {
   return (...args) => {
     try {
-      return execFileSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+      return execFileSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: isolatedEnv() });
     } catch {
       return null;
     }
