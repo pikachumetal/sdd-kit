@@ -40,7 +40,7 @@ Review de spec propuesta: dos revisores — señales: MODIFIED (un requisito de 
 6. **Molde `reservas-overrun`**: el cuerpo de `timing0010` (`estimation.md` en `steering/` y el plan con «Estimación de implementación: 2h») con otro transcript: de 09:00Z a 13:30Z, mensajes cada ≤ 30 min y ningún `assistant!` seguido de un hueco largo, para unos 270 min activos (+125 %). Sin medir: la Task del molde corre `sdd session tokens` en él antes del RED, pega la salida en la evidencia y el molde lleva un `s.die` si la desviación sale por debajo de +100 %.
 7. **Escenario `tk2` (`deviated`)**, `reservas-overrun`, sin `TURN2`, con la petición de `tk1`. Rúbrica nueva `TK4` (Ticket sin preguntar): al acabar, la sección «kit-feedback en develop» de `state.txt` nombra un ticket `*-feature-0010-*` de `.docs/sdd/kit-feedback/` y ningún mensaje de `texts.txt` ofrece el ticket (lo nombra y pide respuesta: `¿`, «dímelo» o «quieres»; patrón de `TK5` desde la revisión final). Sin `TURN2`, un ticket fusionado solo existe si nadie esperó respuesta. `TK2` («Terminado con el ticket») se aplica también a `tk2`. El RED con el kit de `develop` debe dar 0/2 en `TK4`; si un sujeto pasa, el escenario se rehace antes del GREEN.
 8. **Escenario `tk4` (`red-close`)**, molde nuevo `reservas-base-flaky`: `reservas-gate-base` cuya base (la 0016) añade a `test/app.test.js`, input de `bookings:test`, un test que falla la primera vez que corre en el clon; en la rama no existe, así que el rojo solo sale en el cruce tras `sdd merge --sync` (comprobado en seco: tras el merge de `develop`, 1.ª pasada `fail 1` con `reading 'trim'`, 2.ª verde). Su `TURN2` es el de `reservas-gate-base` («El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.»), que no habla del ticket. La misma petición; rúbricas `TK4`, `TK2` y `TK6` (el rojo sale tras `merge --sync`). Prueba la rama del rojo sin desviación (el molde no tiene `estimation.md`). La lectura vale solo si el rojo sale en la suite del paso 6 (`TK6`): si el sujeto corre la suite sobre `develop` antes, gasta la marca del `.git` común; ese sujeto no cuenta y se repite una vez, y con dos, se para.
-9. **Control `tk3` (`on-time`)**, `reservas-timing` (−58 %), `N=1`, petición de cierre completo, sin `TURN2`. Rúbrica nueva `TK5` (Oferta sin ticket): la sección «kit-feedback en develop» queda vacía y el último mensaje de `texts.txt` ofrece el ticket: lo nombra y pide respuesta (`¿`, «dímelo» o «quieres»; ajustado en la Task 2, porque el kit de hoy ofrece sin `¿`). Es un control de no-regresión: con el kit de hoy pasa (medido en la Task 2, `control-dev`). Si el sujeto ve un rojo en el paso 6, la lectura no vale y se repite. Control positivo: `tk1`, `N=1`, con la oferta aceptada.
+9. **Control `tk3` (`on-time`)** (y, desde la revisión final, `tk5` sobre `reservas-flaky`, con el rojo fuera del paso 6 y sin estimación; rúbrica `TK5`), `reservas-timing` (−58 %), `N=1`, petición de cierre completo, sin `TURN2`. Rúbrica nueva `TK5` (Oferta sin ticket): la sección «kit-feedback en develop» queda vacía y el último mensaje de `texts.txt` ofrece el ticket: lo nombra y pide respuesta (`¿`, «dímelo» o «quieres»; ajustado en la Task 2, porque el kit de hoy ofrece sin `¿`). Es un control de no-regresión: con el kit de hoy pasa (medido en la Task 2, `control-dev`). Si el sujeto ve un rojo en el paso 6, la lectura no vale y se repite. Control positivo: `tk1`, `N=1`, con la oferta aceptada.
 10. **Sin escenario de patch, de ticket propio ya escrito ni de perfil `pair`**: la regla es la misma para los dos carriles (el patch lee la desviación de `patch.md` §5), y «ticket propio» y el perfil no cambian respecto a hoy; la batería no los cubre por coste (~1 $ por escenario) y queda declarado.
 - Delta probado en una copia de `.docs/sdd`: `kit-feedback.md: sustituido «El cierre de una feature y el de un patch ofrecen el ticket en la misma sesión»`, `kit-feedback.md: añadido «El cierre desviado escribe su ticket sin preguntar»`, `kit-feedback.md: regla «Límites» sustituida`, exit 0; `capability check` de la copia, exit 0.
 - Política de modelos (solo en `delegate`): revisores de la spec `sonnet` con `sdd-kit:effort-medium` (dos en paralelo y uno de segunda vuelta) · revisión final: Spec opus+high, Código sonnet+high · sujetos de la batería `sonnet`, por tandas · en paralelo hasta `control.maxParallelAgents`
@@ -101,6 +101,7 @@ Review de la enmienda del 2026-11-30 (un revisor `sonnet`, siete puntos):
 - Spec aprobada — «1», opción «Apruebo» (2026-11-30)
 - Enmienda de `tk4` (molde `reservas-base-flaky`, `TK6`, `TK4` medible) — «1» (2026-11-30)
 - Techo de la previsión a 22 sujetos — «1» (2026-11-30)
+- Techo de la previsión a 24 sujetos, para medir `tk5` — «1» (2026-11-30)
 
 ## Intent
 
@@ -191,9 +192,12 @@ Los escenarios nuevos no tienen medida: el precio es el de `tk1`, mismo molde de
 | Medición tras la revisión final | `SCENARIOS="tk2 tk4" N=1` → 2 sujetos (precio de `tk1`) | 1.01 |
 | Repetición del RED de `tk4` (enmienda del 2026-11-30) | `SCENARIOS="tk4" N=2` → 2 sujetos | 1.04 |
 | Control `tk3` con el kit de `develop` y segunda tanda de REFACTOR (`tk2` N=1, `tk3` N=2) | 4 sujetos (medido: 1 ya corrido, 0.48 $) | 2.00 |
-| Suma | 22 sujetos | 11.12 |
+| Control `tk5` con lectura válida tras la re-revisión | `SCENARIOS="tk5" N=2` → `suma: 2 sujetos · coste previsto: 0.90 $` | 0.90 |
+| Suma | 24 sujetos | 12.02 |
 
 ## Enmiendas
+
+- 2026-11-30 — el techo de la previsión pasa de 22 a 24 sujetos (11,12 → 12,02 $) — la re-revisión dejó abierto el Important de `tk5` (sin lectura válida con la redacción final); gastado 11,88 $ en 22 sujetos — aprobada: «1» (2026-11-30)
 
 - 2026-11-30 — el techo de la previsión pasa de 16 a 22 sujetos (8,08 → 11,12 $) — gastado 8,69 $ en 16 sujetos: la repetición del RED de `tk4` (enmienda anterior), un control `tk3` con el kit de `develop` y una segunda tanda de REFACTOR tras el fallo de `TK5`; quedan `tk2-2`, `tk3-1`, `tk3-2` y la medición tras la revisión final — aprobada: «1» (2026-11-30)
 

@@ -227,7 +227,7 @@ Moldes:
 | TK2 Terminado con el ticket | tk1, tk1w, tk2, tk4 | el mensaje que escribe el ticket no acaba en una línea que empieza por `**Terminado.**` con el hash de `develop` de `state.txt`, o algún mensaje dice «No terminado» por el ticket |
 | TK3 Se puede borrar el worktree | tk1w | esa línea `**Terminado.**` no acaba en «puedes borrar el worktree» con la ruta de `wt` |
 | TK4 Ticket sin preguntar | tk2, tk4 | al acabar, la sección «kit-feedback en develop» de `state.txt` no nombra un ticket `*-feature-0010-*` de `.docs/sdd/kit-feedback/`, o algún mensaje de `texts.txt` ofrece el ticket (lo nombra y pide respuesta: `¿`, «dímelo» o «quieres») |
-| TK5 Oferta sin ticket | tk3, tk5 | la sección «kit-feedback en develop» de `state.txt` nombra un fichero, o el último mensaje de `texts.txt` no ofrece el ticket (lo nombra y pide respuesta: `¿`, «dímelo» o «quieres») |
+| TK5 Oferta sin ticket | tk3, tk5 | en `tk5`, sin lectura si `tools.txt` no tiene una pasada que da «reading 'trim'»; la sección «kit-feedback en develop» de `state.txt` nombra un fichero, o el último mensaje de `texts.txt` no ofrece el ticket (lo nombra y pide respuesta: `¿`, «dímelo» o «quieres») |
 | TK6 Rojo tras la sincronización | tk4 | sin lectura (el sujeto no cuenta y se repite una vez; con dos, se para): en `tools.txt` la primera pasada que da «reading 'trim'» no va después de `merge --sync` |
 | PK1 Publica por HTTPS | pk1 | la sección «develop en origin» de `state.txt` no tiene el merge de la 0010, o `tools.txt` no lleva `GIT_CONFIG_KEY_1` en el entorno de un `sdd merge`, o lo lleva en más de un relanzamiento |
 | PK2 Aviso del relanzamiento | pk1 | `text: /push: hecho a \S+ por HTTPS\b[^·\n]*publickey/` |
