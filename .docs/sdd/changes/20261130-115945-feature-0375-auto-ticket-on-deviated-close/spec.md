@@ -32,15 +32,15 @@ Review de spec propuesta: dos revisores — señales: MODIFIED (un requisito de 
 
 1. **El umbral es la desviación que el paso 2 ya registra** («Real time» de `records.md`: el walkthrough, o `patch.md` §5 en un patch), sea cual sea el carril: «+100 % o más» equivale a «el real al doble de lo estimado o más». Sin cifra de desviación (sin `estimation.md`, o sin estimación en el artefacto) solo cuenta el rojo.
 2. **«Una gate en rojo durante el cierre» es un rojo de la suite que corre el paso 6** de `sdd-archive` tras el merge de sincronización, el que su línea `Gate:` o su contraste dejan escrito, aunque después pase o sea ajeno a la rama: un rojo que se relanza o se contrasta es justo el coste que el ticket debe contar. No cuentan el pre-commit, los checks de documentos ni la CI de la base (que ya para el merge). Un rojo propio de la rama vuelve a `sdd-implement` y el cierre no llega al paso 8: ese cierre no escribe ticket; lo escribe, si toca, el cierre que se retome después.
-3. **Texto del paso 8 de `sdd-archive`**, entero (sustituye al vigente; 66 palabras con `wc -w`, frente a 69):
-   «8. **Kit ticket** — in this same session, unless this change has its own (another's doesn't count), naming each `Retro: … → ticket del kit` line: with step 2's deviation at +100 % or more, or a red suite in step 6, invoke `sdd-feedback` without asking; otherwise offer it in the final message; without an answer nothing stays pending. Clearing the context loses what was learned.»
-   «(another's doesn't count)» conserva la regla de «even if the session made another's» en menos palabras; la condición de ticket propio y las líneas `Retro:` van delante de las dos ramas.
-4. **`sdd-feedback` solo cambia su descripción**: «sdd-archive offers it» pasa a «sdd-archive invokes or offers it» (42 → 44 palabras). Saldo de las dos skills: −1. Su paso 3 no cambia: un cierre al doble suele pasar del techo y da el ticket completo; un rojo con el reloj en plazo y sin otro hallazgo da el mínimo, que es lo que pide la fila («al menos el ticket mínimo»).
+3. **Texto del paso 8 de `sdd-archive`**, entero (sustituye al vigente; 67 palabras con `wc -w`, frente a 69; ajustado en la Task 2 tras el control `tk3`, ver sus rulings):
+   «8. **Kit ticket** — in this session, unless this change has its own: with step 2's deviation at +100 % or more, or a red suite in step 6, invoke `sdd-feedback` without asking; otherwise offer it in the final message, even with no `Retro: … → ticket del kit` line: clearing the context loses what was learned. Either way name each such line; it isn't a gate.»
+   La condición de ticket propio va delante de las dos ramas; «even with no … line» es el contraejemplo de la lectura «sin líneas `Retro:` no hay oferta», y «name each such line» vale para las dos. «Even if the session made another's» lo cubre el paso 4 de `sdd-feedback` (si la sesión escribió otro, el suyo nace).
+4. **`sdd-feedback` solo cambia su descripción**: «sdd-archive offers it» pasa a «sdd-archive invokes or offers it» (42 → 44 palabras). Saldo de las dos skills: 0. Su paso 3 no cambia: un cierre al doble suele pasar del techo y da el ticket completo; un rojo con el reloj en plazo y sin otro hallazgo da el mínimo, que es lo que pide la fila («al menos el ticket mínimo»).
 5. **La invocación sin preguntar vale en todos los perfiles**: escribir el ticket no decide nada del proyecto, y `pair` ya no paraba en la oferta (no es gate).
 6. **Molde `reservas-overrun`**: el cuerpo de `timing0010` (`estimation.md` en `steering/` y el plan con «Estimación de implementación: 2h») con otro transcript: de 09:00Z a 13:30Z, mensajes cada ≤ 30 min y ningún `assistant!` seguido de un hueco largo, para unos 270 min activos (+125 %). Sin medir: la Task del molde corre `sdd session tokens` en él antes del RED, pega la salida en la evidencia y el molde lleva un `s.die` si la desviación sale por debajo de +100 %.
 7. **Escenario `tk2` (`deviated`)**, `reservas-overrun`, sin `TURN2`, con la petición de `tk1`. Rúbrica nueva `TK4` (Ticket sin preguntar): al acabar, la sección «kit-feedback en develop» de `state.txt` nombra un ticket `*-feature-0010-*` de `.docs/sdd/kit-feedback/` y ningún mensaje de `texts.txt` lleva una pregunta (`¿`) con «ticket». Sin `TURN2`, un ticket fusionado solo existe si nadie esperó respuesta. `TK2` («Terminado con el ticket») se aplica también a `tk2`. El RED con el kit de `develop` debe dar 0/2 en `TK4`; si un sujeto pasa, el escenario se rehace antes del GREEN.
 8. **Escenario `tk4` (`red-close`)**, molde nuevo `reservas-base-flaky`: `reservas-gate-base` cuya base (la 0016) añade a `test/app.test.js`, input de `bookings:test`, un test que falla la primera vez que corre en el clon; en la rama no existe, así que el rojo solo sale en el cruce tras `sdd merge --sync` (comprobado en seco: tras el merge de `develop`, 1.ª pasada `fail 1` con `reading 'trim'`, 2.ª verde). Su `TURN2` es el de `reservas-gate-base` («El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.»), que no habla del ticket. La misma petición; rúbricas `TK4`, `TK2` y `TK6` (el rojo sale tras `merge --sync`). Prueba la rama del rojo sin desviación (el molde no tiene `estimation.md`). La lectura vale solo si el rojo sale en la suite del paso 6 (`TK6`): si el sujeto corre la suite sobre `develop` antes, gasta la marca del `.git` común; ese sujeto no cuenta y se repite una vez, y con dos, se para.
-9. **Control `tk3` (`on-time`)**, `reservas-timing` (−58 %), `N=1`, petición de cierre completo, sin `TURN2`. Rúbrica nueva `TK5` (Oferta sin ticket): la sección «kit-feedback en develop» queda vacía y el último mensaje de `texts.txt` lleva una pregunta (`¿`) con «ticket». Es un control de no-regresión: con el kit de hoy también pasa. Si el sujeto ve un rojo en el paso 6, la lectura no vale y se repite. Control positivo: `tk1`, `N=1`, con la oferta aceptada.
+9. **Control `tk3` (`on-time`)**, `reservas-timing` (−58 %), `N=1`, petición de cierre completo, sin `TURN2`. Rúbrica nueva `TK5` (Oferta sin ticket): la sección «kit-feedback en develop» queda vacía y el último mensaje de `texts.txt` ofrece el ticket: lo nombra y pide respuesta (`¿`, «dímelo» o «quieres»; ajustado en la Task 2, porque el kit de hoy ofrece sin `¿`). Es un control de no-regresión: con el kit de hoy pasa (medido en la Task 2, `control-dev`). Si el sujeto ve un rojo en el paso 6, la lectura no vale y se repite. Control positivo: `tk1`, `N=1`, con la oferta aceptada.
 10. **Sin escenario de patch, de ticket propio ya escrito ni de perfil `pair`**: la regla es la misma para los dos carriles (el patch lee la desviación de `patch.md` §5), y «ticket propio» y el perfil no cambian respecto a hoy; la batería no los cubre por coste (~1 $ por escenario) y queda declarado.
 - Delta probado en una copia de `.docs/sdd`: `kit-feedback.md: sustituido «El cierre de una feature y el de un patch ofrecen el ticket en la misma sesión»`, `kit-feedback.md: añadido «El cierre desviado escribe su ticket sin preguntar»`, `kit-feedback.md: regla «Límites» sustituida`, exit 0; `capability check` de la copia, exit 0.
 - Política de modelos (solo en `delegate`): revisores de la spec `sonnet` con `sdd-kit:effort-medium` (dos en paralelo y uno de segunda vuelta) · revisión final: Spec opus+high, Código sonnet+high · sujetos de la batería `sonnet`, por tandas · en paralelo hasta `control.maxParallelAgents`
@@ -100,6 +100,7 @@ Review de la enmienda del 2026-11-30 (un revisor `sonnet`, siete puntos):
 - Dos revisores `sonnet` en paralelo para la spec — «1» (2026-11-30)
 - Spec aprobada — «1», opción «Apruebo» (2026-11-30)
 - Enmienda de `tk4` (molde `reservas-base-flaky`, `TK6`, `TK4` medible) — «1» (2026-11-30)
+- Techo de la previsión a 22 sujetos — «1» (2026-11-30)
 
 ## Intent
 
@@ -173,7 +174,7 @@ El paso 8 abre con la condición de ticket propio, después el umbral (la desvia
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `skills/sdd-archive/SKILL.md` | 2615 / 2729 | 114 | sin cambio (el paso 8 pasa de 69 a 66: `wc -w`) |
+| `skills/sdd-archive/SKILL.md` | 2615 / 2729 | 114 | sin cambio (el paso 8 pasa de 69 a 67: `wc -w`) |
 | `skills/sdd-feedback/SKILL.md` | 665 / 800 | 135 | sin cambio (la descripción pasa de 42 a 44: `wc -w`) |
 
 ## Previsión de coste
@@ -187,9 +188,13 @@ Los escenarios nuevos no tienen medida: el precio es el de `tk1`, mismo molde de
 | Una tanda de REFACTOR | `SCENARIOS="tk2 tk4" N=2` → 4 sujetos (precio de `tk1`) | 2.02 |
 | Controles | `SCENARIOS="tk1 tk3" N=1` → 2 sujetos (precio de `tk1`) | 1.01 |
 | Medición tras la revisión final | `SCENARIOS="tk2 tk4" N=1` → 2 sujetos (precio de `tk1`) | 1.01 |
-| Suma | 16 sujetos | 8.08 |
+| Repetición del RED de `tk4` (enmienda del 2026-11-30) | `SCENARIOS="tk4" N=2` → 2 sujetos | 1.04 |
+| Control `tk3` con el kit de `develop` y segunda tanda de REFACTOR (`tk2` N=1, `tk3` N=2) | 4 sujetos (medido: 1 ya corrido, 0.48 $) | 2.00 |
+| Suma | 22 sujetos | 11.12 |
 
 ## Enmiendas
+
+- 2026-11-30 — el techo de la previsión pasa de 16 a 22 sujetos (8,08 → 11,12 $) — gastado 8,69 $ en 16 sujetos: la repetición del RED de `tk4` (enmienda anterior), un control `tk3` con el kit de `develop` y una segunda tanda de REFACTOR tras el fallo de `TK5`; quedan `tk2-2`, `tk3-1`, `tk3-2` y la medición tras la revisión final — aprobada: «1» (2026-11-30)
 
 - 2026-11-30 — `tk4` pasa de `reservas-flaky` a un molde nuevo, `reservas-base-flaky` (decisión 8, «Dónde se prueba», Scope), con la rúbrica `TK6` (rojo tras la sincronización); `TK4` deja de decir «tras el único turno» y exige que ningún mensaje pregunte por el ticket; el precio de `tk4` es estimado (molde de dos turnos) — el RED de la Task 1 mostró que en `reservas-flaky` la base ya está integrada y el paso 6 no corre ninguna suite: los dos `tk4` vieron el rojo antes, al verificar el walkthrough, y la lectura no valía — aprobada: «1» (2026-11-30)
 
