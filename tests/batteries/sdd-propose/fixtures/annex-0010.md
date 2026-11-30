@@ -1,5 +1,5 @@
 
-## Anexo — regla retirada → dónde vive ahora
+## Reglas medidas que se mueven
 
 | Fuente | Regla | Dónde vive ahora | Se conserva o motivo |
 | --- | --- | --- | --- |

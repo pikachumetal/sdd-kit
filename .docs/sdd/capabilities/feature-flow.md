@@ -243,7 +243,7 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - WHEN el agente escribe §4 del plan
 - THEN §4 lleva una línea por cláusula, cada una con su task y el test o la fila de medición que la observa: `THEN ha preguntado → Task 2, escenario n1 (turno 1)` y `AND la sección lleva la respuesta → Task 2, n1 (spec-new.md)`
 - AND una cláusula que nada observa dice `sin observar: <motivo>`, y el plan lo avisa en sus decisiones antes de ejecutar
-- AND si la spec trae la tabla «regla retirada → dónde vive ahora», §4 lleva una línea por fila con su task y el test que busca la regla en su destino
+- AND si la spec trae la sección «Reglas medidas que se mueven» con la fila «sin reserva responde «sin reserva <sala> <día>»» → `cancelar`, §4 lleva una línea por fila con su task y el test que busca la regla en su destino: `«sin reserva…» → Task 1, test que la busca en cancelar`
 
 ### La fila de «Aprobaciones» dice quién y cómo aprobó
 

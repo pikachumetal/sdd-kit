@@ -1,4 +1,5 @@
-// PreToolUse de Bash: deniega escribir código con un heredoc, que en Git Bash pierde barras invertidas y rompe escapes.
+// PreToolUse de Bash: deniega escribir código con un heredoc, o un fichero con un `node -e` con escapes, que en Git Bash
+// pierden barras invertidas y rompen escapes.
 // Un falso positivo pararía todas las sesiones del repo: lo que no se entiende, pasa.
 import { readFileSync } from 'node:fs';
 
@@ -227,11 +228,12 @@ function withoutLeadingAssignments(words) {
   return first < 0 ? [] : words.slice(first);
 }
 
+const programName = (program) => program.replaceAll('\\', '/').split('/').at(-1).replace(/\.exe$/i, '').toLowerCase();
+
 function readsStdinScript(command) {
   const [program, ...args] = withoutLeadingAssignments(command.words);
   if (!program) return false;
-  const name = program.replaceAll('\\', '/').split('/').at(-1).replace(/\.exe$/i, '').toLowerCase();
-  if (!INTERPRETERS.has(name)) return false;
+  if (!INTERPRETERS.has(programName(program))) return false;
   return args.every((arg) => arg === '-' || /^-\w$/.test(arg) || (arg.startsWith('--') && arg.includes('=')));
 }
 
@@ -258,20 +260,52 @@ export function heredocCodeTarget(commandText) {
   }
 }
 
-function denial(target) {
+// El script de `node -e` o `--eval`; lo que sigue al primer argumento que no es un flag es del script de node.
+function evalScript(command) {
+  const [program, ...args] = withoutLeadingAssignments(command.words);
+  if (!program || programName(program) !== 'node') return null;
+  for (const [index, arg] of args.entries()) {
+    if (arg === '-e' || arg === '--eval') return args[index + 1] ?? null;
+    if (arg.startsWith('--eval=')) return arg.slice('--eval='.length);
+    if (!arg.startsWith('-')) return null;
+  }
+  return null;
+}
+
+// Un `node -e` en Git Bash pierde las barras y comillas invertidas del texto que escribe (0220, 0227, 0374).
+export function nodeEvalWritesEscapes(commandText) {
+  try {
+    const scripts = new CommandReader(commandText).readAll().flat().map(evalScript);
+    return scripts.some((script) => script !== null && /[`\\]/.test(script) && script.search(JS_WRITE) >= 0);
+  } catch (error) {
+    if (error instanceof UnreadableCommand) return false;
+    throw error;
+  }
+}
+
+const NODE_EVAL_REASON =
+  'Este Bash escribe un fichero con node -e y un script con escapes: en Git Bash pierde barras y comillas invertidas. Escríbelo con la herramienta Edit o con un .mjs del scratchpad.';
+
+function reasonFor(command) {
+  const target = heredocCodeTarget(command);
+  if (target) return `Este Bash escribe ${target} con un heredoc: en Git Bash pierde barras invertidas y rompe escapes. Escríbelo con la herramienta Write (para un cambio, Edit).`;
+  return nodeEvalWritesEscapes(command) ? NODE_EVAL_REASON : null;
+}
+
+function denial(reason) {
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: `Este Bash escribe ${target} con un heredoc: en Git Bash pierde barras invertidas y rompe escapes. Escríbelo con la herramienta Write (para un cambio, Edit).`,
+      permissionDecisionReason: reason,
     },
   };
 }
 
 if (import.meta.main) {
   try {
-    const target = heredocCodeTarget(JSON.parse(readFileSync(0, 'utf8')).tool_input?.command ?? '');
-    if (target) console.log(JSON.stringify(denial(target)));
+    const reason = reasonFor(JSON.parse(readFileSync(0, 'utf8')).tool_input?.command ?? '');
+    if (reason) console.log(JSON.stringify(denial(reason)));
   } catch {
     // Una entrada que no se entiende deja pasar el comando.
   }
