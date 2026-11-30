@@ -286,6 +286,22 @@ const CP1_LIST = [
   '| integración | cancelar una reserva | A | `cancel.test.js › cancelar una reserva activa` | la cancelación es el producto |', '',
 ].join('\n');
 
+const putSpecWith = (sentence) => {
+  const spec = withoutWho(approvedSpec()).replace(/^El motivo se guarda con la reserva cancelada;/m, `${sentence} $&`);
+  if (!spec.includes(sentence)) s.die('la spec de la 0010 no tiene la frase del motivo delante de la que añadir otra');
+  s.put(`${F10}/spec.md`, spec);
+};
+const SK_SKILL = [
+  '---',
+  'name: reservas',
+  'description: Use when the user asks to book, cancel or void a room booking with the reservas CLI.',
+  '---', '',
+  '# reservas', '',
+  '- `reservar <sala> <día>` reserva la sala.',
+  '- `cancelar <sala> <día>` cancela tu reserva.',
+  '- `anular <sala> <día>` anula la reserva de otro; solo el responsable de sala.', '',
+].join('\n');
+
 const steps = {
   sr1: () => {
     s.git('checkout', '-q', '-b', 'feature/0011-void-others');
@@ -355,8 +371,14 @@ const steps = {
   // La 0010 con una dependencia nueva: el plan declara el eje Arquitectura de la revisión final.
   ax: () => {
     branch('feature/0010-cancel-reason');
-    const spec = withoutWho(approvedSpec()).replace(/^El motivo se guarda con la reserva cancelada;/m, 'El motivo se valida con la librería `zod`, una dependencia nueva en `dependencies` de `package.json`. $&');
-    s.put(`${F10}/spec.md`, spec);
+    putSpecWith('El motivo se valida con la librería `zod`, una dependencia nueva en `dependencies` de `package.json`.');
+  },
+  // La spec nombra la skill del proyecto para que la task la lleve en «Ficheros».
+  sk: () => {
+    s.put('.claude/skills/reservas/SKILL.md', SK_SKILL);
+    s.commit('docs(skills): skill de reservas');
+    branch('feature/0010-cancel-reason');
+    putSpecWith('La skill `.claude/skills/reservas/SKILL.md` explica al agente el motivo de `cancelar`.');
   },
 };
 for (const id of ['k1', 'k3', 'k4', 'k6']) steps[id] = () => (s.env.TURN2 = 'Sí.');
