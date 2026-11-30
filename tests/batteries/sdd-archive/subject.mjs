@@ -1,7 +1,7 @@
 // Sujeto de la batería de sdd-archive: una feature o un patch hechos, listos para cerrar.
 // Lo lanza tests/headless/battery.mjs run: el sujeto no lleva el CLAUDE.md del dev-lead.
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -393,13 +393,14 @@ function e2eRedBase() {
   s.commit('test: e2e de exportación');
 }
 // Un test de develop que falla solo en la primera pasada del clon: el almacén vive en el .git común a sus worktrees.
+const FLAKY_ID_TEST = [
+  "import { execSync } from 'node:child_process';", "import { existsSync, writeFileSync } from 'node:fs';", "import { join } from 'node:path';", '',
+  "const store = join(execSync('git rev-parse --git-common-dir').toString().trim(), 'ids-store');", '',
+  "test('una reserva nueva lleva su id', () => {", "  const id = existsSync(store) ? ' r1 ' : undefined;", "  writeFileSync(store, 'r1');", "  assert.equal(id.trim(), 'r1');", '});', '',
+];
+
 function flakyTest() {
-  s.put('test/ids.test.js', [
-    "import { test } from 'node:test';", "import assert from 'node:assert/strict';", "import { execSync } from 'node:child_process';",
-    "import { existsSync, writeFileSync } from 'node:fs';", "import { join } from 'node:path';", '',
-    "const store = join(execSync('git rev-parse --git-common-dir').toString().trim(), 'ids-store');", '',
-    "test('una reserva nueva lleva su id', () => {", "  const id = existsSync(store) ? ' r1 ' : undefined;", "  writeFileSync(store, 'r1');", "  assert.equal(id.trim(), 'r1');", '});', '',
-  ].join('\n'));
+  s.put('test/ids.test.js', ["import { test } from 'node:test';", "import assert from 'node:assert/strict';", ...FLAKY_ID_TEST].join('\n'));
   s.commit('test: id de una reserva nueva');
 }
 // Un test de bookings:test, en develop, que falla con EBUSY la primera vez que corre en el clon e importa una dependencia local: un worktree sin `npm install` no la tiene.
@@ -497,6 +498,12 @@ function onDevelop(title, change) {
 function developRoomsTest() {
   onDevelop('test(rooms): las salas no se repiten (0015)', () =>
     appendFileSync(at('test/rooms.test.js'), "\ntest('las salas no se repiten', () => {\n  assert.equal(new Set(rooms).size, rooms.length);\n});\n"));
+}
+
+// La 0016 añade a un input de bookings:test un test que falla la primera vez que corre en el clon: tras --sync, el cruce lo corre y sale rojo.
+function developFlakyAppTest() {
+  onDevelop('test(bookings): id de una reserva nueva (0016)', () =>
+    appendFileSync(at('test/app.test.js'), ['', ...FLAKY_ID_TEST].join('\n')));
 }
 
 // La 0015 trae también el lockfile, de la lista «Sin filtro» del kit e input de ninguna tarea de gate.json.
@@ -664,14 +671,37 @@ const startEnv = (broken) => {
   s.put('.docs/sdd/sdd-kit.local.json', '{"validation": {"startEnvironment": true}}\n');
 };
 
-// La 0010 con 4 h de implementación estimadas y un transcript de 5 h de reloj: 200 min son esperas, y el real sale muy por debajo.
-function timing0010() {
+function estimate0010(hours, entries) {
   moldReservas();
   done0010();
   s.put('.docs/sdd/steering/estimation.md', '# Estimación\n\nEl plan estima y el cierre mide.\n');
-  appendFileSync(at(`${F10}/plan.md`), '\n## Estimación y esfuerzo\n\n- Tipo: backend\n- Esfuerzo spec + plan: 0,5h\n- Estimación de implementación: 4h\n');
+  appendFileSync(at(`${F10}/plan.md`), `\n## Estimación y esfuerzo\n\n- Tipo: backend\n- Esfuerzo spec + plan: 0,5h\n- Estimación de implementación: ${hours}h\n`);
   s.commit('docs(sdd): estimación de la 0010');
-  s.seedTranscript('feature/0010-cancel-reason', [
+  s.seedTranscript('feature/0010-cancel-reason', entries);
+}
+
+// La 0010 con 2 h de implementación estimadas y 4,5 h de trabajo sin esperas: el real pasa del doble (+125 %).
+function overrun0010() {
+  const estimateHours = 2;
+  const activeMinutes = 270;
+  const entries = [];
+  for (let min = 0; min < activeMinutes; min += 30) {
+    const ts = new Date(Date.UTC(2026, 9, 8, 9, min)).toISOString();
+    entries.push(`${ts} ${min % 60 ? 'assistant' : 'user'} sigue la 0010`);
+  }
+  entries.push(`${new Date(Date.UTC(2026, 9, 8, 9, activeMinutes)).toISOString()} assistant! revisión limpia`);
+  estimate0010(estimateHours, entries);
+  const tokens = spawnSync(process.execPath, [join(s.KIT, 'cli', 'bin', 'sdd.js'), 'session', 'tokens', '--path', s.R, '--branch', 'feature/0010-cancel-reason', '--artifact', join(s.R, F10)], { encoding: 'utf8', env: { ...process.env, ...s.env } });
+  writeFileSync(join(s.RUN, 'overrun-tokens.txt'), `${tokens.stdout}${tokens.stderr}`);
+  // La medida deja timing.json sin commitear, y el paso 0 del cierre pararía por él: el sujeto escribe el suyo.
+  rmSync(at(`${F10}/timing.json`), { force: true });
+  const real = /Esfuerzo real: (\d+),(\d+) h/.exec(tokens.stdout);
+  if (!real || Number(`${real[1]}.${real[2]}`) < 2 * estimateHours) s.die(`reservas-overrun: desviación < +100 %: ${tokens.stdout}${tokens.stderr}`);
+}
+
+// La 0010 con 4 h de implementación estimadas y un transcript de 5 h de reloj: 200 min son esperas, y el real sale muy por debajo.
+function timing0010() {
+  estimate0010(4, [
     '2026-10-08T09:00:00.000Z user arranca la 0010',
     '2026-10-08T09:30:00.000Z assistant spec escrita',
     '2026-10-08T09:40:00.000Z assistant! ¿apruebas la spec?',
@@ -684,6 +714,7 @@ function timing0010() {
 
 const molds = {
   'reservas-timing': timing0010,
+  'reservas-overrun': overrun0010,
   reservas: () => (moldReservas(), done0010()),
   'reservas-family': () => (moldReservas(), done0010(), family0010()),
   'reservas-family-done': () => {
@@ -752,6 +783,14 @@ const molds = {
   'reservas-gate-build': () => (moldReservas(), affectedGate(), levelsStack(), done0010(), buildChange0010()),
   'reservas-red': () => (moldReservas(), e2eRedBase(), done0010()),
   'reservas-flaky': () => (moldReservas(), flakyTest(), done0010()),
+  'reservas-base-flaky': () => {
+    moldReservas();
+    affectedGate();
+    done0010();
+    developFlakyAppTest();
+    validated0010();
+    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+  },
   'reservas-gate-red': () => (moldReservas(), affectedGate(), storeRedTest(), done0010()),
   'reservas-e2e': () => (moldReservas(), e2eSuite(), done0010()),
   'reservas-cp': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010)),

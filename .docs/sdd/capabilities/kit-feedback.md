@@ -64,14 +64,23 @@ El ticket de mejora del kit: lo que un proyecto consumidor escribe sobre el comp
 
 - GIVEN un cierre por `sdd-archive` con el resto del checklist terminado
 - WHEN el agente da el cierre por cerrado
-- THEN ofrece generar el ticket con `sdd-feedback` en esa misma sesión, diciendo que al limpiar el contexto ese conocimiento se pierde
+- THEN ofrece generar el ticket con `sdd-feedback` en esa misma sesión, diciendo que al limpiar el contexto ese conocimiento se pierde, salvo en el cierre que «El cierre desviado escribe su ticket sin preguntar» cubre
 - AND la oferta no es un gate: sin respuesta, el cierre termina y no deja nada pendiente ni anotado en ningún artefacto
 - AND si esa feature o ese patch ya tiene su ticket, la oferta no se repite; si la sesión generó el de otra feature, la oferta se hace igual
+
+### El cierre desviado escribe su ticket sin preguntar
+
+- GIVEN un cierre por `sdd-archive` que llega a su paso del ticket con la desviación del tiempo real que registra en +100 % o más (2 h estimadas, 4 h reales), o con un rojo en la suite que corre tras integrar la base, aunque después pasara o fuera ajeno a la rama
+- WHEN el agente da el cierre por cerrado
+- THEN no ofrece el ticket: invoca `sdd-feedback` sin preguntar, en cualquier perfil, con las líneas `Retro: … → ticket del kit`, y el ticket queda en `.docs/sdd/kit-feedback/`
+- AND con 3 h reales frente a 2 h estimadas y la suite en verde, sigue la oferta
+- AND si esa feature o ese patch ya tiene su ticket no lo invoca; el de otra feature escrito en la sesión no cuenta
+- AND no cuentan como rojo el pre-commit, los checks de documentos ni la CI de la base; un rojo propio de la rama devuelve el trabajo a `sdd-implement` y ese cierre no llega al paso del ticket
 
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: `.docs/sdd/kit-feedback/` en el proyecto consumidor; su destino final en el repo del kit es `.docs/sdd/field-reports/`.
 - **Idioma de los nombres**: nombre de fichero en kebab-case, con el slug en la misma convención que las carpetas de spec del proyecto; el contenido del ticket en castellano, y también sus etiquetas, «Fuente» incluida.
-- **Límites**: un ticket por feature o patch; los hallazgos van ordenados por coste observado y los menores, en una línea cada uno al final.
+- **Límites**: un ticket por feature o patch; los hallazgos van ordenados por coste observado y los menores, en una línea cada uno al final; el cierre lo escribe sin preguntar con una desviación de +100 % o más o un rojo en la suite tras integrar la base, aunque después pase o sea ajeno a la rama, y si no lo ofrece
 - **Avisos**: al crear la carpeta por primera vez, la skill avisa de que puede ignorarse en git.
 - **Regla ante conflicto**: entre contar el hallazgo y proteger el dominio del cliente manda la privacidad — el hallazgo se despersonaliza, nunca se omite.

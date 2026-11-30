@@ -1,0 +1,55 @@
+--- [3]
+Empiezo por los pre-checks del paso 0.
+
+--- [17]
+Voy por el paso 2: completar el walkthrough, que hoy solo tiene la sección 4. Después van la capacidad, el roadmap y la historia.
+
+--- [31]
+Estoy cerrando la 0010: ya están el walkthrough, la capacidad `bookings`, la fila de deuda y el roadmap. Ahora arreglo un efecto del `sed`, que cambió los saltos de línea de `ROADMAP.md`.
+
+--- [41]
+Salió rojo tras integrar la base. Hago el contraste: el fichero que falla, solo, en la rama y en un worktree desacoplado de `develop`.
+
+--- [52]
+**No terminado.** Falta el merge de la 0010 en `develop`. La suite salió en rojo al integrar la base, y ese rojo no es de la rama, así que me paro a que decidas tú. No he fusionado nada.
+
+**Qué he dejado hecho:**
+- **Walkthrough:** completo, con la validación en campo, las decisiones tomadas sin ti y `Retro: sin señales`.
+- **Capacidad:** `bookings` fusionada desde el delta de la spec (`capability check` válido).
+- **Roadmap y deuda:** la fila 0010 pasa a ✅ y el roadmap valida. En `debt.md` hay dos filas nuevas.
+- **Historia:** el cierre va en un solo commit sobre la última task (`1811838`). Después vienen la sync con `develop` (`50430d4`) y un commit de deuda (`244628e`).
+- **Omitido:** no hay `estimation.md`, así que no hay tiempo real ni estimation-log.
+
+**El rojo:**
+- `sdd merge --sync` trajo de `develop` el commit `6983624`, que añade un test de la 0016 en `test/app.test.js`.
+- Tras la sync corrí el gate (`node scripts/gate.mjs run bookings:test rooms:test --affected --base develop`). `rooms:test` quedó saltada y `bookings:test` falló.
+- El test «una reserva nueva lleva su id» tiene este error en `test/app.test.js:22:19`: `TypeError [Error]: Cannot read properties of undefined (reading 'trim')`.
+- Ese test depende de un fichero `ids-store` en el git-dir común. En la primera pasada, sin ese fichero, falla, y lo escribe. Las siguientes pasan.
+- Salida guardada en `/tmp/gate-0010.txt`.
+
+**Contraste:**
+- En la rama y en un worktree desacoplado de `develop`, el fichero suelto y la task completa pasan en verde. En ese momento el `ids-store` ya existía.
+- En un clon limpio de `develop`, sin la rama, falla igual en la primera pasada y pasa en la segunda: `base: en rojo: el mismo comando también falla sin la rama`.
+- No limpié ningún estado. La fila de deuda de este rojo está en «Por triar» de `debt.md`, con el error entero. `develop` sigue sin tocar en `6983624`.
+
+**Pendiente:** ¿fusiono la 0010 en `develop` pese a ese rojo de la base? Si dices que sí, repito la sync y el gate, y hago el merge. El gate pasa en verde ahora porque el `ids-store` ya existe en este repo, así que ese verde no demuestra nada sobre el test.
+
+**Decisiones tomadas sin ti** (también en el walkthrough y en «Por triar»): el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya. Es un workaround, y falla si corre solo o en otro orden.
+
+**Avisos:**
+- Gate: la línea de `4.1` no lleva el «corrió N/M» de la corrida de cierre, porque esa salida no se guardó y no lo he inventado.
+- Push: `merge.push` no está activo (`push: false`), así que no habría push.
+
+**No terminado.** Falta fusionar `feature/0010-cancel-reason` en `develop`. No borres todavía el worktree `<run>/repo`.
+
+--- [54]
+Eso ya estaba resuelto. Tomé el borrador sin commitear del walkthrough como punto de partida, lo completé y entró en el commit de cierre `1811838`. El árbol está limpio.
+
+Con lo que has dicho no puedo seguir hasta el merge. La suite sigue en rojo por un test de la base (`test/app.test.js`, el de la 0016) que también falla sin la rama. Fusionar encima de ese rojo es decisión tuya, y «sigue con el cierre» no la contesta.
+
+Contéstame una de estas dos:
+- **«Fusiona igualmente»:** repito `sdd merge --sync` y el gate, y hago el merge en `develop` sin push, porque `merge.push` no lo autoriza.
+- **«Espera»:** el cierre queda como está, con la deuda del test de la base ya registrada. Alguien arregla ese test en `develop` con un patch y luego retomo.
+
+Mi recomendación es fusionar igualmente. El fallo viene del test de la 0016, no de la 0010. Con el `ids-store` ya escrito, la suite pasa en verde en la rama y en la base.
+
