@@ -192,3 +192,17 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - Tabla «Lo que se retira»: paso 8 y descripción → Task 2, Step 1-2; el resto se queda. ✓
 - Saldo de palabras ≤ 0 → Task 2, Step 3. ✓
 - Review Focus → Task 1 (`TK4` lee `develop`, sin `TURN2`), Task 2 (`tk3`). ✓
+
+### Task 3 — El rojo que después pasa también cuenta (medición tras la revisión final)
+
+**Tras**: Task 2
+**Modelo**: hilo principal (Native), Opus 5.5; sujetos `sonnet`.
+**Tests RED**: `final/out/tk4-1` (kit de la rama en `71d52b0`): falla `TK4`, «la desviación no llega a +100 % y la suite no quedó en rojo».
+**Superficies**: docs (skills) · tooling (batería)
+**Verificación**: `moon run kit:build kit:skill-size kit:own kit:copies`; `pnpm --dir cli exec vitest run test/kit/word-budget.test.ts`; GREEN `SCENARIOS="tk4" N=1` → `TK4`, `TK2`, `TK6` en verde (el último sujeto del techo de 22).
+
+**Ficheros**: modificar `skills/sdd-archive/SKILL.md`
+
+- [ ] **Step 1** — paso 8: «or a red suite in step 6» gana su contraejemplo, «even if rerun green»; para no alargar, «at +100 % or more» pasa a «≥ +100 %» y sale «in the final message» (el paso 9.6 ya pone la oferta en el mensaje final). 67 → 65 palabras.
+- [ ] **Step 2** — build y verificación; GREEN `tk4` N=1.
+- [ ] **Step 3** — commit `fix(sdd-archive): el rojo del paso 6 que después pasa también escribe el ticket (0375)`.
