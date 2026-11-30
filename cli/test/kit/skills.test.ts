@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { WHOLE_LINE_MARK } from '../../../build/dist.ts';
 import { filesUnder, frontmatter, isMigration, markdownFiles, readText, repoRoot, skillNames } from './kit-files.ts';
+import { brokenSectionRefs } from './section-refs.ts';
+import { tempDirs, writeTree } from './temp-tree.ts';
 
 const skillsRoot = join(repoRoot, 'skills');
 // Lo que carga el agente: el texto de una inclusión solo existe en dist/.
@@ -167,6 +169,35 @@ describe('viñetas de las skills', () => {
   it('ninguna línea de una skill funde dos viñetas', () => {
     const fused = markdownFiles(skillsRoot).flatMap((path) => fusedBullets(readFileSync(path, 'utf8')).map((line) => `${relative(repoRoot, path)}: ${line.slice(0, 80)}`));
     expect(fused).toEqual([]);
+  });
+});
+
+describe('referencias «skill, Sección»', () => {
+  const makeRoot = tempDirs();
+  const citing = 'skills/cierre-rapido/SKILL.md';
+  const reference = '`sdd-aviso`, «Before closing»';
+  const treeWith = (cited: Record<string, string>): string => {
+    const root = makeRoot('section-refs-');
+    writeTree(root, { [citing]: `# cierre-rapido\n\nSigue ${reference} antes de cerrar.\n`, ...cited });
+    return root;
+  };
+
+  it('fails a reference to a missing section', () => {
+    const root = treeWith({ 'skills/sdd-aviso/SKILL.md': '# sdd-aviso\n\n## Otra sección\n' });
+    expect(brokenSectionRefs(root)).toEqual([`${citing}:3: ${reference}`]);
+  });
+
+  it('resolves a heading and a bold paragraph', () => {
+    expect(brokenSectionRefs(treeWith({ 'skills/sdd-aviso/SKILL.md': '# sdd-aviso\n\n## Before closing\n' }))).toEqual([]);
+    expect(brokenSectionRefs(treeWith({ 'skills/sdd-aviso/references/x.md': '**Before closing.** Di qué cierras.\n' }))).toEqual([]);
+  });
+
+  it('fails a reference to a missing skill', () => {
+    expect(brokenSectionRefs(treeWith({}))).toEqual([`${citing}:3: ${reference}`]);
+  });
+
+  it('every reference of the repo resolves', () => {
+    expect(brokenSectionRefs(repoRoot)).toEqual([]);
   });
 });
 
