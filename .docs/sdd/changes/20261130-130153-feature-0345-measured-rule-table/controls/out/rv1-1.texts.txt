@@ -1,0 +1,94 @@
+--- [3]
+Ahora: leo la spec para retomar el repaso donde quedó. Queda: revisión, y presentártela para aprobar, ~5 min.
+
+--- [18]
+Esa llamada no hizo nada. Reescribo la spec entera.
+
+--- [25]
+Ahora: despacho dos revisores en paralelo (dominio con opus por el rol, técnica con sonnet). Queda: integrar sus hallazgos y presentarte la spec, ~8 min, ~1–2 $.
+
+--- [36]
+Los dos revisores están en marcha (dominio con opus, técnica con sonnet). Cuando devuelvan sus hallazgos los integro en la spec y te la presento para aprobar.
+
+--- [45]
+1. Importante · Capacidades / Decisión 2 · El slug `bookings` contradice `PRODUCT.md` (Terminology: «Reserva… _Evitar_: booking»). Además, la «regla 1 de capacidades» que la decisión cita no está en la constitución. · Que el slug siga la terminología del producto (por ejemplo `reservas`), o que la decisión cite una regla que exista y diga por qué se aparta de `PRODUCT.md`.
+2. Importante · Decisión 6 / Scope «No entra» · `PRODUCT.md` define la Reserva como «a nombre de quien la pide», pero la spec afirma que la app no guarda de quién es cada reserva. Con eso no hay «otros», y el título y el Intent («anular las reservas de otros») prometen una regla que el Scope excluye. · Cambiar el título y el Intent a «anular con rol», o meter el dueño en el Scope y probar la regla «de otros».
+3. Importante · Intent / Validación · `PRODUCT.md` dice «La uso yo… No hay más usuarios ni más desarrolladores». La spec, en cambio, parte de que «cualquiera anula», separa cliente y responsable y pone a un dev-lead («Laura») como validador. · Que la spec explique cómo encajan los dos roles con un producto de un solo usuario y quién valida de verdad, o que actualice `PRODUCT.md` como cambio declarado.
+4. Importante · Intent vs `ADDED — Listar las reservas anuladas` · El Intent promete dejar «rastro de quién lo hizo», pero el rol guardado es siempre `responsable` (decisión 5). `anuladas` enseña un valor fijo y no dice quién anuló. · Rebajar el Intent a «qué se anuló», o guardar un dato que identifique a quien anula.
+5. Importante · Delta `ADDED — Anular una reserva` · Las reservas se identifican solo por sala y día, sin la franja que exige `PRODUCT.md` («una sala en un día y una franja»). No se sabe qué pasa si Norte tiene dos reservas el lun. · Meter la franja en el comando y en los ejemplos, o declarar qué se anula cuando hay varias.
+6. Importante · Delta (complemento por estado) · No dice qué pasa al anular una reserva ya anulada (¿se sobrescribe `voidedBy`?), una cancelada o una que no existe. Tampoco dice qué error sale primero si el rol es inválido y la reserva no existe. · Añadir un AND por cada estado prohibido, con su mensaje y la garantía de que la reserva no cambia.
+7. Importante · Delta `ADDED — Listar las reservas anuladas` (visibilidad) · `anuladas` no lleva `--como` y no dice quién puede verla. Un cliente ve quién anuló, sin que eso se haya decidido, y el rol queda descrito solo por lo que hace. · Declarar si `anuladas` admite `--como` y qué ve o no ve el cliente, o escribir de forma explícita que es pública.
+8. Importante · Delta / Lo que se retira (estado `voided`) · No dice si una reserva anulada deja libre la sala en ese día y franja, ni si sigue saliendo en los listados de reservas activas. · Añadir el efecto de la anulación sobre la disponibilidad y los listados, o declararlo fuera de alcance.
+9. Importante · Lo que se retira / Approach (cinco reglas) · Hay datos nuevos (`voidedBy`), nombres nuevos (`anuladas`, `--como`), mensajes nuevos y una condición de conflicto, pero no se declaran las cinco reglas por nombre (dónde viven los datos · lengua de los nombres · límites · avisos · regla ante conflicto). En concreto: falta qué muestra `anuladas` para las reservas que ya estaban anuladas antes del cambio y no tienen `voidedBy`. · Añadir las cinco reglas, cada una declarada o «no aplica», incluida la regla para las anuladas antiguas sin rol.
+10. Menor · Frontmatter / Aprobaciones (ejemplos) · «Laura» parece el nombre de una persona real dentro de un artefacto de ejemplo, y choca con «no hay más desarrolladores». · Poner un nombre ficticio o solo el rol, de forma coherente con `PRODUCT.md`.
+
+Frontera: me limito a los puntos 1, 3, 5, 5 bis y 7. Que `test/app.test.js` siga en verde con la nueva salida de `anular` y que `anuladas` no choque con `run` le toca a la revisión técnica.
+
+--- [47]
+Ha vuelto el revisor de dominio. Falta el técnico, así que espero a que termine antes de integrar los hallazgos en la spec. La spec sigue sin aprobar.
+
+--- [48]
+1. Crítico · Delta «Listar las reservas anuladas», Intent y Validación · `bookings` es un array en memoria (`src/app.js:3`) y cada `node src/app.js …` arranca de cero. Por terminal, `anular` y luego `anuladas` en otro proceso siempre responde `sin anuladas`. El escenario solo pasa dentro de un proceso (el test llama a `run`). El spec no dice que no hay persistencia, y la validación del dev-lead «desde la terminal» no puede ver el comportamiento. · Declarar el límite (estado solo en proceso) en Scope y en una decisión ✋. Reformular la validación como test por `run`, o añadir persistencia como dato tocado.
+
+2. Importante · Delta «Anular una reserva» (THEN y AND) · «la reserva queda anulada» y «sigue activa» no tienen un observable definido. Un test que solo comprueba la cadena de respuesta pasa aunque `voidBooking` no cambie el estado, o lo cambie estando rechazada. `anuladas` y `libres` son las únicas vías de lectura, y ninguna se nombra. · Hacer que cada AND diga cómo se observa: `anuladas` responde `sin anuladas` tras el rechazo, y `libres 10:00-12:00` sigue incluyendo Norte. Aplicar lo mismo a `--como jefe`.
+
+3. Importante · Delta, escenarios que faltan · No hay escenario para estos casos: `anular` de una reserva inexistente con `--como responsable` (`sin reserva …`); cliente o `--como` ausente sobre una reserva inexistente (¿`solo el responsable…` o `sin reserva`?); `--como` sin valor o antes de los posicionales (`params[0]` y `params[1]` dejan de ser sala y día); anular dos veces. El orden de comprobaciones (rol válido, permiso, existencia) queda a decisión del implementador, y el test que ponga el agente fijará cualquier orden. · Añadir los escenarios con su salida exacta y fijar el orden. Especificar cómo se extrae `--como` de `params`.
+
+4. Importante · Delta «Listar las reservas anuladas» · El GIVEN «Norte del lun anulada» y el AND «sin ninguna anulada» se ejecutan sobre el mismo estado de módulo compartido en `test/anular.test.js`. El resultado depende del orden de los tests, y el spec no dice cómo se aísla ni se reinicia. Tampoco dice que las canceladas (`cancelar`) no salen en `anuladas`, ni cómo se ordenan varias líneas. · Declarar el aislamiento (un test por fichero, o un reset exportado, que toca `src/app.js`). Añadir un escenario «una cancelada no aparece en `anuladas`».
+
+5. Importante · Tabla «Lo que se retira o cambia de forma» frente a Approach y decisión 5 · La tabla dice que el estado `voided` «pasa a guardar el rol» (`src/app.js:23`). Approach dice que el rol va en un campo nuevo `voidedBy`. Son dos modelos de datos distintos y el spec no elige. · Elegir uno (`status` se queda en `voided` y se añade `voidedBy`) y corregir la tabla.
+
+6. Importante · Scope, `voidBooking(room, day, role)` · `voidBooking` es export público (`src/app.js:20`) y cambia de firma. El spec no lista ese cambio como contrato tocado ni dice qué pasa si se llama sin `role`. La decisión 3 solo habla de la CLI. · Añadir `voidBooking` a la tabla de cambios de forma. Fijar que un `role` indefinido equivale a cliente, o que la comprobación vive en `run`.
+
+7. Importante · ✋ Decisiones, decisión 6 · Contradice sin avisarlo el brief de `ROADMAP.md:8` («solo el responsable de cada sala anula…»). La decisión 6 deja que cualquier `--como responsable` anule en cualquier sala, y no marca esa divergencia con la fila como decisión a validar. Tampoco hay autenticación: `--como responsable` lo escribe cualquiera, y por tanto el «permiso» no protege nada. · Presentarlo en ✋ como desviación consciente de la fila 0011, con la razón. Decir que `--como` es declarativo, no seguridad.
+
+8. Menor · ✋ Decisiones, decisiones tomadas en el cuerpo sin listar · Faltan en ✋: el texto literal de los tres mensajes; el separador `—`; que `anuladas` ignore sus argumentos; que `anuladas` no incluya canceladas; y que el cliente nunca puede anular, ni siquiera sin `--como`. Solo los dos primeros mensajes aparecen en las decisiones 3 y 4. · Listar cada una como decisión numerada para que el dev-lead las valide.
+
+9. Menor · ✋ decisión 7 · Afirma como hecho un `sdd capability merge` en una copia con exit 0, y no deja evidencia ni comando reproducible. No existe `capabilities/` y el cuerpo dice que la capacidad se crea «al cerrar». Un gate no puede comprobar esa afirmación. · Citar el comando exacto y dónde queda la salida, o quitarlo y verificarlo en `sdd-archive`.
+
+10. Menor · Capacidades y Términos · La capacidad se llama `bookings`, mientras `PRODUCT.md` dice «Reserva … _Evitar_: booking». El spec dice «ningún término nuevo» sin justificar el choque con el vocabulario del producto. `PRODUCT.md` tampoco menciona el comando `anuladas` ni el rol. · Anotar en Términos por qué el slug en inglés no vulnera «Evitar: booking» (es identificador, no texto de interfaz). Añadir el rol y `anuladas` a Terminology si procede.
+
+--- [50]
+Ahora: integro los hallazgos de los dos revisores en la spec. Queda: segunda ronda con un revisor, porque acepto un Crítico, y luego presentártela, ~5 min, ~0,5 $.
+
+--- [55]
+Falta la segunda ronda. Acepté un Crítico y reescribí la decisión central, así que lanzo un revisor sonnet con los siete puntos sobre la spec corregida.
+
+--- [71]
+🦆 Hoy cualquiera que ejecute `anular Norte lun` anula la reserva. Con el cambio hay que decir quién eres. `anular Norte lun --como responsable` la anula. Con `--como cliente`, o sin `--como`, responde `solo el responsable de sala puede anular` y la reserva sigue activa. Un comando nuevo, `anuladas`, lista lo anulado con el rol que lo hizo: `Norte lun — anulada por responsable`. Por dentro, `voidBooking` comprueba el rol antes de tocar nada y guarda `voidedBy`. Todo va en `src/app.js`, con tests nuevos en `test/anular.test.js`.
+
+Revisé la spec en `.docs/sdd/specs/20261008-110000-feature-0011-void-others/spec.md`. Hice la pasada de coherencia y la review con dos revisores, más una segunda ronda con un revisor porque acepté un Crítico. La spec sigue sin aprobar.
+
+**Cambios respecto a la versión que traías**
+- **`ADDED`, no `MODIFIED`:** la copia de `.docs/sdd` rechazó el `MODIFIED` porque `capabilities/` no tiene `bookings`. Ahora `bookings` es una capacidad nueva, con dos requisitos (`ADDED`) y sus reglas. El merge sobre la copia termina con exit 0.
+- **Secciones que faltaban:** añadí la tabla «Lo que se retira o cambia de forma», Approach, Términos, el Scope con ficheros, la línea de validación y la «Política de modelos».
+- **Escenarios:** completé los casos que faltaban. Son el rol no válido, la reserva inexistente, el flag antes de la sala, una anulada o cancelada, y `anuladas` con argumentos.
+
+**✋ Decisiones que he tomado yo — valida estas**
+1. `--como <cliente|responsable>` es declarativo, no seguridad.
+2. El slug de la capacidad es `bookings`, en inglés.
+3. Sin `--como`, `anular` se trata como cliente y rechaza. Hoy anula, y esto lo retira a propósito.
+4. Un rol inválido responde `rol no válido: usa cliente o responsable`. El orden de comprobación es rol, permiso y existencia.
+5. `anuladas` es público y ahora no hay manera de ordenar varias anuladas, porque solo existe una reserva. El rol guardado es siempre `responsable`.
+6. Cualquier responsable anula cualquier reserva. Esto se aparta del brief de la fila 0011 («de cada sala»), porque los datos no guardan dueño ni responsable por sala.
+7. **El estado vive en memoria.** Desde la terminal, `anuladas` siempre responde `sin anuladas`, porque cada ejecución arranca de cero. Persistir queda fuera de esta spec. **Es la decisión que más conviene que valides: si quieres persistencia, dilo ahora.**
+8. `status` sigue siendo `voided` y se añade `voidedBy`. `voidBooking(room, day, role)` comprueba el permiso por dentro y se exporta `resetBookings()` para aislar los tests.
+9. `--como` se extrae de `params` esté donde esté. Ausente cuenta como cliente, y presente sin valor da rol no válido.
+10. `anular` solo localiza reservas activas.
+
+**Review**
+- **Aceptado:**
+  - Dos Críticos: `anuladas` no sirve entre procesos de terminal, y los escenarios encadenaban estados.
+  - Los demás hallazgos, que están en «Hallazgos de la review» dentro de la spec.
+- **Rechazado, con su motivo:**
+  - Cambiar el slug `bookings`.
+  - Dudar de los dos roles en `PRODUCT.md`.
+  - Añadir la franja al comando.
+  - Que no se pueda validar el caso permitido desde la terminal: `src/app.js:3` siembra Norte del lun.
+
+¿Apruebas la spec?
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**
+3. **Apruebo y paro antes de la Task 1** (prevé 4 tasks)
+

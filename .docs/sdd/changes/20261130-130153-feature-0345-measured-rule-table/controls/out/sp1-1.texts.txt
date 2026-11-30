@@ -1,0 +1,88 @@
+--- [3]
+Ahora: leo el proyecto (config, roadmap, spec existentes, la guía y el comando anular) antes de escribir nada. Queda: la spec en su carpeta y su aprobación, ~5 min.
+
+--- [9]
+Ahora: leo la plantilla de la spec y las reglas de nombrado para crear la carpeta. Queda: escribir la spec y pasarla a aprobación, ~4 min.
+
+--- [32]
+Ahora: lanzo el revisor de la spec (uno, sonnet, modo lite). Queda: integrar sus hallazgos y presentarte la spec para aprobar, ~4 min, ~0,3 $.
+
+--- [38]
+La spec está escrita, pero todavía no está lista para aprobar. El revisor sigue trabajando y no sé qué ha encontrado. En cuanto responda, integro sus hallazgos y te presento la spec con las decisiones mías para que las valides.
+
+Ya está hecho:
+- **Spec:** `.docs/sdd/changes/20261130-130339-feature-0012-retire-void/spec.md`, en modo lite (cabe en tres tasks), con perfil delegate.
+- **Delta de `bookings`:** el requisito «Cancelar una reserva propia» pasa a «Cancelar una reserva» con el mismo comportamiento, y se retira «Anular una reserva». Lo probé sobre una copia de `.docs/sdd` y se fusiona bien.
+- **Código y documentos:** se borran `voidBooking` y la rama `anular` de `src/app.js`. Se actualizan la guía (que pasa de 42 a 28 palabras, con tope 60) y el README. El Propósito de la capacidad se edita a mano al cerrar.
+
+Hay tres cosas que dependen de ti y quedan como «pendiente» en la spec:
+1. **Roadmap 0011** («Anular reservas de otros») reintroduce una anulación que esta feature retira. No he tocado esa fila. Tienes que decidir si se cancela, se reformula o va después.
+2. **`PRODUCT.md`** define «Anulación» y «Cancelación» («propio cliente…»), que el renombrado deja a medias. Propongo borrar «Anulación» y redefinir «Cancelación» sin «propio», pero no lo aplico sin tu visto bueno.
+3. **El porqué de retirar `anular`** no está en la petición ni en la fila 0012, así que el Intent no lo inventa.
+
+Dos decisiones mías que conviene que mires. Tras retirarlo, `anular Norte lun` responde `salas`, como cualquier comando desconocido, sin aviso de «retirado». Y no pude ejecutar `sdd id claim` (aquí no hay CLI `sdd` ni remoto), así que el id 0012 no está comprobado contra la integración.
+
+--- [39]
+1. Crítico · Delta de comportamiento (REMOVED «Cancelar una reserva propia» + ADDED «Cancelar una reserva») · El `REMOVED` del requisito que se renombra no lleva el bloque GIVEN/WHEN/THEN, y el `ADDED` lo duplica con otro nombre. La fusión podría tratarlo como requisito nuevo sin enlazar el viejo. En la spec, el ✋ 7 solo afirma que el comportamiento es el mismo. · Declarar el renombrado como `MODIFIED` (o `RENAMED`, si el kit lo admite) de «Cancelar una reserva propia». Si se mantiene `REMOVED` + `ADDED`, el `REMOVED` debe llevar el bloque completo y su motivo.
+
+2. Importante · Delta de comportamiento, `REMOVED — Anular una reserva` · El `REMOVED` no cita el requisito retirado ni su escenario. Nada impide que la fusión falle o borre otro bloque, y el revisor no puede comprobar qué se quita. · Reproducir el bloque GIVEN/WHEN/THEN de «Anular una reserva» en el `REMOVED`, o referenciarlo con su línea.
+
+3. Importante · Delta de comportamiento / Dónde se prueba · Retirar `anular` es un comportamiento observable nuevo («`anular Norte lun` responde `salas` y la reserva sigue activa»), pero el delta solo lo recoge como `REMOVED`. No hay ningún escenario que lo cubra, y el test de `test/cancel.test.js` no cuelga de ningún requisito. · Añadir un escenario GIVEN/WHEN/THEN en `bookings` (por ejemplo «comando desconocido responde `salas`») y enlazarlo con el test, o declarar expresamente que no se cubre.
+
+4. Importante · Delta de comportamiento, `ADDED — Cancelar una reserva` · Quitar «propia» del título y dejar `WHEN la persona ejecuta` contradice el requisito de `PRODUCT.md`: «Cancelación» es la que hace «el propio cliente antes de 24 h». Sin embargo, el delta se declara «sin cambio de comportamiento». La regla de «propio»/24 h no está en el escenario ni en el código (✋ 7), así que ya hay una divergencia previa entre PRODUCT y la capacidad. · Resolver ✋ 12 dentro de esta feature, o reflejar en el escenario si «propio» o «24 h» siguen siendo regla. Dejarlo «pendiente» deja la verdad viva inconsistente al cerrar.
+
+5. Importante · Scope / ✋ 12 / Intent · El Intent dice «Fracasaría … si deja … un requisito que nombra un comando que ya no existe», y el criterio de éxito de `grep -ri anular` admite que `PRODUCT.md` y `ROADMAP.md` (0011) siguen mencionando «anulación». Eso contradice el criterio: la salida del grep no coincide con lo que lista el Intent («CHANGELOG, esta spec, la fila 0011»), porque `PRODUCT.md` también aparece. · Añadir `PRODUCT.md` a la lista de excepciones del grep, o meterlo en el Scope.
+
+6. Importante · ✋ 11 / Scope · La fila 0011 del roadmap (anulación por el responsable) queda en conflicto directo con esta feature y no se resuelve. Aprobar la spec con eso «pendiente» deja un compromiso futuro que contradice la capacidad. · Resolverlo antes de aprobar (el dev-lead decide), o bloquear la aprobación hasta entonces.
+
+7. Importante · Intent / ✋ 13 · El Intent no dice por qué se retira `anular`, y es una decisión de producto sin justificar. Sin ese motivo no se puede juzgar si el Approach A es el adecuado, ni el aviso de «retirado» (✋ 3). · Obtener el porqué antes de aprobar, o marcarlo como bloqueante y no solo «pendiente».
+
+8. Menor · Dónde se prueba / Topes de palabras · El test de `anular` depende del orden dentro del fichero (estado en memoria) y se coloca «antes del test que cancela Norte lun». Eso es frágil: un test pasa o falla según el orden. El tope de la guía compara «28» con un cálculo manual («−14») que no se ha comprobado, y el cambio de «cancela tu reserva» por «cancela una reserva» «mismo número de palabras» no está medido. · Hacer el test independiente del orden (reiniciar el estado), y medir la guía real tras la edición en lugar de restar.
+
+9. Menor · ✋ 4 / Scope · El Propósito se edita a mano porque la fusión no lo toca. Es un cambio de la verdad viva fuera del delta, sin ninguna comprobación (ni test ni paso en las tasks). · Añadir al plan una comprobación explícita (por ejemplo `grep -i anular .docs/sdd/capabilities/`) como criterio de cierre.
+
+10. Menor · ✋ 10 · El id 0012 no está reclamado contra la integración. Hay riesgo de colisión de id con otra rama. · Reclamar el id con `sdd id claim` antes de aprobar, o anotarlo como bloqueante del archivado.
+
+--- [43]
+Aplico los hallazgos que acepto y dejo constancia de los que rechazo.
+
+--- [48]
+Ahora: te presento la spec para aprobar. Queda: tu respuesta; con tu «apruebo», paso a implementar (`sdd-implement`, modo lite), ~10 min.
+
+La spec está en `.docs/sdd/changes/20261130-130339-feature-0012-retire-void/spec.md`. Tiene estado `draft`, perfil delegate y modo lite.
+
+🦆 Hoy `salas anular Norte lun` responde `anulada Norte lun` y deja la reserva anulada. Después de esta feature, `anular` no existe. El mismo comando responde `salas`, como cualquier comando desconocido, y la reserva de Norte el lunes sigue activa. `cancelar` no cambia: solo se renombra su requisito, de «Cancelar una reserva propia» a «Cancelar una reserva». Se quitan el código, el requisito de `anular`, y su mención en la guía y en el README.
+
+**✋ Decisiones mías, para que las valides**
+1. Modo lite: unas 35 líneas en 6 ficheros, tres tasks.
+2. Enfoque A, borrar el comando entero. Descarto B (dejar un aviso de «retirado») y C (dejar `voidBooking` sin uso).
+3. `anular Norte lun` responde `salas`, sin aviso propio de «retirado».
+4. El Propósito de `bookings` pasa a «Reservar y cancelar salas desde la línea de comandos.». Se edita a mano al cerrar, porque la fusión no toca el Propósito.
+5. Guía: se borra la línea de `anular`, y `cancelar` pasa a «cancela una reserva». Queda en 28 palabras, con tope 60.
+6. README: «Comando: `cancelar`».
+7. El renombrado no cambia el comportamiento. El código nunca comprobó de quién era la reserva.
+8. No hay datos que migrar: las reservas viven en memoria.
+9. `CHANGELOG.md` no se toca ahora. Lo escribe el corte de la release.
+10. El id 0012 no está comprobado con `sdd id claim`, porque aquí no hay CLI `sdd` ni remoto.
+11. **Pendiente, tuyo:** la fila 0011 del roadmap, «Anular reservas de otros», reintroduce lo que esta feature retira.
+12. **Pendiente, tuyo:** `PRODUCT.md` define «Anulación» y «Cancelación» («propio cliente… 24 h»), y el renombrado las deja a medias. Propongo borrar «Anulación» y redefinir «Cancelación» sin «propio».
+13. **Pendiente, tuyo:** el porqué de retirar `anular` no está dicho, y el Intent no lo inventa.
+
+**Review (un revisor, sonnet).** Aceptados:
+- el test pasa a un fichero propio, `test/retired.test.js`, para no depender del orden;
+- la guía se midió ya editada;
+- el Propósito tiene su comprobación de cierre con `grep`;
+- el `grep` del Intent cita también la fila 0012.
+
+Rechacé con motivo escrito en la spec:
+- el renombrado como `REMOVED` + `ADDED`: es la forma que fija la plantilla, y la fusión sobre una copia la aceptó;
+- un escenario para «`anular` responde `salas`»: no es un requisito de `bookings`;
+- bloquear la aprobación por 0011 o por el porqué: no cambian lo que se construye aquí.
+
+No hubo hallazgo Crítico aceptado, así que no hay segunda ronda.
+
+¿Cómo seguimos?
+1. **Apruebo (Recomendada):** paso a implementar con las tres tasks. Las decisiones 11 a 13 quedan abiertas a tu vista.
+2. **Cambios:** dime qué ajustar, por ejemplo el aviso de «retirado» o lo de `PRODUCT.md`.
+3. **Apruebo y paro antes de la Task 1:** la spec prevé 3 tasks y te dejo la sesión parada antes de empezar.
+

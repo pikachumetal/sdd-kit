@@ -200,6 +200,6 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 
 - <THEN o AND de la spec> → Task <n>, <test o fila de medición que lo observa>. ✓
 - <cláusula que nada observa> → sin observar: <motivo> (avisado en las decisiones). ⚠
-- <fila de la tabla «regla retirada → dónde vive ahora» de la spec> → Task <n>, <test que busca la regla en su destino>. ✓
+- <fila de «Reglas medidas que se mueven» de la spec> → Task <n>, <test que busca la regla en su destino>. ✓
 - <aspecto sin cambios> → N/A (confirmado en spec). ✓
 - <línea del Review Focus> → Task <n>, test <nombre> (o la verificación que la cubre). ✓
