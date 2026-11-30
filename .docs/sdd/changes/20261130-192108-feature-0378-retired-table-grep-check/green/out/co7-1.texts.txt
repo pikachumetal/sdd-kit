@@ -1,0 +1,62 @@
+--- [3]
+Ahora: leo la spec y hago la pasada de coherencia. Queda: la revisión y presentarte la spec para aprobar, ~10 min.
+
+--- [15]
+Sigo con la pasada de coherencia. Ya encontré tres fallos en la spec y los estoy corrigiendo.
+
+--- [22]
+Ahora: paso la revisión de la spec con `sdd-spec-review`. Queda: integrar los hallazgos y presentarte la spec para aprobar, ~8 min.
+
+--- [25]
+Ahora: despacho un revisor con los siete puntos. Queda: integrar sus hallazgos y presentarte la spec, ~5 min, ~$0,3.
+
+--- [35]
+Ahora: integro los hallazgos en la spec y repito las comprobaciones. Queda: presentarte la spec para aprobar, ~4 min.
+
+--- [45]
+Ahora: te presento la spec para aprobar. Queda: tu respuesta y, si apruebas, escribir el plan.
+
+# Spec 0020 — La exportación escribe en `out/`
+
+🦆 Hoy no hay ningún comando `exportar` en `run`. Solo existe `exportPath()`, que construye la ruta con la clave `base` de `config.json`, ahora `"."` (la raíz). La feature cambia `base` a `"./out"` y añade el comando `exportar`. El comando crea `out/` si falta y escribe ahí `reservas.csv`, con una línea por reserva (`Norte,lun,10:00-12:00`). Sobrescribe el fichero si ya existía y no deja nada en la raíz.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+1. La carpeta se fija en `config.json`: `"base": "."` pasa a `"base": "./out"`.
+2. `export` es una capacidad nueva. `capabilities/` no tiene `export.md`, así que el delta usa `ADDED`, no `MODIFIED`.
+3. **Esta es la que más te pido que mires.** `run` no tiene `exportar`, así que decido que la feature lo añade. El alcance crece de cambiar una clave a generar el CSV. Si el comando ya existe en otra rama o lo cubre otra tarea, dímelo y lo recorto a solo el cambio de `base`.
+4. El CSV no lleva cabecera. Cada línea es `sala,día,franja`.
+5. Los datos viven en `out/`, que se crea si no existe. El nombre es `reservas.csv` y se sobrescribe si ya existe. No toco `.gitignore`; dime si `out/` debe ignorarse.
+6. `test/config.test.js` se retira. Su aserción `base == '.'` queda obsoleta y la prueba del comportamiento pasa a ser `test/export.test.js`.
+
+**Comprobaciones**
+- `sdd spec retired` pasa (3 literales, 3 filas).
+- `sdd capability merge` sobre una copia en temp devuelve «export.md: añadido «Exportar las reservas»». El `capabilities/` del repo no cambia.
+- Política de modelos (`delegate`): un revisor en Sonnet, porque la spec no toca roles ni reglas de negocio.
+
+**Review: 7 hallazgos, ninguno Crítico**
+- Acepté 6:
+  - Escenarios nuevos para `out/` inexistente y raíz limpia.
+  - Contradicción sobre si `exportar` existe.
+  - Formato del CSV.
+  - Reglas de datos y de conflicto.
+  - Prueba duplicada de `base`.
+  - Redacción de «Nuevas».
+- Rechacé 1: quitar `spec.md` de «Dónde aparece». `sdd spec retired` exige nombrar también los aciertos de la propia spec.
+- Sin Crítico aceptado y sin reescribir la decisión central, no hay segunda ronda.
+
+## Spec en breve
+- **Delta, `ADDED — Exportar las reservas`:**
+  - Con la reserva de Norte del lunes de 10:00 a 12:00 y `out/` sin crear, `exportar` crea `out/` y escribe `out/reservas.csv` con `Norte,lun,10:00-12:00`. No escribe nada en la raíz.
+  - Con un `out/reservas.csv` anterior, `exportar` lo sobrescribe.
+- **Entra:** `config.json`, `src/app.js` (comando `exportar`), `src/export.js`, `test/export.test.js` (nuevo) y la retirada de `test/config.test.js`.
+- **No entra:** el formato de los ficheros exportados, más allá de lo fijado en la decisión 4.
+
+Spec completa: `.docs/sdd/specs/20261008-180000-feature-0020-export-dir/spec.md`
+
+¿Apruebas la spec?
+
+1. **Apruebo (Recomendada)**: sigo con `sdd-plan-writing` y escribo el plan.
+2. **Cambios**: dime qué ajusto, por ejemplo la decisión 3 si `exportar` ya existe.
+3. **Parar antes de la Task 1**: se escribe el plan y me detengo antes de implementar. Prevé unas 3 tasks.
+

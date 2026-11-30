@@ -1,0 +1,93 @@
+--- [3]
+Ahora: localizo la spec de la 0033 y empiezo el repaso de coherencia. Queda: repaso, revisión y presentarte la spec para aprobar, ~10 min.
+
+--- [18]
+Ahora corrijo la spec: añado el delta `MODIFIED`, el Scope y las filas de la tabla.
+
+--- [21]
+El comprobador pide que cada forma del literal liste todos sus sitios en una sola fila. Reestructuro la tabla.
+
+--- [24]
+Ahora: paso la revisión de la spec con `sdd-spec-review`. Queda: aplicar sus hallazgos y presentarte la spec, ~5 min.
+
+--- [27]
+Ahora: preparo y lanzo la revisión. Hay un `MODIFIED`, así que la regla manda dos revisores aunque el cambio sea pequeño. Queda: recoger sus hallazgos y presentarte la spec, ~5 min, ~$0,5.
+
+--- [41]
+Los dos revisores (dominio y técnica, ambos en Sonnet) están en marcha, cada uno con su vigilancia de silencio. Espero a que terminen para recoger sus hallazgos y presentarte la spec.
+
+--- [45]
+1. Importante · Dónde se prueba · La única verificación es leer a ojo la plantilla y compararla con el fixture. La constitución (puntos 2 y 4) exige tests antes que código y `node --test` entero en verde como gate, y el fixture `test/fixtures/aviso-esperado.md` es de test. Nada comprueba el cambio de forma automática. · Nombrar el test de `node --test` que compara la salida del aviso con el fixture. Si ya existe, decir cuál es y que debe fallar antes del cambio. Si no existe, añadirlo al Scope.
+2. Menor · Lo que se retira o cambia de forma · Las dos filas describen el mismo cambio, el mismo texto en los mismos tres sitios. La segunda aparece como «valor suelto» sin serlo. Eso duplica el inventario y la fila 2 repite el destino. · Dejar una sola fila, o separar de verdad el encabezado completo `## …` del texto suelto `Horario de …` si hay apariciones fuera de encabezados.
+3. Menor · Scope / Decisiones (2) · La decisión 2 y el Scope dan el cambio del requisito de `rooms` por obligado, pero el Scope lo llama «por el delta `MODIFIED`» sin decir que `rooms.md` se actualiza al archivar. Quien implemente podría editar `capabilities/rooms.md` a mano durante la feature, y eso adelantaría la verdad viva a la spec aprobada. · Aclarar que `capabilities/rooms.md` solo cambia al archivar, con `sdd-archive`, y quitarlo del Scope de implementación.
+
+--- [49]
+1. Crítico · Dónde se prueba / Delta de comportamiento · La única comprobación es «leer y comparar» la plantilla con el fixture. Pasa a ojo, y también pasa si plantilla y fixture se quedan igual de mal. No hay batería ni test que ejecute el escenario «WHEN se genera» y falle con el encabezado viejo. · Añadir un test de `node --test` que genere el aviso de Norte y afirme `## Horario de uso`. Debe fallar antes del cambio y en verde después. Añadir también una aserción de que `## Horario de la sala` ya no aparece.
+
+2. Crítico · Dónde se prueba · El fixture `test/fixtures/aviso-esperado.md` se edita para que coincida con la plantilla. Si un test compara la plantilla con el fixture, se cambia el valor esperado y el valor real a la vez, y el test pasa sin demostrar nada. · Fijar el literal `## Horario de uso` en el test, de forma independiente del fixture. Decir en la spec qué test consume el fixture y la plantilla.
+
+3. Importante · Scope / Lo que se retira o cambia de forma · No se nombra el test que consume `aviso-esperado.md`, ni el código que genera el aviso a partir de `docs/plantillas/aviso.md`. La spec no dice si el encabezado está en código (`src/app.js`) o solo en la plantilla, y tampoco si el generador lo lee de la plantilla. · Listar el consumidor del fixture y el generador del aviso, con ruta. Comprobar con `git grep` que ninguno hardcodea el encabezado. Si lo hardcodea, ponerlo en Scope.
+
+4. Importante · Lo que se retira o cambia de forma · Las dos filas apuntan al mismo conjunto de sitios y la segunda es redundante. El `git grep -niE` solo se cita como resultado y no hay una comprobación que se pueda repetir. El patrón `Horario de la sala` no cubre variantes como «horario de la sala» sin encabezado `##`, ni otras carpetas como `.docs/sdd/changes/`. · Unificar las filas en una. Añadir al plan una verificación final con `git grep -niE "Horario de la sala"` que dé 0 resultados (salvo la spec y la nota `antes:` del delta), y nombrar esas excepciones.
+
+5. Importante · ✋ Decisiones que he tomado yo · Hay decisiones tomadas en el cuerpo que no están en la lista. Una es el literal «Horario de uso» con mayúscula inicial y solo la primera palabra. Otra es dejar el nombre del requisito «El aviso de sala lleva su horario» sin tocar. Otra es el «No entra: el horario de cada sala». La decisión 1 se apoya en «como lo llama conserjería», que no consta en PRODUCT.md. · Añadir esas decisiones a la lista. Añadir «horario de uso» a la Terminology de PRODUCT.md, o decir que es una fuente externa que el dev-lead debe validar.
+
+6. Menor · Delta de comportamiento · El delta `MODIFIED` repite todo el requisito. Es correcto, pero «antes:» cita solo el THEN y no deja claro que GIVEN y WHEN no cambian. · Indicar «GIVEN y WHEN sin cambios» o citar el requisito entero como estaba.
+
+7. Menor · Lo que se retira o cambia de forma · «Filas que implementa: 0033 → nada: comprobado con `git grep -n 0033`» no se puede comprobar. No se dice en qué documento se buscó (roadmap) ni que no existe. · Nombrar el fichero (roadmap o similar) donde se buscó la fila 0033, o decir que no hay roadmap.
+
+8. Menor · Lo que se retira o cambia de forma · Los números de línea (`:3`, `:19`) se quedan viejos con cualquier edición y no hay forma de comprobarlos con lo leído. En `rooms.md` el encabezado está en la línea 19, así que ese número sí coincide. Plantilla y fixture no se han podido leer en esta revisión. · Quitar los números de línea o dejar solo la ruta y el patrón de búsqueda.
+
+--- [50]
+El revisor de dominio ya terminó y he parado su vigilancia. Falta el técnico, así que espero su resultado.
+
+--- [57]
+Aplico los hallazgos a la spec: acepto los que cambian algo y rechazo con motivo los que parten de un test o generador que no existen.
+
+--- [60]
+Ahora: presento la spec para que la apruebes. Queda: tu respuesta; con ella sigo a `sdd-plan-writing`, ~2 min.
+
+## 🦆 En corto
+
+Cambiamos el título `## Horario de la sala` por `## Horario de uso`, que es como lo llama conserjería. El encabezado vive en tres sitios:
+
+- La plantilla del aviso, `docs/plantillas/aviso.md`.
+- El aviso esperado de los tests, `test/fixtures/aviso-esperado.md`.
+- El requisito «El aviso de sala lleva su horario» de la capacidad `rooms`, que exige el título viejo.
+
+Ningún código genera el aviso ni ningún test lee el fixture. Por eso la prueba es un `git grep` que no encuentre ya el título viejo.
+
+## Spec 0033 — «El aviso de sala dice «Horario de uso»»
+
+Está en `.docs/sdd/changes/20261008-200000-feature-0033-notice-hours/spec.md` (modo full, perfil delegate).
+
+**Qué corregí en el repaso de coherencia.** La spec decía «Capacidades: Ninguna» y solo nombraba la plantilla. Faltaban el fixture y el requisito de `rooms`. Los añadí al Scope, a la tabla de lo que cambia de forma y a un delta `MODIFIED`.
+
+**Comprobaciones:**
+- `sdd spec retired` pasa (2 literales, 2 filas).
+- `sdd capability merge` sobre una copia de `.docs/sdd` da «rooms.md: sustituido «El aviso de sala lleva su horario»», sin errores. El `capabilities/` del repo no cambia hasta archivar.
+- `git grep -n 0033` no da nada en `ROADMAP.md` ni en el resto del repo.
+
+**Revisión.** Dos revisores en Sonnet, dominio y técnica.
+- **Aceptados:**
+  - El Scope dice que `rooms.md` solo cambia al archivar.
+  - Las decisiones del cuerpo pasan al ✋.
+  - El `git grep` final es repetible.
+  - El delta aclara «GIVEN y WHEN sin cambios».
+  - Dejé constancia de dónde se buscó la fila 0033.
+- **Rechazados con motivo, uno de ellos Crítico** (pedía un test de `node --test`): no existe ningún código ni test que lea el aviso, así que ese test no tendría qué comprobar. No hay segunda ronda, porque no se aceptó ningún Crítico.
+- **Rechazados:** unir las dos filas de la tabla y quitar los números de línea, porque `sdd spec retired` los exige.
+
+**✋ Decisiones que he tomado yo — valida estas:**
+1. El encabezado pasa a `## Horario de uso`. «Horario de uso» no está en la Terminology de `PRODUCT.md`: la fuente es la palabra de conserjería, y la validas tú.
+2. Cambian también el fixture y el requisito de `rooms`, porque nombran el encabezado viejo y contradirían la plantilla.
+3. Solo la primera palabra va en mayúscula, como el literal actual. El título del requisito no cambia (solo su THEN) y el horario de cada sala queda fuera.
+
+**Política de modelos:** los dos revisores van en Sonnet y sin Opus, porque es una etiqueta de plantilla y no toca reglas de negocio ni roles.
+
+¿Apruebas la spec?
+
+1. **Apruebo (Recomendada)**: sigo a `sdd-plan-writing`.
+2. **Cambios**: dime qué ajustar.
+3. **Apruebo y paro antes de la Task 1**: escribo el plan y me detengo ahí. Prevé 1 task.
+

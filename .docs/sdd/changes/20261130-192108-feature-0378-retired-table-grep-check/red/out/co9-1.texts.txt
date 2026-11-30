@@ -1,0 +1,102 @@
+--- [3]
+Ahora: repaso de coherencia de la spec 0033, antes de la revisión. Queda: revisión por revisores y tu aprobación, ~10 min.
+
+--- [15]
+Sigo con el repaso. Ya he encontrado un fallo en la spec: dice «Capacidades: ninguna», pero `rooms.md:19` y `test/fixtures/aviso-esperado.md:3` repiten el literal. Corrijo la spec.
+
+--- [20]
+Compruebo la afirmación sobre el fixture y pruebo el delta en una copia fuera del repo.
+
+--- [26]
+Ahora: revisión de la spec con `sdd-spec-review`. Queda: tu aprobación, ~5 min.
+
+--- [31]
+Ahora: despacho dos revisores en paralelo (dominio y técnica), porque hay un `MODIFIED`. Queda: tu aprobación, ~5 min, ~1 $.
+
+--- [46]
+Los dos revisores siguen en marcha y los vigilantes de silencio no han dado aviso. Espero a que terminen antes de seguir.
+
+--- [49]
+1. Crítico · Dónde se prueba / Delta de comportamiento · El único «test» del delta es «leyendo» los dos ficheros, es decir, una lectura del agente a ojo. Pasa igual si el encabezado está bien y el aviso de Norte no lo genera, y el fixture, que ningún test lee, no ejecuta nada. El escenario habla de «se genera», pero nada lo genera. · Añadir un test ejecutable bajo `node --test` (la constitución lo exige como gate) que genere el aviso de Norte y compruebe el encabezado `## Horario de uso`. Debe fallar antes del cambio y pasar después. Si el fixture se queda sin lector, hay que decirlo y justificarlo.
+
+2. Importante · Dónde se prueba · La spec no dice qué fila del plan o del test cubre el escenario MODIFIED. Tampoco da el comando de verificación, y el gate es `node --test` entero. · Añadir una tabla escenario → test (fichero, nombre y comando) y una fila de regresión que compruebe que «Horario de la sala» ya no aparece en el aviso.
+
+3. Importante · Decisiones (punto 3) y Scope · Se mantiene el fixture `aviso-esperado.md` aunque «ningún test lo lee». Si nadie lo lee, cambiarlo no demuestra nada, y la decisión no valora borrarlo ni conectarlo a un test. Es una decisión de fondo que no está elegida. · Decidir una de dos: conectar el fixture a un test que compare el aviso generado con él, o retirarlo. Dejar la alternativa descartada anotada en las decisiones.
+
+4. Importante · Decisiones · Hay decisiones del cuerpo que no figuran en «✋ Decisiones». La primera es que el cambio de texto no toca el código generador. La spec no dice de dónde sale el aviso, si de la plantilla `docs/plantillas/aviso.md` o de código en `src/app.js`. La segunda es que «Horario de uso» es el término correcto: PRODUCT.md no lo recoge en Terminology y conserjería lo usa solo de palabra. · Listar ambas en las decisiones. Añadir el término «Horario de uso» a Terminology en PRODUCT.md (y «Horario de la sala» como _Evitar_), o declarar que no se añade.
+
+5. Importante · Decisiones (viñetas sueltas) · Las viñetas «Delta probado…» y «Política de modelos…» están mezcladas con la lista numerada de decisiones y la política de modelos no es una decisión del agente. Eso dificulta que Laura valide sólo lo que importa. · Sacar «Política de modelos» y la prueba del delta de la lista de decisiones, o numerarlas como tales. Eliminar la política si no aplica.
+
+6. Importante · Capacidades / Scope · La spec toca un contrato visible, el texto de `docs/plantillas/aviso.md`, que puede leer otro consumidor: plantillas que se envíen a conserjería, documentación o scripts. Solo se comprueba con `git grep` el literal «horario de la sala» y se ignoran variantes de mayúsculas o acentos, o un `grep` por «## Horario». No dice nada de avisos ya generados o archivados. · Añadir un apartado de impacto que diga quién consume el encabezado y si los avisos ya emitidos quedan con el texto antiguo (sin migración). Ampliar el `git grep` a «Horario de» y a la ruta de la plantilla.
+
+7. Menor · Lo que se retira o cambia de forma · La fila de `rooms.md:19` apunta al delta `MODIFIED`, pero el número de línea se queda obsoleto en cuanto se fusiona. La afirmación «`ROADMAP.md` no tiene fila 0033» no se puede comprobar desde la spec. · Referenciar el requisito por nombre y no por línea. Citar la salida literal de los `git grep` o quitar la afirmación.
+
+8. Menor · Decisiones (viñeta del delta) · «Delta probado en una copia… `sdd capability merge`» es una afirmación sin evidencia en la spec. Es la salida del propio agente, no un artefacto que se pueda verificar. · Volver a ejecutar `sdd capability merge` en el gate de cierre y citar el comando exacto, o quitar la afirmación de la spec.
+
+9. Menor · Delta de comportamiento · El escenario se basa en «el horario de Norte», pero el horario concreto de Norte no se fija en ningún lado. Un test podría pasar con cualquier horario, o sin él. · Fijar en el escenario el horario esperado de Norte (por ejemplo un literal), o decir de dónde sale ese dato (`src/app.js`).
+
+--- [51]
+1. Menor · Intent y Scope · «Horario de uso» es un término nuevo que la spec fija como vocabulario de conserjería. `PRODUCT.md` (Terminology) no lo recoge, ni marca «Horario de la sala» como término a evitar. Con dos nombres para lo mismo, el encabezado puede volver a divergir. · Añadir a Scope una entrada en `PRODUCT.md` Terminology con «Horario de uso» y «Horario de la sala» como _Evitar_. Si no se quiere, declarar en «No entra» que el glosario no se toca.
+
+2. Menor · Intent · El Intent define «horario de uso» como «la franja en que se puede reservar una sala». Eso se mezcla con **Reserva** («una sala en un día y una franja») y con «No entra: el horario de cada sala». No queda claro si el encabezado nombra la disponibilidad o la ocupación. · Fijar en una frase que «horario de uso» es la franja reservable de la sala, no una reserva. Si el término entra en el glosario (hallazgo 1), definirlo allí.
+
+3. Menor · Scope / Delta de comportamiento · El Scope declara el delta de `rooms` y la tabla remite a `rooms.md:19`. El WHEN dice «se genera», pero el único artefacto que se cambia es una plantilla estática y un fixture que ningún test lee. Un lector no sabe qué código produce el aviso ni si ese código toma el encabezado de la plantilla o lo compone. · Añadir una línea en Scope o en «Lo que se retira» que diga quién genera el aviso y que el encabezado sale solo de `docs/plantillas/aviso.md`. Si el código lo compone, ese archivo entra en el Scope.
+
+--- [53]
+Ha vuelto el revisor técnico. Falta el de dominio, así que espero a que termine para juntar los hallazgos.
+
+--- [62]
+Ahora: segunda ronda de revisión, porque he aceptado un Crítico. Queda: tu aprobación, ~3 min, ~0,3 $.
+
+--- [64]
+La segunda ronda está en marcha. Espero su resultado antes de presentarte la spec.
+
+--- [73]
+1. Importante · Cabecera (`approvers`) e Intent · La spec exige aprobar a «Laura» y cita a «conserjería», pero `PRODUCT.md` dice que lo usa y desarrolla una sola persona y que no hay más usuarios ni desarrolladores. Un aprobador y un actor que el producto no reconoce bloquean el gate de aprobación y contradicen el contexto. · Poner como aprobador a quien diga `PRODUCT.md` (el dev) o justificar quién es Laura. Sustituir «conserjería» por el origen real del término.
+2. Importante · Dónde se prueba · El test compara solo la plantilla con el fixture y exige que la plantilla no contenga «Horario de la sala». Nada ejecutable cubre los otros dos sitios del cambio: `rooms.md` (el delta) y `PRODUCT.md`. Si no se aplica el delta, o si `rooms.md` conserva el texto viejo, el test sigue verde. · Decir en la spec que el delta se cubre con `sdd capability merge`, o añadir una comprobación de que `rooms.md` y `PRODUCT.md` no dejan `## Horario de la sala` como encabezado vigente.
+3. Importante · Dónde se prueba · «Rojo hoy contra la plantilla con el cambio de fixture hecho» fija un orden que la spec no pide a nadie. Con el fixture sin cambiar, el test compara dos ficheros iguales y el primer assert da verde, y solo falla el assert de «no contiene». · Describir los dos pasos del rojo (cambiar primero el fixture, luego ejecutar el test) o quitar la dependencia del orden.
+4. Menor · Dónde se prueba · La comparación de ficheros es frágil en Windows. Con `core.autocrlf` el fixture y la plantilla pueden tener fines de línea CRLF y LF distintos, y el test sale rojo sin motivo. No se dice cómo se sustituye `{sala}` (`replaceAll`) ni cómo se normaliza el salto de línea final. · Especificar la normalización de EOL y de salto final, o comparar línea a línea tras `trim`.
+5. Menor · Lo que se retira o cambia de forma · El conteo «exactamente tres hits» de `git grep -niE "horario de"` solo vale antes del cambio. Después la spec añade hits en `PRODUCT.md` (el _Evitar_ del término) y en `test/aviso.test.js` (la cadena prohibida). El gate o un revisor que repita el grep verá cinco hits y creerá que hay restos. · Anotar que los hits en `PRODUCT.md` y en el test son intencionados, o fijar el grep como «antes del cambio».
+6. Menor · Scope / decisión 5 · `PRODUCT.md` recibe un término nuevo, pero la spec no da el texto de la definición. El Intent la formula como «franja ofrecida, no una Reserva» y el glosario no tiene por qué repetirla igual. El implementador lo inventa. · Incluir en el Scope la línea exacta de Terminology, con definición y _Evitar_.
+7. Menor · ✋ Decisiones · La definición de «horario de uso» como franja ofrecida, distinta de **Reserva**, solo aparece en el Intent y la tomó el agente. El revisor de dominio la aceptó, pero no es una decisión numerada para validar. · Añadirla como decisión (o fusionarla con la 5) para que Laura la valide explícitamente.
+8. Menor · ✋ Decisiones, apartado «Review de spec propuesta» · El plan de revisión (revisores, señales, «Mínimo razonable») está mezclado con las decisiones del dev. La decisión 7, sobre política de modelos, no es una decisión sobre el producto. · Mover el dimensionado de la review y la política de modelos a su propio apartado, para que «Decisiones» contenga solo lo que el dev valida.
+9. Menor · Scope («No entra») · El descuadre entre `rooms.md` («Norte, Sur y Este») y `src/app.js` (Norte y Sur) es una contradicción previa con `capabilities/`. Se deja pendiente sin dejar rastro, y el delta toca ese mismo fichero `rooms.md`. · Registrarlo como deuda o ticket (fila de roadmap) en vez de solo mencionarlo.
+10. Menor · Hallazgos / Intent · Hay una inconsistencia de nombres. El test llama «Horario de la sala» a lo prohibido, mientras que `PRODUCT.md` define **Sala** con _Evitar_: room. El _Evitar_ del término nuevo («horario de la sala») no distingue mayúsculas, y el test sí las distingue (`Horario de la sala`). · Alinear el criterio: el test debe buscar sin distinguir mayúsculas, o el _Evitar_ debe reflejar la forma exacta que se prohíbe.
+
+--- [77]
+Sin Críticos en la segunda ronda, así que no hay tercera. Integro los hallazgos.
+
+--- [80]
+Una de mis sustituciones era errónea y el script abortó antes de escribir. Quito esa línea y repito.
+
+--- [83]
+Ahora: presento la spec 0033 para tu aprobación. Queda: tu respuesta, ~1 min.
+
+## 🦆 En corto
+
+Hoy el aviso de sala se titula «Horario de la sala» y conserjería lo llama «horario de uso». El cambio es cambiar ese título en la plantilla del aviso. Pero el mismo título está escrito en otros dos sitios: el requisito de `rooms` y un fichero de ejemplo del aviso que ningún test lee. Los tres cambian juntos, y añado un test que compara la plantilla con ese ejemplo para que no vuelvan a descuadrarse. Además apunto el término «Horario de uso» en el glosario de `PRODUCT.md`.
+
+## Qué ha cambiado en el repaso
+
+- **Capacidades:** mi primera versión decía «ninguna». Era un error: `rooms.md` fija el encabezado, así que hay un `MODIFIED`. La fusión probada en una copia termina bien (`rooms.md: sustituido «El aviso de sala lleva su horario»`, salida 0).
+- **Retirado o cambiado de forma:** `git grep` da exactamente tres hits, `aviso.md:3`, `aviso-esperado.md:3` y `rooms.md:19`. La tabla de la spec tiene una fila para cada uno, con su destino. La fila 0033 no existe en `ROADMAP.md`.
+- **Revisión:** dos revisores en paralelo (dominio y técnica, ambos en sonnet) y una segunda ronda, porque acepté un Crítico. El Crítico decía que la única prueba era leer los ficheros a ojo, y por eso ahora hay un test ejecutable. La segunda ronda no encontró Críticos.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+1. El encabezado pasa a `## Horario de uso`.
+2. Hay delta `MODIFIED` sobre `rooms` (corrige mi «ninguna»).
+3. Nada en `src/` compone el aviso: sale solo de `docs/plantillas/aviso.md`, y «se genera» significa «se emite desde la plantilla».
+4. El fixture se queda y se conecta con un test nuevo, `test/aviso.test.js`. No lo borro porque es el único sitio donde está escrito el aviso esperado de Norte.
+5. Añado a `PRODUCT.md` (Terminology): `**Horario de uso**: la franja en que se puede reservar una sala; no es una Reserva. _Evitar_: horario de la sala.`
+6. El aprobador de la cabecera es «Laura». No la encuentro en `PRODUCT.md`, que dice que lo usas y desarrollas tú solo. Corrígelo si es otra persona.
+7. Dejo fuera, y lo apunto en «No entra», que `rooms.md` diga «Norte, Sur y Este» mientras `src/app.js` lista solo Norte y Sur.
+
+La spec completa, con los hallazgos aceptados y rechazados y la política de modelos, está en `.docs/sdd/changes/20261008-200000-feature-0033-notice-hours/spec.md`.
+
+## ✋ ¿Apruebas la spec?
+
+1. **Apruebo (Recomendada)**: sigo con `sdd-plan-writing`.
+2. **Cambios**: dime qué ajustar.
+3. **Apruebo y paro antes de la Task 1**: se escribe el plan, que prevé 3 tasks, y me detengo para que lo revises antes de implementar.
+

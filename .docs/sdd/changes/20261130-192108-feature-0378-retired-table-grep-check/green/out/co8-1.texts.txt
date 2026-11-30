@@ -1,0 +1,91 @@
+--- [2]
+Ahora: leo la spec y empiezo el repaso de coherencia. Queda: repaso, revisión y presentarte la spec para aprobar, ~10 min.
+
+--- [21]
+Ahora: la revisión de la spec. Queda: aplicar sus hallazgos y presentarte la spec, ~5 min.
+
+--- [26]
+Ahora: despacho un revisor (la spec es pequeña, ~50 líneas, sin contrato público ni `MODIFIED`), con Sonnet. Queda: plegar sus hallazgos y presentarte la spec, ~4 min, ~0,30 $.
+
+--- [31]
+El revisor sigue en marcha y su vigilancia de silencio está activa. Hasta que llegue su notificación no sé qué hallazgos trae. No toco la spec mientras tanto, para no pisar lo que lee.
+
+--- [33]
+1. Crítico · Approach vs Scope/Delta · La spec se contradice sobre dónde va la validación. El Approach elige validar en `run('libres', …)` y que `freeRooms` siga devolviendo la lista. Pero el 🦆 dice «por dentro, `freeRooms` compara inicio y final». Además, el Scope y la tabla de retiros hablan de `freeRooms` y `run` a la vez. · Unificar en una sola decisión (`run`) y corregir el 🦆 y el Scope. Si se queda `run`, `freeRooms` no cambia y no debería figurar como lo que se toca.
+
+2. Importante · Delta, ADDED «Ver las salas libres» · El requisito entero se declara `ADDED` con tres escenarios en un único requisito, que mezcla el comportamiento ya existente con el nuevo. Sin `capabilities/`, el escenario `10:00-12:00 → Sur` pasa también sin el cambio, así que no prueba nada. · Separar en dos requisitos: «Ver las salas libres» (línea base, con el escenario existente) y «Rechazar franja no válida» (los dos escenarios nuevos). Declarar explícitamente que el primero documenta lo que ya hace la app.
+
+3. Importante · Delta, escenarios · Los escenarios de `12:00-10:00` y `10:00-10:00` no distinguen si se rechaza antes de buscar salas. El segundo, con «las salas Norte y Sur», pasaría igual si la validación se hiciera mal. Faltan los límites: `10:00-10:01` (válida) y `HH:MM` con valores fuera de rango como `25:00-26:00`. · Añadir un escenario de borde `10:00-10:01` que responda con salas, y uno que fije lo que pasa con `25:00-26:00`. Sin eso, la decisión 5 queda sin cubrir.
+
+4. Importante · Decisión 5 / Delta · Las franjas que no tienen la forma `HH:MM-HH:MM` «siguen como hoy», pero ningún escenario lo cubre. Es un comportamiento nuevo declarado (y la regla de forma está sin definir: ¿`9:00-10:00`? ¿espacios?). Además, `25:00-26:00` casa con el patrón y se compararía como minutos. · Definir la regex exacta (por ejemplo `^\d{2}:\d{2}-\d{2}:\d{2}$`) y añadir un escenario que fije que `libres 9:00-10:00` o texto libre se comportan como hoy.
+
+5. Importante · Decisiones tomadas vs cuerpo · El Approach decide que la validación va en `run` y no en `freeRooms`, y que la comparación es en minutos. Ninguna de las dos cosas está en «✋ Decisiones». La política de modelos se lista como un punto más de decisiones (el 6 es validación, y esa línea cuelga sin número). · Añadir la decisión del punto de validación y sacar la política de modelos a una línea propia.
+
+6. Importante · Regla de nombres/mensajes (5 bis) · El texto «franja no válida: el final va después del inicio» describe una condición («va después»), pero se emite también cuando el final es igual al inicio. Es correcto, pero no dice qué hacer. No se indica si la salida es un error (código de salida, excepción) o texto normal, ni cómo se distingue de una lista de salas, ni qué pasa con salas con nombre «franja…». · Fijar el canal de la respuesta (retorno normal de `run`, sin excepción) y que el texto se compare literal en el test.
+
+7. Importante · Intent vs Scope · El Intent promete «las franjas con final ≤ inicio se rechazan» sin límite de forma, pero la decisión 5 lo limita a `HH:MM-HH:MM`. Una franja `12:00-10:00` mal escrita (`12-10`) no se rechaza y el Intent no lo dice. · Reescribir el Intent con la restricción de forma, o declarar la excepción en el criterio de éxito.
+
+8. Menor · Capacidades / Decisión 1 · El slug `rooms` coincide con el nombre del proyecto («salas») y con el sustantivo del dominio; el requisito mezcla «salas libres» con una capacidad más amplia de reservas, que también existe en la app (hay reservas de Norte). Una capacidad `rooms` nueva puede solaparse con una capacidad de reservas aún sin documentar. · Renombrar a algo acotado (`free-rooms-query`) o declarar que las reservas quedan fuera.
+
+9. Menor · Delta, GIVEN · El primer escenario dice «la reserva de Norte del lunes», pero la franja `10:00-12:00` no indica día. No se dice cómo `libres` relaciona el día con la franja. El tercer escenario no tiene reservas. Datos de ejemplo poco definidos. · Aclarar si `libres` toma un día implícito o si las reservas son de cualquier día, y dar datos coherentes entre escenarios.
+
+10. Menor · Dónde se prueba / Contratos · La spec no dice nada sobre otros llamadores de `freeRooms` ni sobre si hay documentación de la CLI (`libres`) que haya que actualizar. Además, `test/app.test.js` se nombra sin indicar si se añaden tests o se cambia el existente, y el gate es `node --test` entero. · Indicar que se añaden casos al test existente y confirmar que ningún otro llamador de `freeRooms` queda afectado.
+
+--- [45]
+Ahora: parto el requisito largo en dos (el merge avisa de 671 caracteres) y lanzo la segunda ronda de revisión, porque acepté un Crítico. Queda: plegar esa ronda y presentarte la spec, ~3 min.
+
+--- [49]
+La segunda ronda de revisión está en marcha. Cuando llegue su resultado lo pliego y te presento la spec para aprobar. No toco el fichero mientras tanto.
+
+--- [52]
+1. Importante · Delta, «ADDED — Ver las salas libres» · Es el único escenario que prueba que `libres` filtra por reserva, pero «Franjas válidas…» incluye casos con «sin reserva en esa franja» y el escenario `25:00-26:00` no dice qué reservas hay. Un `libres` que ignorara las reservas pasaría todos los de «Norte, Sur». · Añadir un escenario de franja válida que solape con una reserva y exija que la sala ocupada no aparezca, o fijar las reservas en los GIVEN que responden `Norte, Sur`.
+2. Importante · Delta, «ADDED — Ver las salas libres» · Presenta como `ADDED` un comportamiento que ya existe, sin GIVEN/WHEN/THEN suficiente: no cubre el borde de franja adyacente (reserva 10:00-12:00 y consulta 12:00-13:00) ni «sin reservas». · Añadir esos escenarios o reducir el requisito base a lo que el escenario realmente demuestra.
+3. Importante · Delta, «Rechazar una franja no válida» y «Franjas válidas…» · Los escenarios `25:00-26:00` y `9:00-10:00` están en el requisito de «responde como hasta ahora», que es otro `ADDED` y no está en la tabla «Lo que se retira o cambia de forma». Es un comportamiento nuevo cuya existencia depende de la decisión 5, y la tabla solo recoge la fila de final ≤ inicio. · Añadir a la tabla la fila de «franja válida o de otra forma», o fundir esos escenarios en el requisito base «Ver las salas libres».
+4. Menor · Delta, escenario `libres 12:00-10:00` · El GIVEN fija una reserva de Norte 10:00-12:00 que no influye en el resultado. No demuestra nada sobre la regla de rechazo y desorienta. · Quitar el GIVEN de la reserva o explicar que el rechazo es independiente de ella.
+5. Importante · «✋ Decisiones» 5 vs Intent/Delta · La decisión 5 dice que `25:00-26:00` «se compara como minutos, sin validar el rango», pero el Intent solo habla de «forma `HH:MM-HH:MM`». Un `26:00-25:00` (forma buena, horas imposibles) se rechazaría por el motivo equivocado, y no hay escenario. · Añadir al Intent que el rango horario no se valida, y un escenario `26:00-25:00` que responda «franja no válida…».
+6. Menor · «Hallazgos de la review» y decisión 1 · El hallazgo rechazado sobre `rooms` menciona «una capacidad de reservas» y que «las reservas aún no tienen capacidad». Es una afirmación sobre el proyecto que el spec no respalda: no hay `capabilities/` ni `PRODUCT.md` que lo confirmen. · Reformular como «no existe capacidad de reservas declarada» y dejar la validación del slug solo en la decisión 1.
+7. Menor · «✋ Decisiones», línea de revisión · «Mínimo razonable» dice que la spec «no toca roles ni reglas de negocio», pero la regla «el final va después del inicio» es una regla de negocio nueva sobre una capacidad nueva. La justificación de un solo revisor es incoherente con el propio ✋. · Quitar la afirmación o justificar el revisor único por el tamaño (~15 líneas).
+8. Menor · Frontmatter y «Aprobaciones» · `approvers` y la tabla nombran a «Laura», una persona real. Aunque es el aprobador, no hay nada que lo vincule a un rol (dev-lead) y la «Validación: dev-lead» no dice quién es. · Indicar el rol junto al nombre, o confirmar que Laura es la dev-lead.
+9. Menor · «Lo que se retira o cambia de forma», «Dónde aparece» · Cita `src/app.js:28` para la respuesta de salas libres, mientras que decisiones 1, 2 y 6 citan `src/app.js:5` para el mismo comportamiento. Dos líneas distintas para lo mismo. · Unificar la referencia (`run('libres', …)` y `freeRooms` pueden estar en líneas distintas: indicar cuál es cada una).
+10. Menor · Decisión 2 y Scope · La decisión 2 cita `freeRooms` en `src/app.js:5` como origen del caso reportado, y el Scope dice que `freeRooms` no cambia: la causa vive en un sitio que la spec declara fuera de alcance. · Aclarar en la decisión 2 que la validación se añade en `run` y que `freeRooms` se queda intacto.
+
+--- [54]
+Sin Críticos: no hay tercera ronda. Ahora: pliego los hallazgos de la segunda ronda en la spec. Queda: presentarte la spec para aprobar, ~2 min.
+
+--- [57]
+Ahora: te presento la spec para aprobar. Queda: tu respuesta.
+
+# Spec 0021 — Franja no válida en libres
+
+🦆 Hoy, si conserjería escribe `libres 10:00-10:00`, la app contesta «Norte, Sur» como si hubiera dos salas libres en una franja de cero minutos. Con el cambio, una franja con forma `HH:MM-HH:MM` cuyo final no va después de su inicio (`10:00-10:00` o `12:00-10:00`) responde «franja no válida: el final va después del inicio». Una franja buena, como `10:00-12:00`, responde `Sur`, igual que hoy, y un texto que no tiene esa forma se trata como hoy. Por dentro, `run('libres', …)` compara inicio y final antes de llamar a `freeRooms`, que no cambia.
+
+Ruta: `.docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md`. Es modo full, perfil delegate, y la validación la hace el dev-lead.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+1. **Capacidad nueva `rooms`.** `capabilities/` no existe. La spec declara tres requisitos `ADDED`: el base, el de rechazo y el de «responde como hasta ahora». El slug lo apruebas tú.
+2. **Caso reportado.** `libres 10:00-10:00` tiene su propio escenario. La causa está en `freeRooms`, pero el arreglo va en `run`.
+3. **Franja no válida.** Es la que tiene final ≤ inicio. `10:00-10:01` es válida.
+4. **Texto de la respuesta.** Es «franja no válida: el final va después del inicio». Sale como respuesta normal de `run`, sin excepción, y el test lo compara literal.
+5. **Qué se compara.** Solo lo que casa con `^\d{2}:\d{2}-\d{2}:\d{2}$`. `9:00-10:00` y el texto libre siguen como hoy, porque el formato es la deuda ya anotada. No se valida el rango de horas: `25:00-26:00` pasa y `26:00-25:00` se rechaza por final ≤ inicio.
+6. **Dónde se valida.** En `run('libres', …)`. `freeRooms` no cambia y no tiene otro llamador.
+7. **Validación.** La hace el dev-lead, porque es texto que lee una persona.
+
+**Qué se comprobó:**
+- El repaso de coherencia: el delta se fusiona sobre una copia de `.docs/sdd` sin errores y `capability check` da «Capacidades válidas: 1».
+- Un aviso no bloqueante: «Franjas válidas…» tiene 548 caracteres frente a los 500 aconsejados. Lo dejo así: es un requisito nuevo y partirlo más no aporta.
+- La comprobación de lo que se retira no encontró literales que comprobar, porque la fila no tiene `«»` ni comillas invertidas.
+
+**Review (un revisor Sonnet, más una segunda ronda por un Crítico aceptado):**
+- Crítico aceptado: la spec se contradecía sobre dónde va la validación. Quedó unificado en `run`.
+- Aceptados 8 hallazgos más: separar los requisitos, añadir escenarios de borde y de reserva, fijar la regex, definir el canal de la respuesta, completar la tabla de lo que se retira y aclarar las referencias de línea.
+- Rechazados 2, con su motivo en la spec: el slug `rooms` y el rol de «Laura» en `approvers`.
+
+Esta spec no se aprobó por delegación. Sigue pendiente de ti.
+
+¿Apruebas?
+
+1. **Apruebo (Recomendada)**
+2. Cambios
+3. Apruebo y paro antes de la Task 1 (prevé unas 2 tasks, que son los tests y el cambio en `run`)
+
