@@ -43,3 +43,10 @@ cómo escribe y prueba el kit lo que lee un agente.
 - GIVEN `skills/cierre-rapido/SKILL.md` con «`sdd-aviso`, «Before closing»» y ningún `.md` de `skills/sdd-aviso/` con ese encabezado ni un párrafo con `**Before closing`
 - WHEN corre la comprobación de referencias de `cli/test/kit/skills.test.ts`
 - THEN falla nombrando `skills/cierre-rapido/SKILL.md`, su línea y la referencia
+
+### La task del plan que edita texto de agente carga sdd-agent-writing en su Step 1
+
+- GIVEN la spec aprobada de la 0010 del molde reservas, que además hace que `.claude/skills/reservas/SKILL.md` explique al agente el motivo de `cancelar`
+- WHEN `sdd-plan-writing` escribe el plan
+- THEN el Step 1 de la task cuyos «Ficheros» incluyen `.claude/skills/reservas/SKILL.md` empieza invocando `sdd-agent-writing`
+- AND ninguna task sin una skill, un `AGENTS.md` o un `CLAUDE.md` en «Ficheros» la invoca
