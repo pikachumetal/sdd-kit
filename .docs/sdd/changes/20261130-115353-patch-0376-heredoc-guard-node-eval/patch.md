@@ -7,7 +7,7 @@ solution: ticket
 status: done
 created: 2026-11-30
 branch: feature/0376-heredoc-guard-node-eval
-commit: <hash>
+commit: ba9051815
 ---
 
 # Patch 0376 — el hook de heredocs para también un `node -e` que escribe ficheros con escapes
@@ -77,9 +77,16 @@ Revisor (sonnet, effort medium), sin hallazgos importantes. Los menores:
   qué se deniega, solo el texto.
 - Cabecera de tabla suelta y una línea de más de 120 columnas en este fichero — arreglado.
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió ·
+cli:test: corrió 2648/2663 (15 skipped) · kit:test-headless: saltada (`--affected`: no cambia su entrada) · 39 s
+
+Validación en campo: 2026-11-30 · gate verde · en vivo en esta sesión, el hook denegó
+`node -e "require('fs').writeFileSync('…/a.ts', \`x\`)"` con el mensaje nuevo y dejó pasar `node -e "console.log(1)"`
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,5 h + 0,08 h del gate de cierre (tope de 5 min, `operations.md`)
 - Inicio: 2026-11-30T11:53Z
-- Esfuerzo real:
+- Esfuerzo real: 0,23 h — reloj de la sesión 0,23 h desde 2026-11-30T11:53Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −60 % frente a 0,58 h; sin esperas ni huecos (0 min): el fix cupo en el lexer que ya tenía el hook
 - Coste de sujetos: no aplica
