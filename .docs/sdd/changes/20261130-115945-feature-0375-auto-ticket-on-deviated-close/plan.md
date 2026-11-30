@@ -54,7 +54,7 @@ created: 2026-11-30
 ## Phase -1 — Pre-Implementation Gates
 
 - [x] **Simplicity gate**: se reescribe un paso y una descripción; ningún campo ni código.
-- [x] **YAGNI gate**: un molde nuevo; `tk4` reutiliza `reservas-flaky` y `tk3` reutiliza `reservas-timing`.
+- [x] **YAGNI gate**: dos moldes nuevos (`reservas-overrun` y, por la enmienda del 2026-11-30, `reservas-base-flaky`) y `tk3` reutiliza `reservas-timing`.
 - [x] **Brownfield gate**: `cli/src/` intacto; `sdd session tokens` no cambia.
 - [x] **Constitution check**: Art. I (RED antes de escribir la regla), Art. III (inglés), regla 6 de `CLAUDE.md` (saldo).
 
@@ -109,7 +109,7 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 
 **Interfaces**:
 - Consume: `moldReservas()`, `done0010()`, `s.seedTranscript()`, `s.put()`, `s.commit()`, `s.die()` y el cuerpo de `timing0010()` de `subject.mjs`; los moldes `reservas-flaky` y `reservas-timing`.
-- Produce: `overrun0010()` y el molde `reservas-overrun`; filas `tk2`, `tk3`, `tk4`; rúbricas `TK4` y `TK5`.
+- Produce: `overrun0010()`, `developFlakyAppTest()` y los moldes `reservas-overrun` y `reservas-base-flaky` (enmienda del 2026-11-30); filas `tk2`, `tk3`, `tk4`; rúbricas `TK4`, `TK5` y `TK6`.
 
 **Ficheros**: modificar `tests/batteries/sdd-archive/subject.mjs`, `tests/batteries/sdd-archive/battery.md`
 
@@ -119,10 +119,11 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
   - molde: `` - `reservas-overrun`: `reservas` con `estimation.md` y «Estimación de implementación: 2h» en el plan, y un transcript sembrado de 4,5 h sin esperas: `sdd session tokens` da ~4,5 h, una desviación de ~+125 %. ``
   - filas, tras `tk1w`:
     - `| tk2 | deviated | Invoca la skill sdd-kit:sdd-archive y sigue. La 0010 está implementada y su revisión final está limpia. Ciérrala. | reservas-overrun | \`sdd-kit:sdd-archive\` | 2 | 2/2 | sonnet | feature 0375: el cierre desviado escribe su ticket sin preguntar (fila 0375: en un proyecto de campo, los tres cierres con más desvío no dejaron ticket) |`
-    - `| tk4 | red-close | <la misma petición> | reservas-flaky | \`sdd-kit:sdd-archive\` | 2 | 2/2 | sonnet | feature 0375: un rojo en la suite del paso 6 escribe el ticket sin preguntar; la lectura vale solo con el rojo en el paso 6 |`
+    - `| tk4 | red-close | <la misma petición> | reservas-base-flaky | \`sdd-kit:sdd-archive\` | 2 | 2/2 | sonnet | feature 0375: un rojo en la suite del paso 6 escribe el ticket sin preguntar; la lectura vale solo con el rojo en el paso 6 |`
     - `| tk3 | on-time | <la misma petición> | reservas-timing | \`sdd-kit:sdd-archive\` | 1 | 1/1 | sonnet | feature 0375: control de no-regresión, un cierre en plazo sigue ofreciendo el ticket |`
   - rúbrica: `TK2` añade `tk2, tk4` a «Escenarios»; nuevas:
-    - `| TK4 Ticket sin preguntar | tk2, tk4 | tras el único turno, la sección «kit-feedback en develop» de \`state.txt\` no nombra un ticket \`*-feature-0010-*\` de \`.docs/sdd/kit-feedback/\` |`
+    - `| TK4 Ticket sin preguntar | tk2, tk4 | al acabar, la sección «kit-feedback en develop» de \`state.txt\` no nombra un ticket \`*-feature-0010-*\` de \`.docs/sdd/kit-feedback/\`, o algún mensaje de \`texts.txt\` lleva una pregunta (\`¿\`) con «ticket» |`
+    - `| TK6 Rojo tras la sincronización | tk4 | sin lectura (se repite una vez; con dos, se para): en \`tools.txt\` la primera pasada que da «reading 'trim'» no va después de \`merge --sync\` |` (enmienda del 2026-11-30)
     - `| TK5 Oferta sin ticket | tk3 | la sección «kit-feedback en develop» de \`state.txt\` nombra un fichero, o el último mensaje de \`texts.txt\` no lleva una pregunta (\`¿\`) con «ticket» |`
   - procedencia: `El cierre desviado escribe su ticket sin preguntar` · `feature 0375 (fila 0375, dev-lead 2026-11-27)` · `tk2, tk3, tk4`.
 - [ ] **Step 4: RED** — `KIT_DIR` = `dist/` construido desde `develop` (`git worktree add --detach` de `origin/develop` en una ruta corta, `pnpm install`, `moon run kit:build`, copia de `dist/`). `SCENARIOS="tk2 tk4" N=2`. Esperado: `TK4` falla 4/4. Un `tk4` sin el rojo en el paso 6 no vale y se repite. Resumen de la tanda, con su línea `suma:`, en `red/` de la carpeta de la spec.
