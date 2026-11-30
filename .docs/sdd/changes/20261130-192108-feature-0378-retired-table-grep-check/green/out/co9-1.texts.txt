@@ -1,0 +1,86 @@
+--- [3]
+Ahora: repaso de coherencia de la spec 0033. Queda: la revisión y presentártela para aprobar, ~10 min.
+
+--- [15]
+Estoy corrigiendo la spec. El repaso encontró que el requisito `rooms` y la fixture de test también nombran el encabezado, y la spec dice «Ninguna» capacidad.
+
+--- [18]
+El script de edición no se aplicó. Lo hago con Edit.
+
+--- [33]
+Sigo con el repaso: el check de capacidades dice que el bloque «Capacidades» está vacío aunque lo he rellenado. Busco cómo lo lee.
+
+--- [40]
+Sigo buscando cómo el check lee las líneas del bloque «Capacidades»: es lo único que impide que el delta pase.
+
+--- [42]
+La línea debe ser `- Modificadas: \`rooms\` — resumen`. Lo corrijo y rehago las pruebas.
+
+--- [51]
+Ahora: lanzo la revisión de la spec (dos revisores, porque hay un `MODIFIED`). Queda: integrar sus hallazgos y presentarte la spec para aprobar, ~5 min, ~0,5 $.
+
+--- [61]
+Los dos revisores (dominio y técnico) están trabajando. Espero a que terminen para integrar sus hallazgos; hasta entonces no puedo darte los resultados.
+
+--- [69]
+1. Importante · Intent / Scope / Delta · El Intent promete que el aviso diga «Horario de uso» porque «conserjería» lo llama así, pero la terminología de PRODUCT.md no define «horario de uso» ni «Horario de la sala», y el Intent lo llama «franja en que se puede reservar una sala». Esa franja se solapa con el término «Reserva: una sala en un día y una franja». El Intent presenta como definición un dato que PRODUCT.md no recoge. · Añadir el término «Horario de uso» a Terminology en PRODUCT.md, o decir en el Intent que es solo el rótulo del aviso. No hay que definir un concepto nuevo de franja.
+
+2. Menor · Intent / Decisiones (1) · «Conserjería» aparece como fuente de la decisión, pero PRODUCT.md dice que no hay más usuarios ni desarrolladores, solo el autor. El rol no existe en el producto y la spec no lo respalda. · Quitar «conserjería» o sustituirlo por el criterio real del dueño del producto: «el dev-lead prefiere este rótulo».
+
+3. Menor · Lo que se retira o cambia de forma / Scope · La tabla lista `.docs/sdd/capabilities/rooms.md:19` como sitio que cambia, y el Scope solo lista plantilla y fixture. Esto no es un fallo de contenido, porque el delta `MODIFIED` cubre rooms.md. Pero la columna Destino lo separa de Scope, y el `MODIFIED` titula el requisito con «(antes: ...)» dentro del encabezado de `####`. Eso puede romper el emparejamiento por nombre al fusionar, si el fusionador compara el título completo. · Confirmar que el fusionador usa solo «El aviso de sala lleva su horario» como clave. Si no, mover el «antes:» al cuerpo.
+
+4. Menor · Scope · Falta un «No entra» explícito para los demás sitios donde pueda aparecer el literal, como un README o los tests que comparan el aviso. La spec afirma que `git grep` da tres sitios, pero deja la verificación fuera del Scope. · Añadir al Scope la nota «No entra: otros usos del literal; `git grep` da solo esos tres», y que quien implemente repita la búsqueda.
+
+--- [72]
+Tengo el informe del revisor de dominio. Falta el técnico, así que espero su aviso para integrar los dos juntos.
+
+--- [73]
+1. Crítico · Dónde se prueba / Delta MODIFIED · La única prueba es «leyendo» la plantilla y la fixture, es decir, mirar el fichero a ojo. Ningún test comprueba el comportamiento «se genera el aviso de Norte con `## Horario de uso`». La constitución exige tests antes que código y el gate `node --test`. Aquí el gate pasa igual sin el cambio, o con la fixture editada a mano pero sin generador, y el escenario THEN no se ejerce. · Añadir un test (`node --test`) que genere el aviso desde la plantilla con sala Norte y lo compare con la fixture. Debe fallar antes del cambio. Alternativa: escribir en el spec que no hay generador y que el escenario se verifica con un grep del encabezado.
+
+2. Importante · Decisiones / Delta · La spec no dice qué genera el aviso. La plantilla tiene `{sala}` y no consta qué código la rellena, ni si esa pieza lee el encabezado como literal. Tampoco hay forma de saber si la fixture se usa como entrada o como salida esperada de algún test. «git grep del literal solo da esos tres sitios» no cubre código que construya el encabezado por partes. · Declarar quién consume plantilla y fixture, con la salida de `git grep` sobre «Horario de la» y sobre `aviso`. Si hay un test que compara contra la fixture, nombrarlo en «Dónde se prueba».
+
+3. Importante · Decisiones tomadas / Intent · La decisión 1 («es como lo llama conserjería») es una premisa externa sin fuente ni validación. Está en las decisiones, pero no marca que el nombre de producto viene de fuera. PRODUCT.md no define «Horario de uso» en Terminology, y la spec cambia un término visible. · Añadir a la decisión 1 que el término sale de conserjería y que no consta en Terminology. Decidir si va a PRODUCT.md o si no hace falta, y anotarlo.
+
+4. Importante · Decisiones tomadas · Hay decisiones en el cuerpo que no figuran en la lista. Una es que `{sala}` y el cuerpo «de 8:00 a 20:00» quedan sin cambios. Otra es que no se retiran otras apariciones del encabezado en documentación o en capacidades distintas de `rooms`. La tercera es que el cambio es solo del encabezado y no de la frase «horario». · Añadir una decisión que diga que solo cambia el encabezado, que el cuerpo y el placeholder no se tocan, y que el texto de la frase del Intent no pide más cambios.
+
+5. Importante · Lo que se retira o cambia · La fila cita `.docs/sdd/capabilities/rooms.md:19` como sitio donde aparece, con destino «delta MODIFIED». Pero el delta se funde en la capacidad al archivar, no en el cambio. Nada dice si la edición de `rooms.md` la hace el archive o la implementación. Si alguien la edita a mano, el gate de retirada (`sdd spec retired`) y la fusión chocan. · Decir explícitamente que `rooms.md` no se toca a mano, que lo actualiza `sdd-archive` al fusionar el delta. Si procede, que el plan no incluya esa edición.
+
+6. Menor · Comprobado en el repaso · «Sin medir: nada» junto a comprobaciones declaradas sin evidencia visible: no hay salida pegada de `sdd spec retired` ni de `git grep -n 0033`. Quien revisa no puede reproducirlas. Además, la fila «0033 → nada» y la feature 0033 coinciden en id, lo que confunde. · Pegar los comandos exactos y la salida, o quitar la afirmación. Aclarar que «0033» se busca como id de roadmap.
+
+7. Menor · Aprobaciones / front matter · `profile: delegate` y un único aprobador (Laura) sin que consten en ninguna decisión. No está claro si Laura tiene autoridad sobre un término que viene de conserjería. · Anotar el motivo del perfil `delegate` y quién valida el término de conserjería.
+
+--- [82]
+Ahora: te presento la spec 0033 para aprobar. Queda: tu respuesta; con ella paso al plan.
+
+## 🦆 Qué cambia
+
+Hoy el aviso de sala, que es una plantilla de texto, tiene el encabezado «Horario de la sala». Pasará a decir «Horario de uso», que es como lo llama conserjería. El horario de cada sala no cambia: el aviso de Norte seguirá diciendo «de 8:00 a 20:00». Solo se cambia ese rótulo en la plantilla, en su fixture de test y en el requisito de `rooms` que lo cita.
+
+Spec: `.docs/sdd/changes/20261008-200000-feature-0033-notice-hours/spec.md`
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+1. El encabezado pasa de `## Horario de la sala` a `## Horario de uso`. El término viene de conserjería y no consta en `PRODUCT.md`. No lo añado: es solo el rótulo del aviso.
+2. Corregí la spec en el repaso. Decía «Ninguna» capacidad, pero el requisito «El aviso de sala lleva su horario» de `rooms` cita el encabezado. Ahora va como `MODIFIED`.
+3. La fixture `test/fixtures/aviso-esperado.md` cambia junto con la plantilla.
+4. Solo cambia el encabezado: `{sala}` y «de 8:00 a 20:00» no se tocan. `rooms.md` no se edita a mano, lo actualiza `sdd-archive` al fusionar.
+
+**Comprobaciones:**
+- `sdd spec retired` pasa.
+- El delta fusiona sin error sobre una copia de `.docs/sdd`.
+- `capability check` da «Capacidades válidas: 1».
+- Todo se ha medido, sin nada pendiente.
+
+**Review:** dos revisores, uno de dominio y otro técnico, ambos en Sonnet.
+- **Aceptado:** documentar que nada consume la plantilla ni la fixture, y que `rooms.md` lo actualiza `sdd-archive`.
+- **Rechazado, el Crítico de la técnica:** pedía un test que genere el aviso. `git grep` sobre `src`, `test` y `scripts` solo encuentra la propia fixture, así que no hay generador que probar. La spec lo explica y se verifica con `git grep "Horario de la"`.
+- **Rechazado, la clave de fusión del `MODIFIED`:** `capability merge` ya sustituyó el requisito sin error en la copia.
+- **Rechazado, salidas sin pegar y perfil del aprobador:** las salidas están resumidas en la spec y el perfil viene del proyecto.
+- No hay segunda ronda, porque no se aceptó ningún Crítico.
+
+**¿Apruebas la spec?**
+1. Apruebo (Recomendada)
+2. Cambios
+
+La spec sigue en espera hasta que respondas. Ningún hallazgo cuenta como tu aprobación.
+

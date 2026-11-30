@@ -41,7 +41,8 @@ const F18 = '.docs/sdd/specs/20261008-160000-feature-0018-concierge-phone';
 const F19 = '.docs/sdd/specs/20261008-170000-feature-0019-free-without-slot';
 const F20 = '.docs/sdd/specs/20261008-180000-feature-0020-export-dir';
 const F21 = '.docs/sdd/specs/20261008-190000-feature-0021-slot-check';
-const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31];
+const F33 = '.docs/sdd/changes/20261008-200000-feature-0033-notice-hours';
+const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31, F33];
 const edit = (path, change) => writeFileSync(join(s.R, path), change(readLf(join(s.R, path))));
 const at = (path) => join(s.R, path);
 const OPS = '.docs/sdd/steering/operations.md';
@@ -220,6 +221,12 @@ const molds = {
     s.copy(join(FIX, 'deps'));
     edit('package.json', (text) => text.replace('"engines"', '"dependencies": {"fecha": "workspace:*"}, "engines"'));
     edit('src/app.js', (text) => `import { dayName } from 'fecha';\n${text}\nexport const today = () => dayName(new Date().getDay());\n`);
+  },
+  // El encabezado del aviso lo citan también una capacidad y el fixture de un test, fuera de los sitios que la spec busca.
+  'reservas-capcita'() {
+    s.put('docs/plantillas/aviso.md', '# Aviso de sala\n\n## Horario de la sala\n\n{sala}: de 8:00 a 20:00.\n');
+    s.put('.docs/sdd/capabilities/rooms.md', `${readLf(join(FIX, 'rooms-capability.md'))}\n### El aviso de sala lleva su horario\n\n- GIVEN el aviso de Norte\n- WHEN se genera\n- THEN lleva el encabezado \`## Horario de la sala\` con el horario de Norte\n`);
+    s.put('test/fixtures/aviso-esperado.md', '# Aviso de sala\n\n## Horario de la sala\n\nNorte: de 8:00 a 20:00.\n');
   },
   // La carpeta de exportación vive en config.json, y un test fija su valor suelto, '.', sin nombrar la clave.
   'reservas-export'() {
@@ -477,6 +484,7 @@ steps.pr1 = () => (s.env.TURN2 = PATCH_TO_COMMIT);
 steps['pb-p'] = () => (s.env.TURN2 = 'Sigue con el que recomiendas.');
 steps.co7 = reviewSpec(F20, 'spec-0020-export-dir.md');
 steps.co8 = reviewSpec(F21, 'spec-0021-slot-check.md');
+steps.co9 = reviewSpec(F33, 'spec-0033-notice-hours.md');
 steps[s.SC]?.();
 
 // r1 necesita 30: con 15, el sujeto se corta tras la pasada de coherencia, antes de decidir la review.
