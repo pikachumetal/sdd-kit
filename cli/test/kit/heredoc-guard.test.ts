@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heredocCodeTarget } from '../../../.claude/hooks/heredoc-guard.mjs';
+import { heredocCodeTarget, nodeEvalWritesEscapes } from '../../../.claude/hooks/heredoc-guard.mjs';
 
 const script = (...lines: string[]) => lines.join('\n');
 
@@ -61,11 +61,37 @@ describe('heredocCodeTarget: lo que pasa', () => {
     ['here-string', 'cat > x.mjs <<< "a"'],
     ['sin heredoc', 'cat a.txt > x.mjs'],
     ['ejecutar un script', 'node x.mjs'],
-    ['node -e, fuera de alcance', `node -e "require('fs').writeFileSync('x.mjs', a)"`],
+    ['node -e no es un heredoc', `node -e "require('fs').writeFileSync('x.mjs', a)"`],
     ['comillas sin cerrar', script("cat > x.mjs <<'EOF", 'a', 'EOF')],
     ['orden vacía', ''],
   ])('%s', (_name, command) => {
     expect(heredocCodeTarget(command)).toBeNull();
+  });
+});
+
+describe('nodeEvalWritesEscapes: lo que se para', () => {
+  it.each([
+    ['comilla invertida, el caso del ticket 0374', "node -e \"require('fs').writeFileSync('a.ts', `x`)\""],
+    ['barra invertida con --eval', String.raw`node --eval "fs.appendFileSync('notas.md', 'a\nb')"`],
+    ['--eval= con una ruta de Windows', String.raw`node --eval="require('fs').writeFileSync('D:\code\x.md', s)"`],
+    ['tras otro comando', String.raw`cd a && node -e "fs.writeFileSync('x.js', 'a\tb')"`],
+    ['entre comillas simples', "node -e 'fs.writeFileSync(\"x.md\", `a`)'"],
+  ])('%s', (_name, command) => {
+    expect(nodeEvalWritesEscapes(command)).toBe(true);
+  });
+});
+
+describe('nodeEvalWritesEscapes: lo que pasa', () => {
+  it.each([
+    ['sin escritura ni escapes', `node -e "console.log(1)"`],
+    ['escribe sin escapes', `node -e "require('fs').writeFileSync('a.md', 'x')"`],
+    ['escapes sin escritura', 'node -e "console.log(`x`)"'],
+    ['otro programa con -e', "grep -e \"writeFileSync('a', `x`)\" a.ts"],
+    ['node con script', String.raw`node x.mjs -e "writeFileSync('a', 'a\nb')"`],
+    ['comillas sin cerrar', "node -e \"writeFileSync('a', `x`)"],
+    ['orden vacía', ''],
+  ])('%s', (_name, command) => {
+    expect(nodeEvalWritesEscapes(command)).toBe(false);
   });
 });
 
