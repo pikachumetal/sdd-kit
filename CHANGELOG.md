@@ -4,6 +4,40 @@ Formato: [Keep a Changelog 1.1.0](https://keepachangelog.com/). Changelog técni
 
 ## [Unreleased]
 
+## [3.0.6] - 2026-12-01
+
+smoke: pendiente
+
+### Added
+
+- **Feature 0354** — El kit se aplica su propio camino crítico: `tests/critical-path/check.ts` (tarea `kit:critical-path`, también en la CI) contrasta los `*.slow.test.ts` con `.docs/sdd/steering/critical-path.md`, y `operations.md` declara «Camino crítico» y «Tests de feature». → [ref](.docs/sdd/changes/20261130-193620-feature-0354-kit-critical-path/)
+- **Feature 0374** — `sdd estimation report` da el tiempo de un proyecto por persona, fase y versión del kit. → [ref](.docs/sdd/changes/20261127-120333-feature-0374-estimation-report/)
+- **Feature 0378** — `sdd spec retired` contrasta la tabla «Lo que se retira o cambia de forma» de la spec con `git grep` y nombra los ficheros que faltan. → [ref](.docs/sdd/changes/20261130-192108-feature-0378-retired-table-grep-check/)
+- **Feature 0384** — `sdd anchor words` cuenta las palabras de los documentos de anclaje frente al tag anterior, y `sdd-retro` las escribe en el `retro.md` de cada corte. → [ref](.docs/sdd/changes/20261201-105912-feature-0384-anchor-words-in-retro/)
+- **Feature 0387** — `sdd spec words` contrasta la tabla «Topes de palabras» de la spec con la base, y la plantilla manda correrlo. → [ref](.docs/sdd/changes/20261201-141508-feature-0387-word-balance-check/)
+- **Feature 0345** — Una spec que reescribe o mueve reglas de una skill con batería lleva la tabla «Reglas medidas que se mueven», y el revisor marca Crítico la regla sin fila. → [ref](.docs/sdd/changes/20261130-130153-feature-0345-measured-rule-table/)
+- **Feature 0340** — Estudio del mercado tras la 3.0.0 (otros kits y técnicas): la base del kit se mantiene, con tres filas nuevas en el roadmap. → [ref](.docs/sdd/changes/20261130-182218-feature-0340-market-study/)
+
+### Changed
+
+- **Feature 0371** — El cierre de un spike escribe las filas que propone su `research.md` §5, y su fila las nombra. → [ref](.docs/sdd/changes/20261126-161357-feature-0371-spike-close-writes-rows/)
+- **Patch 0346** — La CI usa `actions/checkout@v5`, sin el aviso de Node 20. → [ref](.docs/sdd/changes/20261119-080717-patch-0346-ci-checkout-v5/)
+- **Feature 0372** — Tras una gate de cierre verde, una base que trae un manifiesto ya no repite la gate entera en cada integración. → [ref](.docs/sdd/changes/20261127-130616-feature-0372-gate-once-on-moving-base/)
+- **Feature 0375** — El cierre que se desvía (≥ +100 % de tiempo, o una suite roja tras el sync) escribe su ticket del kit sin preguntar. → [ref](.docs/sdd/changes/20261130-115945-feature-0375-auto-ticket-on-deviated-close/)
+- **Feature 0379** — La «Previsión de coste» de una spec con sujetos lleva dos tandas de REFACTOR y un relanzamiento. → [ref](.docs/sdd/changes/20261201-111918-feature-0379-cost-forecast-contingency/)
+- **Feature 0380** — `battery.mjs run` exige la comprobación previa de cada escenario en seco, y un escenario nuevo declara su punto con `s.leave` o una fila `mold:`. → [ref](.docs/sdd/changes/20261201-111327-feature-0380-scenario-dry-run-gate/)
+- **Feature 0381** — La task del plan que edita `skills/` carga `sdd-agent-writing` en su primer Step. → [ref](.docs/sdd/changes/20261130-181846-feature-0381-skill-task-loads-agent-writing/)
+
+### Removed
+
+- **Feature 0385** — Se podan los `*.slow.test.ts` que no están en `critical-path.md`. → [ref](.docs/sdd/changes/20261201-111859-feature-0385-prune-slow-tests/)
+
+### Fixed
+
+- **Feature 0347** — Una instancia de template sin inicializar entra por `sdd-init` y no por `sdd-upgrade`, y el cierre de `sdd-init` nombra lo que `--finish` escribió fuera de `.docs/`. → [ref](.docs/sdd/changes/20261119-101604-feature-0347-template-instance-init-first/)
+- **Patch 0373** — `sdd session tokens` y `sdd ledger rulings` parten sus líneas para que pasen el MD013 del proyecto. → [ref](.docs/sdd/changes/20261127-140326-patch-0373-cli-lines-md013/)
+- **Patch 0376** — El hook de heredocs para también un `node -e` que escribe ficheros con escapes. → [ref](.docs/sdd/changes/20261130-115353-patch-0376-heredoc-guard-node-eval/)
+
 ## [3.0.5] - 2026-11-26
 
 smoke: pendiente
