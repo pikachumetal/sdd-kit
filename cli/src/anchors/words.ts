@@ -65,7 +65,7 @@ export function documentRows(before: Map<string, number> | null, after: Map<stri
   return paths.map((path) => ({ path, before: before === null ? null : (before.get(path) ?? 0), after: after.get(path) ?? 0 }));
 }
 
-const signed = (difference: number): string => (difference > 0 ? `+${difference}` : String(difference));
+export const signed = (difference: number): string => (difference > 0 ? `+${difference}` : String(difference));
 
 function row(label: string, before: number | null, after: number): string {
   const difference = before === null ? NONE : signed(after - before);

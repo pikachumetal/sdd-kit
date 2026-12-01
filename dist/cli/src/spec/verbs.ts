@@ -1,7 +1,11 @@
 import { existsSync } from 'node:fs';
 import { requiredOption, text } from '../cli/args.ts';
 import type { Verb } from '../cli/verbs.ts';
+import { configuredMergeInto } from '../merge/policy.ts';
 import { checkRetired } from './retired.ts';
+import { checkWords } from './words.ts';
+
+const WORDS_USAGE = 'uso: sdd spec words --artifact <spec.md> [--project-root <raíz>] [--base <ref>]';
 
 export const specRetiredVerb: Verb = {
   noun: 'spec',
@@ -17,6 +21,37 @@ export const specRetiredVerb: Verb = {
     }
     const projectRoot = text(args, 'project-root') ?? process.cwd();
     const { lines, code } = await checkRetired(artifact, projectRoot);
+    lines.forEach((line) => io.out(line));
+    return code;
+  },
+};
+
+function baseRef(explicit: string | null, projectRoot: string): string | null {
+  if (explicit !== null) return explicit;
+  const into = configuredMergeInto(projectRoot);
+  return into === null ? null : `origin/${into}`;
+}
+
+export const specWordsVerb: Verb = {
+  noun: 'spec',
+  verb: 'words',
+  summary: 'Contrasta la tabla «Topes de palabras» de una spec con la base',
+  usage: WORDS_USAGE,
+  options: { artifact: { type: 'string' }, 'project-root': { type: 'string' }, base: { type: 'string' } },
+  async run(args, io) {
+    const artifact = requiredOption(args, 'artifact');
+    if (!existsSync(artifact)) {
+      io.out(`no existe el artefacto: ${artifact}`);
+      return 1;
+    }
+    const projectRoot = text(args, 'project-root') ?? process.cwd();
+    const ref = baseRef(text(args, 'base'), projectRoot);
+    if (ref === null) {
+      io.err('spec words: sin merge.into en sdd-kit.json; pasa --base <ref>');
+      io.err(WORDS_USAGE);
+      return 2;
+    }
+    const { lines, code } = await checkWords(artifact, projectRoot, ref);
     lines.forEach((line) => io.out(line));
     return code;
   },

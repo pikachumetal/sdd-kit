@@ -35,7 +35,7 @@ export interface RetiredResult {
   code: number;
 }
 
-function splitCells(line: string): string[] {
+export function splitCells(line: string): string[] {
   const cells = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/);
   return cells.map((cell) => cell.replaceAll('\\|', '|').trim());
 }

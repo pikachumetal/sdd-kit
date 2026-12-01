@@ -18,7 +18,7 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | El verbo `sdd spec words` | pending | — | |
+| 1 | El verbo `sdd spec words` | done | — | |
 | 2 | La plantilla manda correr el verbo, con su GREEN | pending | — | |
 
 ## Verificación por task

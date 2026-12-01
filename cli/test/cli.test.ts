@@ -57,6 +57,12 @@ describe('sdd --help', () => {
     expect(io.stdout.join('\n')).toContain('sdd anchor words');
   });
 
+  it('--help lista spec words', async () => {
+    const io = memoryIo();
+    expect(await run(['--help'], io)).toBe(0);
+    expect(io.stdout.join('\n')).toContain('sdd spec words');
+  });
+
   it('--help lista id next e id claim', async () => {
     const io = memoryIo();
     expect(await run(['--help'], io)).toBe(0);
