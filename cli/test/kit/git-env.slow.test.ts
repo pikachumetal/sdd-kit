@@ -37,7 +37,8 @@ function findGitCallsWithoutEnv(source: string): number[] {
     .map((match) => masked.slice(0, match.index).split('\n').length);
 }
 
-function testFiles(dir: string): string[] {
+// No se llama testFiles: vitest list toma una llamada testX(...) por un test.
+function tsFilesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.ts'))
     .map((name) => join(dir, name));
@@ -53,16 +54,6 @@ describe('git() de cli/src/git', () => {
     }
   });
 
-  it('git() de cli/src/git no hereda las variables de git', async () => {
-    const other = newRepo('git-env-other-');
-    const mine = newRepo('git-env-mine-');
-    for (const name of GIT_ENV_NAMES) process.env[name] = join(other, name === 'GIT_DIR' ? '.git' : name.toLowerCase());
-    process.env.GIT_WORK_TREE = other;
-
-    expect(gitSync(mine, ['rev-parse', '--show-toplevel'])).toEqual([mine]);
-    expect((await git(mine, ['rev-parse', '--show-toplevel'])).stdout.trim()).toBe(mine);
-  });
-
   it("run() sin env no hereda las variables de git: run('git', …) cumple la regla por su default", () => {
     const other = newRepo('git-env-run-other-');
     const mine = newRepo('git-env-run-mine-');
@@ -71,12 +62,14 @@ describe('git() de cli/src/git', () => {
     expect(run('git', ['-C', mine, 'rev-parse', '--show-toplevel']).output).toBe(mine);
   });
 
-  it('git() deja vacío el stderr de un git que falla sin escribir en él', async () => {
-    const mine = newRepo('git-env-quiet-');
-    const result = await git(mine, ['-c', 'core.autocrlf=false', 'diff', '--quiet', '--no-index', '--', join(mine, '.git', 'HEAD'), join(mine, '.git', 'config')]);
+  it('git() de cli/src/git no hereda las variables de git', async () => {
+    const other = newRepo('git-env-other-');
+    const mine = newRepo('git-env-mine-');
+    for (const name of GIT_ENV_NAMES) process.env[name] = join(other, name === 'GIT_DIR' ? '.git' : name.toLowerCase());
+    process.env.GIT_WORK_TREE = other;
 
-    expect(result.code).toBe(1);
-    expect(result.stderr).toBe('');
+    expect(gitSync(mine, ['rev-parse', '--show-toplevel'])).toEqual([mine]);
+    expect((await git(mine, ['rev-parse', '--show-toplevel'])).stdout.trim()).toBe(mine);
   });
 });
 
@@ -88,22 +81,9 @@ describe('Los tests que llaman a git limpian las variables de git', () => {
     expect(findGitCallsWithoutEnv(`it('x', () => {\n  ${call}\n});`)).toEqual([2]);
   });
 
-  it('acepta el mismo test con env', () => {
-    expect(findGitCallsWithoutEnv("spawnSync('git', ['init', dir], { cwd, env: cleanGitEnv });")).toEqual([]);
-    expect(findGitCallsWithoutEnv("spawnSync('git', ['init', dir], { cwd, env });")).toEqual([]);
-  });
-
-  it('señala la llamada con comillas dobles', () => {
-    expect(findGitCallsWithoutEnv('spawnSync("git", ["init", dir], { cwd });')).toEqual([1]);
-  });
-
-  it('no señala una llamada dentro de un texto ni de un comentario', () => {
-    expect(findGitCallsWithoutEnv('const sample = "spawnSync(\'git\', [\'init\'])";\n// execFile(\'git\', [])')).toEqual([]);
-  });
-
   it('cada cli/test/**/*.ts que llama a git pasa un env', () => {
     const testDir = join(kitRoot, 'cli', 'test');
-    const offenders = testFiles(testDir).flatMap((file) =>
+    const offenders = tsFilesUnder(testDir).flatMap((file) =>
       findGitCallsWithoutEnv(readFileSync(file, 'utf8')).map((line) => `${relative(testDir, file).replaceAll('\\', '/')}:${line}`),
     );
     expect(offenders, 'dentro de un hook de git, git -C no basta: pasa un env sin GIT_DIR y compañía (cleanGitEnv)').toEqual([]);

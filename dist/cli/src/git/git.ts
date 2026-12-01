@@ -44,6 +44,36 @@ export function gitSync(cwd: string, args: string[]): string[] | null {
   }
 }
 
+export function gitBatchSync(cwd: string, args: string[], input: string): Buffer | null {
+  try {
+    return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
+      cwd, input, env: isolatedEnv(), maxBuffer: MAX_OUTPUT_BYTES, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'],
+    });
+  } catch {
+    return null;
+  }
+}
+
+function parseBatch(output: Buffer, count: number): (string | null)[] {
+  const contents: (string | null)[] = [];
+  let offset = 0;
+  for (let index = 0; index < count; index++) {
+    const end = output.indexOf(0x0a, offset);
+    if (end < 0) break;
+    const size = /^\S+ blob (\d+)\s*$/.exec(output.subarray(offset, end).toString('utf8'))?.[1];
+    const start = end + 1;
+    offset = size === undefined ? start : start + Number(size) + 1;
+    contents.push(size === undefined ? null : output.subarray(start, start + Number(size)).toString('utf8'));
+  }
+  return contents;
+}
+
+// El contenido de cada `<rev>:<ruta>` en un solo proceso; null en la posición de lo que no es un blob, y null entero si git falla.
+export function catFileBatch(cwd: string, objects: string[]): (string | null)[] | null {
+  const output = gitBatchSync(cwd, ['cat-file', '--batch'], objects.map((object) => `${object}\n`).join(''));
+  return output === null ? null : parseBatch(output, objects.length);
+}
+
 export async function gitLines(cwd: string, args: string[]): Promise<string[]> {
   const { code, stdout } = await git(cwd, args);
   if (code !== 0) return [];

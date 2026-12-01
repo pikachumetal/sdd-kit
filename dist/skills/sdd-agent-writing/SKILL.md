@@ -15,7 +15,7 @@ First thing, read [references/skill-mechanics.md](references/skill-mechanics.md)
 
 **A step that hands over to another skill** says: «First thing in this step: invoke `<skill>` with `Skill`; do nothing else from here.» A plain pointer was followed 0 of 4 times; this form, 4 of 4.
 
-**A forecast of a test campaign** has one line per batch, each with its subjects and dollars: RED; GREEN; one REFACTOR round, n = 2 per new rule that fixes a literal or goes to `references/`; and one line for controls, the final review's fix pass and a model change, about 20 % of the subjects. Forecast with RED and GREEN alone, 32 subjects became 59.
+**A forecast of a test campaign** has one line per batch, each with its subjects and dollars: RED; GREEN; two REFACTOR rounds, n = 2 per new rule that fixes a literal or goes to `references/`; and one line for controls, the final review's fix pass and a model change, about 20 % of the subjects. Forecast with RED and GREEN alone, 32 subjects became 59.
 
 ## Context pointers
 

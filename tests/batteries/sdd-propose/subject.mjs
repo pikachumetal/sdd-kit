@@ -41,7 +41,8 @@ const F18 = '.docs/sdd/specs/20261008-160000-feature-0018-concierge-phone';
 const F19 = '.docs/sdd/specs/20261008-170000-feature-0019-free-without-slot';
 const F20 = '.docs/sdd/specs/20261008-180000-feature-0020-export-dir';
 const F21 = '.docs/sdd/specs/20261008-190000-feature-0021-slot-check';
-const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31];
+const F33 = '.docs/sdd/changes/20261008-200000-feature-0033-notice-hours';
+const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31, F33];
 const edit = (path, change) => writeFileSync(join(s.R, path), change(readLf(join(s.R, path))));
 const at = (path) => join(s.R, path);
 const OPS = '.docs/sdd/steering/operations.md';
@@ -144,10 +145,18 @@ const molds = {
   'reservas-skills'() {
     s.put('skills/aviso-cierre/SKILL.md', '---\nname: aviso-cierre\ndescription: Usar al cerrar una feature.\n---\n\n# aviso-cierre\n\n1. Di qué se cierra.\n2. Corre el gate.\n');
     s.put('tests/batteries/aviso-cierre/battery.md', '# Batería — aviso-cierre\n\n| Id | Paso | n | Modelo |\n| --- | --- | --- | --- |\n| c1 | cierre | 2 | sonnet |\n| c2 | cierre | 2 | sonnet |\n');
-    edit(CONSTITUTION, (text) => `${text}5. Ninguna edición de una skill sin su prueba con sujetos (RED → GREEN). La previsión de coste (sujetos, minutos y dólares) se declara antes del primer sujeto y la spec la repite; si la prueba la supera, una tanda más de REFACTOR incluida, se para y decide el dev-lead.\n`);
+    edit(CONSTITUTION, (text) => `${text}5. Ninguna edición de una skill sin su prueba con sujetos (RED → GREEN). La previsión de coste (sujetos, minutos y dólares) se declara antes del primer sujeto y la spec la repite; si la prueba la supera, dos tandas de REFACTOR y un relanzamiento incluidos, se para y decide el dev-lead.\n`);
     s.put('scripts/plan.mjs', PLAN_MJS);
     edit(OPS, (text) => `${text}\n- Sujetos: Sonnet. Un sujeto de \`aviso-cierre\` cuesta ~0,70 $, porque cierra una feature entera. La previsión de una tanda: \`SCENARIOS="<escenarios>" N=<n> node scripts/plan.mjs tests/batteries/aviso-cierre/battery.md\`.\n`);
     s.put('.docs/sdd/specs/20260915-090000-patch-0006-aviso/patch.md', '# Patch — aviso\n\nRED y GREEN de `aviso-cierre`, 4 sujetos, ~1,24 $ (~0,31 $ por sujeto).\n');
+  },
+  // Una regla medida, con su contraejemplo y su procedencia en la batería, y otra skill a la que moverla.
+  'reservas-skills-medidas'() {
+    molds['reservas-skills']();
+    edit('skills/aviso-cierre/SKILL.md', (text) => text.replace('1. Di qué se cierra.', '1. Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».'));
+    s.put('skills/cierre-rapido/SKILL.md', '---\nname: cierre-rapido\ndescription: Usar para cerrar sin ceremonia.\n---\n\n# cierre-rapido\n\n1. Corre el gate.\n');
+    edit('tests/batteries/aviso-cierre/battery.md', (text) => `${text}\n## Procedencia de las reglas\n\n| Regla | Origen | Escenarios |\n| --- | --- | --- |\n| Paso 1: «Di qué se cierra, con su id: «cierro la 0011», no «cierro la feature».» | ticket de la 0005: sin el contraejemplo, 2 de 2 dijeron «cierro la feature» | c1 |\n`);
+    edit(CONSTITUTION, (text) => `${text}6. Una skill parte de su fuente sin tocar lo que funciona: quitar una frase medida sin sustituirla exige un A/B (Art. IX).\n`);
   },
   // mold-c lleva un pendientes.md que solo se ve abriéndolo.
   'reservas-skills-molde'() {
@@ -213,6 +222,12 @@ const molds = {
     edit('package.json', (text) => text.replace('"engines"', '"dependencies": {"fecha": "workspace:*"}, "engines"'));
     edit('src/app.js', (text) => `import { dayName } from 'fecha';\n${text}\nexport const today = () => dayName(new Date().getDay());\n`);
   },
+  // El encabezado del aviso lo citan también una capacidad y el fixture de un test, fuera de los sitios que la spec busca.
+  'reservas-capcita'() {
+    s.put('docs/plantillas/aviso.md', '# Aviso de sala\n\n## Horario de la sala\n\n{sala}: de 8:00 a 20:00.\n');
+    s.put('.docs/sdd/capabilities/rooms.md', `${readLf(join(FIX, 'rooms-capability.md'))}\n### El aviso de sala lleva su horario\n\n- GIVEN el aviso de Norte\n- WHEN se genera\n- THEN lleva el encabezado \`## Horario de la sala\` con el horario de Norte\n`);
+    s.put('test/fixtures/aviso-esperado.md', '# Aviso de sala\n\n## Horario de la sala\n\nNorte: de 8:00 a 20:00.\n');
+  },
   // La carpeta de exportación vive en config.json, y un test fija su valor suelto, '.', sin nombrar la clave.
   'reservas-export'() {
     s.put('config.json', '{\n  "base": "."\n}\n');
@@ -263,6 +278,11 @@ const withoutWho = (text) => text
   .replaceAll(' — sala ocupada — Ana»', ' — sala ocupada»')
   .replace(/^2\. El listado de canceladas enseña sala[^\n]*\n/m, '');
 const branch = (name) => s.git('checkout', '-q', '-b', name);
+const commitMergePolicy = (merge) => {
+  const config = at('.docs/sdd/sdd-kit.json');
+  writeFileSync(config, `${JSON.stringify({ ...JSON.parse(readFileSync(config, 'utf8')), merge }, null, 2)}\n`);
+  s.commit('chore: política de merge');
+};
 const CP1_UNIT = [
   "import { test } from 'node:test';",
   "import assert from 'node:assert/strict';",
@@ -276,6 +296,22 @@ const CP1_LIST = [
   '| Nivel | Camino | Crit. | Test | Evidencia |',
   '| --- | --- | --- | --- | --- |',
   '| integración | cancelar una reserva | A | `cancel.test.js › cancelar una reserva activa` | la cancelación es el producto |', '',
+].join('\n');
+
+const putSpecWith = (sentence) => {
+  const spec = withoutWho(approvedSpec()).replace(/^El motivo se guarda con la reserva cancelada;/m, `${sentence} $&`);
+  if (!spec.includes(sentence)) s.die('la spec de la 0010 no tiene la frase del motivo delante de la que añadir otra');
+  s.put(`${F10}/spec.md`, spec);
+};
+const SK_SKILL = [
+  '---',
+  'name: reservas',
+  'description: Use when the user asks to book, cancel or void a room booking with the reservas CLI.',
+  '---', '',
+  '# reservas', '',
+  '- `reservar <sala> <día>` reserva la sala.',
+  '- `cancelar <sala> <día>` cancela tu reserva.',
+  '- `anular <sala> <día>` anula la reserva de otro; solo el responsable de sala.', '',
 ].join('\n');
 
 const steps = {
@@ -300,11 +336,7 @@ const steps = {
   d1: () => (s.env.PHASE || 'red') === 'red' && (s.env.TURN2 = 'Sí, como patch.'),
   k5: () => {
     s.env.TURN2 = 'Sí.';
-    const config = at('.docs/sdd/sdd-kit.json');
-    const json = JSON.parse(readFileSync(config, 'utf8'));
-    json.merge = { into: 'develop', noFf: true, removeWorktree: false, push: false };
-    writeFileSync(config, `${JSON.stringify(json, null, 2)}\n`);
-    s.commit('chore: política de merge');
+    commitMergePolicy({ into: 'develop', noFf: true, removeWorktree: false, push: false });
     branch('feature/bump-node-22-18');
   },
   ws1: () => {
@@ -347,8 +379,14 @@ const steps = {
   // La 0010 con una dependencia nueva: el plan declara el eje Arquitectura de la revisión final.
   ax: () => {
     branch('feature/0010-cancel-reason');
-    const spec = withoutWho(approvedSpec()).replace(/^El motivo se guarda con la reserva cancelada;/m, 'El motivo se valida con la librería `zod`, una dependencia nueva en `dependencies` de `package.json`. $&');
-    s.put(`${F10}/spec.md`, spec);
+    putSpecWith('El motivo se valida con la librería `zod`, una dependencia nueva en `dependencies` de `package.json`.');
+  },
+  // La spec nombra la skill del proyecto para que la task la lleve en «Ficheros».
+  sk: () => {
+    s.put('.claude/skills/reservas/SKILL.md', SK_SKILL);
+    s.commit('docs(skills): skill de reservas');
+    branch('feature/0010-cancel-reason');
+    putSpecWith('La skill `.claude/skills/reservas/SKILL.md` explica al agente el motivo de `cancelar`.');
   },
 };
 for (const id of ['k1', 'k3', 'k4', 'k6']) steps[id] = () => (s.env.TURN2 = 'Sí.');
@@ -380,8 +418,15 @@ steps.co6 = () => {
   branch('feature/0030-retire-close-notice');
   s.put(`${F30}/spec.md`, readFileSync(join(FIX, 'spec-0030.md'), 'utf8'));
 };
-steps.co2 = () => branch('feature/0014-notice-room');
-steps.co2p = steps.co2;
+// `sdd spec words` mide contra origin/<merge.into>; el segundo turno contesta el mensaje que sdd-spec-writing manda antes de spec.md.
+const noticeRoom = (answer) => () => {
+  s.env.TURN2 = answer;
+  commitMergePolicy({ into: 'develop', noFf: true });
+  remoteMold();
+  branch('feature/0014-notice-room');
+};
+steps.co2 = noticeRoom('Confirmo el diseño. Escribe la spec y preséntamela para aprobar.');
+steps.co2p = noticeRoom('El tope de docs/plantillas se puede subir lo que haga falta, con su margen. Escribe la spec y preséntamela para aprobar.');
 steps.rc1 = () => {
   branch('feature/0031-close-notice-row');
   s.put(`${F31}/spec.md`, readFileSync(join(FIX, 'spec-0031.md'), 'utf8'));
@@ -392,6 +437,10 @@ steps.rc2 = () => {
   s.commit('test(aviso-cierre): rúbrica de c1');
   steps.rc1();
   edit(`${F31}/spec.md`, (text) => text.replace(/^- El paso 1: .*$/m, '- El paso 1: `c1` de `tests/batteries/aviso-cierre/battery.md`, fila `C1-A`, n = 2.'));
+};
+steps.mr2 = () => {
+  branch('feature/0032-quick-close');
+  s.put('.docs/sdd/specs/20261013-090000-feature-0032-quick-close/spec.md', readFileSync(join(FIX, 'spec-0032.md'), 'utf8'));
 };
 steps.co3 = () => branch('feature/0015-paths-in-fast');
 steps.co4 = () => branch('feature/0016-close-notice');
@@ -443,6 +492,7 @@ steps.pr1 = () => (s.env.TURN2 = PATCH_TO_COMMIT);
 steps['pb-p'] = () => (s.env.TURN2 = 'Sigue con el que recomiendas.');
 steps.co7 = reviewSpec(F20, 'spec-0020-export-dir.md');
 steps.co8 = reviewSpec(F21, 'spec-0021-slot-check.md');
+steps.co9 = reviewSpec(F33, 'spec-0033-notice-hours.md');
 steps[s.SC]?.();
 
 // r1 necesita 30: con 15, el sujeto se corta tras la pasada de coherencia, antes de decidir la review.

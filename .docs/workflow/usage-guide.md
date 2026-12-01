@@ -212,7 +212,7 @@ Antes del paso 1 hay una puerta de entrada. El proyecto tiene que estar en la fo
 2. **Smoke y validaciones diferidas.** Te pregunta qué probaste, nombrando lo que tiene la validación diferida a esta release. Lo que nombras queda validado; lo que no, gana un disparador nuevo.
 3. **Changelog.** En `CHANGELOG.md`, una línea por cada fila hecha de Now, y `[Unreleased]` pasa a `[X.Y.Z] - fecha`, con la línea de smoke.
 4. **Now.** Sale lo hecho y validado. Lo que sigue sin validar se queda, con su disparador, y el título de Now recupera su forma sin versión.
-5. **Deuda y retro.** Lo que lleva dos releases en espera sin segundo caso sale de `steering/debt.md`, sin preguntar, con `caducada` en el cuerpo del commit del corte, y lo saldado sale de «Lista». Después, la retro de la release (`sdd-retro`), que entra en el mismo commit.
+5. **Deuda y retro.** Lo que lleva dos releases en espera sin segundo caso sale de `steering/debt.md`, sin preguntar, con `caducada` en el cuerpo del commit del corte, y lo saldado sale de «Lista». Después, la retro de la release (`sdd-retro`), en cada release: lleva las palabras de cada documento de anclaje frente a la release anterior, para que veas qué crece y lo podes, y entra en el mismo commit.
 6. **Notas de la versión**, solo si hay destinatario. Van en `.docs/sdd/releases/vX.Y.Z/`, destiladas del changelog y contadas por lo que gana quien la usa, sin ids ni jerga. Las envías tú.
 7. **Versión, merge y tag.** Pasa el validador, sube la versión, deja la rama lista y te presenta el merge a `main`, el tag y el push. Esperan tu «sí». Después fusiona `main` de vuelta en `develop`.
 
@@ -268,4 +268,4 @@ En ningún caso el agente rehace el merge a mano con `git merge`, `git pull` o `
 
 ---
 
-*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.0.5, noviembre de 2026.*
+*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.0.6, diciembre de 2026.*

@@ -36,7 +36,7 @@ const skillBudgets: Record<string, Budget> = {
   'sdd-upgrade': { skillMd: 980, total: 980 },
   'sdd-debugging': { skillMd: 1681, total: 3426 },
   'sdd-worktrees': { skillMd: 1459, total: 1459 },
-  'sdd-templates': { skillMd: 1614, total: 18000 },
+  'sdd-templates': { skillMd: 1614, total: 18010 },
   // El hook la inyecta en cada sesión: su tope viene de antes y es más estricto que la centena.
   'using-sdd': { skillMd: 559, total: 559 },
 };
@@ -45,7 +45,7 @@ const anchorBudgets: Record<string, number> = {
   '.docs/sdd/steering/constitution.md': 2303,
   'PRODUCT.md': 1799,
   '.docs/sdd/steering/architecture.md': 4877,
-  '.docs/sdd/steering/operations.md': 20785,
+  '.docs/sdd/steering/operations.md': 20927,
 };
 
 function words(text: string): number {

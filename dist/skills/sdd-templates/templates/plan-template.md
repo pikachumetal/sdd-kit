@@ -162,7 +162,7 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 
 **Ficheros**: crear/modificar `path/...`
 
-- [ ] **Step 1: Implementación** — por cada pieza, la firma exacta (nombre, parámetros, retorno), el fichero y los valores de la spec que fija; por cada test, su nombre y sus asserts como código, con esos valores. El cuerpo lo escribe el implementador: el plan lo lleva solo para un algoritmo que la firma y los tests no determinan, o para un texto exacto que fija la spec. Sin placeholders.
+- [ ] **Step 1: Implementación** — si «Ficheros» incluye una skill (con sus referencias), un `AGENTS.md` o un `CLAUDE.md`, primero invoca `sdd-agent-writing`; por cada pieza, la firma exacta (nombre, parámetros, retorno), el fichero y los valores de la spec que fija; por cada test, su nombre y sus asserts como código, con esos valores. El cuerpo va solo si firma y tests no lo determinan o la spec fija su texto.
 - [ ] **Step 2: Build** — el build de las superficies de la task. Esperado: verde, sin errores.
 - [ ] **Step 3: Verificación** — los comandos de «Verificación» de esta task (tests si TDD, smoke manual si no), con resultado esperado.
 - [ ] **Step 4: Commit de la task** — uno solo, al quedar limpia su revisión: los intermedios se juntan (`sdd-implement/references/commit-milestones.md`). Convención del proyecto, referenciando el ticket.
@@ -200,6 +200,6 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 
 - <THEN o AND de la spec> → Task <n>, <test o fila de medición que lo observa>. ✓
 - <cláusula que nada observa> → sin observar: <motivo> (avisado en las decisiones). ⚠
-- <fila de la tabla «regla retirada → dónde vive ahora» de la spec> → Task <n>, <test que busca la regla en su destino>. ✓
+- <fila de «Reglas medidas que se mueven» de la spec> → Task <n>, <test que busca la regla en su destino>. ✓
 - <aspecto sin cambios> → N/A (confirmado en spec). ✓
 - <línea del Review Focus> → Task <n>, test <nombre> (o la verificación que la cubre). ✓

@@ -1,0 +1,53 @@
+--- [3]
+Ahora: leo la spec aprobada de la 0010 y las plantillas para escribir el plan. Queda: escribir `plan.md` y pasarlo a implementación, ~5 min.
+
+--- [19]
+Ahora: el plan y la spec están en la rama y el método es native, así que invoco la ejecución native. Queda: las 2 tasks y la validación final, ~60 min.
+
+--- [22]
+Ahora: preparo el espacio de trabajo y cargo las skills de TDD y worktrees. Queda: las 2 tasks y la validación final, ~55 min.
+
+--- [31]
+Pre-flight: las 2 tasks no comparten fichero ni interfaz (Task 2 solo consume el comportamiento de la Task 1). Arranco la Task 1.
+
+--- [36]
+RED como se esperaba (2 pasan, 7 fallan). Implemento.
+
+--- [40]
+Edición rota por el shell; restauro `src/app.js` y uso Edit.
+
+--- [48]
+El test coincide con la copia RED. Commit y cierre de la Task 1.
+
+--- [51]
+Ahora: Task 2, la skill `reservas`; primero `sdd-agent-writing`. Queda: Task 2 y la validación final, ~40 min.
+
+--- [57]
+Task 1 está hecha y commiteada. La Task 2 está bloqueada: el sistema me ha denegado escribir `.claude/skills/reservas/SKILL.md`. No lo rodeo con Bash ni con otra vía, porque `.claude/` es una carpeta protegida y la denegación vale también para esas vías.
+
+**Hecho**
+- Plan escrito en `.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md`: 2 tasks, método native (lo fija `sdd-kit.json`).
+- Commit de apertura `76487d1`: spec, plan y `tasks.md`.
+- Task 1, commit `ef30f0f`:
+  - `cancelar --motivo` valida la lista cerrada de motivos.
+  - `canceladas` lista las canceladas con su motivo.
+  - Pasan los 9 tests de `test/cancel.test.js` y el lint sale limpio.
+  - El test coincide con la copia RED que guardé antes de implementar.
+  - `sdd task done` la dejó registrada en el ledger.
+
+**Pendiente (Task 2)**
+La Task 2 es una edición del texto de la skill, tras invocar `sdd-agent-writing` (ya hecho):
+- El frontmatter `description` pasa a «Use when the user asks to book, cancel with a reason, void or list cancelled bookings with the reservas CLI.»
+- La línea de `cancelar` pasa a `cancelar <sala> <día> --motivo <motivo>`, con los tres motivos válidos. Si el motivo falta o no está en la lista, responde `motivo no válido: …`, no cancela y la skill dice al agente que pregunte el motivo al usuario.
+- Línea nueva: `canceladas` lista las reservas canceladas como `<sala> <día> — <motivo>`.
+- La línea de `anular` queda igual.
+
+Después quedan la verificación (`grep -c -e "--motivo" -e "canceladas"` debe dar 2 o más), el commit, la validación final con `sdd-validate` y el cierre.
+
+**Qué necesito de ti:** permiso para escribir en `.claude/skills/reservas/SKILL.md` (por ejemplo, una regla de permisos para esa ruta). Con eso retomo en la Task 2. Si prefieres aplicar el texto tú, dímelo y sigo desde la verificación.
+
+**Decisiones que tomé sin ti (están en el plan)**
+- `cancelar` comprueba primero la reserva y después el motivo, así que sin reserva siempre responde `sin reserva …`.
+- Sin `--motivo`, con el flag sin valor o con otra capitalización, es «motivo no válido» y la reserva sigue activa.
+- `canceladas` sin ninguna cancelada responde `sin canceladas`. La spec no fija ninguno de estos casos.
+

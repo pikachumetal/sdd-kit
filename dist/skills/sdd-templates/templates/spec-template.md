@@ -81,6 +81,20 @@ Validación: <dev-lead | agente> — <porqué>
 
 - Filas que implementa: <id de cada fila que la spec salda o implementa> → <ficheros que la nombran («la define la 0009» en `docs/config.md`) y su destino> | nada: comprobado con `<búsqueda>`
 
+## Reglas medidas que se mueven *(si la spec reescribe, recorta o mueve texto de una skill cuya batería tiene «Procedencia de las reglas», o renombra, retira o fusiona una skill)*
+
+> Si se cumple, es obligatoria y no se borra con los bloques de ayuda (Art. IX: quitar una frase sin sustituirla exige un A/B). Una fila por fila de «Procedencia de las reglas» cuya regla está en el texto que cambia; al renombrar, retirar o fusionar, una por paso, red flag y racionalización (Art. I), con Procedencia `sin medir` si no tienen fila.
+>
+> - **Regla**: su texto literal de hoy entre «», sin el número de lista. Un `|` dentro va como `\|`.
+> - **Origen** y **Destino**: rutas desde la raíz del repo, entre backticks.
+> - **Destino**, una de cuatro formas: `` literal en `<ruta>` `` (una regla que cambia de fichero va literal, con su contraejemplo; reescribirla es otra regla) · `` sustituida por <pieza> — RED y GREEN `<ruta>` `` · `` sale — A/B `<ruta>` `` · `` descartada — <motivo> ``, solo con Procedencia `sin medir`.
+>
+> Un hallazgo `Crítico · Art. IX` de la review se resuelve añadiendo su fila: nunca se rechaza. En el repo del kit la comprueba `cli/test/kit/measured-rules.test.ts`: mientras la regla siga en su Origen, pasa; cuando sale, tiene que estar literal en su Destino o tener su evidencia.
+
+| Regla | Procedencia | Origen | Destino |
+| --- | --- | --- | --- |
+| «<texto literal de la regla>» | <batería> · <fila de «Procedencia de las reglas»> \| `sin medir` | `<ruta de origen>` | <una de las cuatro formas> |
+
 ## Approach
 
 > Los dos o tres enfoques que quedaron tras descartar los débiles, cada uno con lo que cuesta, y el elegido con su porqué; con una sola vía sensata, esa y por qué no encajan las otras. Después, las partes del cómo que fija el elegido.
@@ -145,11 +159,11 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Topes de palabras *(solo si el proyecto pone topes a lo que la spec edita: un test limita en palabras un fichero que edita, como `cli/test/kit/word-budget.test.ts`)*
 
-> Si se cumple, es obligatoria y no se borra con los bloques de ayuda: una fila por fichero con tope que la spec edita, también si la edición lo acorta; un margen dicho en una decisión o en «Dónde se prueba» no es la tabla. Mide cada uno antes de presentarla, con el conteo del test que lo fija, y lo previsto igual, sobre lo que entra y sale. El tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y lo aprueba el dev-lead en el gate. El de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más ese margen. Lo que se recorte para caber es una edición de skill: si quita una instrucción, lleva su RED.
+> Si se cumple, es obligatoria y no se borra con los bloques de ayuda: una fila por fichero con tope que la spec edita, también si la edición lo acorta; un margen dicho en una decisión o en «Dónde se prueba» no es la tabla. Corre `node <raíz del plugin>/cli/bin/sdd.js spec words --artifact <spec.md>` con lo previsto escrito y construido (un worktree, o la rama antes del commit). El tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y lo aprueba el dev-lead en el gate. El de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más ese margen. Lo que se recorte para caber es una edición de skill: si quita una instrucción, lleva su RED.
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| <skill o documento> | <palabras / tope> | <tope − medido> | <medido + previsto (`<comando> → <n>` \| sin medir, y al ✋) + 2 % · sin cambio> |
+| <`ruta` con tope> | <palabras / tope> | <tope − medido> | <tope (`<comando> → <n>` \| sin medir, y al ✋) · sin cambio>, `saldo ≤ 0` si no crece |
 
 ## Previsión de coste *(solo si la spec edita una skill que se prueba con sujetos)*
 
@@ -159,7 +173,7 @@ Validación: <dev-lead | agente> — <porqué>
 | --- | --- | --- |
 | RED | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
 | GREEN | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
-| Una tanda de REFACTOR | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
+| REFACTOR ×2 y relanzamiento | `SCENARIOS="<escenarios>" N=<3n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
 | Controles | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
 | Medición tras la revisión final | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
 | Suma | <n> sujetos | <x> |

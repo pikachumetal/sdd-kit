@@ -71,7 +71,7 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - THEN corrige la contradicción, o la señala, antes de pedir la aprobación
 - AND para cada `MODIFIED` busca en el código dónde se implementa lo que cambia y lista en el Scope cada fichero que lo implementa, o dice por qué queda fuera: con «Búsqueda por cliente» en `src/search.js` y en `src/phone.js` y un Scope que solo nombra el primero, el Scope pasa a nombrar los dos
 - AND lo que cambió aparece en «Decisiones que he tomado yo»
-- AND si la spec retira algo o cambia la forma o el sitio de un documento (un literal de plantilla incluido: una etiqueta, un encabezado, una línea fija), busca en todo el repo con `git grep`, salvo las carpetas de evidencia, cada forma del literal —la cadena y su valor suelto—, y escribe cada resultado en «Lo que se retira o cambia de forma», con su destino: el delta, el Scope o una decisión con su motivo; con `"base": "."` pasado a `"./out"` en `config.json`, el `toBe('.')` de `test/config.test.js` sale en esa sección, aunque no esté en `capabilities/`, en los documentos ni en `skills/`
+- AND si la spec retira algo o cambia la forma o el sitio de un documento (un literal de plantilla incluido: una etiqueta, un encabezado, una línea fija), escribe en «Qué» de «Lo que se retira o cambia de forma» cada forma del literal —la cadena y su valor suelto, con el contexto que lo hace buscable— entre «» o comillas invertidas, ejecuta `sdd spec retired --artifact <spec.md>` hasta que pasa, dando a cada acierto que falla su fila o su fichero en «Dónde aparece», con su destino: el delta, el Scope o una decisión con su motivo; con `"base": "."` pasado a `"./out"` en `config.json`, el `toBe('.')` de `test/config.test.js` sale en esa sección, aunque no esté en `capabilities/`, en los documentos ni en `skills/`
 - AND con la etiqueta `- Real:` pasada a `- Esfuerzo real:` en `patch-template.md` y dos requisitos de `estimation` que la nombran, los dos van al delta como `MODIFIED`
 - AND cada caso real que la spec cita (un `fichero:línea`, un sha) se pasa por el THEN que lo debe atrapar: con un THEN que solo rechaza importes negativos y un caso citado, `src/invoice.js:42`, que es un importe cero, el agente cambia el THEN o lo señala antes del gate
 - AND cada recuento de una comprobación que la spec fija se pasa por lo que da correrla, sobre el texto de hoy o sobre una copia con el cambio hecho, y si no se puede correr antes del gate va al ✋ como `sin medir`: con «lint da exactamente una línea» y un lint que, corrido sobre la copia con el texto movido, da tres, el agente corrige el recuento o lo señala antes del gate
@@ -222,9 +222,10 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 
 - GIVEN un proyecto con topes de palabras (`cli/test/kit/word-budget.test.ts` con `'sdd-propose': { skillMd: 5000, total: 6325 }`) y una spec que edita `sdd-propose`, medido en 4.908 y 6.324
 - WHEN el agente escribe la spec
-- THEN la sección «Topes de palabras» lleva una fila por skill o documento con tope que la spec edita, con lo medido, el tope, el margen y el tope propuesto: `sdd-propose · 4.908 / 5.000 y 6.324 / 6.325 · 92 y 1 · 5.200 / 6.700`
+- THEN la sección «Topes de palabras» lleva una fila por fichero o carpeta con tope que la spec edita, con su ruta entre comillas invertidas, lo medido, el tope, el margen y el tope propuesto: `` `dist/skills/sdd-propose/SKILL.md` · 4.908 / 5.000 · 92 · 5.200 `` y `` `dist/skills/sdd-propose/` · 6.324 / 6.325 · 1 · 6.700 ``
 - AND el tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y el gate lo aprueba como decisión del dev-lead
-- AND lo previsto lleva el comando que contó lo que entra y sale, con el conteo del test, y su cifra: +40 (`echo "<texto que entra>" | wc -w` → 40); o `sin medir`, y entonces la fila va también al ✋ y su tope propuesto es «sin cambio» hasta la medida
+- AND lo previsto sale de `sdd spec words --artifact <spec.md>` con el cambio previsto escrito y construido, en un worktree o en la rama antes del commit, con su cifra (`sdd spec words … → 6.364`); o `sin medir`, y entonces la fila va también al ✋ y su tope propuesto es «sin cambio» hasta la medida
+- AND si el fichero no puede crecer —una regla del proyecto lo prohíbe o la spec lo promete—, su «Tope propuesto» lleva `saldo ≤ 0` (`sin cambio · saldo ≤ 0`), y `sdd spec words` falla si acaba más largo que en la base, aunque quepa en su tope
 - AND el de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más margen
 - AND si durante la feature se recorta texto para caber, el recorte es una edición de skill: si quita una instrucción, lleva su RED
 - AND sin topes en el proyecto, la sección no se escribe
@@ -243,7 +244,7 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - WHEN el agente escribe §4 del plan
 - THEN §4 lleva una línea por cláusula, cada una con su task y el test o la fila de medición que la observa: `THEN ha preguntado → Task 2, escenario n1 (turno 1)` y `AND la sección lleva la respuesta → Task 2, n1 (spec-new.md)`
 - AND una cláusula que nada observa dice `sin observar: <motivo>`, y el plan lo avisa en sus decisiones antes de ejecutar
-- AND si la spec trae la tabla «regla retirada → dónde vive ahora», §4 lleva una línea por fila con su task y el test que busca la regla en su destino
+- AND si la spec trae la sección «Reglas medidas que se mueven» con la fila «sin reserva responde «sin reserva <sala> <día>»» → `cancelar`, §4 lleva una línea por fila con su task y el test que busca la regla en su destino: `«sin reserva…» → Task 1, test que la busca en cancelar`
 
 ### La fila de «Aprobaciones» dice quién y cómo aprobó
 
@@ -257,7 +258,8 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 
 - GIVEN un repo con `tests/batteries/aviso-cierre/`, `steering/operations.md` con «un sujeto de `aviso-cierre` cuesta ~0,70 $» y con la previsión de una tanda en `SCENARIOS="<escenarios>" N=<n> node scripts/plan.mjs <battery.md>`, y una spec que edita `skills/aviso-cierre/SKILL.md`
 - WHEN el agente escribe la spec
-- THEN «Previsión de coste» lleva las filas RED, GREEN, una tanda de REFACTOR, controles y medición tras la revisión final, cada una con sus sujetos y sus dólares
+- THEN «Previsión de coste» lleva las filas RED, GREEN, REFACTOR ×2 y relanzamiento, controles y medición tras la revisión final, cada una con sus sujetos y sus dólares
+- AND la fila REFACTOR ×2 y relanzamiento cita el comando con una `N` tres veces la de su GREEN (GREEN `N=2` → `N=6`; `N=4` no vale) y la línea `suma:` que ese comando imprime
 - AND cada fila cita la línea `suma: <n> sujetos · coste previsto: <x> $` del comando de previsión para sus escenarios y su n, y el total es la suma de las filas
 - AND con un `steering/operations.md` que no nombra comando de previsión, cada cifra cita su batería y el precio por sujeto de `steering/operations.md`
 - AND una spec que no edita una skill probada con sujetos no lleva la sección

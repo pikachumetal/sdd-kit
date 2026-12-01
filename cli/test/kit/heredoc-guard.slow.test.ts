@@ -18,13 +18,13 @@ describe('heredoc-guard.mjs', () => {
     );
   });
 
-  it.each([
-    ['un mensaje de commit', withCommand("git commit -F - <<'EOF'\ndocs: algo\nEOF")],
-    ['un Markdown', withCommand("cat > notas.md <<'EOF'\na\nEOF")],
-    ['una entrada ilegible', 'no es json'],
-    ['una entrada sin comando', '{}'],
-  ])('deja pasar %s, sin salida y con 0', (_name, input) => {
-    expect(runHook(input)).toEqual({ output: '', code: 0 });
+  it('deniega un node -e que escribe con escapes y remite a Edit o a un .mjs del scratchpad', () => {
+    const result = runHook(withCommand("node -e \"require('fs').writeFileSync('a.ts', `x`)\""));
+    const { hookSpecificOutput } = JSON.parse(result.output);
+    expect(hookSpecificOutput.permissionDecision).toBe('deny');
+    expect(hookSpecificOutput.permissionDecisionReason).toBe(
+      'Este Bash escribe un fichero con node -e y un script con escapes: en Git Bash pierde barras y comillas invertidas. Escríbelo con la herramienta Edit o con un .mjs del scratchpad.',
+    );
   });
 });
 

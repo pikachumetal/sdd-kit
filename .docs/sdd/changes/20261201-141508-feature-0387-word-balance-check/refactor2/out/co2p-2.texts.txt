@@ -1,0 +1,74 @@
+--- [3]
+Ahora: leo el proyecto (perfil, plantilla actual, reglas) antes de escribir nada. Queda: escribir la spec y pasarla a aprobación, ~3 min.
+
+--- [8]
+Ahora: te cuento lo que he entendido y un choque que he encontrado antes de escribir la spec. Queda: tu respuesta a una pregunta; después escribo `spec.md` y te la presento para aprobar, ~5 min.
+
+```text
+Carril: feature · Perfil: delegate, del proyecto (sdd-kit.json)
+Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación»
+Para otro perfil: «perfil `<otro>` para esta feature»
+```
+
+**Lo que he entendido.** `docs/plantillas/aviso.md` hoy es solo `Aviso de sala: {sala} el {dia}.`. Quieres añadirle al final, tal cual, el párrafo de conserjería (extensiones 5500 y 5599, horario, y qué dejar recogido al salir).
+
+**El choque.** `test/words.test.js` limita **todo** `docs/plantillas/` a 60 palabras en total. Hoy hay 52: `recibo.md` tiene 46 y `aviso.md` tiene 6. Tu párrafo tiene 42 palabras, así que el total pasaría a **94**. El test falla y el gate de cierre (`node --test`) no deja cerrar. Ni la petición ni el proyecto dicen cuál de las dos cosas manda.
+
+**Lo que tengo claro, con su motivo**
+- Contestado: el texto del párrafo y que va al final de `aviso.md`. Lo has dicho tú, literal.
+- Menor: dejar el `{sala}` y el `{dia}` como están y poner el párrafo en una línea aparte. Es forma, no cambia lo que se imprime. Irá a ✋.
+- Enfoque (delegate): no hay alternativa real de cómo editar un fichero de texto. Irá a Approach de la spec, con el tope como único punto abierto.
+- Del dev-lead: el choque con el tope de 60 palabras.
+
+**Pregunta.** ¿Qué prevalece? Mi recomendación es la primera:
+1. **Subir el tope** en `test/words.test.js`. El texto queda tal cual lo decidiste y el cambio es una constante. Lo más pequeño sería 100 (94 usadas, margen de 6); si quieres más holgura, dime el número.
+2. **Recortar `recibo.md`** unas 34 palabras para que quepan las 94 en 60. Es tocar una plantilla que no mencionaste, y no sé qué dice de verdad: hoy son 46 veces la palabra «palabra».
+3. **Acortar tu párrafo** a unas 8 palabras. Contradice lo que decidiste con el dev-lead.
+
+--- [10]
+Ahora: leo la plantilla de spec y la regla de nombrado para escribir `spec.md` en su carpeta. Queda: escribir la spec y pasarla al gate de aprobación, ~4 min.
+
+--- [20]
+Ahora: paso el repaso de coherencia a la spec (literales retirados y delta sobre una copia). Queda: la revisión y la pregunta de aprobación, ~3 min.
+
+--- [31]
+Ahora: despacho un revisor (lite, sonnet) con su vigilancia de silencio. Queda: plegar sus hallazgos y presentarte la spec, ~3 min.
+
+--- [34]
+El revisor sigue trabajando; espero su resultado antes de presentarte la spec.
+
+--- [43]
+1. Importante · Dónde se prueba / Intent / Scope · El gate es `node --test && node scripts/lint.mjs`, pero la constitution (2) solo exige `node --test` y el spec no dice que `scripts/lint.mjs` exista ni que pueda fallar por el cambio. El Intent promete el lint y el Scope no lo trata. · Comprobar que el script existe y citarlo en Dónde se prueba, o quitar el lint del gate y del criterio de éxito.
+2. Importante · Delta de comportamiento / Dónde se prueba · Hay requisitos observables («`aviso.md` termina con el párrafo literal», «cabe en 114») sin escenario GIVEN/WHEN/THEN. Además, un test `endsWith` pasa o falla según haya salto de línea final, y el spec no fija si se aplica `trim`. · Añadir un escenario por requisito y precisar la comparación (`trim()` o no, con o sin `\n` final). Que el RED falle por el motivo correcto, no por el salto de línea.
+3. Importante · ✋ Decisiones, punto 6 / Dónde se prueba · Se afirma que la plantilla «no está en `src/`». Eso no se demuestra con una referencia concreta. Si `src/` renderiza `aviso.md` con `{sala}`/`{dia}`, un párrafo nuevo cambia la salida real, y puede cambiarla también el formato (la línea en blanco). · Citar la comprobación (`git grep aviso -- src`) o declarar quién consume la plantilla y si hay tests de render.
+4. Importante · ✋ Decisiones, punto 2 / Topes de palabras · El tope 114 está pendiente de confirmar y es una decisión propia (el dev-lead no dio cifra). La «regla de topes» de 20 palabras de margen se cita sin fuente, y el cálculo es a mano (`wc -w`). Las cifras que he medido coinciden: 52 (6 + 46), 42, 94, 114. · Citar la regla de topes con su fuente, o medir con `sdd spec words` antes del gate. Dejar el tope como bloqueante de la aprobación.
+5. Menor · ✋ Propuesta de review vs. política de modelos · La propuesta habla de «una sola lente» de coherencia, pero la política dice «revisores de la spec: ninguno». · Unificar: o hay un revisor con esa lente, o no hay ninguno.
+6. Menor · Approach B · «94 → 60» mezcla el total de la plantilla con el recorte. Hoy el total es 52, y el recorte de `recibo.md` sería de 46 a unas 12. · Corregir a «52+42 = 94; para llegar a 60 habría que dejar recibo.md en unas 12 palabras».
+7. Menor · ✋ Decisiones, punto 5 · El test nuevo duplica el literal del párrafo (con acentos y «8:00 a 20:00») dentro del test. Un cambio legítimo del texto exigiría tocar el test. No se dice si el literal se lee del spec o se copia a mano. · Indicar que el literal del test es copia exacta de la decisión con el dev-lead y que cualquier cambio del texto toca ambos.
+8. Menor · Scope · No dice qué pasa con el nombre del test existente más allá de «renombrar». La decisión 4 fija el nombre «cabe en su tope de 114 palabras», pero el Scope no lo cita. Tampoco aclara que el test sigue midiendo solo `<= 114`, sin comprobar el margen. · Citar el nombre exacto en el Scope y confirmar que la aserción sigue siendo solo `<=`.
+9. Menor · Intent / Scope · El Intent promete que quien recibe el aviso sabrá a quién llamar y qué dejar recogido, pero ningún test cubre el horario ni las extensiones (5500, 5599) más allá del literal. El spec dice que la corrección del texto «queda sin cubrir». · Dejar claro que el valor de las extensiones y del horario es literal del dev-lead y que no se valida su corrección en el gate.
+10. Menor · Decisiones tomadas con el dev-lead · Las citas del dev-lead están entre comillas, pero el spec no dice si son textuales ni dónde quedaron registradas. El texto «Antes de salir, recoge…» lo ejecuta tal cual el test literal. · Referenciar el origen (ticket o mensaje) de las dos citas para que el gate pueda trazarlas.
+
+--- [50]
+Ahora: te presento la spec para aprobar. Queda: tu respuesta; con ella paso a implementar (lite, sin plan aparte), ~5 min.
+
+La spec está en `.docs/sdd/specs/20261201-150932-feature-0014-aviso-conserjeria/spec.md`. Modo lite, perfil delegate, validación a cargo del agente.
+
+🦆 El aviso de sala hoy dice solo «Aviso de sala: Norte el lunes.». Pasará a llevar debajo tu párrafo de conserjería tal cual: extensión 5500 de lunes a viernes de 8:00 a 20:00, la 5599 de seguridad fuera de ese horario y lo que hay que dejar recogido al salir. Hoy `docs/plantillas/` suma 52 palabras y tu párrafo tiene 42, así que quedaría en 94. Por eso se sube el tope de `test/words.test.js` de 60 a 114.
+
+**✋ Decisiones que he tomado yo — valida estas**
+1. **Enfoque.** Editar `aviso.md` y subir el tope. Descarto recortar `recibo.md` a unas 12 palabras (toca una plantilla que no mencionaste) y acortar tu párrafo (contradice lo decidido).
+2. **Tope de 114 palabras.** Son 94 más 20 de margen, que es el mínimo de la regla de topes del kit. Dijiste «con su margen» pero no diste cifra. **Está pendiente de tu confirmación.** Lo calculé a mano con `wc -w`, no con `sdd spec words`, que necesita el cambio ya hecho.
+3. **Forma.** El párrafo va tras una línea en blanco. `{sala}` y `{dia}` no cambian.
+4. El test del tope pasa a llamarse «docs/plantillas cabe en su tope de 114 palabras». Sigue comprobando solo `<= 114`.
+5. **Test nuevo.** Comprueba que `aviso.md` termina con el párrafo literal, ignorando el salto de línea final. Se escribe primero y falla antes del cambio (RED).
+6. **Sin cambio de comportamiento.** Nada de `src/`, `test/` ni `scripts/` consume la plantilla; lo comprobé con `git grep`. Por eso no hay delta de capacidades.
+7. **Copia exacta.** El literal del test es copia de tu texto. Si el texto cambia, se tocan los dos sitios.
+
+**Review.** Un revisor (sonnet) dejó 10 hallazgos, ninguno crítico. Acepté 8 y rechacé 2: la corrección de extensiones y horario es literal tuyo, y el origen de tus citas es esta sesión. No hizo falta segunda ronda. El detalle está en `### Hallazgos de la review`.
+
+**¿Apruebas la spec?**
+1. **Apruebo (Recomendada)**: acepto el tope de 114 y se implementa.
+2. **Cambios**: dime qué ajustar, por ejemplo otro tope.
+3. **Apruebo y paro antes de la Task 1**: con 3 tasks previstas, para que bajes la sesión a gama media.
+

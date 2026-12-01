@@ -135,7 +135,7 @@ opposite failure, and the self-review catches both.
 After writing the complete plan, look at the spec with fresh eyes and check the plan against it. This is a checklist you run yourself — not a subagent dispatch.
 
 <!-- kit: 0359 · sustituye: «Skim…any gaps.» -->
-**1. Spec coverage:** each clause of each THEN —the THEN and every AND— points to the task and the test or measurement row that observes it (§4 of the template), and so does each row of the spec's «regla retirada → dónde vive ahora» table. A task whose test only reads what was written doesn't cover «has asked…». A clause without a task gets one; one nothing can observe says so in the plan's decisions, before execution. A ✓ over a folder or mold holds once you listed it whole, hidden entries included.
+**1. Spec coverage:** each clause of each THEN —the THEN and every AND— points to the task and the test or measurement row that observes it (§4 of the template), and so does each row of the spec's «Reglas medidas que se mueven» table. A task whose test only reads what was written doesn't cover «has asked…». A clause without a task gets one; one nothing can observe says so in the plan's decisions, before execution. A ✓ over a folder or mold holds once you listed it whole, hidden entries included.
 
 **2. Step scan:** Every step must let the implementer write exactly one reasonable thing, and no step may carry more than that: a line that decides nothing is a gap, a function body the signature and tests already determine is a transcript. Fix both.
 

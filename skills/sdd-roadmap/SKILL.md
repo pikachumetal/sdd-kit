@@ -83,7 +83,7 @@ If the user asks for a section that is not in the template («abre una sección 
 
 First thing in this entry: read [references/prepare-release.md](references/prepare-release.md), steps 2 to 6 (order, scope, recipient, state and the section). Step 1:
 
-1. **Inventory** — Later, the technical debt (the «Lista» of `debt.md`), and the «Propuestas» and action items of the newest `.docs/sdd/releases/v*/retro.md`, if any. Technical debt enters only if it is a verifiable prerequisite of an item in scope or by the user's explicit decision, not in bulk.
+1. **Inventory** — Later, the technical debt (the «Lista» of `debt.md`), and the «Propuestas» and action items of the newest `.docs/sdd/releases/v*/retro.md` that has them. Technical debt enters only if it is a verifiable prerequisite of an item in scope or by the user's explicit decision, not in bulk.
 
 ### Triage
 

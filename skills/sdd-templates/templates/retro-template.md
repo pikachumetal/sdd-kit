@@ -7,6 +7,8 @@ created: <YYYY-MM-DD>
 
 > Lo escribe `sdd-retro`, en `.docs/sdd/releases/vX.Y.Z/retro.md`; lo leen el corte siguiente y `sdd-roadmap`. Sin deuda triada, borra el repaso y «Propuestas». Sin estimación pedida, borra su sección. Borra los bloques de ayuda (`>`) al redactar.
 
+<salida de `sdd anchor words`, sin tocar>
+
 <salida de `sdd roadmap causes`, sin tocar>
 
 ## Propuestas
@@ -18,10 +20,11 @@ created: <YYYY-MM-DD>
 
 ## Estimación y action items
 
-> Solo si el usuario la pide. Sin evidencia no es retro, es opinión: los números salen de `estimation-log.md`.
+> Sin evidencia no es retro, es opinión: los números los da el verbo, sin cuentas a mano; si sale con error, escribe `Sin informe: <su mensaje>`.
 
-- **Agregado de la release**: estimado <X> h · real <Y> h (ratio <Z>).
-- **Action items de la release anterior**: estado real de cada uno (aplicado, pendiente o descartado, con evidencia). Uno arrastrado dos veces se prioriza o se descarta por escrito.
+<salida de `sdd estimation report --release X.Y.Z`, sin tocar>
+
+- **Action items de la retro más nueva que los tenga**: estado real de cada uno (aplicado, pendiente o descartado, con evidencia). Uno arrastrado dos veces se prioriza o se descarta por escrito.
 - **Qué funcionó**: <…>
 - **Qué corregir**: <…>
 - **Action items nuevos**, cada uno con cómo se comprobará en la próxima retro:

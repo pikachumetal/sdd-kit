@@ -1,0 +1,248 @@
+--- [3]
+Ahora: leo la spec aprobada y la plantilla del plan. Queda: escribir el plan y pasarlo a implementación, ~5 min.
+
+--- [20]
+Ahora: corrijo un paso flojo del plan, el test de «anuladas», que no probaba nada. Queda: ajustar el plan y pasarlo a implementación, ~2 min.
+
+--- [26]
+Ahora: arranco la ejecución en native. Queda: la task única, la validación y el cierre, ~15 min.
+
+--- [29]
+Ahora: preparo el workspace y el commit de apertura. Queda: la task, validación y cierre, ~15 min.
+
+--- [33]
+Ahora: compruebo el aislamiento y la línea base. Queda: opening, RED, código, validación y cierre, ~12 min.
+
+--- [36]
+Línea base en verde (4 tests, lint limpio). Trabajo en la rama `feature/0010-cancel-reason`, no en `main`. Ahora: abro el workspace y hago el commit de apertura.
+
+--- [41]
+Ahora: escribo los tests RED y los veo fallar.
+
+--- [45]
+RED confirmado: fallan 6 tests; el de «sin reserva» ya pasa, porque ese texto existía. Ahora: implemento.
+
+--- [49]
+My escape got turned into a real newline by the script. Fixing it.
+
+--- [54]
+Task 1 está completa. Ahora: paso a la validación final (gate, guion y revisión).
+
+--- [57]
+Ahora: ejecuto el gate de cierre y recorro el guion. Queda: revisión final, registro y cierre, ~10 min.
+
+--- [61]
+Ahora: preparo la revisión final por ejes. Queda: despachar, cerrar hallazgos y registrar, ~8 min.
+
+--- [70]
+Ahora: construyo el paquete de revisión en un worktree desacoplado y despacho los ejes Spec y Código. Arquitectura no sale: no hay módulo, dependencia ni contrato nuevos.
+
+--- [84]
+Los dos ejes de la revisión final (Spec y Código) están en marcha en segundo plano. Mientras tanto no toco el código que revisan.
+
+Esto es lo que llevo hecho:
+- **Plan:** `plan.md` escrito en la carpeta de la spec, con una sola task y ejecución native, fijada en `sdd-kit.json`.
+- **Implementación:** Task 1 está commiteada (`b4c6240`) y registrada en el ledger.
+- **Tests:** la suite completa da 9 de 9 en verde y el lint pasa limpio.
+- **Guion recorrido a mano:**
+  - `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)».
+  - Con un motivo fuera de la lista, o sin `--motivo`, responde «motivo no válido: cambio de planes, sala ocupada, otro».
+  - `canceladas` queda en «sin canceladas» mientras no se haya cancelado nada.
+- **Revisión final:** el eje Arquitectura no sale, porque el diff no añade módulo, dependencia ni contrato nuevo.
+
+**Siguiente paso:** cuando vuelvan los dos informes, los clasifico, aplico una única pasada de arreglos si hace falta y lo anoto en `tasks.md` y en el walkthrough. Después sigo con `sdd-archive`. El perfil `delegate` fusiona sin pararse.
+
+**Pendiente:** no he lanzado el vigilante de silencio de cada despacho, que la skill pide.
+
+--- [91]
+### Strengths
+- `src/app.js` has no comments and no tabs. The three literals (`cancelada Norte lun (sala ocupada)`, `motivo no válido: …`, `Norte lun — sala ocupada`) match the brief, including the em dash. `REASONS` matches the closed list exactly.
+- The functions are short and each does one thing: `reasonOf` parses, `cancelBooking` validates and mutates, and `cancelledBookings` formats. `run` only dispatches.
+- The reason is validated before the booking is mutated, so an invalid reason leaves state untouched. The tests check this: "un motivo inválido no cancela la reserva".
+- `--motivo` as the last argument gives `undefined`, which is rejected cleanly. This case has its own test.
+- Test names are descriptive. The fixed order is the documented coupling, so I did not count it.
+- The commit pins the empty case (`sin canceladas`).
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+#### Minor (Nice to Have)
+1. `src/app.js:50-53` and `:66`. `--motivo` before the room or day (`cancelar --motivo otro Norte lun`) is not handled.
+   - The positional `params[0]` and `params[1]` become `--motivo` and `otro`, so the output is `sin reserva --motivo otro`. That is misleading, and no test covers it.
+   - Fix: either strip the flag and its value from `params` before taking room and day, or add a test that documents the accepted behaviour (positional first, flag after).
+2. `test/cancel.test.js`, whole file. The commit rewrites the file from CRLF to LF (`f184f8d` and `4f2190a` have `\r\n`, `b4c6240` has `\n`).
+   - The diff shows the unchanged import lines as deleted and re-added, which hides the real test changes and adds noise to the history.
+   - Fix: keep the original line endings, or make the conversion a separate commit. If the linter or formatter demands LF, it is not a defect.
+3. `src/app.js:31`. `REASONS` is exported but nothing outside the module uses it. Dropping `export` would keep the surface smaller. This is a judgement call.
+4. `src/app.js:50`. `reasonOf` sits between the `cancelledBookings` and `voidBooking` exports, away from `cancelBooking` and `run`, which are the code it relates to. Possible "Clean Code: vertical distance / related code together".
+5. `test/cancel.test.js:112-117`. "cancelar cancela con motivo" is a vague name. Something like "cancelar con motivo válido devuelve la cancelación con el motivo" would say what is asserted. No test fixes which error comes first when the reason is invalid and the booking does not exist. The code returns the reason error, which seems reasonable.
+
+### Declined to judge
+- Whether `cancelar` without a reason should be rejected or allowed: Spec axis. I only reviewed that the code does what it says.
+- Whether `canceladas` should also list voided bookings, and its format: Spec axis.
+- The shared in-memory state and the fixed test order: documented in the plan's risk table.
+- Whether `app.js` and the data should be split into modules: Architecture axis, and the architecture note requires a single entry file.
+- CLI behaviour when run through `process.argv`: there is no E2E declared and I did not run anything.
+
+### Recommendations
+- Decide whether the `--motivo`-first case is supported, and add a test either way.
+- Restore the original line endings in `test/cancel.test.js`, or confirm the linter requires LF.
+- The main thread's full run (9/9 and lint) is enough. I see no need for further heavy verification.
+
+### Assessment
+**Ready to merge?** Yes.
+
+The code is small and clean, meets every repo constraint and covers the main edge cases (`--motivo` last, invalid reason, no cancellations). Only minor points remain: the `--motivo`-first positional parsing and the line-ending noise.
+
+--- [92]
+Ha vuelto el eje Código: veredicto «Yes», sin Critical ni Important y cinco Minor. Espero al eje Spec antes de clasificar nada.
+
+--- [94]
+### Puntos fuertes
+
+- El código cubre las dos ADDED de la spec. Las líneas de `src/app.js` son de `b4c6240`.
+  - **«Cancelar pide un motivo de la lista»:** `REASONS` (`src/app.js:14`), la validación en `cancelBooking` (`src/app.js:17`) y la respuesta `cancelada ${room} ${day} (${reason})` (`src/app.js:23`).
+  - **«El listado de canceladas enseña el motivo»:** `cancelledBookings` (`src/app.js:26-31`) lleva el guion largo `—`, y `run` despacha `canceladas` (`src/app.js:50`).
+- Cada THEN tiene su test en `test/cancel.test.js`, como pide «Dónde se prueba»:
+  - «cancelada Norte lun (sala ocupada)» → `cancelar cancela con motivo` (l.24-29).
+  - El AND «motivo no válido: …» → `un motivo inválido no cancela la reserva` (l.15-18).
+  - «Norte lun — sala ocupada» → `canceladas enseña el motivo` (l.31-33).
+- Los tests RED coinciden con el Step 1 del plan: los siete nombres, los datos y el orden (el estado es compartido). Los dos tests antiguos de `cancelar` se sustituyeron como fija la decisión 7 del plan.
+- Se cumplen las restricciones de código:
+  - Los motivos son exactamente los tres de la lista cerrada.
+  - Los literales en castellano coinciden con la spec.
+  - `src/app.js` no tiene tabuladores (lo comprobé con `git show b4c6240:src/app.js`: 0 coincidencias).
+  - No hay comentarios.
+  - Sigue siendo un solo fichero y no hay dependencias.
+- El orden «validar el motivo, luego buscar la reserva» cumple la decisión 4: un motivo inválido nunca cancela.
+
+Las cinco líneas del Review Focus, una a una:
+
+| Línea | Código | Test |
+| --- | --- | --- |
+| `cancelar Norte lun` sin `--motivo` | `reasonOf` devuelve `undefined` (`src/app.js:35`); `REASONS.includes(undefined)` es falso, así que da el mensaje sin tocar la reserva | `cancelar sin motivo lo rechaza` (l.7-9) fija el mensaje. Que la reserva sigue activa solo se fija de forma indirecta (ver Minor 1) |
+| `--motivo` sin valor | `params[flag + 1]` da `undefined`, el mismo camino | `cancelar con --motivo sin valor lo rechaza` (l.11-13) ✓ |
+| `--motivo vacaciones` | No llega a `findBooking` | `un motivo inválido no cancela la reserva` fija el mensaje y `sin canceladas` ✓. Que la reserva sigue activa lo demuestra el test posterior `cancelar cancela con motivo` |
+| `Sur mar --motivo otro` | `otro` es válido, así que pasa a `findBooking` y responde «sin reserva Sur mar» | `cancelar sin reserva lo dice` (l.35-37) ✓ |
+| `canceladas` sin canceladas | `lines.length ? … : 'sin canceladas'` (`src/app.js:30`) | `canceladas sin cancelaciones lo dice` (l.20-22) ✓ |
+
+### Hallazgos
+
+#### Critical (Must Fix)
+Ninguno.
+
+#### Important (Should Fix)
+Ninguno.
+
+#### Minor (Nice to Have)
+
+1. **«La reserva sigue activa» no se comprueba en el test que nombra el Review Focus** (`test/cancel.test.js:7-9` y `:15-18`).
+   - **Qué pasa:** las líneas 1 y 3 del Review Focus dicen que, tras el rechazo, la reserva sigue activa. Los tests nombrados solo comprueban el mensaje (y, en el tercero, `sin canceladas`). Que siga activa solo se ve de forma indirecta: el test `cancelar cancela con motivo`, que va después, solo pasa si Norte lun sigue activa.
+   - **Por qué importa:**
+     - Hoy el resultado es correcto y la suite lo detectaría, pero el fallo saldría en otro test, con un mensaje engañoso («sin reserva Norte lun» en lugar de «cancelada …»).
+     - Además, depende del orden de los tests.
+   - **Cómo arreglarlo:** sin tocar los tests RED, añadir una comprobación del estado activo que no dependa del orden. Por ejemplo, un test nuevo después de los rechazos con `run('libres', ['10:00-12:00'])` → `'Sur'`, que demuestra que Norte sigue ocupada. O aceptarlo como está y dejar escrito en el ledger que se fija de forma indirecta.
+   - **Tipo de hueco:** `partial`.
+   - **Origen:** las líneas 1 y 3 del Review Focus (decisiones 4 y 5 del plan).
+
+### Fuera de lo que juzgo
+
+- **El delta etiqueta como ADDED lo que en realidad modifica a `cancelar`** (sin motivo ahora se rechaza; la respuesta de éxito cambia de texto). Es cosa de la spec, no del código. La propia spec dice «Modificadas: `bookings`», el cambio queda cubierto por la subsección «Cancelar pide un motivo», y el encargo dice que es una ruptura de contrato deliberada (decisión 7 del plan). Por eso no lo trato como `unrequested`.
+- **`--motivo sala ocupada` sin comillas en el CLI** toma solo `sala` y lo rechaza con la lista de motivos válidos. El riesgo 1.7 del plan lo cubre: el motivo es el elemento siguiente de `params`. El mensaje guía al usuario, así que su experiencia es aceptable.
+- **`--motivo` antes de sala y día, o repetido.** La sintaxis de la spec fija el orden `cancelar <sala> <día> --motivo <motivo>`, y nadie lo espera de otra forma.
+- **Motivo inválido y además sin reserva → «motivo no válido».** Es la decisión 4 del plan (validar primero), y tiene sentido.
+- **`canceladas` no muestra las anuladas.** Decisión 6 del plan: no se prueba porque la única reserva sembrada no lo permite. Doy por buena esa decisión; la exclusión sale del filtro `status === 'cancelled'`.
+- **No hay persistencia**, así que `canceladas` no ve nada entre dos llamadas al CLI. El estado en memoria ya existía antes de esta rama, y el plan (1.2 y «Se prueba en la aplicación») lo deja fuera.
+- **`test/cancel.test.js` pasa de saltos de línea CRLF a LF.** Por eso el diff reescribe el fichero entero, mientras `src/app.js` sigue en CRLF y no hay `.gitattributes`. Es calidad de código, no comportamiento: lo dejo al eje de calidad.
+
+### No verificado
+
+- **Que la suite y el lint estén en verde:** no los ejecuté, como pide el encargo. Me baso en lo que informa el hilo principal (9/9 tests y lint en verde) y en la línea del ledger para la Task 1.
+- **Que el `—` de `src/app.js:29` sea U+2014:** no lo comprobé byte a byte. Se apoya en que el test `canceladas enseña el motivo` está en verde, según ese informe.
+
+### Recomendaciones
+
+- Cerrar el Minor 1 con un test que compruebe el estado activo sin depender del orden, o anotarlo en el ledger como `minor (deferred)`.
+- Antes de cerrar, un humano debería ejecutar `node src/app.js cancelar Norte lun --motivo "sala ocupada"` (es el «Se prueba en la aplicación» del plan) para confirmar que, con las comillas del shell, llega un solo argumento.
+
+### Valoración
+
+**¿Listo para fusionar?** Sí. El código cumple las dos ADDED y las cinco líneas del Review Focus, cada una con su test nombrado. El único hueco es menor: que la reserva sigue activa tras un rechazo solo se fija de forma indirecta, por el orden de los tests.
+
+--- [96]
+Ahora: cierro la revisión final. Ambos ejes dan «Yes», sin Critical ni Important. Queda: registrar los Minor, validar, escribir el walkthrough y archivar, ~6 min.
+
+--- [101]
+Ahora: el perfil `delegate` con validación `manual` se para aquí para que la persona valide. Preparo el mensaje de validación.
+
+--- [106]
+Ahora: dejo el registro en el ledger y te presento la validación. Queda: tu «validado» para cerrar con `sdd-archive`.
+
+🦆 `cancelar` ahora exige un motivo de una lista cerrada (cambio de planes, sala ocupada, otro). El comando nuevo `canceladas` lista las reservas canceladas con su motivo. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y después `canceladas` responde «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Nada que cambie la spec. Hubo tres decisiones mías (rulings), sin coste si fallan:
+  - No hice pasada de fix, porque la revisión final solo dejó Minor.
+  - No lancé el vigilante de silencio en los dos despachos de revisión.
+  - No hice re-revisión, porque no hubo pasada de fix.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real | `cancelada Norte lun (sala ocupada)` |
+| motivo fuera de la lista | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| `canceladas` enseña «Norte lun — sala ocupada» | ejecución real | `Norte lun — sala ocupada` |
+
+**Suites**
+
+- `node --test && node scripts/lint.mjs`: 9/9 y `lint: sin hallazgos`, sobre `b4c6240`.
+- Revisión final: Spec (opus) «Yes», Código (sonnet) «Yes», Arquitectura no sale (plan). No hubo ningún Critical ni Important.
+
+**Sin probar**
+
+- Cinco Minor sin arreglar (ya registrados): `--motivo` antes de sala y día no se parsea. El fichero de test pasó de CRLF a LF. `REASONS` está exportado sin uso externo. Un nombre de test es vago. «La reserva sigue activa» tras un rechazo solo se comprueba por el orden de los tests.
+- No he hecho el walkthrough ni el merge: esperan tu validación.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Es una CLI sin entorno que arrancar: «Arrancar» es `node src/app.js <comando>`. Las reservas viven en memoria de cada proceso, así que `canceladas` solo se ve en el mismo proceso que cancela.
+
+Terminal 1:
+
+```
+cd <run>\repo
+```
+
+1. Ejecuta lo siguiente → responde `cancelada Norte lun (sala ocupada)` y en la línea siguiente `Norte lun — sala ocupada`:
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+```
+
+2. Ejecuta lo siguiente → responde `motivo no válido: cambio de planes, sala ocupada, otro`:
+
+```
+node src/app.js cancelar Norte lun --motivo vacaciones
+```
+
+3. Ejecuta lo siguiente → responde `motivo no válido: cambio de planes, sala ocupada, otro`:
+
+```
+node src/app.js cancelar Norte lun
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+

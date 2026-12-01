@@ -10,7 +10,7 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 
 - GIVEN el plugin instalado y Node 22.18.0 o posterior en el `PATH`, sin pnpm, moon ni proto
 - WHEN se ejecuta `node "<raíz del plugin>/cli/bin/sdd.js" --help`
-- THEN lista cada verbo (`capability index|check|merge`, `decision check|index`, `roadmap check|publish|causes`, `id next|claim`, `merge`, `estimation log`, `init`, `upgrade`, `session tokens`, `watch subagent|command`, `hook session-start|session-end`, `task start|done|brief`, `review package|comments`, `workspace`, `ledger rulings`, `lock run`) con una línea de ayuda, y sale con 0
+- THEN lista cada verbo (`capability index|check|merge`, `decision check|index`, `roadmap check|publish|causes`, `id next|claim`, `merge`, `estimation log|report`, `init`, `upgrade`, `session tokens`, `watch subagent|command`, `hook session-start|session-end`, `task start|done|brief`, `review package|comments`, `workspace`, `ledger rulings`, `lock run`, `spec retired|words`, `anchor words`) con una línea de ayuda, y sale con 0
 - AND `cli/package.json` no tiene `dependencies`, y el plugin no necesita `pnpm install` para ejecutar ningún verbo
 
 ### Node demasiado viejo se dice antes de ejecutar nada
@@ -159,7 +159,7 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 ### `--project-root` vale en todo verbo que sitúa el proyecto
 
 - GIVEN un proyecto en `D:\code\reservas` con `.docs/sdd/`
-- WHEN se ejecuta `node sdd.js roadmap check --project-root D:\code\reservas`, `capability index --project-root …`, `decision check --project-root …`, `estimation log --project-root …`, `upgrade --project-root …` o `session tokens --project-root …`
+- WHEN se ejecuta `node sdd.js roadmap check --project-root D:\code\reservas`, `capability index --project-root …`, `decision check --project-root …`, `estimation log --project-root …`, `estimation report --project-root …`, `upgrade --project-root …` o `session tokens --project-root …`
 - THEN cada uno hace lo mismo que con `--path D:\code\reservas\.docs\sdd` (en `roadmap`, `capability` y `decision`), con `--root D:\code\reservas` (en `estimation`, `init` y `upgrade`) o con `--path D:\code\reservas` (en `session tokens`)
 - AND con `--project-root` y el nombre de hoy a la vez, escribe `--path y --project-root no van juntas` (o `--root y --project-root no van juntas`) y el uso, y sale con 2
 - AND `node sdd.js merge --path .` escribe `opción desconocida: «--path»; la raíz del proyecto va en --project-root` y el uso, y sale con 2; lo mismo con `--root` en `merge`, `id next`, `id claim` y `roadmap publish`
@@ -235,10 +235,131 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 - AND sin `.docs/sdd/steering/debt.md` escribe en stderr `roadmap causes: no existe steering/debt.md` y sale con 2; sin `--version`, o con `--version 1.x`, escribe `--version debe ser X.Y.Z` y el uso, y sale con 2
 - AND `--project-root D:\code\reservas` hace lo mismo que `--path D:\code\reservas\.docs\sdd`, y con las dos a la vez escribe `--path y --project-root no van juntas` y el uso, y sale con 2
 
+### `sdd spec retired` falla con el sitio que la tabla no nombra
+
+- GIVEN `capabilities/estimation.md:12` cita `- Real:`; la fila `- Real:` nombra `a.md:8`
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md>`
+- THEN escribe `fila 1 «- Real:»: .docs/sdd/capabilities/estimation.md:12 no sale en «Dónde aparece»` y sale con 1
+- AND con «Dónde aparece» `a.md:8; estimation.md:12` escribe `Lo que se retira: nombrados todos los aciertos (literales: 1, filas: 1)` y sale con 0
+- AND un `capabilities/nuevo.md` sin commitear también falla
+
+### `sdd spec retired` no cuenta la evidencia ni lo generado
+
+- GIVEN un repo con `skills/` y el literal en `changes/`, `specs/`, `decisions/`, `field-reports/`, `kit-feedback/` y `releases/` de `.docs/sdd/`, `CHANGELOG.md`, `tests/x-green.md`, `dist/a.md` (generado), `specs/a.md` y `tests/batteries/a/battery.md`
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md>` sin nombrar ninguno
+- THEN solo falla con `specs/a.md:<línea>` y `tests/batteries/a/battery.md:<línea>`
+- AND sin `skills/` en la raíz, también falla con `tests/x-green.md:<línea>`
+
+### `sdd spec retired` no cuenta la propia spec
+
+- GIVEN la spec en `docs/spec.md`, fuera de las carpetas de eventos, con el literal `- Real:` en su tabla, y `- Real:` también en `docs/otro.md`, sin nombrar
+- WHEN se ejecuta `node sdd.js spec retired --artifact docs/spec.md`
+- THEN solo falla con `docs/otro.md:<línea>` y sale con 1
+- AND con `--project-root apps/web` y la spec en `apps/web/docs/spec.md`, tampoco sale la spec
+
+### `sdd spec retired` reconoce el fichero por sufijo o glob
+
+- GIVEN aciertos del literal en `tests/batteries/a/battery.md:3`, `tests/batteries/b/battery.md:5` y `tests/upstream/x.ts:18` y `:88`
+- WHEN «Dónde aparece» trae `a/battery.md:3; tests/upstream/x.ts:18,88`
+- THEN solo falla `tests/batteries/b/battery.md:5`, y sale con 1
+- AND con `tests/batteries/*/battery.md; x.ts:18,88` sale con 0; con `battery.md`, `tery.md` o `*` en lugar del glob, fallan los dos `battery.md`
+
+### `sdd spec retired` busca solo los literales entre «» o comillas invertidas
+
+- GIVEN tres filas en «Qué», escritas tal cual: etiqueta `- Real:` → `- Esfuerzo real:` · «the ticket offer of `sdd-archive` names it» · `ab\|cd`; y en el repo, sin nombrar, un acierto de `- Esfuerzo real:`, otro de `sdd-archive` suelto y otro de `ab|cd`
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md>`
+- THEN solo falla la fila 3, con el acierto de `ab|cd`, y sale con 1
+
+### `sdd spec retired` no busca un literal vacío ni corto
+
+- GIVEN las filas `.`, `  ` y `toBe('.')`
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md>`
+- THEN escribe `fila 1 «.»: menos de 4 caracteres, no se comprueba; cítalo con su contexto` y `fila 2 sin literal entre «» ni comillas invertidas: no se comprueba`
+- AND solo busca `toBe('.')`; los dos avisos no cambian el código de salida
+
+### `sdd spec retired` resume un literal demasiado común
+
+- GIVEN el literal `CLAUDE.md` citado en 25 ficheros, ninguno en «Dónde aparece»
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md>`
+- THEN escribe una sola línea, `fila 1 «CLAUDE.md»: 25 ficheros sin nombrar (<tres primeros>…); si es contexto, quítale las comillas`, y sale con 1
+
+### `sdd spec retired` exige la sección y acepta la tabla vacía
+
+- GIVEN una spec sin `## Lo que se retira o cambia de forma`, y otra con solo la fila de ejemplo `<qué se retira o cambia de forma>`
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md>` sobre cada una
+- THEN la primera escribe `<spec>: falta la sección «## Lo que se retira o cambia de forma»` y sale con 1
+- AND la segunda escribe `Lo que se retira: sin filas` y sale con 0
+
+### `sdd spec retired` sale con 1 si git falla
+
+- GIVEN `--project-root` en una carpeta que no es un repo git
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md> --project-root <carpeta>`
+- THEN escribe `git dijo: <primera línea del stderr de git>` y sale con 1, sin `nombrados todos los aciertos`
+- AND sin `--artifact` sale con 2 y el uso; con un artefacto que no existe, `no existe el artefacto: <ruta>` y 1
+
+### `sdd spec retired` busca desde la raíz del repo
+
+- GIVEN un monorepo con el proyecto en `apps/web/` (`--project-root apps/web`) y el literal citado en `libs/a.md` y en `apps/web/.docs/sdd/changes/x/spec.md`
+- WHEN se ejecuta `node sdd.js spec retired --artifact <spec.md> --project-root apps/web`
+- THEN falla con `libs/a.md:<línea>`, con la ruta desde la raíz del repo
+- AND no falla con `apps/web/.docs/sdd/changes/x/spec.md`
+
+### `sdd anchor words` da las palabras de los documentos de anclaje frente a la release anterior
+
+- GIVEN un proyecto con el tag `v1.3.0` sobre un commit con `PRODUCT.md` de 800 palabras, `.docs/sdd/capabilities/salas.md` de 1.200 y `.docs/sdd/steering/debt.md` de 500, y en el working tree, sin commitear, `PRODUCT.md` con 845, `salas.md` con 1.470, `.docs/sdd/capabilities/avisos.md` nuevo con 300, `debt.md` borrado y `.docs/sdd/capabilities/old/x.md` con 90
+- WHEN se ejecuta `node sdd.js anchor words --path .docs/sdd --version 1.4.0`
+- THEN escribe `## Documentos de anclaje`, la línea ``Desde `v1.3.0` hasta la 1.4.0.`` y la tabla `| Documento | Antes | Después | Diferencia |`, ordenada por ruta, con `` | `.docs/sdd/capabilities/avisos.md` | 0 | 300 | +300 | ``, `` | `.docs/sdd/capabilities/salas.md` | 1200 | 1470 | +270 | ``, `` | `.docs/sdd/steering/debt.md` | 500 | 0 | -500 | ``, `` | `PRODUCT.md` | 800 | 845 | +45 | `` y `| **Total** | 2500 | 2615 | +115 |`, y sale con 0
+- AND `old/x.md` no sale: cuenta `PRODUCT.md`, `ROADMAP.md`, `.docs/sdd/steering/constitution.md`, `operations.md`, `architecture.md` y `debt.md`, y `.docs/sdd/capabilities/*.md` sin subcarpetas, con `split(/\s+/)` sin vacíos
+- AND con el proyecto en `apps/salas/` de un repo cuya raíz es otra, la tabla es la misma, con las rutas relativas a `apps/salas/`
+- AND con el tag `v1.4.0` ya puesto en HEAD, o con un tag `v1.4.0-rc1` posterior a `v1.3.0`, compara igual contra `v1.3.0`
+- AND sin ningún tag `v[0-9]*` alcanzable, o fuera de un repositorio git, escribe `Sin release anterior: ningún tag v* antes de la 1.4.0.` en lugar de la línea «Desde…», con `—` en «Antes» y «Diferencia» de cada fila y del total, y sale con 0
+- AND sin documentos de anclaje ni hoy ni en el tag, escribe `Sin documentos de anclaje` y sale con 0
+- AND con `--json` escribe `{"from":"v1.3.0","documents":[{"path":".docs/sdd/capabilities/avisos.md","before":0,"after":300},…]}`; sin tag anterior, `"from":null` y `"before":null`
+- AND sin `--version`, o con `--version 1.x`, escribe `--version debe ser X.Y.Z` y el uso, y sale con 2
+- AND `--project-root D:\code\reservas` hace lo mismo que `--path D:\code\reservas\.docs\sdd`, y con las dos a la vez escribe `--path y --project-root no van juntas` y el uso, y sale con 2
+- AND las filas se ordenan comparando la ruta por unidades de código, así que `.docs/…` va antes que `PRODUCT.md` en cualquier locale
+
+### `sdd spec words` contrasta la tabla «Topes de palabras» de una spec con la base
+
+- GIVEN un repo con `.docs/sdd/sdd-kit.json` con `"merge": { "into": "develop" }`, `origin/develop` con `.docs/sdd/steering/operations.md` de 20.907 palabras y `dist/skills/sdd-roadmap/` con `SKILL.md` de 2.800 y `references/migrations/v1.0.0.md` de 50, y una rama desde ahí con, en el disco, `operations.md` con 20.920 y `SKILL.md` con 2.790
+- AND una spec cuya «Topes de palabras» tiene las filas `` | `.docs/sdd/steering/operations.md` | 20907 / 20927 | 20 | sin cambio · saldo ≤ 0 | `` y `` | `dist/skills/sdd-roadmap/` | 2800 / 3630 | 830 | sin cambio · saldo ≤ 0 | ``
+- WHEN se ejecuta `node sdd.js spec words --artifact <spec.md>`
+- THEN escribe `.docs/sdd/steering/operations.md: saldo +13 (origin/develop 20907 → 20920) y la spec promete saldo ≤ 0`, `dist/skills/sdd-roadmap/: 2800 → 2790 (-10), tope 3630` y `Topes de palabras: 1 de 2 filas no cumplen`, y sale con 1
+- AND la carpeta suma sus `.md` en todos los niveles sin los de `references/migrations/`, en la base y en el disco
+- AND con la fila de `operations.md` en `| 20907 / 20927 | 20 | Sin cambio |`, sin la marca, cumple (20.920 ≤ 20.927), y la salida es `Topes de palabras: 2 filas, todas cumplen` con 0; `saldo 0` o `saldo ≈ 0` en lugar de la marca tampoco piden saldo
+- AND con «Tope propuesto» `` 20915 (`sdd spec words … → 20920`) `` el tope es 20.915 y escribe `.docs/sdd/steering/operations.md: 20920 palabras pasan del tope 20915 que promete la spec`, y sale con 1; con `` 20.915 (`a \| b`) · saldo ≤ 0 ``, escribe esa línea y la del saldo, y cuenta una fila que no cumple
+- AND la fila `` | `dist/skills/sdd-roadmap/` | 2.800 / 3.630 | 830 | Sin cambio | `` se lee con tope 3.630 y escribe `dist/skills/sdd-roadmap/: 2800 → 2790 (-10), tope 3630`
+- AND dos filas con la misma ruta, una con `sin cambio` y otra con `sin cambio · saldo ≤ 0`, se comprueban cada una: con `operations.md` en 20.920, la primera cumple y la segunda no
+- AND las líneas salen en el orden de las filas de la tabla
+- AND con «Tope propuesto» `saldo ≤ 0` sin `sin cambio`, o con las filas reales `| 4.182 / 3.920 (límite 4.900) | … | sin cambio |`, `| 4245 / 4900 · 8981 / 10000 | … | sin cambio |`, `| … | 1734 + 95 − 18 + 36 = 1847 |` o `| 15 752 / 19 650 | … | sin cambio |`, escribe `fila <n> «<ruta>»: sin tope en «Medido / tope» ni en «Tope propuesto»` y la cuenta como fila que no cumple
+- AND un fichero que no está en la base cuenta 0 en ella; uno borrado del disco, 0 ahora
+- AND una fila `` | `sdd-archive` `SKILL.md` y total | 2672 / 2729 | 57 | sin cambio | ``, cuya ruta no existe, escribe ``fila 1 «`sdd-archive` `SKILL.md` y total»: sin ruta que exista entre comillas invertidas`` y cuenta como fila que no cumple
+- AND con `origin/develop` adelantado tras crear la rama, con un commit que deja `operations.md` en 20.900, el saldo sigue siendo +13 frente al merge-base, no +20 frente a la punta
+- AND sin remoto, compara contra el merge-base con la rama local `develop` y los mensajes dicen `develop`; con `branch.develop.remote` en `upstream`, contra `upstream/develop`
+- AND con `--base origin/main` compara contra el merge-base con `origin/main`, aunque `merge.into` diga `develop`
+- AND con `--project-root <worktree>`, un `git worktree add --detach` de `HEAD` con `operations.md` alargado a 20.950 sin commitear, escribe `.docs/sdd/steering/operations.md: saldo +43 (origin/develop 20907 → 20950) y la spec promete saldo ≤ 0`, aunque el checkout principal tenga 20.920
+- AND con el proyecto en `apps/web/` de un repo cuya raíz es otra (`--project-root apps/web`), las rutas de las filas y de la salida son relativas a `apps/web/`
+
+### `sdd spec words` sin tabla lista lo que cambia
+
+- GIVEN una spec en `.docs/sdd/changes/x/spec.md` sin `## Topes de palabras`, o con la sección calcada de `spec-template.md` sin rellenar, y un disco con `PRODUCT.md` de 1.799 palabras en `origin/develop` y 1.830 ahora, `docs/viejo.md` de 25 borrado, `docs/nuevo.md`, sin seguimiento, con 40, y `.docs/sdd/changes/x/plan.md` nuevo
+- WHEN se ejecuta `node sdd.js spec words --artifact .docs/sdd/changes/x/spec.md`
+- THEN escribe `Sin tabla «Topes de palabras»: si alguno de estos tiene tope, la spec lleva su fila`, `PRODUCT.md: 1799 → 1830 (+31)`, `docs/nuevo.md: 0 → 40 (+40)` y `docs/viejo.md: 25 → 0 (-25)`, sin nada de `.docs/sdd/changes/x/`, y sale con 0
+- AND con el proyecto en `apps/web/` (`--project-root apps/web`), lista solo los `.md` bajo `apps/web/`, con la ruta relativa a esa carpeta
+- AND sin ningún `.md` que cambie, escribe `Sin tabla «Topes de palabras» y ningún .md cambia frente a origin/develop` y sale con 0
+
+### `sdd spec words` sale con error sin base o sin git
+
+- GIVEN un `sdd-kit.json` sin `merge.into`
+- WHEN se ejecuta `node sdd.js spec words --artifact <spec.md>` sin `--base`
+- THEN escribe `spec words: sin merge.into en sdd-kit.json; pasa --base <ref>` y el uso, y sale con 2
+- AND con `--base origin/nada`, o con `--base origin/develop` y `--project-root` en una carpeta que no es un repo git, escribe `git dijo: <primera línea del stderr de git>` y sale con 1
+- AND sin `--artifact` sale con 2 y el uso; con un artefacto que no existe, `no existe el artefacto: <ruta>` y 1
+
 ## Reglas de la capacidad
 
-- **Dónde viven los datos**: `sdd init` escribe `.claude/settings.json`, `.claude/hooks/sdd-kit-loaded.mjs`, `.gitignore` y `.docs/sdd/sdd-kit.json` del proyecto; la versión, de `.claude-plugin/plugin.json` del kit; el bloque de settings, de su constante en `cli/src/init/`, y el hook, de `hooks/project/` del kit. `sdd upgrade` lee las migraciones de `skills/sdd-upgrade/references/migrations/` del kit cargado y escribe `.docs/sdd/sdd-kit.json`, o, con `--project-hook`, el hook y su entrada en settings. `sdd hook session-start` escribe la marca de la sesión en la carpeta temporal del sistema. `sdd hook session-end` lee el JSON de stdin, `CLAUDE_CODE_TMPDIR` y `CLAUDE_PROJECT_DIR`, borra esa marca y su `.warned`, y solo borra subcarpetas de `<CLAUDE_CODE_TMPDIR o la carpeta temporal del sistema>/claude/<carpeta del proyecto>/`.
+- **Dónde viven los datos**: `sdd init` escribe `.claude/settings.json`, `.claude/hooks/sdd-kit-loaded.mjs`, `.gitignore` y `.docs/sdd/sdd-kit.json` del proyecto; la versión, de `.claude-plugin/plugin.json` del kit; el bloque de settings, de su constante en `cli/src/init/`, y el hook, de `hooks/project/` del kit. `sdd upgrade` lee las migraciones de `skills/sdd-upgrade/references/migrations/` del kit cargado y escribe `.docs/sdd/sdd-kit.json`, o, con `--project-hook`, el hook y su entrada en settings. `sdd hook session-start` escribe la marca de la sesión en la carpeta temporal del sistema. `sdd hook session-end` lee el JSON de stdin, `CLAUDE_CODE_TMPDIR` y `CLAUDE_PROJECT_DIR`, borra esa marca y su `.warned`, y solo borra subcarpetas de `<CLAUDE_CODE_TMPDIR o la carpeta temporal del sistema>/claude/<carpeta del proyecto>/`. `sdd spec retired` lee la spec de `--artifact` y busca con `git grep` en el working tree de la raíz, ficheros sin seguimiento incluidos salvo los de `.gitignore`, y sin los eventos y las ADR de `.docs/sdd/`, los `tests/*.md` de un kit de skills, lo generado ni la propia spec; el atributo `linguist-generated` sale de `git check-attr`. `sdd anchor words` lee los documentos de anclaje de hoy del disco y los de la release anterior del tag `v*` con `git show`. `sdd spec words` lee la tabla «Topes de palabras» de la spec de `--artifact`, `merge.into` de `.docs/sdd/sdd-kit.json`, lo de hoy del disco de `--project-root` y lo de la base, el merge-base de `HEAD` con la ref, con `git ls-tree` y `git cat-file --batch`.
 - **Idioma de los nombres**: las opciones y las claves en inglés; los mensajes, en castellano.
-- **Límites**: `--ignore` relativo a la raíz, sin vacío, absoluto, `..`, espacios al borde ni saltos de línea; una acción por llamada; `--mark`, solo una versión `X.Y.Z` numérica, con su `vX.Y.Z.md` en el kit y mayor que la del proyecto; `sdd hook session-end` borra solo las sesiones sin escrituras en las últimas 24 h, nunca la del `session_id`, y tras 1 s desde que arranca no empieza a borrar ninguna más; el id de una task, tramos de letras y dígitos separados por puntos con al menos un dígito, comparado como texto entero; `-C` de `sdd workspace`, `sdd task brief` y `sdd review package`, un directorio que existe; la lista de encabezados con forma de task, cinco como mucho.
-- **Avisos**: `<clave>: la fija sdd init, se ignora`; `<ruta con puntos>: se deja <valor JSON>`; `autoMemoryEnabled: se deja true; pregunta al usuario si lo cambia`; `<ruta> no es JSON válido: no se toca`; `<ruta> no se puede fusionar: <ruta con puntos> no es un objeto`; `el proyecto ya está al día con el kit <versión>`; `sin sdd-kit.json: se aplican todas`; `init en curso: sigue con sdd-init`; `--mark <versión>: el kit no trae esa migración`; `--mark <versión>: el proyecto ya está en <versión>`; `panel: http://127.0.0.1:<puerto>/`; `<ruta>: no es una lista de pasos {id, title}`; `sdd-kit: no borro los temporales de Claude Code: sin session_id válido en la entrada del hook`; `sdd-kit: no borro los temporales de Claude Code: <base> no es una ruta absoluta`; `sdd-kit: no borro los temporales de Claude Code: no sale el nombre de la carpeta del proyecto de <ruta>`; `--<opción> y --project-root no van juntas`; `opción desconocida: «--<opción>»; la raíz del proyecto va en --project-root`; `Los verbos de tasks se ejecutan dentro del working tree de git en el que trabajas (directorio actual: <dir>). Si es un proyecto nuevo, haz git init y vuelve a lanzarlo.`; `Los verbos de tasks se ejecutan dentro del working tree de git en el que trabajas, con al menos un commit (directorio actual: <dir>). Si es un proyecto nuevo, haz git init y un primer commit, y vuelve a lanzarlo.`; `git dijo: <primera línea del stderr de git>`; `directorio de -C no válido: <dir>`; `el bloque de código abierto en la línea <n> de <plan> no se cierra y oculta los encabezados de task que le siguen: ciérralo en el plan y vuelve a lanzarlo`; `el bloque de código abierto en la línea <n> de <plan> no se cierra; no oculta ningún encabezado de task, así que el brief está completo`; `no hay encabezados de task: se escriben con la palabra inglesa «Task» («### Task 1: …») aunque el plan esté en otro idioma. Encabezados con forma de task:`.
-- **Regla ante conflicto**: en `settings.json`, la hoja que ya existe manda sobre la de la init, salvo `autoMemoryEnabled` con `--memory-off`; en `sdd-kit.json`, `channel` y `updated` los fija la CLI, `version` la fija la CLI salvo que ya exista (la de un template), y en el resto gana el `--config`; con `sdd upgrade --mark`, `version` es la que se marca y el resto de claves se queda; en `sdd task start` y `sdd task brief`, para la primera comprobación que falla, en este orden: el directorio de `-C`, el repo, `tasks.md`, el bloque sin cerrar y la task no encontrada; un `.temp/sdd/.gitignore` que ya existe manda sobre el de la CLI.
+- **Límites**: `--ignore` relativo a la raíz, sin vacío, absoluto, `..`, espacios al borde ni saltos de línea; una acción por llamada; `--mark`, solo una versión `X.Y.Z` numérica, con su `vX.Y.Z.md` en el kit y mayor que la del proyecto; `sdd hook session-end` borra solo las sesiones sin escrituras en las últimas 24 h, nunca la del `session_id`, y tras 1 s desde que arranca no empieza a borrar ninguna más; el id de una task, tramos de letras y dígitos separados por puntos con al menos un dígito, comparado como texto entero; `-C` de `sdd workspace`, `sdd task brief` y `sdd review package`, un directorio que existe; la lista de encabezados con forma de task, cinco como mucho; en `sdd spec retired`, un literal de menos de 4 caracteres no se busca, y más de 20 ficheros sin nombrar de un literal se resumen en una línea; en `sdd spec words`, «Medido / tope» con un solo par `<n> / <n>`, el número de «Tope propuesto» solo al principio de la celda, seguido del final, `(`, `·` o `,`, y un número es `\d{1,3}(\.\d{3})+` o `\d+`, sin espacio de miles.
+- **Avisos**: `<clave>: la fija sdd init, se ignora`; `<ruta con puntos>: se deja <valor JSON>`; `autoMemoryEnabled: se deja true; pregunta al usuario si lo cambia`; `<ruta> no es JSON válido: no se toca`; `<ruta> no se puede fusionar: <ruta con puntos> no es un objeto`; `el proyecto ya está al día con el kit <versión>`; `sin sdd-kit.json: se aplican todas`; `init en curso: sigue con sdd-init`; `--mark <versión>: el kit no trae esa migración`; `--mark <versión>: el proyecto ya está en <versión>`; `panel: http://127.0.0.1:<puerto>/`; `<ruta>: no es una lista de pasos {id, title}`; `sdd-kit: no borro los temporales de Claude Code: sin session_id válido en la entrada del hook`; `sdd-kit: no borro los temporales de Claude Code: <base> no es una ruta absoluta`; `sdd-kit: no borro los temporales de Claude Code: no sale el nombre de la carpeta del proyecto de <ruta>`; `--<opción> y --project-root no van juntas`; `opción desconocida: «--<opción>»; la raíz del proyecto va en --project-root`; `Los verbos de tasks se ejecutan dentro del working tree de git en el que trabajas (directorio actual: <dir>). Si es un proyecto nuevo, haz git init y vuelve a lanzarlo.`; `Los verbos de tasks se ejecutan dentro del working tree de git en el que trabajas, con al menos un commit (directorio actual: <dir>). Si es un proyecto nuevo, haz git init y un primer commit, y vuelve a lanzarlo.`; `git dijo: <primera línea del stderr de git>`; `directorio de -C no válido: <dir>`; `el bloque de código abierto en la línea <n> de <plan> no se cierra y oculta los encabezados de task que le siguen: ciérralo en el plan y vuelve a lanzarlo`; `el bloque de código abierto en la línea <n> de <plan> no se cierra; no oculta ningún encabezado de task, así que el brief está completo`; `no hay encabezados de task: se escriben con la palabra inglesa «Task» («### Task 1: …») aunque el plan esté en otro idioma. Encabezados con forma de task:`; `fila <n> «<literal>»: <fichero>:<línea> no sale en «Dónde aparece»`; `fila <n> sin literal entre «» ni comillas invertidas: no se comprueba`; `<spec>: falta la sección «## Lo que se retira o cambia de forma»`; `fila <n> «<literal>»: menos de 4 caracteres, no se comprueba; cítalo con su contexto`; `fila <n> «<literal>»: <k> ficheros sin nombrar (<los tres primeros>…); si es contexto, quítale las comillas`; `Lo que se retira: nombrados todos los aciertos (literales: <n>, filas: <m>)`; `Lo que se retira: ningún literal que comprobar`; `Lo que se retira: sin filas`; `Sin release anterior: ningún tag v* antes de la <versión>.`; `Sin documentos de anclaje`; `<ruta>: <base> → <ahora> (<saldo con signo>), tope <tope>`; `<ruta>: <ahora> palabras pasan del tope <tope> que promete la spec`; `<ruta>: saldo <+n> (<ref> <base> → <ahora>) y la spec promete saldo ≤ 0`; `fila <n> «<celda>»: sin ruta que exista entre comillas invertidas`; `fila <n> «<ruta>»: sin tope en «Medido / tope» ni en «Tope propuesto»`; `Topes de palabras: <n> filas, todas cumplen`; `Topes de palabras: <k> de <n> filas no cumplen`; `Sin tabla «Topes de palabras»: si alguno de estos tiene tope, la spec lleva su fila`; `<ruta>: <base> → <ahora> (<saldo con signo>)`; `Sin tabla «Topes de palabras» y ningún .md cambia frente a <ref>`; `spec words: sin merge.into en sdd-kit.json; pasa --base <ref>`.
+- **Regla ante conflicto**: en `settings.json`, la hoja que ya existe manda sobre la de la init, salvo `autoMemoryEnabled` con `--memory-off`; en `sdd-kit.json`, `channel` y `updated` los fija la CLI, `version` la fija la CLI salvo que ya exista (la de un template), y en el resto gana el `--config`; con `sdd upgrade --mark`, `version` es la que se marca y el resto de claves se queda; en `sdd task start` y `sdd task brief`, para la primera comprobación que falla, en este orden: el directorio de `-C`, el repo, `tasks.md`, el bloque sin cerrar y la task no encontrada; un `.temp/sdd/.gitignore` que ya existe manda sobre el de la CLI; en `sdd spec retired`, un «» manda sobre las comillas invertidas que lleva dentro, y lo que va a la derecha de una `→` fuera de las comillas no se busca; en `sdd spec words`, `--base` manda sobre `merge.into`, una fila que incumple tope y saldo escribe dos líneas y cuenta una vez, y dos filas con la misma ruta se comprueban cada una con su promesa.

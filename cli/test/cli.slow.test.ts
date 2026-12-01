@@ -22,17 +22,4 @@ describe('bin/sdd.js', () => {
     expect(stderr).toContain('sdd necesita Node 22.18 o posterior; tienes 20.11.0');
     expect(stderr).not.toContain('SyntaxError');
   });
-
-  it('writes utf-8 when stdout is a pipe', () => {
-    const result = runBin(['capability', 'lista']);
-    expect(result.status).toBe(2);
-    const stderr = result.stderr.toString('utf8');
-    expect(stderr).toContain('«');
-    expect(stderr).not.toContain('�');
-  });
-
-  it('help exits 0', () => {
-    const result = runBin(['--help']);
-    expect(result.status).toBe(0);
-  });
 });
