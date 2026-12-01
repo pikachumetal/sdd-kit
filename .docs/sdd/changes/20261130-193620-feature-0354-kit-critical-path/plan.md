@@ -49,7 +49,7 @@ created: 2026-11-30
 ## Review Focus
 
 - `vitest list` devuelve un `file` con `\` de Windows o con mayúsculas de unidad distintas → el id usa la ruta relativa a `cli/test` con `/` · Task 1, `normaliza la ruta de Windows`
-- La lista tiene filas con la barra final omitida o sangría, o celdas de Test vacías → solo cuentan los ids entre backticks de la columna Test; una tabla sin ids es `sin-lista:` · Task 1, `lee los ids de la columna Test`
+- La lista tiene filas con la barra final omitida o sangría, o celdas de Test vacías → cuentan los ids entre backticks de la columna Test, una fila sin id sale `fila-sin-test: <fila>` con salida 1 (pasada de fix) y una tabla sin filas es `sin-lista:` · Task 1, `lee los ids de la columna Test`, `una fila sin id en la columna Test es ilegible`
 - Un fichero borrado por la rama que contenía un test de la lista → `fila-sin-test:` con salida 1 · Task 1, `fila sin su test`
 - Un título con `>` dentro de una cadena (`'a > b'`) → el id cambia todos los ` > ` por ` › `, y la condición (b) busca entre comillas cualquier final del `name` (`'b'`, `'a > b'`), porque `vitest list` no distingue el ` > ` del título del que une los describe · Task 1, `título con > dentro de la cadena` (pasada de fix)
 - La rama no toca `cli/test` → ningún `fuera:`, salida 0 · Task 1, `base igual que la rama`

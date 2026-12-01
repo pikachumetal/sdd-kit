@@ -11,7 +11,7 @@ const TEST_DIR = 'cli/test';
 const TIMEOUT = ['--test-timeout', '120000'];
 const NO_BASE = 'sin-base: no encuentro develop ni origin/develop';
 // Fija lo que la configuración de quien corre el check cambiaría en la salida de git.
-const STABLE_GIT = ['-c', 'core.quotePath=false', '-c', 'color.ui=never', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false'];
+const STABLE_GIT = ['-c', 'core.quotePath=false', '-c', 'color.ui=never', '-c', 'color.diff=never', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false'];
 
 export interface ListedTest { id: string; file: string; line: number; title: string; name: string }
 export interface BaseView {
@@ -193,7 +193,7 @@ export function gitBase(repoRoot: string): GitBase | null {
   const ref = mergeBase(git);
   if (!ref) return null;
   const baseFiles = new Set(git('ls-tree', '-r', '--name-only', ref, '--', TEST_DIR).split(/\r?\n/));
-  const diff = git('diff', '-U0', '-M', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ref, '--', TEST_DIR);
+  const diff = git('diff', '-U0', '-M', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ref, '--', TEST_DIR);
   const renames = renamesIn(diff);
   const changed = addedLinesByFile(diff);
   const basePath = (file: string): string | undefined => {

@@ -227,7 +227,7 @@ describe('gitBase', () => {
     repo = mkdtempSync(join(tmpdir(), 'critical-path-'));
     git(repo, 'init', '-q', '-b', 'develop');
     // La configuración de quien cierra no puede cambiar la lectura del diff.
-    for (const [key, value] of [['diff.noprefix', 'true'], ['color.ui', 'always'], ['core.quotePath', 'true']]) git(repo, 'config', key, value);
+    for (const [key, value] of [['diff.noprefix', 'true'], ['color.ui', 'always'], ['color.diff', 'always'], ['core.quotePath', 'true']]) git(repo, 'config', key, value);
     writeTree(repo, {
       'cli/test/merge/old.slow.test.ts': "it('uno', () => {});\nit('dos', () => {});\n",
       'cli/test/merge/kept.slow.test.ts': "it('cuatro', () => {});\nit('cinco', () => {});\nit('seis', () => {});\n",
