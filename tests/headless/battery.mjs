@@ -20,6 +20,8 @@
 // de s.leave, y si el fichero existe y casa deja <etiqueta>.mold.txt; el escenario sale rojo con «molde roto en <etiqueta>: …».
 // Lo que hace fallar el primer lanzamiento: KIT_DIR es una copia sin .docs/ ni tests/, sacada con git archive <commit>:dist;
 // SUBJECT_CAP acumula entre fases de SPEC_DIR, no cuenta la tanda, y la previsión de la spec manda sobre él (cabecera de run.mjs); y el id de un escenario choca dentro de una fase («ya existe»), también entre baterías con el mismo SPEC_DIR y PHASE.
+// En seco no choca: DRY_RUN=1 run sin --resume borra las salidas en seco y la marca de lo que lanza (con sus carpetas de s.keep), también
+// las de otra batería con el mismo id, RUNS_DIR y PHASE.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -141,11 +143,10 @@ function proseCovers(cell, known) {
 // Las filas `mold:` de un escenario, para el sujeto en seco; sin battery.md, ninguna.
 export function moldChecks(batteryPath, id) {
   if (!existsSync(batteryPath)) return [];
-  return (readTable(batteryPath, RUBRIC_HEADER, fileFs) ?? [])
-    .filter((row) => row.Escenarios.split(/,\s*/).includes(id))
-    .map((row) => [row, MOLD_CHECK.exec(row['Falla si…'])])
-    .filter(([, match]) => match)
-    .map(([row, [, file, source]]) => ({ id: row.Fila.split(' ')[0], file, pattern: regex(source, 'm') }));
+  return moldRowsOf(batteryPath, id, fileFs).map((row) => {
+    const [, file, source] = MOLD_CHECK.exec(row['Falla si…']);
+    return { id: row.Fila.split(' ')[0], file, pattern: regex(source, 'm') };
+  });
 }
 
 // Una celda puede juntar varias filas: «S1, S2, R1 Juntas».
@@ -412,28 +413,39 @@ const UNREADABLE_BASE = 'sin origin/develop: no compruebo escenarios nuevos';
 const moldRowsOf = (table, id, fs) =>
   (readTable(table, RUBRIC_HEADER, fs) ?? []).filter((row) => row.Escenarios.split(/,\s*/).includes(id) && MOLD_CHECK.test(row['Falla si…']));
 
-// Las filas de battery.md en origin/develop: null si no se puede leer (sin la ref, fuera de un repo), [] si la batería no estaba.
+// Las filas de battery.md en origin/develop: null si no se pueden leer (sin la ref, fuera de un repo, un show que falla), [] si
+// la batería no estaba. Una base ilegible no aplica la regla de nuevos: tomarla por vacía bloquearía las baterías que no declaran nada.
 // La ruta va relativa a la carpeta de la batería (origin/develop:./battery.md), así git la resuelve sin saber dónde está el repo.
 function baseRows(table, deps) {
   const cwd = dirname(table);
-  if (!deps.git || deps.git(['rev-parse', '--verify', '--quiet', 'origin/develop'], cwd).code !== 0) {
-    deps.log(UNREADABLE_BASE);
-    return null;
-  }
-  const shown = deps.git(['show', 'origin/develop:./battery.md'], cwd);
-  if (shown.code !== 0) return [];
-  return (readTable(table, HEADER, { read: () => shown.stdout }) ?? []).map((row) => ({ Id: unquote(row.Id ?? ''), Molde: unquote(row.Molde ?? '') }));
+  const git = (...args) => deps.git(args, cwd);
+  const unreadable = () => (deps.log(UNREADABLE_BASE), null);
+  if (!deps.git || git('rev-parse', '--verify', '--quiet', 'origin/develop').code !== 0) return unreadable();
+  if (git('cat-file', '-e', 'origin/develop:./battery.md').code !== 0) return [];
+  const shown = git('show', 'origin/develop:./battery.md');
+  const rows = shown.code === 0 ? readTable(table, HEADER, { read: () => shown.stdout }) : null;
+  if (!rows) return unreadable();
+  return rows.map((row) => ({ Id: unquote(row.Id ?? ''), Molde: unquote(row.Molde ?? '') }));
 }
 
 const isNew = (row, base) => base !== null && !base.some((old) => old.Id === row.Id && old.Molde === row.Molde);
 
 const rowLabels = (row) => Array.from({ length: Number(row.n) }, (_, i) => `${row.Id}-${i + 1}`);
 
-// La pasada en seco de un escenario: lo que dejó cada etiqueta, o null si alguna no acabó o dio molde roto.
-function dryOutcome(row, dryOut, fs) {
+// Cada etiqueta lanzada en seco guarda la huella con la que se lanzó: con --resume, las guardadas pueden ser de otro molde.
+const stampOf = (dryOut, label) => join(dryOut, `${label}.huella.txt`);
+
+function stampPending(rows, check, isPending) {
+  for (const row of rows) {
+    for (const label of rowLabels(row).filter(isPending)) check.fs.write(stampOf(check.out, label), check.fingerprints.get(row.Id));
+  }
+}
+
+function dryOutcome(row, dryOut, fs, fingerprint) {
   const at = (label, kind) => join(dryOut, `${label}.${kind}.txt`);
   const labels = rowLabels(row);
-  if (labels.some((label) => !fs.exists(at(label, 'tools')) || fs.exists(at(label, 'mold')))) return null;
+  const stamped = (label) => fingerprint === undefined || (fs.exists(stampOf(dryOut, label)) && fs.read(stampOf(dryOut, label)) === fingerprint);
+  if (labels.some((label) => !fs.exists(at(label, 'tools')) || fs.exists(at(label, 'mold')) || !stamped(label))) return null;
   return labels.map((label) => [label, fs.exists(at(label, 'left')) ? fs.read(at(label, 'left')) : '']);
 }
 
@@ -447,10 +459,21 @@ function dryCheck({ table, rows, config }, deps) {
   return { table, base: baseRows(table, deps), fs: deps.fs, out: join(dir, 'out'), mark: (id) => join(dir, 'checked', `${id}.txt`), fingerprints };
 }
 
-function writeMarks(rows, check) {
+// Repetir la pasada en seco tras tocar el molde es el camino normal: sus salidas viejas no pueden pararla ni firmar el molde nuevo.
+function clearDry(rows, { fs, out, mark }) {
+  const labels = new Set(rows.flatMap(rowLabels));
+  for (const name of fs.list(out)) if (labels.has(name.split('.')[0])) fs.remove(join(out, name));
+  for (const row of rows) fs.remove(mark(row.Id));
+}
+
+function writeMarks(rows, check, log) {
   for (const row of rows) {
-    const outcome = dryOutcome(row, check.out, check.fs);
-    if (!outcome || undeclared(row, outcome, check)) continue;
+    const outcome = dryOutcome(row, check.out, check.fs, check.fingerprints.get(row.Id));
+    if (!outcome) continue;
+    if (undeclared(row, outcome, check)) {
+      log(`${row.Id} es nuevo y no declara su punto: añade s.leave o una fila mold:`);
+      continue;
+    }
     check.fs.write(check.mark(row.Id), `huella: ${check.fingerprints.get(row.Id)}\n${outcome.map(([label, text]) => `## ${label}\n${text}`).join('')}`);
   }
 }
@@ -479,7 +502,9 @@ export async function runBattery(env, cwd, deps, { resume = false, specsRoot = S
   if (failure) throw new BatteryError(`subject.mjs no compila:\n${failure}`);
   const check = dryCheck(plan, deps);
   if (!config.dryRun) refuseUnchecked(rows, check);
+  if (config.dryRun && !resume) clearDry(rows, check);
   const isPending = launchFilter(plan, deps, resume);
+  if (config.dryRun) stampPending(rows, check, isPending);
   const price = priceOf(table, env, { specsRoot, fs: deps.fs });
   const priced = (overrides) => ({ ...launchEnv, ...price(words(overrides.SCENARIOS)), ...overrides });
   const launch = (overrides) => runCampaign(readConfig(priced(overrides), cwd, deps.fs), deps);
@@ -487,7 +512,7 @@ export async function runBattery(env, cwd, deps, { resume = false, specsRoot = S
   for (let index = 1; index <= maxN; index++) await launchIndex(rows, index, launch, isPending);
   const result = judgeRows(table, rows, { outDir: config.out, fs: deps.fs });
   for (const line of result.lines) deps.log(line);
-  if (config.dryRun) writeMarks(rows, check);
+  if (config.dryRun) writeMarks(rows, check, deps.log);
   return exitCode(result);
 }
 

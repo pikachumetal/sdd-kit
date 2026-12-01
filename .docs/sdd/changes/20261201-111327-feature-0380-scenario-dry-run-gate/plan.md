@@ -41,7 +41,7 @@ created: 2026-12-01
 - Mensaje del escenario nuevo sin declarar, literal: `<id> es nuevo y no declara su punto: añade s.leave o una fila mold:`, código 4.
 - Aviso de base ilegible, literal: `sin origin/develop: no compruebo escenarios nuevos`.
 - Marca en `RUNS_DIR/dry/<PHASE>/checked/<id>.txt`, `PHASE` por omisión `red`.
-- Huella: sha256 de los ficheros de la carpeta de la batería salvo `battery.md` y los de nombre que empieza por `.`, ordenados por ruta relativa con `/`, contenido de CRLF a LF; más las celdas `Petición` y `Molde` de la fila y sus filas `mold:`. No entran `n`, `Umbral` ni `Modelo`.
+- Huella: sha256 de los ficheros de la carpeta de la batería salvo `battery.md` y los de nombre que empieza por `.` en su raíz (enmienda de la decisión 2: dentro de los moldes entran), ordenados por ruta relativa con `/`, contenido de CRLF a LF; más las celdas `Petición` y `Molde` de la fila y sus filas `mold:`. No entran `n`, `Umbral` ni `Modelo`.
 - Art. X de la constitution: sin comentarios que repitan el código ni que citen documentos (constitution, spec, task, capacidad); un comentario solo dice el porqué que el código no muestra.
 
 ### De proceso

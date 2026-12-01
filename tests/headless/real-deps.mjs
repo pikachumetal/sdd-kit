@@ -99,7 +99,7 @@ export function realDeps() {
   return {
     fs: nodeFs,
     git: (args, cwd) => {
-      const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
+      const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: MAX_BUFFER });
       return { code: result.status ?? 1, stdout: result.stdout ?? '' };
     },
     log: io.out,

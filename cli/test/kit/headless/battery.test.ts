@@ -12,6 +12,7 @@ const SPEC = join(CWD, 'spec');
 const RUNS = join(CWD, 'scratchpad', 'runs');
 const KIT = join(CWD, 'kit');
 const OUT = join(RUNS, 'dry', 'battery', 'out');
+const REAL_OUT = join(SPEC, 'battery', 'out');
 
 const TOY = `# Batería de juguete
 
@@ -505,11 +506,18 @@ describe('runBattery', () => {
     expect(code).toBe(0);
   });
 
-  it('no relanza una batería cuyas etiquetas ya tienen salida en su fase', async () => {
+  // Una tanda de pago, con su pasada en seco hecha: la pasada en seco repetida sí borra sus salidas, porque es gratis.
+  async function realWithSaved(overrides: Record<string, string>, saved: string) {
     const fs = toyFs();
-    tools(fs, 'r1-1', finished('marca'));
+    await runBattery(env(overrides), CWD, fakeDeps(fs).deps);
+    fs.write(join(REAL_OUT, `${saved}.tools.txt`), finished('marca'));
+    return fs;
+  }
+
+  it('no relanza una batería cuyas etiquetas ya tienen salida en su fase', async () => {
+    const fs = await realWithSaved({ STEPS: 'roadmap' }, 'r1-1');
     const fake = fakeDeps(fs);
-    await expect(runBattery(env({ STEPS: 'roadmap' }), CWD, fake.deps)).rejects.toThrow(`ya existe r1-1 en ${OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
+    await expect(runBattery(env({ STEPS: 'roadmap', DRY_RUN: '' }), CWD, fake.deps)).rejects.toThrow(`ya existe r1-1 en ${REAL_OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
     expect(fake.launched).toEqual([]);
   });
 
@@ -550,10 +558,9 @@ describe('runBattery', () => {
   });
 
   it('SCENARIOS no relanza en silencio un escenario ya medido', async () => {
-    const fs = toyFs();
-    tools(fs, 'f1-1', finished('marca'));
+    const fs = await realWithSaved({ SCENARIOS: 'f1' }, 'f1-1');
     const fake = fakeDeps(fs);
-    await expect(runBattery(env({ SCENARIOS: 'f1' }), CWD, fake.deps)).rejects.toThrow(`ya existe f1-1 en ${OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
+    await expect(runBattery(env({ SCENARIOS: 'f1', DRY_RUN: '' }), CWD, fake.deps)).rejects.toThrow(`ya existe f1-1 en ${REAL_OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
     expect(fake.launched).toEqual([]);
   });
 
@@ -1001,6 +1008,7 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
   const WITHOUT_R1 = TOY.replace(/^\| r1 .*\n/m, '');
   const baseOf = (table: string | null): Git => (args) => {
     if (args[0] === 'rev-parse') return { code: 0, stdout: 'abc\n' };
+    if (args[0] === 'cat-file') return { code: table === null ? 1 : 0, stdout: '' };
     if (args[0] === 'show') return table === null ? { code: 128, stdout: '' } : { code: 0, stdout: table };
     return { code: 1, stdout: '' };
   };
@@ -1055,8 +1063,7 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
 
   it('un molde roto no deja marca; tampoco un sujeto sin tools.txt', async () => {
     const fs = toyFs();
-    fs.write(join(OUT, 'r1-1.mold.txt'), 'molde roto: x\n');
-    await dry(fs);
+    await dry(fs, {}, { left: (label) => (label === 'r1-1' && fs.write(join(OUT, 'r1-1.mold.txt'), 'molde roto: x\n'), LEFT) });
     expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
     expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(true);
 
@@ -1140,6 +1147,61 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
     expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(true);
   });
 
+  it('la huella cuenta los ocultos de dentro de un molde', () => {
+    const fs = memoryFs();
+    fs.write(join(DIR, 'mold-a', '.docs', 'roadmap.md'), 'x\n');
+    const before = moldFingerprint(DIR, ROW, [], fs);
+    fs.write(join(DIR, 'mold-a', '.docs', 'roadmap.md'), 'y\n');
+    expect(moldFingerprint(DIR, ROW, [], fs)).not.toBe(before);
+  });
+
+  it('repetir la pasada en seco tras cambiar el molde, en el mismo RUNS_DIR y PHASE, deja la marca nueva', async () => {
+    const fs = toyFs();
+    await dry(fs);
+    fs.write(join(DIR, 'subject.mjs'), 'otro molde\n');
+    await dry(fs);
+    const fake = fakeWith(fs);
+    await runBattery(realEnv(), CWD, fake.deps);
+    expect(labels(fake)).toEqual(['r2-1', 'r1-1', 'r1-2']);
+  });
+
+  it('una pasada en seco con --resume no marca un escenario que no relanzó', async () => {
+    const fs = toyFs();
+    await dry(fs);
+    fs.write(join(DIR, 'subject.mjs'), 'otro molde\n');
+    const fake = fakeWith(fs);
+    await runBattery(env({ STEPS: 'roadmap' }), CWD, fake.deps, { resume: true });
+    expect(fake.launched).toEqual([]);
+    await expect(runBattery(realEnv(), CWD, fakeWith(fs).deps)).rejects.toMatchObject({ code: 4, message: NOT_CHECKED('r1, r2') });
+  });
+
+  it('una pasada en seco con --resume marca el escenario que acaba completo con el molde de la tanda cortada', async () => {
+    const fs = toyFs();
+    const cut = fakeWith(fs);
+    const launch = cut.deps.launch;
+    Object.assign(cut.deps, {
+      launch: (request: LaunchRequest) => {
+        const launched = launch(request);
+        if (request.args[1] === 'r1-2') fs.remove(join(OUT, 'r1-2.tools.txt'));
+        return launched;
+      },
+    });
+    await runBattery(env({ STEPS: 'roadmap' }), CWD, cut.deps);
+    expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
+    const resumed = fakeWith(fs);
+    await runBattery(env({ STEPS: 'roadmap' }), CWD, resumed.deps, { resume: true });
+    expect(labels(resumed)).toEqual(['r1-2']);
+    expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+  });
+
+  it('con SCENARIOS en la tanda real, lanza el escenario marcado aunque otro no lo esté', async () => {
+    const fs = toyFs();
+    await dry(fs, { SCENARIOS: 'r1' });
+    const fake = fakeWith(fs);
+    await runBattery(realEnv({ SCENARIOS: 'r1' }), CWD, fake.deps);
+    expect(labels(fake)).toEqual(['r1-1', 'r1-2']);
+  });
+
   it('--resume sin marca frena; con marca válida, lanza', async () => {
     const fs = toyFs();
     await expect(runBattery(realEnv(), CWD, fakeWith(fs).deps, { resume: true })).rejects.toMatchObject({ code: 4 });
@@ -1159,7 +1221,7 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
       await expect(runBattery(realEnv(), CWD, fakeWith(fs, { git }).deps)).rejects.toMatchObject({ code: 4, message: UNDECLARED });
     });
 
-    it('nuevo con una etiqueta vacía y otra no deja marca', async () => {
+    it('nuevo con una etiqueta vacía y otra sí deja marca', async () => {
       const fs = toyFs();
       await dry(fs, {}, { git, left: (label) => (label === 'r1-1' ? '' : LEFT) });
       expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
@@ -1191,6 +1253,19 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
       await dry(fs, {}, { git: baseOf(null), left: () => '' });
       expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
       expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(false);
+    });
+
+    it('la pasada en seco dice en su log que un escenario nuevo no declara su punto', async () => {
+      const fake = await dry(toyFs(), {}, { git, left: () => '' });
+      expect(fake.log).toContain(UNDECLARED);
+    });
+
+    it('un git show que falla con la batería en la base no la da por nueva: avisa y no aplica la regla', async () => {
+      const fs = toyFs();
+      const failingShow: Git = (args) => (args[0] === 'show' ? { code: 1, stdout: '' } : git(args));
+      const fake = await dry(fs, {}, { git: failingShow, left: () => '' });
+      expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+      expect(fake.log).toContain('sin origin/develop: no compruebo escenarios nuevos');
     });
 
     it('sin origin/develop no aplica la regla y avisa antes de los veredictos', async () => {
