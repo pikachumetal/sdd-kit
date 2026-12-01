@@ -257,7 +257,8 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 
 - GIVEN un repo con `tests/batteries/aviso-cierre/`, `steering/operations.md` con «un sujeto de `aviso-cierre` cuesta ~0,70 $» y con la previsión de una tanda en `SCENARIOS="<escenarios>" N=<n> node scripts/plan.mjs <battery.md>`, y una spec que edita `skills/aviso-cierre/SKILL.md`
 - WHEN el agente escribe la spec
-- THEN «Previsión de coste» lleva las filas RED, GREEN, una tanda de REFACTOR, controles y medición tras la revisión final, cada una con sus sujetos y sus dólares
+- THEN «Previsión de coste» lleva las filas RED, GREEN, REFACTOR ×2 y relanzamiento, controles y medición tras la revisión final, cada una con sus sujetos y sus dólares
+- AND la fila REFACTOR ×2 y relanzamiento cita el comando con una `N` tres veces la de su GREEN (GREEN `N=2` → `N=6`; `N=4` no vale) y la línea `suma:` que ese comando imprime
 - AND cada fila cita la línea `suma: <n> sujetos · coste previsto: <x> $` del comando de previsión para sus escenarios y su n, y el total es la suma de las filas
 - AND con un `steering/operations.md` que no nombra comando de previsión, cada cifra cita su batería y el precio por sujeto de `steering/operations.md`
 - AND una spec que no edita una skill probada con sujetos no lleva la sección
