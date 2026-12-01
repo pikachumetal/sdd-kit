@@ -1,9 +1,5 @@
-// Check del camino crítico de los *.slow.test.ts de la CLI: compara lo que lista Vitest con
-// .docs/sdd/steering/critical-path.md y con la base (develop), y habla los prefijos que lee el cierre.
-//
-// Uso: node tests/critical-path/check.ts (moon run kit:critical-path). Con --extras lista los tests de
-// feature (fuera:), y con --extras --run además los pasa una vez. Corre en el CI y en el cierre, no en
-// el pre-commit: con los tests de la rama dentro sale con 1.
+// Check del camino crítico de los *.slow.test.ts de la CLI (moon run kit:critical-path; con --extras lista los tests
+// de feature y con --extras --run los pasa una vez). No corre en el pre-commit: con los tests de la rama dentro sale con 1.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,8 +8,10 @@ import { isolatedEnv } from '../../cli/src/git/git.ts';
 
 export const LIST_PATH = '.docs/sdd/steering/critical-path.md';
 const TEST_DIR = 'cli/test';
-const FAILING = ['test-ilegible:', 'sin-lista:', 'fila-sin-test:', 'fuera:'];
 const TIMEOUT = ['--test-timeout', '120000'];
+const NO_BASE = 'sin-base: no encuentro develop ni origin/develop';
+// Fija lo que la configuración de quien corre el check cambiaría en la salida de git.
+const STABLE_GIT = ['-c', 'core.quotePath=false', '-c', 'color.ui=never', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false'];
 
 export interface ListedTest { id: string; file: string; line: number; title: string; name: string }
 export interface BaseView {
@@ -26,10 +24,12 @@ export interface ClassifyInput {
   tests: ListedTest[];
   unreadable: string[];
   listIds: string[] | null;
+  unreadableRows?: string[];
   listChanged: boolean;
   base: BaseView | null;
 }
 export interface Classification { lines: string[]; exitCode: 0 | 1; extras: ListedTest[] }
+export type CheckMode = 'check' | 'extras' | 'run';
 
 const slash = (path: string): string => path.replaceAll('\\', '/');
 
@@ -56,16 +56,23 @@ export function readVitestList(json: unknown, cliTestDir: string): { tests: List
   return { tests, unreadable };
 }
 
-export function readListIds(markdown: string): string[] {
-  const ids: string[] = [];
+function dataRows(markdown: string): { row: string; id: string | undefined }[] {
+  const rows: { row: string; id: string | undefined }[] = [];
   for (const row of markdown.split(/\r?\n/).map((line) => line.trim())) {
     if (!row.startsWith('|') && !row.endsWith('|')) continue;
     if (/^\|?[\s:|-]+\|?$/.test(row)) continue;
     const cells = row.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
-    const id = /`([^`]+)`/.exec(cells[3] ?? '')?.[1];
-    if (cells[0] !== 'Nivel' && id) ids.push(id);
+    if (cells[0] !== 'Nivel') rows.push({ row, id: /`([^`]+)`/.exec(cells[3] ?? '')?.[1] });
   }
-  return ids;
+  return rows;
+}
+
+export function readListIds(markdown: string): string[] {
+  return dataRows(markdown).flatMap(({ id }) => (id ? [id] : []));
+}
+
+export function unreadableListRows(markdown: string): string[] {
+  return dataRows(markdown).filter(({ id }) => !id).map(({ row }) => row);
 }
 
 export function addedLines(diffU0: string): Set<number> {
@@ -78,43 +85,54 @@ export function addedLines(diffU0: string): Set<number> {
   return lines;
 }
 
-// Las dos condiciones: la línea es nueva y el título no estaba en la base; un retoque de línea no es un test nuevo.
+// vitest list une describe y título con ' > ', y un título puede llevarlo dentro: vale cualquier final del nombre.
+function titleInBase(test: ListedTest, text: string): boolean {
+  const segments = test.name.split(' > ');
+  return segments.some((_, start) => {
+    const title = segments.slice(start).join(' > ');
+    return ["'", '"', '`'].some((quote) => text.includes(`${quote}${title}${quote}`));
+  });
+}
+
+// shortcut: un título que vitest list ya evaluó (interpolado, con escapes) no está literal en la base; si la rama retoca
+// su línea sale fuera:. Se compararían ids con un vitest list sobre el merge-base si una rama lo nota.
 function addedByBranch(test: ListedTest, base: BaseView): boolean {
   const added = base.added(test.file);
   if (added !== 'new' && !added.has(test.line)) return false;
   const text = base.fileText(test.file);
-  return text === null || !text.includes(test.title);
+  return text === null || !titleInBase(test, text);
 }
 
-function splitOffList(tests: ListedTest[], listIds: Set<string>, base: BaseView): { outside: ListedTest[]; inBase: string[] } {
+function splitOffList(tests: ListedTest[], listIds: Set<string>, base: BaseView): { outside: ListedTest[]; alreadyInBase: string[] } {
   const byId = Map.groupBy(tests.filter((test) => !listIds.has(test.id)), (test) => test.id);
   const outside: ListedTest[] = [];
-  const inBase: string[] = [];
+  const alreadyInBase: string[] = [];
   for (const [id, instances] of byId) {
     if (instances.every((test) => addedByBranch(test, base))) outside.push(...instances);
-    else inBase.push(id);
+    else alreadyInBase.push(id);
   }
-  return { outside, inBase };
+  return { outside, alreadyInBase };
 }
 
-function listLines(tests: ListedTest[], listIds: string[] | null): string[] {
+function listFailures(tests: ListedTest[], listIds: string[] | null, unreadableRows: string[]): string[] {
   if (listIds === null) return [`sin-lista: ${LIST_PATH}`];
   const present = new Set(tests.map((test) => test.id));
-  return listIds.filter((id) => !present.has(id)).map((id) => `fila-sin-test: ${id}`);
+  return [...unreadableRows, ...listIds.filter((id) => !present.has(id))].map((id) => `fila-sin-test: ${id}`);
 }
 
-export function classify({ tests, unreadable, listIds, listChanged, base }: ClassifyInput): Classification {
-  const lines = [...unreadable.map((reason) => `test-ilegible: ${reason}`), ...listLines(tests, listIds)];
+export function classify({ tests, unreadable, listIds, unreadableRows = [], listChanged, base }: ClassifyInput): Classification {
+  const failures = [...unreadable.map((reason) => `test-ilegible: ${reason}`), ...listFailures(tests, listIds, unreadableRows)];
+  const notes: string[] = [];
   let extras: ListedTest[] = [];
   if (base && !base.isHead) {
-    const { outside, inBase } = splitOffList(tests, new Set(listIds ?? []), base);
+    const { outside, alreadyInBase } = splitOffList(tests, new Set(listIds ?? []), base);
     extras = outside;
-    lines.push(...[...new Set(outside.map((test) => test.id))].map((id) => `fuera: ${id}`), ...inBase.map((id) => `ya-en-base: ${id}`));
+    failures.push(...[...new Set(outside.map((test) => test.id))].map((id) => `fuera: ${id}`));
+    notes.push(...alreadyInBase.map((id) => `ya-en-base: ${id}`));
   }
-  if (listChanged) lines.push(`lista-tocada: ${LIST_PATH}`);
-  if (base === null) lines.push('sin-base: no encuentro develop ni origin/develop');
-  const exitCode = lines.some((line) => FAILING.some((prefix) => line.startsWith(prefix))) ? 1 : 0;
-  return { lines, exitCode, extras };
+  if (listChanged) notes.push(`lista-tocada: ${LIST_PATH}`);
+  if (base === null) notes.push(NO_BASE);
+  return { lines: [...failures, ...notes], exitCode: failures.length > 0 ? 1 : 0, extras };
 }
 
 const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -134,41 +152,66 @@ export function extrasCommands(extras: ListedTest[], base: BaseView): string[][]
   return commands;
 }
 
-function gitIn(repoRoot: string): (...args: string[]) => string | null {
-  return (...args) => {
-    try {
-      return execFileSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: isolatedEnv() });
-    } catch {
-      return null;
-    }
-  };
+function gitIn(repoRoot: string): (...args: string[]) => string {
+  return (...args) => execFileSync('git', ['-C', repoRoot, ...STABLE_GIT, ...args], {
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, env: isolatedEnv(),
+  });
 }
 
-// Con origin/develop además de develop: un develop local atrasado tomaría por de la rama lo que trajo el sync.
-export function gitBase(repoRoot: string): GitBase | null {
-  const git = gitIn(repoRoot);
-  const refs = ['develop', 'origin/develop'].filter((ref) => git('rev-parse', '--verify', '-q', `${ref}^{commit}`) !== null);
-  const ref = refs.length > 0 ? git('merge-base', 'HEAD', ...refs)?.trim() : undefined;
-  if (!ref) return null;
-  const inBase = new Set((git('ls-tree', '-r', '--name-only', ref, '--', TEST_DIR) ?? '').split(/\r?\n/));
-  const changed = addedLinesByFile(git('diff', '-U0', '--no-renames', ref, '--', TEST_DIR) ?? '');
-  return {
-    ref,
-    isHead: ref === git('rev-parse', 'HEAD')?.trim(),
-    fileText: (file) => (inBase.has(`${TEST_DIR}/${file}`) ? git('show', `${ref}:${TEST_DIR}/${file}`) : null),
-    added: (file) => (inBase.has(`${TEST_DIR}/${file}`) ? (changed.get(`${TEST_DIR}/${file}`) ?? new Set()) : 'new'),
-  };
+// Para las órdenes de git cuyo fallo es la respuesta (una ref que no existe, un fichero ausente, un diff con cambios).
+function attempt(run: () => string): string | null {
+  try {
+    return run();
+  } catch {
+    return null;
+  }
+}
+
+function renamesIn(diff: string): Map<string, string> {
+  const renames = new Map<string, string>();
+  for (const match of diff.matchAll(/^rename from (.+)\r?\nrename to (.+)$/gm)) renames.set(match[2], match[1]);
+  return renames;
 }
 
 function addedLinesByFile(diff: string): Map<string, Set<number>> {
   const byFile = new Map<string, Set<number>>();
   for (const chunk of diff.split(/^diff --git /m)) {
-    const path = /^\+\+\+ b\/(.+)$/m.exec(chunk)?.[1];
+    const path = /^\+\+\+ b\/(.+?)\r?$/m.exec(chunk)?.[1] ?? /^rename to (.+?)\r?$/m.exec(chunk)?.[1];
     if (path) byFile.set(path, addedLines(chunk));
   }
   return byFile;
 }
 
+// Con origin/develop además de develop: un develop local atrasado tomaría por de la rama lo que trajo el sync.
+function mergeBase(git: (...args: string[]) => string): string | undefined {
+  const refs = ['develop', 'origin/develop'].filter((ref) => attempt(() => git('rev-parse', '--verify', '-q', `${ref}^{commit}`)) !== null);
+  return refs.length > 0 ? attempt(() => git('merge-base', 'HEAD', ...refs))?.trim() : undefined;
+}
+
+export function gitBase(repoRoot: string): GitBase | null {
+  const git = gitIn(repoRoot);
+  const ref = mergeBase(git);
+  if (!ref) return null;
+  const baseFiles = new Set(git('ls-tree', '-r', '--name-only', ref, '--', TEST_DIR).split(/\r?\n/));
+  const diff = git('diff', '-U0', '-M', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ref, '--', TEST_DIR);
+  const renames = renamesIn(diff);
+  const changed = addedLinesByFile(diff);
+  const basePath = (file: string): string | undefined => {
+    const path = renames.get(`${TEST_DIR}/${file}`) ?? `${TEST_DIR}/${file}`;
+    return baseFiles.has(path) ? path : undefined;
+  };
+  return {
+    ref,
+    isHead: ref === git('rev-parse', 'HEAD').trim(),
+    fileText: (file) => {
+      const path = basePath(file);
+      return path ? git('show', `${ref}:${path}`) : null;
+    },
+    added: (file) => (basePath(file) ? (changed.get(`${TEST_DIR}/${file}`) ?? new Set()) : 'new'),
+  };
+}
+
+// cli/vitest.config.ts excluye tests según SDD_KIT_HEADLESS: sin ella, vitest list ve lo mismo que cli:test-slow.
 function vitestEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
   delete env.SDD_KIT_HEADLESS;
@@ -193,14 +236,27 @@ function listSlowTests(repoRoot: string): { tests: ListedTest[]; unreadable: str
   }
 }
 
-function listIdsAt(repoRoot: string): string[] | null {
+function listText(repoRoot: string): string {
   const path = join(repoRoot, LIST_PATH);
-  const ids = existsSync(path) ? readListIds(readFileSync(path, 'utf8')) : [];
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
+}
+
+export function listIdsAt(repoRoot: string): string[] | null {
+  const ids = readListIds(listText(repoRoot));
   return ids.length > 0 ? ids : null;
 }
 
+export function checkMode(args: string[]): CheckMode | null {
+  if (!args.includes('--extras')) return args.includes('--run') ? null : 'check';
+  return args.includes('--run') ? 'run' : 'extras';
+}
+
 function runExtras(extras: ListedTest[], base: BaseView | null, repoRoot: string): number {
-  const commands = base ? extrasCommands(extras, base) : [];
+  if (base === null) {
+    console.log(NO_BASE);
+    return 0;
+  }
+  const commands = extrasCommands(extras, base);
   if (commands.length === 0) {
     console.log('sin tests de feature');
     return 0;
@@ -209,16 +265,16 @@ function runExtras(extras: ListedTest[], base: BaseView | null, repoRoot: string
 }
 
 export function runCheck(args: string[], repoRoot: string): number {
+  const mode = checkMode(args);
+  if (mode === null) throw new Error('uso: node tests/critical-path/check.ts [--extras [--run]]');
   const base = gitBase(repoRoot);
-  const listChanged = base !== null && gitIn(repoRoot)('diff', '--quiet', base.ref, '--', LIST_PATH) === null;
-  const result = classify({ ...listSlowTests(repoRoot), listIds: listIdsAt(repoRoot), listChanged, base });
-  if (!args.includes('--extras')) {
-    result.lines.forEach((line) => console.log(line));
-    return result.exitCode;
-  }
-  if (args.includes('--run')) return runExtras(result.extras, base, repoRoot);
-  new Set(result.extras.map((test) => test.id)).forEach((id) => console.log(id));
-  return 0;
+  const listChanged = base !== null && attempt(() => gitIn(repoRoot)('diff', '--quiet', base.ref, '--', LIST_PATH)) === null;
+  const unreadableRows = unreadableListRows(listText(repoRoot));
+  const result = classify({ ...listSlowTests(repoRoot), listIds: listIdsAt(repoRoot), unreadableRows, listChanged, base });
+  if (mode === 'run') return runExtras(result.extras, base, repoRoot);
+  if (mode === 'extras') new Set(result.extras.map((test) => test.id)).forEach((id) => console.log(id));
+  else result.lines.forEach((line) => console.log(line));
+  return mode === 'extras' ? 0 : result.exitCode;
 }
 
 if (resolve(process.argv[1] ?? '') === import.meta.filename) {

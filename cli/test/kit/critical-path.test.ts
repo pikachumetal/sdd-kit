@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  addedLines, classify, extrasCommands, gitBase, readListIds, readVitestList,
+  addedLines, checkMode, classify, extrasCommands, gitBase, listIdsAt, readListIds, readVitestList, unreadableListRows,
   type BaseView, type ClassifyInput, type ListedTest,
 } from '../../../tests/critical-path/check.ts';
 import { cleanGitEnv } from './process.ts';
-import { writeTree } from './temp-tree.ts';
+import { tempDirs, writeTree } from './temp-tree.ts';
 
 const LIST = '.docs/sdd/steering/critical-path.md';
 
@@ -41,6 +41,11 @@ describe('readVitestList', () => {
     });
   });
 
+  it('compara la unidad sin distinguir mayúsculas', () => {
+    const json = [{ name: 'a > b', file: 'D:\\r\\cli\\test\\x.slow.test.ts', location: { line: 1, column: 1 } }];
+    expect(readVitestList(json, 'd:/r/cli/test').tests.map((test) => test.id)).toEqual(['x.slow.test.ts › a › b']);
+  });
+
   it('JSON sin campos', () => {
     const { tests, unreadable } = readVitestList([{ name: 'a > b', file: 'D:/r/cli/test/x.slow.test.ts' }], 'D:/r/cli/test');
     expect(tests).toEqual([]);
@@ -58,6 +63,19 @@ describe('readListIds', () => {
     const rows = '| integración | fusionar | A | `merge/a.slow.test.ts › m › fusiona` | ticket |\n'
       + '  | integración | reservar | B | `ids/b.slow.test.ts › r › reserva` | ticket\n';
     expect(readListIds(header + rows)).toEqual(['merge/a.slow.test.ts › m › fusiona', 'ids/b.slow.test.ts › r › reserva']);
+  });
+
+  it('lee la lista con finales de línea CRLF', () => {
+    const rows = '| integración | fusionar | A | `merge/a.slow.test.ts › m › fusiona` | ticket |\n';
+    expect(readListIds((header + rows).replaceAll('\n', '\r\n'))).toEqual(['merge/a.slow.test.ts › m › fusiona']);
+  });
+
+  it('una fila sin id en la columna Test es ilegible', () => {
+    const row = '| integración | fusionar | A | merge/a.slow.test.ts | ticket |';
+    expect(unreadableListRows(`${header}${row}\n`)).toEqual([row]);
+    const result = classify(input({ unreadableRows: [row] }));
+    expect(result.lines).toEqual([`fila-sin-test: ${row}`]);
+    expect(result.exitCode).toBe(1);
   });
 
   it('una tabla sin filas no tiene ids', () => {
@@ -136,6 +154,44 @@ describe('classify', () => {
     expect(result.lines).toEqual([`lista-tocada: ${LIST}`]);
     expect(result.exitCode).toBe(0);
   });
+
+  it('rama que no toca cli/test', () => {
+    const base = baseView({ 'merge/old.slow.test.ts': { text: "it('fusiona la rama', () => {})", added: [] } });
+    const result = classify(input({ tests: [old], base }));
+    expect(result.lines).toEqual([`ya-en-base: ${old.id}`]);
+    expect(result.exitCode).toBe(0);
+  });
+
+  it('título con > dentro de la cadena', () => {
+    const nested = listed('merge/old.slow.test.ts', 'merge > a > b', 7);
+    const base = baseView({ 'merge/old.slow.test.ts': { text: "it('a > b', () => {})", added: [7] } });
+    expect(classify(input({ tests: [nested], base })).lines).toEqual([`ya-en-base: ${nested.id}`]);
+  });
+
+  it('el título fuera de su cadena no cuenta como de la base', () => {
+    const base = baseView({ 'merge/old.slow.test.ts': { text: "// fusiona la rama\nit('otra', () => {})", added: [7] } });
+    expect(classify(input({ tests: [old], base })).lines).toEqual([`fuera: ${old.id}`]);
+  });
+});
+
+describe('listIdsAt', () => {
+  const tempDir = tempDirs();
+
+  it('una lista sin filas es sin-lista', () => {
+    const root = tempDir('critical-path-');
+    writeTree(root, { [LIST]: '| Nivel | Camino | Crit. | Test | Evidencia |\n| --- | --- | --- | --- | --- |\n' });
+    expect(listIdsAt(root)).toBeNull();
+  });
+});
+
+describe('checkMode', () => {
+  it('distingue el check, --extras y --extras --run', () => {
+    expect([checkMode([]), checkMode(['--extras']), checkMode(['--extras', '--run'])]).toEqual(['check', 'extras', 'run']);
+  });
+
+  it('rechaza --run sin --extras', () => {
+    expect(checkMode(['--run'])).toBeNull();
+  });
 });
 
 describe('extrasCommands', () => {
@@ -147,6 +203,12 @@ describe('extrasCommands', () => {
       ['run', 'merge/new.slow.test.ts', '--test-timeout', '120000'],
       ['run', 'kit/old.slow.test.ts', '-t', '^(deny-kill\\.mjs > deniega .*)$', '--test-timeout', '120000'],
     ]);
+  });
+
+  it('un $nombre de test.each pasa a .*', () => {
+    const each = listed('kit/old.slow.test.ts', 'pasa $file');
+    const base = baseView({ 'kit/old.slow.test.ts': { text: '', added: [1] } });
+    expect(extrasCommands([each], base)).toEqual([['run', 'kit/old.slow.test.ts', '-t', '^(pasa .*)$', '--test-timeout', '120000']]);
   });
 
   it('sin tests de feature no hay órdenes', () => {
@@ -164,13 +226,21 @@ describe('gitBase', () => {
   beforeAll(() => {
     repo = mkdtempSync(join(tmpdir(), 'critical-path-'));
     git(repo, 'init', '-q', '-b', 'develop');
-    writeTree(repo, { 'cli/test/merge/old.slow.test.ts': "it('uno', () => {});\nit('dos', () => {});\n" });
+    // La configuración de quien cierra no puede cambiar la lectura del diff.
+    for (const [key, value] of [['diff.noprefix', 'true'], ['color.ui', 'always'], ['core.quotePath', 'true']]) git(repo, 'config', key, value);
+    writeTree(repo, {
+      'cli/test/merge/old.slow.test.ts': "it('uno', () => {});\nit('dos', () => {});\n",
+      'cli/test/merge/kept.slow.test.ts': "it('cuatro', () => {});\nit('cinco', () => {});\nit('seis', () => {});\n",
+      'cli/test/merge/año.slow.test.ts': "it('siete', () => {});\n",
+    });
     git(repo, 'add', '.');
     git(repo, 'commit', '-q', '-m', 'base');
     git(repo, 'checkout', '-q', '-b', 'feature/1');
+    git(repo, 'mv', 'cli/test/merge/kept.slow.test.ts', 'cli/test/merge/moved.slow.test.ts');
     writeTree(repo, {
       'cli/test/merge/old.slow.test.ts': "it('uno', () => {});\nit('dos', { timeout: 9 }, () => {});\n",
       'cli/test/merge/new.slow.test.ts': "it('tres', () => {});\n",
+      'cli/test/merge/año.slow.test.ts': "it('siete', () => {});\nit('ocho', () => {});\n",
     });
     git(repo, 'add', '.');
     git(repo, 'commit', '-q', '-m', 'rama');
@@ -191,9 +261,23 @@ describe('gitBase', () => {
     expect(base.fileText('merge/old.slow.test.ts')).toContain("it('dos'");
   });
 
+  it('un fichero movido por la rama sigue siendo de la base', () => {
+    const base = gitBase(repo)!;
+    expect(base.added('merge/moved.slow.test.ts')).toEqual(new Set());
+    expect(base.fileText('merge/moved.slow.test.ts')).toContain("it('cinco'");
+  });
+
+  it('lee un fichero con tilde en el nombre', () => {
+    expect(gitBase(repo)!.added('merge/año.slow.test.ts')).toEqual(new Set([2]));
+  });
+
   it('con develop atrasado usa origin/develop', () => {
     git(repo, 'update-ref', 'refs/remotes/origin/develop', 'HEAD');
-    expect(gitBase(repo)!.isHead).toBe(true);
+    try {
+      expect(gitBase(repo)!.isHead).toBe(true);
+    } finally {
+      git(repo, 'update-ref', '-d', 'refs/remotes/origin/develop');
+    }
   });
 
   it('sin develop ni origin/develop no hay base', () => {

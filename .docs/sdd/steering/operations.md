@@ -16,7 +16,7 @@
   - `cli:test` · `moon run cli:test` · ~15 s · unitario
   - `cli:test-slow` · `moon run cli:test-slow` · ~8 min · integración
   - `cli:test-min` · `moon run cli:test-min` · 6-9 min · integración
-- **Camino crítico**: `moon run kit:critical-path` · cubre `cli:test-slow`; la lista, en `.docs/sdd/steering/critical-path.md`, que solo edita una persona. En la base quedan los tests de las otras suites y los de la lista; los demás `*.slow.test.ts` son de feature y el cierre los borra. Lee `vitest list` (~3 s); lo corren el CI de cada push y el cierre, nunca el pre-commit ni el gate de cierre, porque con los tests de la rama dentro sale con 1.
+- **Camino crítico**: `moon run kit:critical-path` · cubre `cli:test-slow`; la lista, en `.docs/sdd/steering/critical-path.md`, que solo edita una persona. En la base quedan los tests de las otras suites y los de la lista; los demás `*.slow.test.ts` son de feature y el cierre los borra; los que ya estaban los poda la 0385. Lee `vitest list` (~3 s); lo corren el CI de cada push y el cierre, nunca el pre-commit ni el gate de cierre, porque con los tests de la rama dentro sale con 1.
 - **Tests de feature**: `moon run kit:critical-path -- --extras --run`.
 - **Sin filtro**: `package.json`, `pnpm-lock.yaml`, `.prototools`, `moon.yml`, `.moon/**`, `cli/package.json`, `cli/tsconfig.json`, `cli/vitest.config.ts`.
 - **Lint**: `ninguno` — no hay script de lint ni de formato, y el pre-commit no lo corre.
