@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { memoryIo } from '../../src/cli/io.ts';
 import { run } from '../../src/main.ts';
@@ -101,13 +101,6 @@ export function claimFixture(options: { rows?: string[]; branch?: string } = {})
   const wt = join(root, 'wt');
   git(repo, ['worktree', 'add', '-q', '-b', options.branch ?? BRANCH, wt, 'develop']);
   return { root, remote, repo, other, wt };
-}
-
-export function rejectPushes(fx: ClaimFixture, script: string): void {
-  const hooks = join(fx.root, 'remote-hooks');
-  write(hooks, 'pre-receive', `#!/bin/sh\n${script}\n`);
-  chmodSync(join(hooks, 'pre-receive'), 0o755);
-  git(fx.remote, ['config', 'core.hooksPath', hooks]);
 }
 
 export function counter(fx: ClaimFixture): string | null {

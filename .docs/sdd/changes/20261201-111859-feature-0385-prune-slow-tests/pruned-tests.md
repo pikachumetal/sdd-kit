@@ -1,0 +1,526 @@
+# Tests podados — feature 0385
+
+Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que esta rama quita, uno por línea y con la forma de la columna Test de la lista. Son 522: 521 tests y `kit/git-env.slow.test.ts › … › testDir`, que no era un test sino la llamada `testFiles(testDir)` que `vitest list` tomaba por uno; se renombró a `tsFilesUnder` (ver `spec.md`, Enmiendas).
+
+- `cli.slow.test.ts › bin/sdd.js › writes utf-8 when stdout is a pipe`
+- `cli.slow.test.ts › bin/sdd.js › help exits 0`
+- `comments/verb.slow.test.ts › sdd review comments › lista la spec y la task, y no el porqué ni la cadena; sale con 0`
+- `comments/verb.slow.test.ts › sdd review comments › un solo comentario va en singular`
+- `comments/verb.slow.test.ts › sdd review comments › sin nada que citar dice que ninguno y sale con 0`
+- `comments/verb.slow.test.ts › sdd review comments › sin --base sale con 2`
+- `comments/verb.slow.test.ts › sdd review comments › con una base que no existe avisa y sale con 1`
+- `comments/verb.slow.test.ts › sdd review comments › no lista un comentario que ya estaba en la base`
+- `comments/verb.slow.test.ts › sdd review comments › no lee Markdown`
+- `comments/verb.slow.test.ts › sdd review comments › no lista lo que trae un merge de develop`
+- `comments/verb.slow.test.ts › sdd review comments › reconoce cada lenguaje y su tipo, con --json`
+- `comments/verb.slow.test.ts › sdd review comments › dice qué no ha leído, sin Markdown, JSON ni evidencia`
+- `comments/verb.slow.test.ts › sdd review comments › una línea añadida que parece una cabecera de diff no cambia de fichero`
+- `comments/verb.slow.test.ts › sdd review comments › los patrones miran el comentario, no el código ni la cadena de su línea`
+- `comments/verb.slow.test.ts › sdd review comments › un submódulo en el diff va a sin leer y no tumba el verbo`
+- `comments/verb.slow.test.ts › sdd review comments › un renombrado no lista sus comentarios viejos, también con diff.renames=false`
+- `comments/verb.slow.test.ts › sdd review comments › diff.interHunkContext no cuenta como añadida una línea de contexto`
+- `comments/verb.slow.test.ts › sdd review comments › un fichero borrado no rompe la lectura`
+- `estimation/releases.slow.test.ts › sdd estimation log: release por el tag en git › a patch merged after a same-day cut stays unpublished, and two same-day releases are not mixed up`
+- `estimation/releases.slow.test.ts › sdd estimation log: release por el tag en git › a folder moved from specs/ to changes/ after a tag keeps its release`
+- `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › attributes 2.x closings to their writers, not to the migrator`
+- `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › marks the kit version of the attributing commit`
+- `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › sorts kit versions by SemVer`
+- `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › keeps accented author names`
+- `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › attributes the file that produced the row`
+- `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › missing marker in a commit is sin marcador`
+- `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › no git warns once`
+- `estimation/report.slow.test.ts › sdd estimation report --release › --release keeps only that release's closings`
+- `estimation/report.slow.test.ts › sdd estimation report --release › accepts a leading v in --release`
+- `estimation/report.slow.test.ts › sdd estimation report --release › unknown release and missing changelog fail`
+- `estimation/report.slow.test.ts › sdd estimation report --release › release without closings`
+- `estimation/report.slow.test.ts › sdd estimation report: pasada de la revisión final › warns about a shadowed changelog with --release`
+- `estimation/report.slow.test.ts › sdd estimation report: pasada de la revisión final › no closings and no git does not warn about git`
+- `estimation/report.slow.test.ts › sdd estimation report: pasada de la revisión final › an empty --release is not the whole project`
+- `estimation/report.slow.test.ts › sdd estimation report: pasada de la revisión final › a commit without marker does not hide the marker of another`
+- `estimation/report.slow.test.ts › sdd estimation report: pasada de la revisión final › sorts accented names as a person reads them`
+- `hook/project-hook.slow.test.ts › sdd-kit-loaded project hook as a process › exits 0 with broken input`
+- `hook/session-end.slow.test.ts › sdd hook session-end por sdd.js › borra la sesión vieja sin escribir en stdout ni en stderr, y sale con 0`
+- `hook/session-end.slow.test.ts › sdd hook session-end por sdd.js › con una guarda que falla avisa por stderr y sale con 0`
+- `ids/claim.slow.test.ts › sdd id claim publica la reserva › publishes the reservation`
+- `ids/claim.slow.test.ts › sdd id claim publica la reserva › lists the other unpublished reservations`
+- `ids/claim.slow.test.ts › sdd id claim publica la reserva › is idempotent`
+- `ids/claim.slow.test.ts › sdd id claim publica la reserva › requires an id when the branch has none`
+- `ids/claim.slow.test.ts › sdd id claim publica la reserva › claims from a temporary worktree when develop is checked out nowhere`
+- `ids/claim.slow.test.ts › sdd id claim renumera si otro publicó el id › renumbers after develop already merged the remote`
+- `ids/claim.slow.test.ts › sdd id claim renumera si otro publicó el id › renumbers every taken reservation`
+- `ids/claim.slow.test.ts › sdd id claim renumera si otro publicó el id › keeps the branch with own commits`
+- `ids/claim.slow.test.ts › sdd id claim con el push rechazado › rechecks when the remote moved before the push`
+- `ids/claim.slow.test.ts › sdd id claim con el push rechazado › gives up after 3 attempts`
+- `ids/claim.slow.test.ts › sdd id claim con el push rechazado › fixes the id with a tag when develop is protected`
+- `ids/claim.slow.test.ts › sdd id claim con el push rechazado › renumbers when the tag belongs to another clone`
+- `ids/claim.slow.test.ts › sdd id claim con el push rechazado › takes the moved path when protected and moved`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › keeps the local counter without a remote`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › skips the remote in a subfolder project`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › checks a branch id without a row`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › renumbers a taken branch id without a row`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › takes a published row that the local develop lacks as yours`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › is idempotent without a row once the folder exists`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › rejects an --id that is not four digits`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › keeps the local counter when the remote lacks the integration branch`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › renames a reserved folder with the id`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › fixes the id with a tag and does not publish develop without merge.push`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › fixes the id with a tag and does not publish develop with merge.push false`
+- `ids/claim.slow.test.ts › sdd id claim sin remoto, sin fila o en tracker › rejects tracker`
+- `ids/layout.slow.test.ts › id next con la estructura 3.0.0 › id next cuenta changes/ y los dos roadmaps`
+- `ids/layout.slow.test.ts › id next con la estructura 3.0.0 › id next lee ROADMAP.md y changes/ de otra rama`
+- `ids/layout.slow.test.ts › id next con la estructura 3.0.0 › una carpeta en changes y otra en specs con el mismo id son duplicado: avisa y sigue`
+- `ids/next.slow.test.ts › id next in a sequence project › returns the id after the highest in specs and roadmap`
+- `ids/next.slow.test.ts › id next in a sequence project › counts the id of the Patches table in its second column`
+- `ids/next.slow.test.ts › id next in a sequence project › warns naming both folders when two share an id across lanes, and proposes the next free one`
+- `ids/next.slow.test.ts › id next in a sequence project › counts sdd-id tags`
+- `ids/next.slow.test.ts › id next in a sequence project › returns 0001 when all history is 0000`
+- `ids/next.slow.test.ts › id next in a sequence project › counts the lanes of %s`
+- `ids/next.slow.test.ts › id next in a sequence project › warns when a task folder and a feature folder share an id`
+- `ids/next.slow.test.ts › id next in a sequence project › fails in tracker mode for %s`
+- `ids/next.slow.test.ts › id next in a sequence project › reads a project path with accents and spaces`
+- `ids/next.slow.test.ts › id next in a sequence project › works in a directory that is not a git repository`
+- `ids/next.slow.test.ts › id next over git branches › counts the id of a branch that has no specs folder`
+- `ids/next.slow.test.ts › id next over git branches › counts branches of any prefix`
+- `ids/next.slow.test.ts › id next over git branches › ignores the git environment variables of the caller`
+- `ids/next.slow.test.ts › id next over git branches › ignores an inherited GIT_INDEX_FILE`
+- `ids/next.slow.test.ts › id next over git branches › ignores inherited GIT_COMMON_DIR and GIT_OBJECT_DIRECTORY`
+- `ids/next.slow.test.ts › id next over git branches › warns when it skips branches because the project is not the repository root`
+- `ids/next.slow.test.ts › id next over git branches › leaves the working tree unchanged`
+- `ids/next.slow.test.ts › id next with parallel worktrees › counts a roadmap row reserved in develop that the current branch has not integrated`
+- `ids/next.slow.test.ts › id next with parallel worktrees › counts a roadmap row of another unmerged feature branch`
+- `ids/next.slow.test.ts › id next with parallel worktrees › counts the specs folder of another unmerged branch`
+- `ids/next.slow.test.ts › id next with parallel worktrees › counts a row staged only in the index of another worktree`
+- `ids/next.slow.test.ts › id next with parallel worktrees › counts an uncommitted specs folder of another worktree`
+- `ids/next.slow.test.ts › id next with the current branch id › returns the id of the current branch when nothing else uses it`
+- `ids/next.slow.test.ts › id next with the current branch id › does not return the current branch id when another branch uses it in specs`
+- `ids/reserve.slow.test.ts › id next --reserve › reserves the next id and leaves it consumed in the common dir counter`
+- `ids/reserve.slow.test.ts › id next --reserve › does not reuse a reserved id`
+- `ids/reserve.slow.test.ts › id next --reserve › returns consecutive ids, one per line, with --count`
+- `ids/reserve.slow.test.ts › id next --reserve › prints ids and reserved flag as json`
+- `ids/reserve.slow.test.ts › id next --reserve › exits 2 for --count %s`
+- `ids/reserve.slow.test.ts › id next --reserve › uses its own counter when the project is in a repository subfolder`
+- `ids/reserve.slow.test.ts › id next --reserve › leaves the working tree unchanged`
+- `ids/reserve.slow.test.ts › id next counter › proposes after the counter without writing it`
+- `ids/reserve.slow.test.ts › id next counter › does not create the counter when only proposing`
+- `ids/reserve.slow.test.ts › id next counter › lets the scan win when the counter is lower`
+- `ids/reserve.slow.test.ts › id next counter › lets the counter win when it is higher than the scan`
+- `ids/reserve.slow.test.ts › id next counter › warns about an unreadable counter and reinitializes it from the scan`
+- `ids/reserve.slow.test.ts › id next counter › reserves the legacy-suffix id and only warns about the shared number`
+- `ids/reserve.slow.test.ts › id next --reserve with worktrees and processes › shares the counter between the worktrees of the repository`
+- `ids/reserve.slow.test.ts › id next --reserve with worktrees and processes › fails without reserving when the lock is not released in time, naming the owner`
+- `ids/reserve.slow.test.ts › id next --reserve with worktrees and processes › removes an orphan lock of a dead process on the same host and reserves`
+- `ids/reserve.slow.test.ts › id next --reserve with worktrees and processes › writes the lock owner in the format of the PowerShell lock while it holds it`
+- `ids/reserve.slow.test.ts › id next --reserve refusals › fails without a git repository`
+- `ids/reserve.slow.test.ts › id next --reserve refusals › reserves the next free id after the highest one when there are duplicate ids, with the warning`
+- `ids/reserve.slow.test.ts › id next --reserve refusals › does not create the counter in tracker mode`
+- `ids/reserve.slow.test.ts › id next --reserve refusals › fails without reserving when the reservation would pass 9999`
+- `init/init.slow.test.ts › bin/sdd.js init › runs a whole init on a temporary project`
+- `kit/copies-eol.slow.test.ts › indexEols › reads lf from the index of a file rewritten in CRLF on disk`
+- `kit/copies-eol.slow.test.ts › indexEols › reads crlf from the index of a file rewritten in LF on disk`
+- `kit/copies-eol.slow.test.ts › indexEols › reads mixed from the index of a file with both line endings`
+- `kit/copies-eol.slow.test.ts › indexEols › reads a path with spaces and accents`
+- `kit/copies-eol.slow.test.ts › indexEols › leaves out a file git does not track`
+- `kit/copies-eol.slow.test.ts › indexEols › gives an empty map outside a repo`
+- `kit/copies-eol.slow.test.ts › kit:copies con el índice › passes a copy with CRLF only on disk`
+- `kit/copies-eol.slow.test.ts › kit:copies con el índice › reports a copy with CRLF in the index and LF on disk`
+- `kit/copies-eol.slow.test.ts › kit:copies con el índice › still reports a copy git does not track with CRLF`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › merges a copy and bumps its version`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › lists the blocks inside each conflict and kit:copies reports the unresolved conflict`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › skips a copy whose original is gone`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › follows an original that the source renames`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › treats a rewrite below git's rename threshold as missing`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › leaves the from of a skipped copy at its version`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › says so when there is nothing to update`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › bumps the from of a source that is only a fragment`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › reports a missing tag without fetching`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › skips a copy whose old original is missing`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › writes nothing when merge-file fails`
+- `kit/copies.slow.test.ts › kit:copies-update (tests/copies/update.ts) › leaves a pending copy untouched and rewrites only the versions it merged`
+- `kit/copies.slow.test.ts › kit:copies (tests/copies/check.ts) › reports a pending copy in one line`
+- `kit/copies.slow.test.ts › kit:copies (tests/copies/check.ts) › reports an unmapped source file`
+- `kit/copies.slow.test.ts › kit:copies (tests/copies/check.ts) › prints Copias al día and exits 0`
+- `kit/copies.slow.test.ts › kit:copies (tests/copies/check.ts) › reports a missing original`
+- `kit/copies.slow.test.ts › kit:copies (tests/copies/check.ts) › reports a missing tag without fetching`
+- `kit/copies.slow.test.ts › kit:copies (tests/copies/check.ts) › reports a copy below 50 %`
+- `kit/copies.slow.test.ts › kit:copies (tests/copies/check.ts) › checks a md copy against its original`
+- `kit/deny-kill.slow.test.ts › deny-kill.mjs › deja pasar %s`
+- `kit/dist-compare.slow.test.ts › kit:dist-compare: la orden › rejects a base that does not exist`
+- `kit/dist-compare.slow.test.ts › kit:dist-compare: la orden › writes igual for a file equal to its base`
+- `kit/dist-compare.slow.test.ts › kit:dist-compare: la orden › names the shape of a file that only changes its indent`
+- `kit/dist.slow.test.ts › build de dist/ con git › takes only tracked or addable files of the whitelist`
+- `kit/dist.slow.test.ts › build de dist/ con git › runs the session-start hook from dist`
+- `kit/git-env.slow.test.ts › git() de cli/src/git › run() sin env no hereda las variables de git: run('git', …) cumple la regla por su default`
+- `kit/git-env.slow.test.ts › git() de cli/src/git › git() deja vacío el stderr de un git que falla sin escribir en él`
+- `kit/git-env.slow.test.ts › Los tests que llaman a git limpian las variables de git › acepta el mismo test con env`
+- `kit/git-env.slow.test.ts › Los tests que llaman a git limpian las variables de git › señala la llamada con comillas dobles`
+- `kit/git-env.slow.test.ts › Los tests que llaman a git limpian las variables de git › no señala una llamada dentro de un texto ni de un comentario`
+- `kit/git-env.slow.test.ts › Los tests que llaman a git limpian las variables de git › testDir`
+- `kit/headless/launch.slow.test.ts › la tanda termina con un nieto que hereda la salida`
+- `kit/headless/launch.slow.test.ts › reenvía la cola entera del sujeto`
+- `kit/heredoc-guard.slow.test.ts › heredoc-guard.mjs › deja pasar %s, sin salida y con 0`
+- `kit/hooks.slow.test.ts › hooks/hooks.json › declara un hook SessionStart que ejecuta la CLI en forma exec`
+- `kit/hooks.slow.test.ts › hooks/hooks.json › no declara shell`
+- `kit/hooks.slow.test.ts › hooks de git en Node › %s empieza por #!/usr/bin/env node`
+- `kit/hooks.slow.test.ts › .githooks/pre-commit y el entorno de git › un commit normal sigue pasando el gate`
+- `kit/hooks.slow.test.ts › .githooks/pre-commit y el entorno de git › kit:copies corre solo si el commit toca skills/, includes/ o upstream.json`
+- `kit/hooks.slow.test.ts › .githooks/pre-merge-commit › es ejecutable en git`
+- `kit/hooks.slow.test.ts › .githooks/pre-merge-commit › delega en pre-commit en vez de duplicar la suite`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › la sesión lanzada con el script no escribe nada y sale con 0`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › la misma carpeta escrita de otra forma tampoco avisa`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › sale con 0`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › systemMessage nombra start-kit-session.mjs`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › hookSpecificOutput es de SessionStart`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › additionalContext dice que las skills vienen de la caché`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › additionalContext manda contrastar con dist/skills/<nombre>/SKILL.md de la rama`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › systemMessage nombra las skills y los agentes`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › additionalContext nombra los agentes sdd-kit:*`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › additionalContext manda leer de la rama una skill que no resuelve`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › systemMessage dice cómo reanudar con el script`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › sin SDD_KIT_SESSION_ROOT › no avisa de los hooks de git si core.hooksPath es .githooks`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › con SDD_KIT_SESSION_ROOT de otro worktree › avisa nombrando las skills y los agentes`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › con SDD_KIT_SESSION_ROOT de otro worktree › avisa nombrando las dos carpetas`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › con SDD_KIT_SESSION_ROOT de otro worktree › nombra start-kit-session.mjs`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › con SDD_KIT_SESSION_ROOT de otro worktree › da al agente la misma instrucción`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › con SDD_KIT_SESSION_ROOT inválida avisa y sale con 0`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart: hooks de git › systemMessage da el comando para activarlos`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart: hooks de git › additionalContext avisa al agente de que el pre-commit no corre`
+- `kit/kit-session-source.slow.test.ts › Hook SessionStart: hooks de git › no da el aviso de la caché si la sesión salió del script`
+- `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › passes the variables and the arguments to claude`
+- `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › keeps CLAUDE_CODE_TMPDIR when it is already set`
+- `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › sets CLAUDE_CODE_TMPDIR when it is empty`
+- `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › exits with the code of claude`
+- `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › does not launch claude when the build fails`
+- `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › says so when claude is not on the PATH`
+- `kit/kit-session-source.slow.test.ts › .claude/settings.json › registra un hook SessionStart que ejecuta kit-session-source.mjs con node`
+- `kit/kit-session-source.slow.test.ts › .claude/settings.json › ningún hook llama a pwsh`
+- `kit/manifests.slow.test.ts › ejecutable de claude › en Windows salta el shim sin extensión y elige el .cmd`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › trae los dos comandos`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › los dos comandos son ASCII imprimible, para pegarse igual en cualquier consola`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › mueve specs/ a changes/ con renombrados y la borra`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › reescribe las rutas fuera de la evidencia y deja docs/ como estaba`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › una segunda pasada de la reescritura no cambia nada`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › con una carpeta repetida en changes/ no mueve nada y la nombra`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › con un fichero ignorado en specs/ no mueve nada y lo nombra`
+- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › con una entrada sin nada versionado, aunque tenga subcarpetas, no mueve nada`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs tools los sustituye en el extracto del stream`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs texts los sustituye en los mensajes del agente`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs clean sustituye la ruta de la campaña en todas sus formas`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs clean filtra la entrada estándar (state.txt)`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs clean falla con el user.name de git de la máquina, no con el del molde (ticket de la feature 0099 §1)`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs falla con el user.email de git de la máquina`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs mira la cuenta de CLAUDE_CONFIG_DIR, que es la que ve el sujeto`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs sin $absent avisa, guarda una salida limpia y sigue parando la identidad de git`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs $mode salta una línea sin parsear y sigue (feature 0168)`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs last salta una línea sin parsear`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs falla con el user.name de la máquina aunque lleve tilde y la consola no sea UTF-8`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs no confunde un nombre corto con parte de otra palabra (revisión final de la feature 0214)`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs tools salta una línea que no es un evento`
+- `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs tools escribe bajo >>> Agent las cabeceras ## del prompt (ticket de la feature 0147 §3)`
+- `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › revisa también las salidas de las baterías, de las pasadas de fix y de las campañas`
+- `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › ni el usuario de esta máquina suelto (ls -l)`
+- `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › lee el user.name de git en UTF-8 aunque la consola no lo sea (ticket de la feature 0099 §1)`
+- `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › el control del commit toma como evidencia todo lo que recorre esta revisión`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › S1 todo al día`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › passes when the newest tag does not touch the entry paths`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › fails when the entry paths change`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › fails when a path is gone in the newest tag`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › fails when the version is not in the clone`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › compares a commit version against the newest tag`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › fails without tags of its prefix`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › joins the kit paths of an entry`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › watches the from of an entry`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › rejects a copy without pending with more than one file`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › S3 otras familias y prereleases no cuentan`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › S4 sin la variable`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › S5 sin clone`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › S7 origen inexistente`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › compara 1.10.0 por encima de 1.9.0`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › encuentra el clone aunque el origen lleve .git y otras mayúsculas`
+- `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › sin registro`
+- `kit/upstream-watch.slow.test.ts › Un fichero propio no lleva líneas literales de una fuente (tests/upstream/check.ts) › fails on an own line copied literally from a source`
+- `kit/upstream-watch.slow.test.ts › Un fichero propio no lleva líneas literales de una fuente (tests/upstream/check.ts) › fails on the same line indented in the own`
+- `kit/upstream-watch.slow.test.ts › Un fichero propio no lleva líneas literales de una fuente (tests/upstream/check.ts) › finds a line only in the version of an entry`
+- `kit/upstream-watch.slow.test.ts › Un fichero propio no lleva líneas literales de una fuente (tests/upstream/check.ts) › ignores an own line under 70 characters`
+- `kit/upstream-watch.slow.test.ts › Un fichero propio no lleva líneas literales de una fuente (tests/upstream/check.ts) › fails on a line of exactly 70 characters`
+- `kit/upstream-watch.slow.test.ts › Un fichero propio no lleva líneas literales de una fuente (tests/upstream/check.ts) › does not grep a version that is not in the clone`
+- `kit/upstream-watch.slow.test.ts › Un fichero propio no lleva líneas literales de una fuente (tests/upstream/check.ts) › reports each literal line once`
+- `kit/upstream-watch.slow.test.ts › Una revisión nombra cada fichero que cambia en su ámbito (tests/upstream/check.ts) › fails when the review of a version jump leaves a changed file of its scope unnamed`
+- `kit/upstream-watch.slow.test.ts › Una revisión nombra cada fichero que cambia en su ámbito (tests/upstream/check.ts) › passes when every changed file is in a row or in «Sin leer»`
+- `kit/upstream-watch.slow.test.ts › Una revisión nombra cada fichero que cambia en su ámbito (tests/upstream/check.ts) › does not count a file named only outside the first cell of a row`
+- `kit/upstream-watch.slow.test.ts › Una revisión nombra cada fichero que cambia en su ámbito (tests/upstream/check.ts) › fails when the seen version passes the last reviewed jump`
+- `kit/worktrees-setup.slow.test.ts › sdd-worktrees, Step 2: el gestor de Node sale del lockfile › %j → %s`
+- `lock/run.slow.test.ts › lock run › makes a suite in another worktree of the clone wait for the running one, and says so`
+- `lock/run.slow.test.ts › lock run › exits with the code of the command`
+- `lock/run.slow.test.ts › lock run › runs a nested lock run without waiting when its parent holds the lock`
+- `lock/run.slow.test.ts › lock run › takes the lock as usual with an inherited owner and nobody holding it`
+- `lock/run.slow.test.ts › lock run › asks for the lock when the inherited owner is not the holder`
+- `lock/run.slow.test.ts › lock run › orders two waiters by arrival and lets the first one in`
+- `lock/run.slow.test.ts › lock run › records when the waiter took the lock, not when it arrived`
+- `lock/run.slow.test.ts › lock run › names a detached worktree without a blank branch`
+- `lock/run.slow.test.ts › lock run › drops the queue entry of a dead waiter`
+- `lock/with-lock.slow.test.ts › rompe el cerrojo de un PID vivo que arrancó después de cogerlo`
+- `lock/with-lock.slow.test.ts › espera a un PID vivo que ya corría cuando cogió el cerrojo`
+- `merge/base-red.slow.test.ts › un merge del cierre que falla en la verificación dice si la base también falla › con la base también en rojo lo dice`
+- `merge/base-red.slow.test.ts › un merge del cierre que falla en la verificación dice si la base también falla › con la base en verde dice que el rojo es de la rama`
+- `merge/base-red.slow.test.ts › un merge del cierre que falla en la verificación dice si la base también falla › tras un bloqueado no repite la suite en la base`
+- `merge/cleanup.slow.test.ts › tras fusionar, las filas repetidas de los registros se limpian › una fila idéntica en dos sitios queda una, con un commit propio`
+- `merge/cleanup.slow.test.ts › tras fusionar, las filas repetidas de los registros se limpian › dos filas distintas con el mismo id se quedan y se avisan, sin commit de limpieza`
+- `merge/cleanup.slow.test.ts › tras fusionar, las filas repetidas de los registros se limpian › un id ya repetido en la destino no se toca ni se avisa`
+- `merge/cleanup.slow.test.ts › tras fusionar, las filas repetidas de los registros se limpian › la misma entrada en Added y en Changed no se toca`
+- `merge/cleanup.slow.test.ts › tras fusionar, las filas repetidas de los registros se limpian › en --sync, la fila idéntica también queda una`
+- `merge/cleanup.slow.test.ts › limpieza: casos de la revisión final › dos patches del mismo día no son un id repetido`
+- `merge/cleanup.slow.test.ts › limpieza: casos de la revisión final › en --sync, dos filas distintas que develop ya tenía no se vuelven a avisar`
+- `merge/cleanup.slow.test.ts › limpieza: casos de la revisión final › un id en dos secciones del roadmap lleva el aviso de roadmap check`
+- `merge/cleanup.slow.test.ts › limpieza: casos de la revisión final › ${path}: una fila idéntica en dos sitios queda una`
+- `merge/cleanup.slow.test.ts › limpieza: casos de la revisión final › el commit de limpieza solo toca registros, así que --verified-at lo trata como docs`
+- `merge/cleanup.slow.test.ts › limpieza: lo repetido se compara con la rama destino › en el merge del cierre, dos filas distintas que solo traía la feature se avisan`
+- `merge/cleanup.slow.test.ts › limpieza en un --sync sin commits propios › con fast-forward, lo que develop ya tenía repetido no se toca`
+- `merge/destination.slow.test.ts › con la rama destino sacada y con cambios sin commitear, el cierre no fusiona › un fichero del destino que solo cambia de finales de línea no para el merge`
+- `merge/destination.slow.test.ts › con la rama destino sacada y con cambios sin commitear, el cierre no fusiona › el merge para con diff --stat y tres salidas`
+- `merge/destination.slow.test.ts › con la rama destino sacada y con cambios sin commitear, el cierre no fusiona › lista los ficheros sin seguimiento aunque no haya diff`
+- `merge/destination.slow.test.ts › la comprobación del destino no toca nada › --check con el destino sucio sale con 1 sin tocar nada`
+- `merge/destination.slow.test.ts › la comprobación del destino no toca nada › --check con el destino limpio dice listo`
+- `merge/destination.slow.test.ts › la comprobación del destino no toca nada › --check con un fichero del destino que solo cambia de finales de línea dice listo y no refresca el índice`
+- `merge/destination.slow.test.ts › la comprobación del destino no toca nada › --check sin el destino sacado dice el worktree temporal`
+- `merge/destination.slow.test.ts › el merge para si la rama trae un id o un número de ADR que el destino ya usa › --check para con una ADR cuyo número ya usa develop`
+- `merge/destination.slow.test.ts › el merge para si la rama trae un id o un número de ADR que el destino ya usa › --check con el choque solo en origin/develop lo nombra, sin fetch`
+- `merge/destination.slow.test.ts › el merge para si la rama trae un id o un número de ADR que el destino ya usa › --check con develop sacada con cambios da antes el mensaje de destino sacado`
+- `merge/destination.slow.test.ts › --check con el mismo choque en develop y en origin/develop › solo nombra develop`
+- `merge/failures.slow.test.ts › el push del cierre publica la rama destino › con --push fusiona --no-ff con el título acordado y deja local y remoto iguales`
+- `merge/failures.slow.test.ts › el push del cierre publica la rama destino › sin --push fusiona en local y no toca el remoto`
+- `merge/failures.slow.test.ts › un merge del cierre que falla deja la rama destino como estaba › con la verificación en rojo el mensaje cita la ruta del log y la cola de la salida del gate`
+- `merge/failures.slow.test.ts › un merge del cierre que falla deja la rama destino como estaba › con el hook pre-merge-commit en rojo falla con verificación: y la salida del hook, no con conflicto`
+- `merge/failures.slow.test.ts › un merge del cierre que falla deja la rama destino como estaba › con el hook en rojo nombra los tests fallidos antes de la cola`
+- `merge/failures.slow.test.ts › un merge del cierre que falla deja la rama destino como estaba › con --verify en rojo nombra los tests fallidos antes de la cola`
+- `merge/failures.slow.test.ts › un merge del cierre que falla deja la rama destino como estaba › con --push y sin remoto fusiona en local y avisa de que no hay push`
+- `merge/failures.slow.test.ts › un merge del cierre que falla deja la rama destino como estaba › el worktree temporal va junto a los demás worktrees y se retira`
+- `merge/failures.slow.test.ts › rama destino sacada y política de merge › con develop sacada y limpia fusiona ahí y no retira ese worktree`
+- `merge/failures.slow.test.ts › rama destino sacada y política de merge › con una carpeta merge- vacía y sin registrar, la borra y fusiona`
+- `merge/failures.slow.test.ts › rama destino sacada y política de merge › con develop registrada en un worktree cuya carpeta ya no existe, lo poda, fusiona y no deja registro`
+- `merge/failures.slow.test.ts › rama destino sacada y política de merge › ignora el GIT_INDEX_FILE que hereda de un hook`
+- `merge/failures.slow.test.ts › rama destino sacada y política de merge › sin bloque merge en sdd-kit.json falla y no toca develop`
+- `merge/failures.slow.test.ts › rama destino sacada y política de merge › con un sdd-kit.json que no es JSON falla con un mensaje de política`
+- `merge/failures.slow.test.ts › el modo de ids de la comprobación es el de la rama › si la rama pasa el proyecto a sequence, el merge del cierre compara sus carpetas`
+- `merge/histogram.slow.test.ts › los trozos se calculan con histogram › mover c y cambiar c: con myers es conflicto, sdd merge lo fusiona`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › fusiona en main, etiqueta y vuelve a develop con un push atómico`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › con una release abierta la vuelta va a ella`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › con dos releases abiertas en el remoto falla antes de sincronizar la rama estable`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › una release solo local no cuenta si hay remoto`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › con la vuelta en otro remoto falla sin tocar nada`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › una release que el remoto ya cerró en main no recibe la vuelta`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › una rama release vuelve a develop`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › sin --order sale con 2`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › --tag sin --into a la rama estable sale con 2`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › una etiqueta inválida sale con 2 antes de tocar nada`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › una etiqueta que solo existe en el remoto falla sin tocar nada`
+- `merge/hotfix.slow.test.ts › un hotfix se fusiona en la rama estable, se etiqueta y vuelve a la integración › una etiqueta que ya existe falla sin tocar nada`
+- `merge/hotfix.slow.test.ts › un hotfix cuya vuelta falla se deshace entero › si el remoto avanzó, deshace todo y pide relanzar`
+- `merge/hotfix.slow.test.ts › la comprobación del destino de un hotfix › --check del hotfix comprueba los dos destinos`
+- `merge/hotfix.slow.test.ts › la comprobación del destino de un hotfix › --check dice las varias releases abiertas sin hacer fetch`
+- `merge/hotfix.slow.test.ts › casos de borde del hotfix › si no se pueden consultar las etiquetas del remoto falla sin tocar nada, también con --check`
+- `merge/hotfix.slow.test.ts › casos de borde del hotfix › una vuelta sin remoto se nombra como sin remoto`
+- `merge/hotfix.slow.test.ts › casos de borde del hotfix › una release borrada en el remoto no cuenta aunque quede su ref de seguimiento`
+- `merge/hotfix.slow.test.ts › casos de borde del hotfix › --check no trae del remoto las releases que no conoce`
+- `merge/hotfix.slow.test.ts › el push de un hotfix nombra los commits que no son del cambio › un commit local en develop sale en la línea de develop`
+- `merge/hotfix.slow.test.ts › el push de un hotfix nombra los commits que no son del cambio › un commit local en main sale en la línea de main`
+- `merge/hotfix.slow.test.ts › el push de un hotfix nombra los commits que no son del cambio › un push atómico rechazado dice lo que contestó git`
+- `merge/hotfix.slow.test.ts › un hotfix cuya vuelta choca en la numeración se deshace entero › una ADR del hotfix con un número que develop ya usa deshace main y la etiqueta`
+- `merge/hotfix.slow.test.ts › el hotfix comprueba la numeración de la vuelta antes de fusionar en main › con --verify, una ADR que choca en develop para antes de verificar main`
+- `merge/intersection.slow.test.ts › merge --verify sin shell › runs the gate with a PATH without pwsh`
+- `merge/intersection.slow.test.ts › merge --verify sin shell › rejects a chained gate before the lock`
+- `merge/intersection.slow.test.ts › merge --verify sin shell › names a missing program`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › skips when the base does not touch the branch inputs`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › runs the task both sides touch`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › ignores the moon workspace it inherits from a task`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › runs a branch commit after verified-at`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › runs the branch without verified-at`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › crosses again on a merge retry`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › contrasts the crossed targets on the base`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › falls back to the branch when moon query fails`
+- `merge/intersection.slow.test.ts › merge --verify cruza con la base › crosses on a hotfix`
+- `merge/lock-and-base.slow.test.ts › el merge del cierre espera su turno › si el cerrojo no se libera a tiempo, falla nombrando al dueño y no toca develop`
+- `merge/lock-and-base.slow.test.ts › el merge del cierre espera su turno › toma el cerrojo de un proceso que ya no existe y lo dice`
+- `merge/lock-and-base.slow.test.ts › el merge del cierre parte de la rama destino publicada › regenera estimation-log.md cuando es el único conflicto`
+- `merge/lock-and-base.slow.test.ts › el merge del cierre parte de la rama destino publicada › une lo que dos ramas añaden al final de cualquier fichero, sin tocar sus líneas`
+- `merge/lock-and-base.slow.test.ts › el merge del cierre parte de la rama destino publicada › si las dos ramas crean el mismo fichero con contenido distinto falla con merge: conflicto en`
+- `merge/lock-and-base.slow.test.ts › el merge del cierre parte de la rama destino publicada › si las dos ramas cambian la misma fila de un registro falla con merge: conflicto en`
+- `merge/mergiraf.slow.test.ts › mergiraf sin el programa › un programa que no arranca no cuenta como mergiraf`
+- `merge/mergiraf.slow.test.ts › mergiraf, herramienta obligatoria del repo › mergiraf está en el PATH`
+- `merge/mergiraf.slow.test.ts › mergiraf resuelve lo que queda › resuelve dos métodos y dos imports en el mismo sitio, lo dice y verifica el resultado`
+- `merge/mergiraf.slow.test.ts › mergiraf resuelve lo que queda › si los dos cambian el mismo método, no resuelve y la rama destino queda como estaba`
+- `merge/mergiraf.slow.test.ts › mergiraf con otro conflicto que queda › no dice resuelto si el merge acaba abortado`
+- `merge/mergiraf.slow.test.ts › sin mergiraf › el conflicto falla como hoy y no se nombra mergiraf`
+- `merge/mergiraf.slow.test.ts › mergiraf solo sobre código › no se lanza sobre un .md`
+- `merge/mergiraf.slow.test.ts › mergiraf solo sobre código › une dos imports cambiados en los dos lados y la verificación decide`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › verifica en el worktree de la rama sin el cerrojo de merge`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › integra también la develop local con commits sin publicar`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › si develop cambia durante la verificación vuelve a verificar y publica`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › con un cambio solo de docs durante la verificación publica sin otro intento`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › el push que encuentra el remoto movido repite fuera del cerrojo`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › --verify con --branch de otra rama sale con 2`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › sin --verify no integra en la rama`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › con la verificación en rojo la rama vuelve a su commit y el contraste corre sin cerrojo en la base`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › un hook en rojo al integrar en la rama deja la rama como estaba`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › un conflicto al integrar la base en la rama deja la rama como estaba, sin MERGE_HEAD`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › con la base ya en la rama no hay commit de integración`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › tras tres push con el remoto movido falla con el literal del push y sin publicar`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › sin --verify, tras tres push con el remoto movido falla con el literal del push`
+- `merge/outside-lock.slow.test.ts › la verificación del merge corre fuera del cerrojo de merge › si la base no se puede sacar para el contraste, no da veredicto de base y la rama sigue sacada`
+- `merge/outside-lock.slow.test.ts › el reintento del push sin --verify vuelve a comprobar la numeración › si develop recibe en el remoto una ADR con el número que trae la rama, para y no publica`
+- `merge/push-retry.slow.test.ts › el push del cierre reintenta si la rama destino avanzó › si la rama destino avanzó durante la verificación integra y publica`
+- `merge/push-retry.slow.test.ts › el push del cierre reintenta si la rama destino avanzó › tras tres intentos con la rama moviéndose falla y deja el destino como estaba`
+- `merge/push-retry.slow.test.ts › el push del cierre reintenta si la rama destino avanzó › un rechazo sin que la rama destino avance falla sin reintentar`
+- `merge/push-retry.slow.test.ts › el push nombra los commits de la rama destino que no son del cambio › con un commit local en develop lo nombra antes de publicado en`
+- `merge/push-retry.slow.test.ts › el push nombra los commits de la rama destino que no son del cambio › con dos commits locales los nombra en plural`
+- `merge/push-retry.slow.test.ts › el push nombra los commits de la rama destino que no son del cambio › sin --push no nombra los commits locales`
+- `merge/push-retry.slow.test.ts › el push nombra los commits de la rama destino que no son del cambio › sin remoto no nombra los commits locales`
+- `merge/push-retry.slow.test.ts › el push nombra los commits de la rama destino que no son del cambio › con un commit local y un reintento solo nombra el local`
+- `merge/registries.slow.test.ts › los registros se unen por id › ${path}: la destino marca la 0190 y añade la 0200, y la rama añade la 0201 debajo de la 0190`
+- `merge/registries.slow.test.ts › los registros se unen por id › CHANGELOG.md: la misma entrada añadida por las dos ramas queda una`
+- `merge/registries.slow.test.ts › la unión de trozos en un registro no duplica filas › CHANGELOG.md: una rama añade una sección y la otra la misma entrada suelta, y la entrada queda una`
+- `merge/registries.slow.test.ts › los avisos solo salen con el merge hecho › si otro fichero queda en conflicto, no avisa de filas repetidas`
+- `merge/registries.slow.test.ts › la cabecera de una tabla no es una fila con id › dos ramas que añaden la misma tabla nueva con filas distintas`
+- `merge/registries.slow.test.ts › sdd merge --sync une lo que cada lado cambia sin tocar lo del otro › roadmap.md: la rama salda una fila de deuda y develop le cambia el Destino, y queda una fila`
+- `merge/registries.slow.test.ts › sdd merge --sync une lo que cada lado cambia sin tocar lo del otro › capabilities: develop cambia el THEN de un requisito y la rama sus AND, y quedan los dos`
+- `merge/registries.slow.test.ts › sdd merge --sync une lo que cada lado cambia sin tocar lo del otro › fuera de capabilities, el mismo cambio de THEN y AND sigue siendo conflicto`
+- `merge/sync.slow.test.ts › sdd merge --sync › sin avance de la base no hace nada`
+- `merge/sync.slow.test.ts › sdd merge --sync › un conflicto fuera de los registros deja el merge a medias con el roadmap ya unido`
+- `merge/sync.slow.test.ts › sdd merge --sync › un hook que rechaza el commit de un conflicto ya resuelto no se llama conflicto`
+- `merge/sync.slow.test.ts › sdd merge --sync › un fichero de dist/ que solo cambia de finales de línea no para la integración de la base`
+- `merge/sync.slow.test.ts › sdd merge --sync › con un merge a medias sin cambios no toca nada`
+- `merge/sync.slow.test.ts › sdd merge --sync › en un HEAD desacoplado no toca nada`
+- `merge/sync.slow.test.ts › sdd merge --sync › un git merge que falla sin conflictos no se atribuye a un hook`
+- `merge/sync.slow.test.ts › el error de git sin conflictos solo llega en --sync › en el merge del cierre, un fichero sin seguimiento del destino para antes como destino sacado`
+- `merge/sync.slow.test.ts › sdd merge --sync con un id que la base ya usa › para antes de integrar si la base tiene en specs/ otra carpeta con el id que trae la rama`
+- `merge/verified-at.slow.test.ts › la suite no se repite si desde el commit verificado solo cambian docs › omite la verificación si desde el sha solo cambian docs`
+- `merge/verified-at.slow.test.ts › la suite no se repite si desde el commit verificado solo cambian docs › verifica si desde el sha la rama cambió código`
+- `merge/verified-at.slow.test.ts › la suite no se repite si desde el commit verificado solo cambian docs › un --verified-at que no es un commit sale con 2 sin coger el cerrojo`
+- `merge/verified-at.slow.test.ts › el merge con --verify para al integrar una base con un número que la rama ya trae › para antes del gate y deja develop como estaba`
+- `roadmap/cut.slow.test.ts › sdd roadmap check: el corte por ascendencia en git › with the release tag, a same-day patch is decided by git ancestry, not by date`
+- `roadmap/cut.slow.test.ts › sdd roadmap check: el corte por ascendencia en git › un patch que enlaza changes/ decide por el tag`
+- `roadmap/publish-failures.slow.test.ts › sdd roadmap publish failures › rolls back a new file when the commit fails`
+- `roadmap/publish-failures.slow.test.ts › sdd roadmap publish failures › refuses when the target status fails`
+- `roadmap/publish-failures.slow.test.ts › sdd roadmap publish failures › reports a git error instead of a change when the diff fails`
+- `roadmap/publish-failures.slow.test.ts › sdd roadmap publish failures › refuses without a common base`
+- `roadmap/publish-failures.slow.test.ts › sdd roadmap publish failures › reports a missing project root`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › publishes into the worktree where develop is checked out`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › publishes a project that lives in a repository subfolder`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › publishes proposal in the same commit`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › uses a temp worktree when develop is not checked out`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › waits for the merge lock then publishes`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › gives up when the lock is not released`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › refuses a dirty target`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › publishes in place a project that lives in a subfolder of the develop checkout`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › refuses a named file without changes in the checkout where develop is checked out`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › exits 2 without integration branch`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › accepts --into without merge.into`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › exits 2 for a path outside .docs/sdd`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › publish acepta ROADMAP.md de la raíz`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › publish acepta ./ROADMAP.md`
+- `roadmap/publish.slow.test.ts › sdd roadmap publish › publish rechaza docs/ROADMAP.md con 2`
+- `session/clock.slow.test.ts › session tokens con un transcript muy largo › mide el esfuerzo real sin desbordar la pila`
+- `session/timing.slow.test.ts › commits de la rama › commitsOf da la apertura y las tasks, y solo con la rama fusionada el cierre`
+- `session/window.slow.test.ts › session tokens: el último merge de una rama › rama: corta en el último merge`
+- `session/window.slow.test.ts › session tokens por ventana › ventana: mide la sesión de la otra rama fusionada desde la creación`
+- `session/window.slow.test.ts › session tokens por ventana › ventana: quinta línea y window en json`
+- `session/window.slow.test.ts › session tokens por ventana › ventana: una rama viva en paralelo no cuenta`
+- `session/window.slow.test.ts › session tokens por ventana › ventana: una rama fusionada después no cuenta`
+- `session/window.slow.test.ts › session tokens por ventana › ventana: otra rama sin transcripts creada después la corta`
+- `session/window.slow.test.ts › session tokens por ventana › ventana: sin reflog, no medido`
+- `session/window.slow.test.ts › session tokens por ventana › ventana vacía: sin transcripts para la ruta`
+- `session/window.slow.test.ts › session tokens: casos de la revisión final › rama: corta en el último merge, el del ticket`
+- `session/window.slow.test.ts › session tokens: casos de la revisión final › ventana: el reloj empieza en la creación, cuenta los subagentes y no suma dos veces dos transcripts`
+- `session/window.slow.test.ts › session tokens: casos de la revisión final › --branch: el corte del merge vale también para los subagentes y el reloj`
+- `session/window.slow.test.ts › session tokens: casos de la revisión final › ventana vacía con carpeta propia en un repo git: sin respuestas de la rama`
+- `session/window.slow.test.ts › session tokens: casos de la revisión final › ventana: con dos worktrees que aportan, la quinta línea nombra los dos`
+- `session/window.slow.test.ts › session tokens: solo las sesiones que nombran la rama › ventana: una sesión ajena que solo nombra la rama, sin crearla, no cuenta`
+- `session/window.slow.test.ts › session tokens: qué es crear la rama › «${command}» ${counts ? "cuenta" : "no cuenta"} como la sesión que creó la rama`
+- `spec/retired.slow.test.ts › sdd spec retired › fails naming capabilities/<fichero>:<línea>`
+- `spec/retired.slow.test.ts › sdd spec retired › sees an untracked file`
+- `spec/retired.slow.test.ts › sdd spec retired › ignores event folders`
+- `spec/retired.slow.test.ts › sdd spec retired › ignores the spec itself`
+- `spec/retired.slow.test.ts › sdd spec retired › ignores the spec itself in a monorepo`
+- `spec/retired.slow.test.ts › sdd spec retired › matches suffix, lines and globs`
+- `spec/retired.slow.test.ts › sdd spec retired › extracts only quoted literals`
+- `spec/retired.slow.test.ts › sdd spec retired › warns on short and empty literals`
+- `spec/retired.slow.test.ts › sdd spec retired › warns on a row without literal`
+- `spec/retired.slow.test.ts › sdd spec retired › summarizes a too common literal`
+- `spec/retired.slow.test.ts › sdd spec retired › fails without the section`
+- `spec/retired.slow.test.ts › sdd spec retired › passes an empty table`
+- `spec/retired.slow.test.ts › sdd spec retired › reports a git failure`
+- `spec/retired.slow.test.ts › sdd spec retired › searches from the repo root`
+- `spec/retired.slow.test.ts › sdd spec retired › fails only the unnamed literal of a two-literal row`
+- `spec/retired.slow.test.ts › sdd spec retired › matches a non-ASCII path`
+- `tasks/executing.slow.test.ts › sdd task start / done (test-executing-plans-scripts.sh) › task start without a task number errors with exit 2`
+- `tasks/executing.slow.test.ts › sdd task start / done (test-executing-plans-scripts.sh) › task start prints the brief path, BASE as HEAD and writes the brief`
+- `tasks/executing.slow.test.ts › sdd task start / done (test-executing-plans-scripts.sh) › task start on a plan with two tasks and no tasks.md exits 1 and says no tasks.md`
+- `tasks/executing.slow.test.ts › sdd task start / done (test-executing-plans-scripts.sh) › task done appends the completion line with commit range and test result`
+- `tasks/executing.slow.test.ts › sdd task start / done (test-executing-plans-scripts.sh) › task done refuses to record a failing task and shows the failing output`
+- `tasks/executing.slow.test.ts › sdd task start / done (test-executing-plans-scripts.sh) › task done rejects a BASE that does not exist with exit 2`
+- `tasks/executing.slow.test.ts › sdd task brief › extracts only the requested task`
+- `tasks/executing.slow.test.ts › sdd task brief › does not treat a heading inside a code fence as a task boundary`
+- `tasks/executing.slow.test.ts › sdd task brief › does not match Task 1 against Task 10`
+- `tasks/executing.slow.test.ts › sdd task brief › fails with the not-found message when the task is missing`
+- `tasks/executing.slow.test.ts › sdd task brief › honors an explicit OUTFILE and extracts the Interfaces block (DispatchBrief.Tests.ps1)`
+- `tasks/executing.slow.test.ts › sdd review package › writes its diff under the plan workspace`
+- `tasks/executing.slow.test.ts › sdd review package › fails without a plan with exit 2`
+- `tasks/executing.slow.test.ts › sdd review package › honors an explicit OUTFILE and writes commits, files changed and diff`
+- `tasks/executing.slow.test.ts › sdd review package › rejects a BASE that is not an ancestor of HEAD`
+- `tasks/executing.slow.test.ts › sdd review package › rejects an empty BASE..HEAD range`
+- `tasks/executing.slow.test.ts › sdd review package › rejects an unknown BASE with exit 2`
+- `tasks/executing.slow.test.ts › sdd task done with vitest and slow tests › refuses vitest run over a slow test without --test-timeout, naming the file, before launching`
+- `tasks/executing.slow.test.ts › sdd task done with vitest and slow tests › refuses the pnpm --dir form from the repo root`
+- `tasks/executing.slow.test.ts › sdd task done with vitest and slow tests › runs vitest over a slow test with --test-timeout`
+- `tasks/executing.slow.test.ts › sdd task done with vitest and slow tests › refuses vitest run with %s`
+- `tasks/executing.slow.test.ts › sdd task done with vitest and slow tests › refuses a slow test that is not committed yet`
+- `tasks/executing.slow.test.ts › sdd task done with vitest and slow tests › runs vitest with %s`
+- `tasks/executing.slow.test.ts › sdd task done with vitest and slow tests › runs vitest when no filter matches a slow test`
+- `tasks/executing.slow.test.ts › sdd task done command resolution and arguments › task brief with a non-numeric task number exits 2`
+- `tasks/executing.slow.test.ts › sdd task done command resolution and arguments › task start with a non-numeric task number exits 2`
+- `tasks/executing.slow.test.ts › sdd task done command resolution and arguments › task done without the -- separator exits 2 with the usage message`
+- `tasks/executing.slow.test.ts › sdd task done command resolution and arguments › task done with a non-numeric task number exits 2`
+- `tasks/native.slow.test.ts › sdd task start / task done › done records a silent command`
+- `tasks/native.slow.test.ts › sdd task start / task done › done does not record a failing command`
+- `tasks/native.slow.test.ts › sdd task start / task done › done refuses a task whose range is empty`
+- `tasks/native.slow.test.ts › sdd task start / task done › done exits 127 for a missing command`
+- `tasks/native.slow.test.ts › sdd task start / task done › done keeps quoted arguments intact`
+- `tasks/native.slow.test.ts › sdd task start / task done › rulings without ledger prints Sin rulings`
+- `tasks/native.slow.test.ts › sdd task start / task done › rulings does not create the workspace`
+- `tasks/native.slow.test.ts › sdd task start / task done › rulings reads the ledger of an existing workspace`
+- `tasks/native.slow.test.ts › sdd task start / task done › rulings wraps a long ruling in text and keeps it whole in json`
+- `tasks/native.slow.test.ts › sdd task start / task done › start fails without a plan`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › workspace -C from the review worktree prints the feature workspace`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › workspace prints on stderr the line the thread repeats to the user`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › workspace ends the line with the first task of the plan the ledger has not completed`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › workspace adds no resume suffix with no task or every task complete`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › task brief and review package with -C write into the same workspace`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › a relative -C resolves from the current directory`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › --directory is the same as -C and --help shows it`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › an -C that does not exist stops with 2 and writes nothing`
+- `tasks/repo.slow.test.ts › -C sitúa los verbos del workspace en otro working tree › task start and task done reject -C`
+- `tasks/repo.slow.test.ts › Los verbos de tasks paran fuera de un repo o sin commits › outside a repo the commit verbs stop with the commit message`
+- `tasks/repo.slow.test.ts › Los verbos de tasks paran fuera de un repo o sin commits › outside a repo workspace and task brief stop with the repo message`
+- `tasks/repo.slow.test.ts › Los verbos de tasks paran fuera de un repo o sin commits › task brief with OUTFILE needs no repo`
+- `tasks/repo.slow.test.ts › Los verbos de tasks paran fuera de un repo o sin commits › in a repo without commits the commit verbs stop`
+- `tasks/repo.slow.test.ts › Los verbos de tasks paran fuera de un repo o sin commits › in a repo without commits workspace and task brief work`
+- `tasks/repo.slow.test.ts › Casos límite de -C y de la parada › an -C that points to a file stops with 2`
+- `tasks/repo.slow.test.ts › Casos límite de -C y de la parada › an -C to an existing directory outside a repo stops with that directory`
+- `tasks/repo.slow.test.ts › Casos límite de -C y de la parada › the stop message is followed by the first line of what git said`
+- `tasks/repo.slow.test.ts › Casos límite de -C y de la parada › without git in the PATH the stop quotes the process error`
+- `tasks/task-ids.slow.test.ts › Los verbos de tasks aceptan ids con letras y puntos › task start, brief and done accept 6b`
+- `tasks/task-ids.slow.test.ts › Los verbos de tasks aceptan ids con letras y puntos › rejects ids without a digit, with other characters or a dot at the edge`
+- `tasks/task-ids.slow.test.ts › Los verbos de tasks aceptan ids con letras y puntos › task brief prints the stray-fence warning on stderr`
+- `tasks/task-ids.slow.test.ts › Los verbos de tasks aceptan ids con letras y puntos › an unclosed block that hides the next task stops with 1`
+- `tasks/task-ids.slow.test.ts › Los verbos de tasks aceptan ids con letras y puntos › a translated plan without Task headings stops with 1`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › without a plan errors with exit 2`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › with a missing plan file errors with exit 2`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › prints <repo-root>/.temp/sdd/<plan-basename> and two plans get distinct directories`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › task brief writes its brief under the plan workspace`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › a linked worktree resolves its own distinct workspace`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › same-basename plans resolve to distinct workspaces and keep both briefs intact`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › adopts a legacy markerless workspace in place and marks it`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › disambiguates a workspace owned by another plan with the parent-dir suffix`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › falls back to a counter suffix on a double conflict`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › relative, absolute and ../ spellings share one workspace and marker`
+- `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › an out-of-repo plan gets a basename slug and an absolute-path marker`
+- `watch/toplevel.slow.test.ts › watch subagent sin --worktree › toma el worktree de la raíz del repo aunque se lance desde un subdirectorio`

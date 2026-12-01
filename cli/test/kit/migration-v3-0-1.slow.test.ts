@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -42,36 +42,8 @@ function project(): string {
 }
 
 const node = (root: string, code: string) => run(process.execPath, ['-e', code], { cwd: root });
-const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
 
 describe('migración v3.0.1: los dos comandos de v3.0.1.md', () => {
-  it('trae los dos comandos', () => {
-    expect([moveCode, rewriteCode].every(Boolean)).toBe(true);
-  });
-
-  // Una consola con otra página de códigos cambia lo que no es ASCII al pegarlo.
-  it('los dos comandos son ASCII imprimible, para pegarse igual en cualquier consola', () => {
-    expect([moveCode, rewriteCode].filter((code) => !/^[\x20-\x7e]*$/.test(code!))).toEqual([]);
-  });
-
-  it('mueve specs/ a changes/ con renombrados y la borra', () => {
-    const root = project();
-    expect(node(root, moveCode!)).toEqual({ output: '1 entradas movidas de specs/ a changes/', code: 0 });
-    expect(existsSync(join(root, '.docs/sdd/specs'))).toBe(false);
-    expect(git(root, 'status', '--porcelain').split('\n').every((line) => line.startsWith('R '))).toBe(true);
-  });
-
-  it('reescribe las rutas fuera de la evidencia y deja docs/ como estaba', () => {
-    const root = project();
-    node(root, moveCode!);
-    expect(node(root, rewriteCode!)).toEqual({ output: '3 ficheros .md reescritos', code: 0 });
-    expect(read(root, 'ROADMAP.md')).toBe(`[walkthrough](.docs/sdd/changes/${FOLDER}/walkthrough.md)\n`);
-    expect(read(root, '.docs/sdd/steering/debt.md')).toBe(`[walkthrough](../changes/${FOLDER}/walkthrough.md)\n`);
-    expect(read(root, '.docs/sdd/changelog-cliente.md')).toBe(`[x](changes/${FOLDER}/walkthrough.md)\n`);
-    expect(read(root, 'docs/guia.md')).toBe('[api](../specs/api.md)\n');
-    expect(read(root, `.docs/sdd/changes/${FOLDER}/red/out/notas.md`)).toBe(EVIDENCE);
-  });
-
   it('deja intacto un .md que no es UTF-8', () => {
     const root = project();
     const latin1 = Buffer.concat([Buffer.from(`[a](.docs/sdd/specs/${FOLDER}/walkthrough.md) caf`), Buffer.from([0xe9, 0x0a])]);
@@ -81,33 +53,5 @@ describe('migración v3.0.1: los dos comandos de v3.0.1.md', () => {
     node(root, moveCode!);
     node(root, rewriteCode!);
     expect(readFileSync(join(root, 'notas.md')).equals(latin1)).toBe(true);
-  });
-
-  it('una segunda pasada de la reescritura no cambia nada', () => {
-    const root = project();
-    node(root, moveCode!);
-    node(root, rewriteCode!);
-    expect(node(root, rewriteCode!).output).toBe('0 ficheros .md reescritos');
-  });
-
-  it('con una carpeta repetida en changes/ no mueve nada y la nombra', () => {
-    const root = project();
-    mkdirSync(join(root, `.docs/sdd/changes/${FOLDER}`));
-    expect(node(root, moveCode!)).toEqual({ output: `No se mueve nada; ya existen en changes/: ${FOLDER}`, code: 1 });
-    expect(git(root, 'status', '--porcelain')).toBe('');
-  });
-
-  it('con un fichero ignorado en specs/ no mueve nada y lo nombra', () => {
-    const root = project();
-    put(root, `.docs/sdd/specs/${FOLDER}/notas.log`, 'x\n');
-    expect(node(root, moveCode!)).toEqual({ output: `No se mueve nada; sin versionar: .docs/sdd/specs/${FOLDER}/notas.log`, code: 1 });
-    expect(git(root, 'status', '--porcelain')).toBe('');
-  });
-
-  it('con una entrada sin nada versionado, aunque tenga subcarpetas, no mueve nada', () => {
-    const root = project();
-    mkdirSync(join(root, '.docs/sdd/specs/vacia/hueca'), { recursive: true });
-    expect(node(root, moveCode!)).toEqual({ output: 'No se mueve nada; sin nada versionado: vacia', code: 1 });
-    expect(existsSync(join(root, `.docs/sdd/specs/${FOLDER}/walkthrough.md`))).toBe(true);
   });
 });

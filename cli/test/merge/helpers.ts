@@ -117,11 +117,6 @@ function commitInTempWorktree(fx: Fixture, branch: string, commit: (path: string
   git(fx.repo, 'worktree', 'remove', path);
 }
 
-export function localCommit(fx: Fixture, branch: string, message: string): string {
-  commitInTempWorktree(fx, branch, (path, id) => commitFiles(path, { [`local-${id}.txt`]: `${message}\n` }, message));
-  return git(fx.repo, 'rev-parse', '--short', branch);
-}
-
 export const SEQUENCE_CONFIG = '{"merge": {"into": "develop", "noFf": true, "removeWorktree": false}, "ids": {"mode": "sequence"}}';
 export const FOLDER_A = '20261123-141327-feature-0756-a';
 export const FOLDER_B = '20261123-162919-patch-0756-b';
@@ -146,11 +141,6 @@ export async function runMerge(worktree: string, extra: string[] = []): Promise<
 export function lockFile(path: string, pid: number, branch: string): void {
   const owner = { branch, worktree: 'otra-sesion', pid, host: process.env.COMPUTERNAME ?? hostname(), since: new Date().toISOString() };
   writeFileSync(path, JSON.stringify(owner));
-}
-
-export function deadPid(): number {
-  const child = spawnSync(process.execPath, ['-e', '']);
-  return child.pid;
 }
 
 export function cleanedUp(fx: Fixture): boolean {
