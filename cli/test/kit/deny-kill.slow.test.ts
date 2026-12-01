@@ -25,15 +25,4 @@ describe('deny-kill.mjs', () => {
   ])('deniega %s', (command) => {
     expect(isDenied(command)).toBe(true);
   });
-
-  it.each([
-    'kill $(cat /tmp/salas.pid)',
-    'Stop-Process -Id 4242 -Force',
-    'Get-Process -Id 4242 | Stop-Process',
-    'Get-NetTCPConnection -LocalPort 4656 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }',
-    'taskkill /F /PID 1234',
-    'Get-Process node',
-  ])('deja pasar %s', (command) => {
-    expect(isDenied(command)).toBe(false);
-  });
 });

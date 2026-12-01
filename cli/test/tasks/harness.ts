@@ -23,7 +23,7 @@ export function sdd(cwd: string, ...args: string[]) {
   return sddWithEnv(cwd, {}, args);
 }
 
-export function scratchDir(): string {
+function scratchDir(): string {
   return realpathSync.native(mkdtempSync(join(tmpdir(), 'sdd-task-')));
 }
 
