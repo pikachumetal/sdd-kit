@@ -1,4 +1,4 @@
-import { gitBatchSync } from '../git/git.ts';
+import { catFileBatch } from '../git/git.ts';
 import type { Warn } from './fields.ts';
 import { artifactCommit, closingCommits } from './releases.ts';
 import { UNATTRIBUTED, UNMARKED } from './report.ts';
@@ -16,26 +16,10 @@ function versionOf(content: string): string | null {
   }
 }
 
-function parseBatch(output: Buffer, count: number): (string | null)[] {
-  const contents: (string | null)[] = [];
-  let offset = 0;
-  for (let index = 0; index < count; index++) {
-    const end = output.indexOf(0x0a, offset);
-    if (end < 0) break;
-    const size = /^\S+ blob (\d+)\s*$/.exec(output.subarray(offset, end).toString('utf8'))?.[1];
-    const start = end + 1;
-    offset = size === undefined ? start : start + Number(size) + 1;
-    contents.push(size === undefined ? null : output.subarray(start, start + Number(size)).toString('utf8'));
-  }
-  return contents;
-}
-
 export function markedVersions(docsPath: string, shas: string[]): Map<string, string> {
   if (shas.length === 0) return new Map();
-  const input = shas.map((sha) => `${sha}:./sdd-kit.json`).join('\n') + '\n';
-  const output = gitBatchSync(docsPath, ['cat-file', '--batch'], input);
-  if (output === null) return new Map();
-  const contents = parseBatch(output, shas.length);
+  const contents = catFileBatch(docsPath, shas.map((sha) => `${sha}:./sdd-kit.json`));
+  if (contents === null) return new Map();
   return new Map(shas.flatMap((sha, index) => {
     const content = contents[index];
     const version = content == null ? null : versionOf(content);

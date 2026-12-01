@@ -129,6 +129,8 @@ Hoy solo el repo del kit pone topes a sus documentos (`word-budget.test.ts`). Un
 | «AND pedidos sin `debt.md`, `retro.md` lleva solo esa parte» | `.docs/sdd/capabilities/release-flow.md`, «La estimación y los action items de la retro son opcionales» | delta, `MODIFIED` |
 | «el repaso de la deuda por causa y sus propuestas, y, si se pide, la estimación y los action items» | `PRODUCT.md`, glosario, «Retro de release» | Scope: la definición empieza por las palabras de los documentos de anclaje frente a la release anterior |
 | «Después, la retro de la release (`sdd-retro`)» | `.docs/workflow/usage-guide.md`, paso 5 «Deuda y retro» | Scope: dice que la retro va siempre, con la tabla de palabras |
+| «Solo si el usuario la pide.» | `skills/sdd-templates/templates/retro-template.md`, ayuda de «Estimación y action items» | sale: repetía «Sin estimación pedida, borra su sección» de la ayuda de cabecera; libera palabras para el tope de `sdd-templates` (hallazgo de la revisión final) |
+| «al cortar una release, agrupa la deuda por causa y propone» | `README.md`, tabla de skills, fila `sdd-retro` | nombra también las palabras de los documentos de anclaje (hallazgo de la revisión final) |
 | fila R7 «Sin carpeta» | `tests/batteries/sdd-retro/battery.md`, rúbrica; procedencia de `r6` | decisión 15 |
 
 - Filas que implementa: 0384 → `ROADMAP.md` (fila de Now) · la cierra `sdd-archive`.
@@ -253,9 +255,9 @@ El verbo resuelve la raíz del proyecto desde `--path` o `--project-root` (`cli/
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `skills/sdd-retro/SKILL.md` | 614 / 622 | 8 | sin cambio (medido → −5, 609) |
+| `skills/sdd-retro/SKILL.md` | 614 / 622 | 8 | sin cambio (medido al cierre → −4, 610) |
 | `skills/sdd-end-release/SKILL.md` | 1881 / 1929 | 48 | sin cambio (medido → −21, 1860) |
-| `skills/sdd-roadmap/SKILL.md` | 2794 / 3222 | 428 | sin cambio (medido → +1; el saldo de las tres, −25) |
+| `skills/sdd-roadmap/SKILL.md` | 2794 / 3222 | 428 | sin cambio (medido → +1; el saldo de las tres, −24) |
 | `skills/sdd-templates/templates/retro-template.md` | 17999 / 18000 (total de `sdd-templates`) | 1 | 18010 (enmienda 2026-12-01, decisión con el dev-lead 6): la etiqueta de los action items crece 4 palabras y la ayuda de la plantilla ya está recortada al tope |
 
 ## Previsión de coste

@@ -50,12 +50,22 @@ la mejora del entorno del proyecto: señales del cierre, y repaso por causa y pa
 - WHEN `sdd-retro` escribe `.docs/sdd/releases/v1.4.0/retro.md`
 - THEN «Estimación y action items» lleva literal la salida de `sdd estimation report --release 1.4.0`, sin cuentas a mano sobre `estimation-log.md`
 - AND si el verbo sale con error, la sección lleva `Sin informe: <su mensaje>`, sin cuentas a mano
-- AND el estado de los action items de la retro anterior sigue en la sección
+- AND el estado de los action items de la retro anterior más nueva que los tenga sigue en la sección: con una `v1.3.1/retro.md` solo con la tabla de palabras, los de la `v1.3.0`
+
+### Cada corte deja las palabras de los documentos de anclaje
+
+- GIVEN un proyecto con el tag `v1.3.0`, cuyo `PRODUCT.md` y `capabilities/salas.md` han crecido desde entonces, con o sin `.docs/sdd/steering/debt.md`
+- WHEN `sdd-end-release` corta la 1.4.0 y llega a `sdd-retro`
+- THEN `.docs/sdd/releases/v1.4.0/retro.md` existe y lleva, sin tocar, la salida de `sdd anchor words --path .docs/sdd --version 1.4.0`: cada documento con sus palabras antes y después y la diferencia
+- AND sin deuda triada, `retro.md` lleva esa tabla y no lleva `## Repaso por causa` ni «Propuestas»
+- AND el corte no pone topes ni avisos de tamaño: solo pega el dato
+- AND en `unattended` no hace ninguna pregunta por la tabla
+- AND con esa `v1.4.0/retro.md` solo con la tabla, `sdd roadmap causes --version 1.5.0` toma como retro anterior la `v1.3.0`, y `sdd-roadmap` y la estimación de la retro leen «Propuestas» y los action items de la retro más nueva que los tenga
 
 ## Reglas de la capacidad
 
-- **Dónde viven los datos**: la línea del cierre, en §5 del walkthrough; el repaso, en `.docs/sdd/releases/vX.Y.Z/retro.md`.
+- **Dónde viven los datos**: la línea del cierre, en §5 del walkthrough; el repaso y las palabras de los documentos de anclaje, en `.docs/sdd/releases/vX.Y.Z/retro.md`; la release anterior de las palabras, en el tag `v*` más cercano.
 - **Idioma de los nombres**: las señales, los títulos y los literales, en castellano; la capacidad y la skill, en inglés kebab-case.
-- **Límites**: una línea `Retro:` por señal; una fila de «Propuestas» por causa, más una por fila arrastrada; `sdd-retro`, tope de 700 palabras (`cli/test/kit/word-budget.test.ts`).
+- **Límites**: una línea `Retro:` por señal; una fila de «Propuestas» por causa, más una por fila arrastrada; `sdd-retro`, tope de 700 palabras (`cli/test/kit/word-budget.test.ts`); la tabla de palabras, sin tope ni umbral.
 - **Avisos**: `Retro: <señal> → <salida> (<fichero>)` · `Retro: <señal> → ticket del kit: <qué desmiente>` · `Retro: sin señales` · `Sin propuestas` · `prioriza o descarta`.
-- **Regla ante conflicto**: entre rellenar y no inventar, manda `Retro: sin señales` y `Sin propuestas`. Decidir una propuesta es de `sdd-roadmap` y del dev-lead, no del corte.
+- **Regla ante conflicto**: entre rellenar y no inventar, manda `Retro: sin señales` y `Sin propuestas`. Decidir una propuesta es de `sdd-roadmap` y del dev-lead, no del corte. Entre recortar, avisar o pegar las palabras, manda pegar la salida sin tocar; un documento que cambió de ruta desde el tag cuenta como nuevo.

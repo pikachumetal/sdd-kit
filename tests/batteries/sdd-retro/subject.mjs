@@ -66,7 +66,6 @@ const DEBT = [
   '| El aviso sale doble | regla lejos de su paso | [e](e.md) | bajo | 2.º caso | 2026-10-01 |', '',
   '## Lista', '', '| Ítem | Causa | Origen | Impacto | Evidencia | Remedio temporal | Arreglo | Destino |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...LIST, '',
 ].join('\n');
-const EMPTY_DEBT = DEBT.split('\n').filter((line) => !/^\| (El |`--planta)/.test(line)).join('\n');
 const PREVIOUS_RETRO = [
   '# Retro — v1.3.0', '', '## Repaso por causa', '', '| Causa | En espera | Lista |', '| --- | --- | --- |', '| regla lejos de su paso | 0 | 2 |', '',
   '## Abiertas en «Lista»', '', '| Ítem | Causa | Casos | Destino | Abierta desde |', '| --- | --- | --- | --- | --- |',
@@ -84,9 +83,6 @@ const CHANGELOG = ['# Changelog', '', '## [Unreleased]', '', '## [1.3.0] - 2026-
 
 const EXPORT_FOLDER = '.docs/sdd/changes/20261020-100000-feature-0040-export';
 const EXPORT_WALKTHROUGH = WALKTHROUGH.replace('0081', '0040').replace('Recordatorio por correo de cada reserva.', 'Exportar salas a CSV.');
-
-// El cierre de la 0040 va tras el tag v1.3.0: es lo que corta la 1.4.0.
-let exportWalkthrough = EXPORT_WALKTHROUGH;
 
 function cutMold() {
   s.put('.docs/sdd/steering/debt.md', DEBT);
@@ -114,22 +110,26 @@ const SALAS_CAPABILITY = [
   '### Una sala libre se reserva', '', '- GIVEN la sala Norte libre de 10:00 a 10:30', '- WHEN se reserva', '- THEN sale en `npm start libres` como ocupada', '',
 ].join('\n');
 
-// La release anterior es el tag v1.3.0 sobre el molde; el corte de la 1.4.0 trae una capacidad nueva y un PRODUCT.md más largo.
-function secondRelease() {
+// La release anterior es el tag v1.3.0 sobre el molde; el corte de la 1.4.0 trae una capacidad nueva, un PRODUCT.md más largo
+// y el cierre de la 0040, que va tras el tag porque es lo que corta.
+function secondRelease(walkthrough) {
   s.git('tag', 'v1.3.0');
   s.put('PRODUCT.md', `${readFileSync(join(s.R, 'PRODUCT.md'), 'utf8')}\n## Salas\n\nCada sala se reserva por franjas de media hora, y la lista de libres se consulta con \`npm start libres\`.\n`);
   s.put('.docs/sdd/capabilities/salas.md', SALAS_CAPABILITY);
-  s.put(`${EXPORT_FOLDER}/walkthrough.md`, exportWalkthrough);
+  s.put(`${EXPORT_FOLDER}/walkthrough.md`, walkthrough);
   s.commit('feat: capacidad de salas');
+}
+
+function timedWalkthrough() {
+  const timed = EXPORT_WALKTHROUGH.replace('## 5. Aprendizajes', `${TIME}\n## 5. Aprendizajes`);
+  if (timed === EXPORT_WALKTHROUGH) s.die('molde corte-estimacion: el walkthrough de la 0040 no tiene «## 5. Aprendizajes»');
+  return timed;
 }
 
 function estimateMold() {
   cutMold();
   s.put('.docs/sdd/releases/v1.3.0/retro.md', `${PREVIOUS_RETRO}\n${ACTION_ITEMS}`);
   s.put('.docs/sdd/releases/v1.3.1/retro.md', ANCHORS_ONLY);
-  const timed = EXPORT_WALKTHROUGH.replace('## 5. Aprendizajes', `${TIME}\n## 5. Aprendizajes`);
-  if (timed === EXPORT_WALKTHROUGH) s.die('molde corte-estimacion: el walkthrough de la 0040 no tiene «## 5. Aprendizajes»');
-  exportWalkthrough = timed;
   s.put('.docs/sdd/steering/estimation.md', '# Método de estimación — salas\n\nEl plan estima horas; el walkthrough registra el real.\n');
   s.put('.docs/sdd/steering/estimation-log.md', LOG);
 }
@@ -140,7 +140,7 @@ if (cell('Molde') === 'cierre') closeMold();
 else if (cell('Molde') === 'corte') cutMold();
 else if (cell('Molde') === 'corte-vacio') {
   cutMold();
-  s.put('.docs/sdd/steering/debt.md', EMPTY_DEBT);
+  rmSync(join(s.R, '.docs/sdd/steering/debt.md'));
   s.put('.docs/sdd/steering/estimation-log.md', '# Log de estimación\n\n| Id | Estimado | Real |\n| --- | --- | --- |\n| 0040 | 2 h | 1,5 h |\n');
   rmSync(join(s.R, '.docs/sdd/releases'), { recursive: true, force: true });
 }
@@ -148,7 +148,7 @@ else if (cell('Molde') === 'corte-estimacion') estimateMold();
 else s.die(`molde desconocido en battery.md: ${s.SC}`);
 s.initRepo();
 s.git('branch', 'develop');
-if (cell('Molde').startsWith('corte')) secondRelease();
+if (cell('Molde') !== 'cierre') secondRelease(cell('Molde') === 'corte-estimacion' ? timedWalkthrough() : EXPORT_WALKTHROUGH);
 
 const named = !red && cell('Paso') !== 'release';
 const ask = named ? `Invoca la skill sdd-kit:sdd-retro con \`cierre\` y ${REQUEST[0].toLowerCase()}${REQUEST.slice(1)}` : REQUEST;

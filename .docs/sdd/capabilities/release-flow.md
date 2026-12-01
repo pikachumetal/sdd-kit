@@ -54,14 +54,6 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 - AND después se fusiona el branch estable de vuelta en la rama de integración, para que el tag quede en su historia
 - AND sin rama de integración no hay merge de vuelta
 
-### La carpeta de la release existe solo si tiene contenido
-
-- GIVEN `release.hasRecipient: false`, un proyecto sin filas triadas en `.docs/sdd/steering/debt.md`, o sin ese fichero, y un cierre sin retro pedida
-- WHEN termina `sdd-end-release`
-- THEN no se exige que exista `.docs/sdd/releases/vX.Y.Z/` ni se crea vacía
-- AND con destinatario, con filas triadas en `debt.md` o con retro pedida, la carpeta sigue siendo obligatoria
-- AND con `release.hasRecipient: false` y una fila en «Lista» de `debt.md`, existe `.docs/sdd/releases/vX.Y.Z/retro.md`
-
 ### El bump usa el tooling del proyecto
 
 - GIVEN un `steering/operations.md` que declara el comando que cambia la versión (p. ej. un script de Node)
@@ -215,7 +207,14 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 - AND solo se escriben si el usuario los pide, en `.docs/sdd/releases/vX.Y.Z/retro.md`, y no retienen los demás pasos
 - AND sin `estimation-log.md` no se ofrecen
 - AND el repaso por causa de esa retro no se ofrece: corre sin preguntar ([`project-retro`](project-retro.md))
-- AND pedidos sin `debt.md`, `retro.md` lleva solo esa parte
+- AND pedidos sin `debt.md`, `retro.md` lleva esa parte y las palabras de los documentos de anclaje
+
+### La carpeta de la release existe en cada corte
+
+- GIVEN `release.hasRecipient: false`, un proyecto sin `.docs/sdd/steering/debt.md` y un cierre sin retro pedida
+- WHEN termina `sdd-end-release` la 1.4.0
+- THEN existe `.docs/sdd/releases/v1.4.0/retro.md`, con lo que dice [`project-retro`](project-retro.md)
+- AND no existe `release-notes.md`
 
 ## Reglas de la capacidad
 

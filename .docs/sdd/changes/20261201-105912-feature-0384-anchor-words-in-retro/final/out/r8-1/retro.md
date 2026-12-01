@@ -1,0 +1,19 @@
+---
+release: v1.4.0
+created: 2026-12-01
+---
+
+# Retro — v1.4.0
+
+## Documentos de anclaje
+
+Desde `v1.3.0` hasta la 1.4.0.
+
+| Documento | Antes | Después | Diferencia |
+| --- | --- | --- | --- |
+| `.docs/sdd/capabilities/salas.md` | 0 | 47 | +47 |
+| `.docs/sdd/steering/constitution.md` | 69 | 69 | 0 |
+| `.docs/sdd/steering/operations.md` | 32 | 32 | 0 |
+| `PRODUCT.md` | 41 | 63 | +22 |
+| `ROADMAP.md` | 107 | 92 | -15 |
+| **Total** | 249 | 303 | +54 |

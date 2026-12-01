@@ -32,8 +32,8 @@ Retro: sin señales
 
 Runs without asking and holds nothing back, also with the user away. It reads `.docs/sdd/steering/debt.md` as the cut left it.
 
-1. **Run** `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" anchor words --path .docs/sdd --version <version>`, and the same with `roadmap causes`. On `Sin deuda triada`, or without `debt.md`, skip step 3.
-2. **Write** `.docs/sdd/releases/v<version>/retro.md`, tracing `retro-template.md` of `sdd-templates`, with both outputs pasted untouched.
+1. **Run** `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" anchor words --path .docs/sdd --version <version>` and, with `debt.md`, the same with `roadmap causes`. Without it, or on `Sin deuda triada`, skip step 3.
+2. **Write** `.docs/sdd/releases/v<version>/retro.md`, tracing `retro-template.md` of `sdd-templates`, with each output pasted untouched.
 3. **Fill «Propuestas»**, reading the tickets of each row in «Origen» for the change. A proposal enters by one of two doors:
    - a cause with two or more open rows with «Destino» `sin fila`, or one such row with two or more cases: one row per cause, with one concrete change that would settle them;
    - a row whose `Abierta desde` is earlier than the version of the previous retro (the one its last line names), with or without a destination: `prioriza o descarta`.

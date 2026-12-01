@@ -12,7 +12,9 @@ Sujetos Sonnet, misma batería que el [RED](anchor-words-red.md): `sdd-retro`, t
 
 **Ronda 2 → 3**: el sujeto que falla calca la etiqueta de la plantilla, «Action items de la release anterior», que manda más que la regla de la skill. La regla pasa a esa etiqueta, «Action items de la retro más nueva que los tenga»; el paso 4 vuelve a «the previous action items», y el tope de `sdd-templates` sube de 18000 a 18010 (decisión del dev-lead, enmienda de la spec).
 
-Saldo de palabras de las skills que toca, contadas juntas: `sdd-retro` −5, `sdd-end-release` −21 y `sdd-roadmap` +1; −25.
+**Tras la revisión final** (`final/out/`, texto del commit de cierre): el paso 1 corre `roadmap causes` solo con `debt.md`, y el molde `corte-vacio` pasa a no tener `debt.md`. `r4` 1/1: tabla, repaso, propuestas y commit del corte; nada entre la tabla y el repaso (R16). `r8` 1/1: sin `debt.md`, `retro.md` lleva solo la tabla, sin preguntas y sin `release-notes.md`. Coste final de la campaña: 3,60 $ en 16 sujetos.
+
+Saldo de palabras de las skills que toca, contadas juntas: `sdd-retro` −4, `sdd-end-release` −21 y `sdd-roadmap` +1; −24.
 
 ## Sin medir con sujetos
 

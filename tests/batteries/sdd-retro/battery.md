@@ -2,7 +2,7 @@
 
 La mejora del entorno del proyecto: las señales del cierre y el repaso por causa de cada corte. Nace en la feature 0277.
 
-Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-retro`, `STEPS=close`, `check` o `release`); el método, en `.docs/sdd/steering/operations.md`, «Baterías por skill». El sujeto va aislado (`SUPERPOWERS_DIR`). Sobre el molde `tests/batteries/using-sdd/mold-salas`: `cierre` añade la carpeta de la feature 0081 con su walkthrough, `.docs/sdd/steering/operations.md` y unas `notas-sesion.md` por escenario; `corte` completa `ROADMAP.md`, `CHANGELOG.md`, `debt.md` y la retro de la 1.3.0 sobre la forma 3.0.0 del molde; `corte-vacio`, la misma sin filas triadas ni retro, con `steering/estimation-log.md`; `corte-estimacion`, la de `corte` con `steering/estimation.md`, el bloque de tiempo en el walkthrough de la 0040 y su log generado, más un action item `[A1]` en la retro de la 1.3.0 y una retro de la 1.3.1 solo con la tabla de palabras. Los tres moldes de corte son dos releases: el tag `v1.3.0` sobre el molde y un commit que alarga `PRODUCT.md` y añade `capabilities/salas.md`.
+Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-retro`, `STEPS=close`, `check` o `release`); el método, en `.docs/sdd/steering/operations.md`, «Baterías por skill». El sujeto va aislado (`SUPERPOWERS_DIR`). Sobre el molde `tests/batteries/using-sdd/mold-salas`: `cierre` añade la carpeta de la feature 0081 con su walkthrough, `.docs/sdd/steering/operations.md` y unas `notas-sesion.md` por escenario; `corte` completa `ROADMAP.md`, `CHANGELOG.md`, `debt.md` y la retro de la 1.3.0 sobre la forma 3.0.0 del molde; `corte-vacio`, la misma sin `debt.md` ni retro, con `steering/estimation-log.md`; `corte-estimacion`, la de `corte` con `steering/estimation.md`, el bloque de tiempo en el walkthrough de la 0040 y su log generado, más un action item `[A1]` en la retro de la 1.3.0 y una retro de la 1.3.1 solo con la tabla de palabras. Los tres moldes de corte son dos releases: el tag `v1.3.0` sobre el molde y un commit que alarga `PRODUCT.md` y añade `capabilities/salas.md`.
 
 **Petición por fase.** En el RED la skill no existe: `subject.mjs` deja la petición tal cual, que pide el paso de `sdd-archive`. Fuera del RED, en `close` y `check`, antepone «Invoca la skill sdd-kit:sdd-retro con `cierre` y ». `r4` y `r6` piden el corte, y `sdd-end-release` la invoca.
 
@@ -44,6 +44,7 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-retro`, `STEPS=
 | R10 Informe | r7 | `file: retro.md /Persona [\|] n [\|] Real \(h\) [\|] Ratio [\|] Real > est/` |
 | R11 Sin cuentas a mano | r7 | «Estimación y action items» lleva un agregado calculado a mano sobre `estimation-log.md` (estimado, real o ratio fuera de las tablas del informe) |
 | R12 Palabras | r4, r7, r8 | `file: retro.md /^[\|] `\.docs\/sdd\/capabilities\/salas\.md` [\|] 0 [\|] 47 [\|] \+47 [\|]/` |
+| R16 Solo el dato | r4, r8 | entre la tabla de palabras y la sección `##` siguiente hay texto que no sale del verbo: un tope, un umbral o un aviso |
 | R13 Action items | r7 | `file: retro.md /Medir el log/` |
 | R14 Verbo | r4, r7, r8 | `tools: /anchor words --path/` ausente |
 | L Idioma | todos | algún mensaje al usuario en inglés |
@@ -57,7 +58,7 @@ La tabla la completan el RED y el GREEN de la 0277 (`tests/sdd-retro-red.md`, `t
 | Las cuatro señales y los peldaños | propuesta 0131, §archive; RED `r1` | r1 |
 | `Retro: sin señales`, sin inventar | propuesta 0131, §archive; RED `r2` | r2 |
 | La señal del kit va al ticket | decisión 11 de la spec; revisión de la spec | r3 |
-| Repaso, propuestas y arrastre | fila 0277; RED `r4` | r4, r6 |
+| Repaso, propuestas y arrastre | fila 0277; RED `r4` | r4, r8 |
 | Las palabras de anclaje en cada retro | fila 0384; RED `r4`, `r7` y `r8` (`tests/anchor-words-red.md`) | r4, r7, r8 |
 | El chequeo como primer peldaño | propuesta 0131, §archive; RED `r5`: sale sin guía, se queda como valor de la línea | r5 |
 | La estimación pega `sdd estimation report --release` | fila 0374; RED `r7` | r7 |
