@@ -1,15 +1,16 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { countWords, signed } from '../anchors/words.ts';
+import { byCodeUnits, countWords, signed } from '../anchors/words.ts';
 import { catFileBatch, git, gitSync } from '../git/git.ts';
-import { splitCells } from './retired.ts';
+import { firstLine, sectionTable, splitCells } from './retired.ts';
 
 export const WORDS_HEADING = '## Topes de palabras';
 const BALANCE_MARK = 'saldo ≤ 0';
 const NUMBER = String.raw`\d{1,3}(?:\.\d{3})+|\d+`;
 const WHOLE_NUMBER = new RegExp(`^(?:${NUMBER})$`);
-const LEADING_NUMBER = new RegExp(`^(${NUMBER})\\s*(?:$|\\(|·)`);
-const MEASURED_CAP = new RegExp(`^[^/]*/\\s*(${NUMBER})$`);
+const LEADING_NUMBER = new RegExp(`^(${NUMBER})\\s*(?:$|\\(|·|,)`);
+const MEASURED_CAP = new RegExp(`^(?:${NUMBER})\\s*/\\s*(${NUMBER})$`);
+// word-budget.test.ts no cuenta las migraciones en el total de una skill.
 const MIGRATIONS = /(^|\/)references\/migrations\//;
 
 export interface BudgetRow {
@@ -31,17 +32,13 @@ export interface WordsResult {
   code: number;
 }
 
-export function wordNumber(text: string): number | null {
-  return WHOLE_NUMBER.test(text) ? Number(text.replaceAll('.', '')) : null;
+interface Base {
+  sha: string;
+  ref: string;
 }
 
-function sectionTable(lines: string[]): string[] | null {
-  const plain = lines.map((line) => line.replace(/\r$/, ''));
-  const start = plain.findIndex((line) => line.startsWith(WORDS_HEADING));
-  if (start < 0) return null;
-  const rest = plain.slice(start + 1);
-  const end = rest.findIndex((line) => /^#{1,2} /.test(line));
-  return (end < 0 ? rest : rest.slice(0, end)).filter((line) => line.trim().startsWith('|'));
+export function wordNumber(text: string): number | null {
+  return WHOLE_NUMBER.test(text) ? Number(text.replaceAll('.', '')) : null;
 }
 
 function rowCap(measured: string, proposed: string): number | null {
@@ -56,7 +53,7 @@ function parseRow(cells: string[], index: number): BudgetRow {
 }
 
 export function budgetRows(specLines: string[]): BudgetRow[] | null {
-  const table = sectionTable(specLines);
+  const table = sectionTable(specLines, (line) => line.startsWith(WORDS_HEADING));
   if (!table) return null;
   return table.slice(2).flatMap((line, i) => {
     const cells = splitCells(line);
@@ -75,11 +72,11 @@ function rowFailures({ row, base, now }: RowMeasure, ref: string): string[] {
   ];
 }
 
-export function rowLines(measure: RowMeasure, ref: string): string[] {
+export function rowVerdict(measure: RowMeasure, ref: string): { lines: string[]; failed: boolean } {
   const failures = rowFailures(measure, ref);
-  if (failures.length > 0) return failures;
+  if (failures.length > 0) return { lines: failures, failed: true };
   const { row, base, now } = measure;
-  return [`${row.path}: ${base ?? 0} → ${now ?? 0} (${signed((now ?? 0) - (base ?? 0))}), tope ${row.cap}`];
+  return { lines: [`${row.path}: ${base ?? 0} → ${now ?? 0} (${signed((now ?? 0) - (base ?? 0))}), tope ${row.cap}`], failed: false };
 }
 
 export function summaryLine(failed: number, total: number): string {
@@ -99,25 +96,30 @@ function wordsOnDisk(root: string, path: string): number | null {
 }
 
 // git en la raíz del proyecto: ls-tree da rutas relativas a ella y `<sha>:./<ruta>` las resuelve igual, aunque el repo empiece más arriba.
-function wordsAtBase(root: string, sha: string, path: string): number | null {
-  const listed = gitSync(root, ['ls-tree', '-r', '--name-only', sha, '--', path]) ?? [];
+function contentsAtBase(root: string, base: Base, files: string[]): (string | null)[] {
+  const contents = catFileBatch(root, files.map((file) => `${base.sha}:./${file}`));
+  if (contents === null) throw new Error(`git dijo: no pudo leer ${files.join(', ')} en ${base.ref}`);
+  return contents;
+}
+
+// Con el merge-base ya resuelto, ls-tree solo falla por la ruta (fuera del repo): la fila no tiene ruta que exista.
+function wordsAtBase(root: string, base: Base, path: string): number | null {
+  const listed = gitSync(root, ['ls-tree', '-r', '--name-only', base.sha, '--', path]) ?? [];
   if (listed.length === 0) return null;
   const isFile = listed.length === 1 && listed[0] === path.replace(/\/$/, '');
   const files = isFile ? listed : listed.filter(countsInFolder);
-  const contents = catFileBatch(root, files.map((file) => `${sha}:./${file}`)) ?? [];
-  return contents.reduce((sum, content) => sum + countWords(content ?? ''), 0);
+  return contentsAtBase(root, base, files).reduce((sum, content) => sum + countWords(content ?? ''), 0);
 }
 
-function measure(row: BudgetRow, root: string, sha: string): RowMeasure {
+function measureRow(row: BudgetRow, root: string, base: Base): RowMeasure {
   if (row.path === null) return { row, base: null, now: null };
-  return { row, base: wordsAtBase(root, sha, row.path), now: wordsOnDisk(root, row.path) };
+  return { row, base: wordsAtBase(root, base, row.path), now: wordsOnDisk(root, row.path) };
 }
 
-function checkRows(rows: BudgetRow[], root: string, base: { sha: string; ref: string }): WordsResult {
-  const measures = rows.map((row) => measure(row, root, base.sha));
-  const failed = measures.filter((measure) => rowFailures(measure, base.ref).length > 0).length;
-  const lines = [...measures.flatMap((measure) => rowLines(measure, base.ref)), summaryLine(failed, rows.length)];
-  return { lines, code: failed === 0 ? 0 : 1 };
+function checkRows(rows: BudgetRow[], root: string, base: Base): WordsResult {
+  const verdicts = rows.map((row) => rowVerdict(measureRow(row, root, base), base.ref));
+  const failed = verdicts.filter((verdict) => verdict.failed).length;
+  return { lines: [...verdicts.flatMap((verdict) => verdict.lines), summaryLine(failed, rows.length)], code: failed === 0 ? 0 : 1 };
 }
 
 function ownFolder(root: string, artifact: string): string | null {
@@ -126,25 +128,23 @@ function ownFolder(root: string, artifact: string): string | null {
 }
 
 function changedMarkdown(root: string, sha: string, artifact: string): string[] {
-  const tracked = gitSync(root, ['diff', '--name-only', '--relative', sha, '--', '*.md']) ?? [];
+  const tracked = gitSync(root, ['diff', '--name-only', '--no-renames', '--relative', sha, '--', '*.md']) ?? [];
   const untracked = gitSync(root, ['ls-files', '--others', '--exclude-standard', '--', '*.md']) ?? [];
   const own = ownFolder(root, artifact);
-  const paths = [...new Set([...tracked, ...untracked])].filter((path) => own === null || !path.startsWith(own));
-  return paths.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return [...new Set([...tracked, ...untracked])].filter((path) => own === null || !path.startsWith(own)).sort(byCodeUnits);
 }
 
-function listChanges(root: string, base: { sha: string; ref: string }, artifact: string): WordsResult {
+function listChanges(root: string, base: Base, artifact: string): WordsResult {
   const changed = changedMarkdown(root, base.sha, artifact);
   if (changed.length === 0) return { lines: [`Sin tabla «Topes de palabras» y ningún .md cambia frente a ${base.ref}`], code: 0 };
-  const lines = changed.map((path) => {
-    const before = wordsAtBase(root, base.sha, path) ?? 0;
-    const after = wordsOnDisk(root, path) ?? 0;
-    return `${path}: ${before} → ${after} (${signed(after - before)})`;
+  const before = contentsAtBase(root, base, changed);
+  const lines = changed.map((path, index) => {
+    const was = countWords(before[index] ?? '');
+    const now = wordsOnDisk(root, path) ?? 0;
+    return `${path}: ${was} → ${now} (${signed(now - was)})`;
   });
   return { lines: ['Sin tabla «Topes de palabras»: si alguno de estos tiene tope, la spec lleva su fila', ...lines], code: 0 };
 }
-
-const firstLine = (text: string) => text.split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
 
 export async function checkWords(artifact: string, projectRoot: string, ref: string): Promise<WordsResult> {
   const mergeBase = await git(projectRoot, ['merge-base', 'HEAD', ref]);

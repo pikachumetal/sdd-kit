@@ -15,7 +15,7 @@ created: 2026-12-01
 2. Ejecución: native (ver la línea `Ejecución`).
 3. `splitCells` de `cli/src/spec/retired.ts` pasa a exportarse y la usa `words.ts`: el mismo partido de celdas (decisión 5 de la spec) sin duplicarlo.
 4. Dos ficheros de test: lo puro (lectura de filas, números, veredictos, render) en `cli/test/spec/words.test.ts`, rápido; lo que crea repos git, en `cli/test/spec/words.slow.test.ts`, con `vi.setConfig({ testTimeout: 20_000 })` si el plan de tests lo pide (`architecture.md`: todo test que cree repos git va en `*.slow.test.ts`).
-5. La base se calcula con `git merge-base HEAD <ref>` (decisión 3 de la spec); la ref, `--base` o `origin/<merge.into>` de `configuredMergeInto` (`cli/src/merge/policy.ts`).
+5. La base se calcula con `git merge-base HEAD <ref>` (decisión 3 de la spec); la ref, `--base` o `<remoto>/<merge.into>` de `configuredMergeInto` (`cli/src/merge/policy.ts`) con el remoto de `remoteForBranch` y, sin remoto, la rama local (enmienda del 2026-12-01).
 6. El molde `reservas-tope-carpeta` pasa a `remoteMold()` con un `.docs/sdd/sdd-kit.json` con `"merge": { "into": "develop", "noFf": true }`, para que el verbo encuentre `origin/develop` sin `--base`.
 7. Riesgo alto: los sujetos del GREEN pueden no encontrar la ruta de `sdd.js` (la plantilla nombra el verbo sin `${CLAUDE_PLUGIN_ROOT}`, como dice `architecture.md`); si el GREEN sale 0/2 por eso, es REFACTOR de la frase, dentro de la previsión de la spec (hasta 7,24 $).
 8. Coste: ~4 h de implementación; GREEN 1,81 $ (hasta 7,24 $ con REFACTOR).
@@ -181,6 +181,8 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - [ ] **Step 7: Commit de la task** — `feat(cli): sdd spec words contrasta los topes de palabras de la spec con la base`.
 
 ### Task 2 — La plantilla manda correr el verbo, con su GREEN
+
+> **Enmiendas del 2026-12-01** (spec, «Enmiendas»): los literales finales de la frase, de las dos celdas y de CO2P y CO2P-C son los de las decisiones 13 y 14 de la spec enmendada; los de esta task son los de la aprobación del plan. Tras la revisión final, la «Verificación» da 2 filas (con `architecture.md`) y `co2p` 1/2, cerrado con lo medido.
 
 **Tras**: Task 1
 **Modelo**: la sesión (Native); sujetos `sonnet`, el modelo de su batería.

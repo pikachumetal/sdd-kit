@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { requiredOption, text } from '../cli/args.ts';
 import type { Verb } from '../cli/verbs.ts';
 import { configuredMergeInto } from '../merge/policy.ts';
+import { remoteForBranch } from '../merge/steps.ts';
 import { checkRetired } from './retired.ts';
 import { checkWords } from './words.ts';
 
@@ -26,10 +27,12 @@ export const specRetiredVerb: Verb = {
   },
 };
 
-function baseRef(explicit: string | null, projectRoot: string): string | null {
+async function baseRef(explicit: string | null, projectRoot: string): Promise<string | null> {
   if (explicit !== null) return explicit;
   const into = configuredMergeInto(projectRoot);
-  return into === null ? null : `origin/${into}`;
+  if (into === null) return null;
+  const remote = await remoteForBranch(projectRoot, into);
+  return remote === null ? into : `${remote}/${into}`;
 }
 
 export const specWordsVerb: Verb = {
@@ -45,7 +48,7 @@ export const specWordsVerb: Verb = {
       return 1;
     }
     const projectRoot = text(args, 'project-root') ?? process.cwd();
-    const ref = baseRef(text(args, 'base'), projectRoot);
+    const ref = await baseRef(text(args, 'base'), projectRoot);
     if (ref === null) {
       io.err('spec words: sin merge.into en sdd-kit.json; pasa --base <ref>');
       io.err(WORDS_USAGE);

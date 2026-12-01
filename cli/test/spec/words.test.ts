@@ -1,5 +1,37 @@
 import { describe, it, expect } from 'vitest';
-import { budgetRows, rowLines, summaryLine, wordNumber, type BudgetRow } from '../../src/spec/words.ts';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { run } from '../../src/main.ts';
+import { memoryIo } from '../../src/cli/io.ts';
+import { budgetRows, rowVerdict, summaryLine, wordNumber, type BudgetRow } from '../../src/spec/words.ts';
+
+async function specWords(...args: string[]) {
+  const io = memoryIo();
+  const code = await run(['spec', 'words', ...args], io);
+  return { code, out: io.stdout, err: io.stderr };
+}
+
+describe('sdd spec words, sin git', () => {
+  it('asks for a base without merge.into', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'spec-words-nobase-'));
+    mkdirSync(join(root, '.docs/sdd'), { recursive: true });
+    writeFileSync(join(root, '.docs/sdd/sdd-kit.json'), '{}');
+    writeFileSync(join(root, 'spec.md'), '# Spec\n');
+    const result = await specWords('--artifact', join(root, 'spec.md'), '--project-root', root);
+    expect(result.err[0]).toBe('spec words: sin merge.into en sdd-kit.json; pasa --base <ref>');
+    expect(result.err[1]).toContain('uso: sdd spec words');
+    expect(result.code).toBe(2);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('rejects a missing artifact option or file', async () => {
+    expect((await specWords()).code).toBe(2);
+    const missing = await specWords('--artifact', join(tmpdir(), 'no-existe-spec.md'));
+    expect(missing.out).toEqual([`no existe el artefacto: ${join(tmpdir(), 'no-existe-spec.md')}`]);
+    expect(missing.code).toBe(1);
+  });
+});
 
 const HEADER = ['| Fichero | Medido / tope | Margen | Tope propuesto |', '| --- | --- | --- | --- |'];
 const NEXT_SECTION = ['', '## Previsión de coste', '', '| Tanda | Sujetos (batería) | $ |', '| --- | --- | --- |', '| `GREEN` | 2 / 3 | sin cambio |'];
@@ -28,6 +60,14 @@ describe('budgetRows', () => {
     expect(firstRow(capRow('2.800 / 3.630', 'Sin cambio'))?.cap).toBe(3630);
   });
 
+  it('reads a comma after the leading number', () => {
+    expect(firstRow(capRow('52 / 60', '114, `saldo ≤ 0` si no crece'))).toMatchObject({ cap: 114, promisesBalance: true });
+  });
+
+  it('rejects a measured cap without a measured number', () => {
+    expect(firstRow(capRow('sin medir / 60', 'sin cambio'))?.cap).toBeNull();
+  });
+
   it('rejects unreadable caps', () => {
     const unreadable = [
       capRow('20907 / 20927', 'saldo ≤ 0'),
@@ -50,7 +90,7 @@ describe('budgetRows', () => {
   });
 
   it('skips the template placeholder row', () => {
-    const placeholder = '| <`ruta` del fichero o carpeta> | <palabras / tope> | <tope − medido> | <tope (`<comando> → <n>` \\| sin medir, y al ✋) · sin cambio>, y `saldo ≤ 0` si no puede crecer |';
+    const placeholder = '| <`ruta` con tope> | <palabras / tope> | <tope − medido> | <tope (`<comando> → <n>` \\| sin medir, y al ✋) · sin cambio>, `saldo ≤ 0` si no crece |';
     expect(budgetRows(spec(placeholder))).toEqual([]);
     expect(budgetRows(['# Spec', '', '## Scope', '- Entra: x'])).toBeNull();
   });
@@ -75,24 +115,24 @@ describe('wordNumber', () => {
   });
 });
 
-describe('rowLines', () => {
+describe('rowVerdict', () => {
   const operations = firstRow(OPERATIONS) as BudgetRow;
   const roadmap = firstRow('| `dist/skills/sdd-roadmap/` | 2800 / 3630 | 830 | sin cambio · saldo ≤ 0 |') as BudgetRow;
 
   it('renders a balance failure with both figures', () => {
-    expect(rowLines({ row: operations, base: 20907, now: 20920 }, 'origin/develop')).toEqual([
+    expect(rowVerdict({ row: operations, base: 20907, now: 20920 }, 'origin/develop').lines).toEqual([
       '.docs/sdd/steering/operations.md: saldo +13 (origin/develop 20907 → 20920) y la spec promete saldo ≤ 0',
     ]);
   });
 
   it('renders a passing row with its signed balance and cap', () => {
-    expect(rowLines({ row: roadmap, base: 2800, now: 2790 }, 'origin/develop')).toEqual(['dist/skills/sdd-roadmap/: 2800 → 2790 (-10), tope 3630']);
-    expect(rowLines({ row: roadmap, base: 2800, now: 2800 }, 'origin/develop')).toEqual(['dist/skills/sdd-roadmap/: 2800 → 2800 (0), tope 3630']);
+    expect(rowVerdict({ row: roadmap, base: 2800, now: 2790 }, 'origin/develop').lines).toEqual(['dist/skills/sdd-roadmap/: 2800 → 2790 (-10), tope 3630']);
+    expect(rowVerdict({ row: roadmap, base: 2800, now: 2800 }, 'origin/develop').lines).toEqual(['dist/skills/sdd-roadmap/: 2800 → 2800 (0), tope 3630']);
   });
 
   it('renders cap and balance failures as two lines', () => {
     const row = firstRow('| `.docs/sdd/steering/operations.md` | 20907 / 20927 | 20 | 20.915 (`a \\| b`) · saldo ≤ 0 |') as BudgetRow;
-    expect(rowLines({ row, base: 20907, now: 20920 }, 'origin/develop')).toEqual([
+    expect(rowVerdict({ row, base: 20907, now: 20920 }, 'origin/develop').lines).toEqual([
       '.docs/sdd/steering/operations.md: 20920 palabras pasan del tope 20915 que promete la spec',
       '.docs/sdd/steering/operations.md: saldo +13 (origin/develop 20907 → 20920) y la spec promete saldo ≤ 0',
     ]);
@@ -100,16 +140,16 @@ describe('rowLines', () => {
 
   it('fails a row without a path that exists', () => {
     const row = firstRow('| `sdd-archive` `SKILL.md` y total | 2672 / 2729 | 57 | sin cambio |') as BudgetRow;
-    expect(rowLines({ row, base: null, now: null }, 'origin/develop')).toEqual(['fila 1 «`sdd-archive` `SKILL.md` y total»: sin ruta que exista entre comillas invertidas']);
+    expect(rowVerdict({ row, base: null, now: null }, 'origin/develop').lines).toEqual(['fila 1 «`sdd-archive` `SKILL.md` y total»: sin ruta que exista entre comillas invertidas']);
   });
 
   it('fails a row without a readable cap', () => {
     const row = firstRow(capRow('20907 / 20927', 'saldo ≤ 0')) as BudgetRow;
-    expect(rowLines({ row, base: 1, now: 1 }, 'origin/develop')).toEqual(['fila 1 «a.md»: sin tope en «Medido / tope» ni en «Tope propuesto»']);
+    expect(rowVerdict({ row, base: 1, now: 1 }, 'origin/develop').lines).toEqual(['fila 1 «a.md»: sin tope en «Medido / tope» ni en «Tope propuesto»']);
   });
 
   it('counts a missing side as 0', () => {
-    expect(rowLines({ row: roadmap, base: null, now: 40 }, 'origin/develop')).toEqual([
+    expect(rowVerdict({ row: roadmap, base: null, now: 40 }, 'origin/develop').lines).toEqual([
       'dist/skills/sdd-roadmap/: saldo +40 (origin/develop 0 → 40) y la spec promete saldo ≤ 0',
     ]);
   });
