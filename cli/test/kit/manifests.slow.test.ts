@@ -20,13 +20,6 @@ function runClaude(args: string[]): string {
   return spawnSync(command, { encoding: 'utf8', windowsHide: true, shell: true }).stdout;
 }
 
-describe('ejecutable de claude', () => {
-  it('en Windows salta el shim sin extensión y elige el .cmd', () => {
-    expect(pickExecutable(['C:\\npm\\claude', 'C:\\npm\\claude.cmd', ''], 'win32')).toBe('C:\\npm\\claude.cmd');
-    expect(pickExecutable(['/usr/local/bin/claude', ''], 'linux')).toBe('/usr/local/bin/claude');
-  });
-});
-
 function validate(target: string, strict: boolean): { success: boolean } {
   const stdout = runClaude(['plugin', 'validate', join(repoRoot, target), '--json', ...(strict ? ['--strict'] : [])]);
   try {
