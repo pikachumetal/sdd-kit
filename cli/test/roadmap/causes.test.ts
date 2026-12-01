@@ -69,6 +69,15 @@ describe('sdd roadmap causes', () => {
     expect(lines.at(-1)).toBe('Cerradas desde la 1.3.0: 1');
   });
 
+  it('skips a retro with only the anchor table', async () => {
+    const anchorsOnly = [
+      '# Retro — v1.3.5', '', '## Documentos de anclaje', '',
+      '| Documento | Antes | Después | Diferencia |', '| --- | --- | --- | --- |', '| **Total** | 10 | 12 | +2 |', '',
+    ].join('\n');
+    const { lines } = await causes(withDebt(fullDebt, { 'releases/v1.3.0/retro.md': previousRetro, 'releases/v1.3.5/retro.md': anchorsOnly }));
+    expect(lines.at(-1)).toBe('Cerradas desde la 1.3.0: 1');
+  });
+
   it('keeps an item with escaped pipe and link', async () => {
     const item = 'a \\| b [x](y)';
     const row = `| ${item} | regla lejos de su paso | [c](c.md) | bajo | \`cmd\` | — | mover regla | sin fila |`;
