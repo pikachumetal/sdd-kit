@@ -13,6 +13,7 @@ import { hookSessionEndVerb, hookSessionStartVerb } from '../hook/verbs.ts';
 import { ledgerRulingsVerb, reviewPackageVerb, taskBriefVerb, taskDoneVerb, taskStartVerb, workspaceVerb } from '../tasks/verbs.ts';
 import { lockRunVerb } from '../lock/verbs.ts';
 import { reviewCommentsVerb } from '../comments/verbs.ts';
+import { specRetiredVerb } from '../spec/verbs.ts';
 import type { Io } from './io.ts';
 
 export type VerbArgs = { values: Record<string, unknown>; positionals: string[]; hasSeparator?: boolean };
@@ -27,4 +28,4 @@ export interface Verb {
   run(args: VerbArgs, io: Io): Promise<number>;
 }
 
-export const VERBS: Verb[] = [capabilityIndexVerb, capabilityCheckVerb, capabilityMergeVerb, decisionCheckVerb, decisionIndexVerb, roadmapCheckVerb, roadmapPublishVerb, roadmapCausesVerb, idNextVerb, idClaimVerb, estimationLogVerb, estimationReportVerb, initVerb, upgradeVerb, mergeVerb, sessionTokensVerb, watchSubagentVerb, watchCommandVerb, hookSessionStartVerb, hookSessionEndVerb, workspaceVerb, taskStartVerb, taskDoneVerb, taskBriefVerb, reviewPackageVerb, reviewCommentsVerb, ledgerRulingsVerb, lockRunVerb];
+export const VERBS: Verb[] = [capabilityIndexVerb, capabilityCheckVerb, capabilityMergeVerb, decisionCheckVerb, decisionIndexVerb, roadmapCheckVerb, roadmapPublishVerb, roadmapCausesVerb, idNextVerb, idClaimVerb, estimationLogVerb, estimationReportVerb, initVerb, upgradeVerb, mergeVerb, sessionTokensVerb, watchSubagentVerb, watchCommandVerb, hookSessionStartVerb, hookSessionEndVerb, workspaceVerb, taskStartVerb, taskDoneVerb, taskBriefVerb, reviewPackageVerb, reviewCommentsVerb, ledgerRulingsVerb, lockRunVerb, specRetiredVerb];
