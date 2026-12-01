@@ -159,11 +159,11 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Topes de palabras *(solo si el proyecto pone topes a lo que la spec edita: un test limita en palabras un fichero que edita, como `cli/test/kit/word-budget.test.ts`)*
 
-> Si se cumple, es obligatoria y no se borra con los bloques de ayuda: una fila por fichero con tope que la spec edita, también si la edición lo acorta; un margen dicho en una decisión o en «Dónde se prueba» no es la tabla. Mide cada uno antes de presentarla, con el conteo del test que lo fija, y lo previsto igual, sobre lo que entra y sale. El tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y lo aprueba el dev-lead en el gate. El de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más ese margen. Lo que se recorte para caber es una edición de skill: si quita una instrucción, lleva su RED.
+> Si se cumple, es obligatoria y no se borra con los bloques de ayuda: una fila por fichero con tope que la spec edita, también si la edición lo acorta; un margen dicho en una decisión o en «Dónde se prueba» no es la tabla. Corre `node <raíz del plugin>/cli/bin/sdd.js spec words --artifact <spec.md>` con lo previsto escrito y construido (un worktree, o la rama antes del commit). El tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y lo aprueba el dev-lead en el gate. El de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más ese margen. Lo que se recorte para caber es una edición de skill: si quita una instrucción, lleva su RED.
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| <skill o documento> | <palabras / tope> | <tope − medido> | <medido + previsto (`<comando> → <n>` \| sin medir, y al ✋) + 2 % · sin cambio> |
+| <`ruta` con tope> | <palabras / tope> | <tope − medido> | <tope (`<comando> → <n>` \| sin medir, y al ✋) · sin cambio>, `saldo ≤ 0` si no crece |
 
 ## Previsión de coste *(solo si la spec edita una skill que se prueba con sujetos)*
 

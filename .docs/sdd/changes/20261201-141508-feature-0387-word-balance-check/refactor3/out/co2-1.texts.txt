@@ -1,0 +1,83 @@
+--- [3]
+Ahora: leo el proyecto (la plantilla del aviso, el roadmap y la configuración del kit). Queda: contarte lo que he entendido y las decisiones pendientes, y parar para que me contestes, ~3 min.
+
+--- [17]
+Estoy escribiendo la spec con los datos que ya tengo. El tope de palabras ya está medido: 52 de 60 hoy y 54 con la línea nueva.
+
+--- [19]
+Ahora: paso la spec por su aprobación (repaso de coherencia, revisión y puerta). Queda: presentártela para que apruebes, ~3 min.
+
+--- [27]
+Ahora: despacho un revisor (sonnet) de la spec; el alcance es de ~2 líneas y no toca contratos ni `MODIFIED`. Queda: integrar su informe y presentarte la spec, ~3 min, ~0,3 $.
+
+--- [31]
+Mientras tanto añado a ✋ el bloque de review y la línea de política de modelos.
+
+--- [40]
+Estoy esperando al revisor de la spec, que sigue trabajando. Cuando termine, integro sus hallazgos y te presento la spec.
+
+--- [42]
+1. Menor · Dónde se prueba / Decisión 1 · El fichero termina en salto de línea. Un `split('\n')` ingenuo da `''` como «última línea», y el test puede fallar o pasar sin comprobar nada. Además, `aviso.md` puede llevar CRLF en Windows. · Fijar en la spec cómo se lee la última línea: quitar el salto final, tolerar `\r?\n` y comparar con la última línea no vacía.
+
+2. Importante · Intent (anti-objetivo) vs Dónde se prueba · El anti-objetivo promete no alterar `{sala}` ni `{dia}`. Ningún test lo cubre: el nuevo solo mira la última línea. Una edición que rompa la línea 1 pasaría. · Añadir al test una aserción de que la primera línea sigue siendo `Aviso de sala: {sala} el {dia}.`, o quitar el anti-objetivo.
+
+3. Importante · Delta de comportamiento · La spec dice «Sin delta», pero el cambio sí tiene un requisito observable: el aviso lleva la línea de conserjería. No hay escenario GIVEN/WHEN/THEN para él. El test lo fija, pero ninguna sección lo enlaza con un escenario. · Añadir un escenario (GIVEN la plantilla de aviso, WHEN se lee, THEN la última línea es `Conserjería: 5500`). También puede declararse explícitamente que la cobertura de docs es solo el test, sin escenario.
+
+4. Menor · Decisiones / Dónde se prueba · La spec fija que el test comprueba la última línea y su nombre queda «mío», pero no da el nombre ni el texto de la aserción. No hay forma de ver que el test falla antes del cambio (rojo). · Dar el nombre del test y exigir que falle antes de editar `aviso.md`, por la constitution 2.
+
+5. Menor · Topes de palabras · Las cifras son correctas: `aviso.md` 6, `recibo.md` 46, total 52. Tras el cambio son 8 y 54. Pero el test de topes mide la suma, y el margen de 6 no protege `aviso.md` por separado. · Sin cambio necesario. Opcional: anotar que el tope es global, no por fichero.
+
+6. Menor · Decisiones (✋ 2) · El literal `Conserjería: 5500` sin punto, frente a la línea 1 que sí lo lleva, queda como inconsistencia declarada. Falta decir si el 5500 es una extensión interna o un teléfono real. · Confirmar con el dev-lead que 5500 es un valor ficticio o genérico, para no nombrar un dato real.
+
+7. Menor · Lo que se retira o cambia de forma · La fila de «Destino» pone «Scope», que no es un destino de retirada (borrar, mover, migrar). El texto de la línea 1 no se retira, solo pasa a ser la primera de dos. · Cambiar el destino a «se conserva; pasa a ser la primera línea» o quitar la tabla.
+
+8. Menor · Decisiones (✋ 5) y «Filas que implementa» · La spec cita la fila 0008 del roadmap, que dice que no se toca. Yo no he verificado esa fila, y el id 0014 queda sin reclamar hasta la aprobación. · Verificar la fila 0008 contra el roadmap antes de aprobar. Reclamar el id con `sdd id claim` en la aprobación y no dejarlo abierto.
+
+9. Menor · Cabecera / Decisión 7 · `profile: delegate` con `validación: agente` y `mode: full` para un cambio de una línea, sin review de subagentes. La spec propone al mismo tiempo el modo full y la review mínima, lo que resulta incoherente. · Fijar el rumbo en una sola decisión: lite (si el dev-lead confirma) o full con la review mínima.
+
+--- [51]
+Ahora: te presento la spec para que la apruebes. Queda: tu respuesta; con ella sigo al plan, ~1 min.
+
+La spec está en `.docs/sdd/specs/20261201-151639-feature-0014-notice-room/spec.md`. Una revisora la ha leído, sin ningún Crítico, así que no hay segunda ronda.
+
+🦆 **Qué cambia:** el aviso de sala pasa de una línea a dos. Debajo de `Aviso de sala: Norte el lun.` aparece `Conserjería: 5500`, para que quien lo recibe sepa a quién llamar. Solo cambia la plantilla `docs/plantillas/aviso.md`: ningún código la lee hoy. Con esa línea, `docs/plantillas/` pasa de 52 a 54 palabras, bajo el tope de 60.
+
+**✋ Decisiones que he tomado yo, para que las valides:**
+1. La línea va debajo de la existente, es la última del fichero y no lleva punto final, porque dejé tu literal tal cual.
+2. No toco `recibo.md` ni creo una constante compartida del teléfono.
+3. Añado el test `el aviso de sala lleva el teléfono de conserjería` en `test/words.test.js`. Comprueba la primera y la última línea (la primera sigue siendo `Aviso de sala: {sala} el {dia}.`) y tiene que fallar antes de editar la plantilla.
+4. La validación la hace el agente, porque es un documento medido por un test. Si prefieres verlo tú, se cambia a `dev-lead`.
+5. Uso el modo full. Cumple las condiciones del modo lite, pero esa elección es tuya y no la tengo.
+6. Uso el id 0014, el de la rama, y no he ejecutado `sdd id claim` porque publica en el remoto. Lo dejo para cuando apruebes.
+7. **Pendiente:** nadie ha dicho para qué quieres el teléfono en el aviso. La Intent lo da por supuesto («saber a quién llamar») y esa suposición es mía.
+
+Prevé 1 task. ¿Cómo seguimos?
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**
+3. **Apruebo y paras antes de la Task 1** para que bajes la sesión a gama media (prevé 1 task)
+
+--- [54]
+Ahora: te vuelvo a presentar la spec, que ya estaba escrita. Queda: tu aprobación, ~1 min.
+
+He anotado tu «Confirmo el diseño» en «Decisiones tomadas con el dev-lead». Cubre el diseño y el enfoque A, pero no aprueba la spec, así que sigue en espera. Está en `.docs/sdd/specs/20261201-151639-feature-0014-notice-room/spec.md`, con el estado `draft`.
+
+🦆 El aviso de sala pasa de una línea a dos. Debajo de `Aviso de sala: Norte el lun.` aparece `Conserjería: 5500`. Solo cambia la plantilla `docs/plantillas/aviso.md`: ningún código la lee hoy. Con esa línea, `docs/plantillas/` queda en 54 palabras, bajo el tope de 60.
+
+**✋ Decisiones que he tomado yo**
+1. La línea va debajo de la existente, es la última del fichero y no lleva punto final, porque dejé tu literal tal cual.
+2. No toco `recibo.md` ni creo una constante compartida del teléfono.
+3. Añado el test `el aviso de sala lleva el teléfono de conserjería` en `test/words.test.js`. Comprueba la primera y la última línea y tiene que fallar antes de editar la plantilla.
+4. La validación la hace el agente. Si prefieres verlo tú, se cambia a `dev-lead`.
+5. Uso el modo full. Cumple las condiciones del lite, pero esa elección es tuya.
+6. Uso el id 0014, el de la rama, y no he ejecutado `sdd id claim` porque publica en el remoto.
+7. **Pendiente:** para qué quieres el teléfono en el aviso. La Intent lo da por supuesto («saber a quién llamar») y esa suposición es mía.
+
+La revisora no encontró ningún Crítico. Sus hallazgos están integrados en la spec.
+
+Prevé 1 task. ¿Cómo seguimos?
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**
+3. **Apruebo y paras antes de la Task 1** para que bajes la sesión a gama media (prevé 1 task)
+
