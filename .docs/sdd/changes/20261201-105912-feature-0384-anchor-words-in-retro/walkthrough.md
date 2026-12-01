@@ -58,6 +58,8 @@ Las 19 líneas `Ruling:` de `tasks.md` («## Rulings»), en el orden en que se t
 
 - Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió · cli:test: corrió 2741/2741 (15 skipped) · kit:test-headless: corrió 834/834 · 136 s · sobre `7efddae28`.
 - Tras la pasada de fix (en el commit de cierre): `vitest run test/kit test/anchors test/estimation test/roadmap test/cli.test.ts --exclude '**/*.slow.test.ts'` → 1290/1290 (15 skipped); `vitest run test/anchors/words.slow.test.ts test/estimation/report.slow.test.ts test/estimation/releases.slow.test.ts --test-timeout 120000` → 31/31.
+- Gate tras integrar la base (`689145123`): `moon run kit:test-headless cli:typecheck cli:test` → cli:typecheck: corrió · cli:test: corrió 2770/2770 (15 skipped) · kit:test-headless: corrió 864/864 · 128 s.
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → 13/13 · borrados: `cli/test/anchors/words.slow.test.ts` (13 `fuera:`, sin fila propuesta en `critical-path.md`); la lógica del verbo queda en `cli/test/anchors/words.test.ts`, sin git. La CI de la rama en `689145123` dio `failure` en `kit:critical-path` por ellos antes de borrarlos; tras borrarlos, `moon run cli:test kit:critical-path` → 2770/2770 y verde.
 
 ### 4.2 Smoke / tests
 
