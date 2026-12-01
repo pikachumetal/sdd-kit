@@ -60,12 +60,14 @@ function wordsAtTag(root: string, tag: string): Map<string, number> {
   }));
 }
 
+export const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export function documentRows(before: Map<string, number> | null, after: Map<string, number>): AnchorRow[] {
-  const paths = [...new Set([...(before?.keys() ?? []), ...after.keys()])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const paths = [...new Set([...(before?.keys() ?? []), ...after.keys()])].sort(byCodeUnits);
   return paths.map((path) => ({ path, before: before === null ? null : (before.get(path) ?? 0), after: after.get(path) ?? 0 }));
 }
 
-const signed = (difference: number): string => (difference > 0 ? `+${difference}` : String(difference));
+export const signed = (difference: number): string => (difference > 0 ? `+${difference}` : String(difference));
 
 function row(label: string, before: number | null, after: number): string {
   const difference = before === null ? NONE : signed(after - before);

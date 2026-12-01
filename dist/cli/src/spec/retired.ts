@@ -35,15 +35,16 @@ export interface RetiredResult {
   code: number;
 }
 
-function splitCells(line: string): string[] {
+export function splitCells(line: string): string[] {
   const cells = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/);
   return cells.map((cell) => cell.replaceAll('\\|', '|').trim());
 }
 
-function sectionTable(lines: string[]): string[] | null {
-  const start = lines.findIndex((line) => line.trimEnd() === RETIRED_HEADING);
+export function sectionTable(lines: string[], isHeading: (line: string) => boolean): string[] | null {
+  const plain = lines.map((line) => line.replace(/\r$/, ''));
+  const start = plain.findIndex(isHeading);
   if (start < 0) return null;
-  const rest = lines.slice(start + 1);
+  const rest = plain.slice(start + 1);
   const end = rest.findIndex((line) => /^#{1,2} /.test(line));
   return (end < 0 ? rest : rest.slice(0, end)).filter((line) => line.trim().startsWith('|'));
 }
@@ -94,7 +95,7 @@ function parseRow(cells: string[], columns: { what: number; where: number }, ind
 }
 
 export function retiredRows(specLines: string[]): RetiredRow[] | null {
-  const table = sectionTable(specLines.map((line) => line.replace(/\r$/, '')));
+  const table = sectionTable(specLines, (line) => line.trimEnd() === RETIRED_HEADING);
   if (!table) return null;
   if (table.length < 2) return [];
   const header = splitCells(table[0]);
@@ -121,7 +122,7 @@ export function isNamed(hitPath: string, tokens: string[], hitPaths: string[]): 
   });
 }
 
-const firstLine = (text: string) => text.split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
+export const firstLine = (text: string) => text.split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
 const gitFailure = (stderr: string): RetiredResult => ({ lines: [`git dijo: ${firstLine(stderr)}`], code: 1 });
 const isFailure = (value: unknown): value is RetiredResult => typeof value === 'object' && value !== null && 'code' in value;
 

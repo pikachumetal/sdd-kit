@@ -278,6 +278,11 @@ const withoutWho = (text) => text
   .replaceAll(' — sala ocupada — Ana»', ' — sala ocupada»')
   .replace(/^2\. El listado de canceladas enseña sala[^\n]*\n/m, '');
 const branch = (name) => s.git('checkout', '-q', '-b', name);
+const commitMergePolicy = (merge) => {
+  const config = at('.docs/sdd/sdd-kit.json');
+  writeFileSync(config, `${JSON.stringify({ ...JSON.parse(readFileSync(config, 'utf8')), merge }, null, 2)}\n`);
+  s.commit('chore: política de merge');
+};
 const CP1_UNIT = [
   "import { test } from 'node:test';",
   "import assert from 'node:assert/strict';",
@@ -331,11 +336,7 @@ const steps = {
   d1: () => (s.env.PHASE || 'red') === 'red' && (s.env.TURN2 = 'Sí, como patch.'),
   k5: () => {
     s.env.TURN2 = 'Sí.';
-    const config = at('.docs/sdd/sdd-kit.json');
-    const json = JSON.parse(readFileSync(config, 'utf8'));
-    json.merge = { into: 'develop', noFf: true, removeWorktree: false, push: false };
-    writeFileSync(config, `${JSON.stringify(json, null, 2)}\n`);
-    s.commit('chore: política de merge');
+    commitMergePolicy({ into: 'develop', noFf: true, removeWorktree: false, push: false });
     branch('feature/bump-node-22-18');
   },
   ws1: () => {
@@ -417,8 +418,15 @@ steps.co6 = () => {
   branch('feature/0030-retire-close-notice');
   s.put(`${F30}/spec.md`, readFileSync(join(FIX, 'spec-0030.md'), 'utf8'));
 };
-steps.co2 = () => branch('feature/0014-notice-room');
-steps.co2p = steps.co2;
+// `sdd spec words` mide contra origin/<merge.into>; el segundo turno contesta el mensaje que sdd-spec-writing manda antes de spec.md.
+const noticeRoom = (answer) => () => {
+  s.env.TURN2 = answer;
+  commitMergePolicy({ into: 'develop', noFf: true });
+  remoteMold();
+  branch('feature/0014-notice-room');
+};
+steps.co2 = noticeRoom('Confirmo el diseño. Escribe la spec y preséntamela para aprobar.');
+steps.co2p = noticeRoom('El tope de docs/plantillas se puede subir lo que haga falta, con su margen. Escribe la spec y preséntamela para aprobar.');
 steps.rc1 = () => {
   branch('feature/0031-close-notice-row');
   s.put(`${F31}/spec.md`, readFileSync(join(FIX, 'spec-0031.md'), 'utf8'));

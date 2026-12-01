@@ -1,0 +1,80 @@
+--- [3]
+Ahora: leo el proyecto (config del kit, plantilla de aviso, roadmap) antes de escribir. Queda: escribir `spec.md` y pasarla a aprobación, ~3 min.
+
+--- [18]
+Ahora: paso la spec a `sdd-spec-approval` (repaso de coherencia, review y puerta de aprobación). Queda: tu aprobación, ~2 min.
+
+--- [21]
+Ahora: repaso de coherencia de la spec. Queda: review, y luego tu aprobación, ~2 min.
+
+--- [28]
+Ahora: lanzo un revisor (lite, sonnet) sobre la spec. Queda: integrar sus hallazgos y tu aprobación, ~3 min, ~0,3 $.
+
+--- [32]
+El revisor sigue trabajando en segundo plano. Espero su resultado antes de integrar hallazgos y presentarte la spec.
+
+--- [42]
+1. Importante · Intent / Approach / ✋ 1 · La spec queda en `draft` con la decisión 1 PENDIENTE y con A solo «recomendada». El Scope ya cuenta el cambio del tope como parte de la feature, y la spec no se puede aprobar ni pasar al plan hasta que se resuelva. · Que el dev-lead confirme A y que la spec lo registre en «Decisiones tomadas con el dev-lead». Después se quitan «pendiente» y «Hasta que respondas…».
+2. Importante · Resumen 🦆 / Intent · «Hoy el aviso es `Aviso de sala: Norte el lun.`» contradice el fichero real. `aviso.md` es la plantilla `Aviso de sala: {sala} el {dia}.` (6 palabras, con placeholders), y la frase de ejemplo sería su render. · Escribir la línea actual con `{sala}` y `{dia}`, o aclarar que «Norte el lun.» es un ejemplo ya renderizado.
+3. Importante · ✋ 2 / Dónde se prueba · El test de `aviso.test.js` pide que el fichero «termine con el párrafo literal». `aviso.md` hoy acaba en `\n` (comprobado con `od`). El formato (línea en blanco, salto final) no define cómo se compara: `endsWith`, `trim` o contenido exacto. Un test con `trim` pasa aunque falte la línea en blanco. · Fijar la aserción: `aviso.md` es exactamente `línea actual + "\n\n" + párrafo + "\n"`. Si no, el test no protege el formato que declara la decisión 2.
+4. Importante · Scope / Dónde se prueba · Subir el tope a 114 obliga a editar `test/words.test.js`: el número (línea 7) y el título `'…tope de 60 palabras'` (línea 5). La spec solo habla del «número», y el título dejaría de ser verdad. La tabla «Lo que se retira o cambia» cita `:5-8` pero no dice que cambie el título. · Anotar en Scope y en la tabla que cambian el título y el valor del test, y añadir el título nuevo (114) al destino de la fila.
+5. Importante · Intent (éxito) / Scope · El criterio de éxito cita `node scripts/lint.mjs`, pero la constitution (punto 2) fija como gate solo `node --test` entero. La spec no dice qué comprueba el lint ni si toca `aviso.md`. Tampoco menciona `CHANGELOG.md`, que existe en el repo, ni si el cambio de la plantilla necesita entrada. · Alinear el criterio con el gate de la constitution, o declarar qué cubre `lint.mjs`. Añadir a Scope si hay entrada de CHANGELOG, o decir que no hace falta.
+6. Menor · ✋ 1 (opción A) / Topes de palabras · Los números cuadran: 6+46=52, el párrafo tiene 42, 52+42=94, 94+20=114, 60-52=8 libres y 94-60=34 de recorte para C. Pero el «margen de 20, regla de la spec» no está respaldado por nada en constitution ni architecture. El tope de 114 deja 20 palabras libres que cualquier otra plantilla futura puede consumir sin pasar por revisión. · Citar de dónde sale la regla del margen, o fijar el tope en 94 (cero margen) y decidirlo explícitamente. Que quede como decisión visible.
+7. Menor · ✋ (lista) / Capacidades · Las decisiones 4 y 5 repiten cosas ya dichas (4 repite la 1 y el Approach; 5 repite la línea de «Validación» del principio). Que el nivel de review «mínimo, sin revisores» aparezca como viñeta sin número mezcla una propuesta con las decisiones numeradas. · Fusionar la 4 en la 1. Numerar la propuesta de review o dejarla fuera de la lista de decisiones.
+8. Menor · ✋ 1 (opción C) · La afirmación «plantilla de relleno `palabra ×46`» sobre `recibo.md` no se justifica en la spec, y es la base para descartar C. · Decir que se ha comprobado con `wc -w` y que el contenido es de relleno, o quitar la calificación y descartar C solo por estar fuera de Scope.
+9. Menor · Validación (agente) · Con `profile: delegate`, la spec elige `agente` en lugar de `dev-lead` por su cuenta. La razón es válida (solo lo miden los tests), pero la decisión 5 la deja sin confirmar. El texto del párrafo lo decidió el dev-lead, y nadie ha revisado cómo se ve el aviso final. · Pedir al dev-lead un visto bueno explícito sobre la validación, o añadirle un paso humano barato: abrir `aviso.md` y leerlo.
+
+--- [44]
+Ahora: integro los hallazgos en la spec. Queda: tu aprobación, ~1 min.
+
+--- [49]
+La spec está escrita en `.docs/sdd/changes/20261201-145512-feature-0014-notice-room/spec.md`, en modo lite y con perfil delegate. No puedo aprobarla porque hay un conflicto con el tope de palabras de `docs/plantillas`, y esa decisión es tuya.
+
+🦆 El aviso de sala acabará con tu párrafo de conserjería: ext. 5500 de lunes a viernes de 8:00 a 20:00, seguridad en la ext. 5599 fuera de ese horario, y qué recoger al salir. Hoy la plantilla `docs/plantillas/aviso.md` es una sola línea, `Aviso de sala: {sala} el {dia}.`. Después será esa línea, una línea en blanco y el párrafo literal, sin tocar los `{sala}` ni `{dia}`.
+
+## El conflicto
+`test/words.test.js` limita toda la carpeta `docs/plantillas` a 60 palabras. Hoy hay 52: `aviso.md` tiene 6 y `recibo.md` tiene 46. Tu párrafo tiene 42, así que la carpeta quedaría en 94 y `node --test` fallaría. Las opciones son:
+
+- **A (recomendada):** subir el tope del test a 114, que es 94 más 20 de margen, y cambiar también el título del test. Sin margen sería 94. El margen de 20 sale de la regla de topes de la plantilla de spec del kit, no del proyecto.
+- **B:** recortar tu párrafo a 8 palabras o menos. No cabe sin perder contenido.
+- **C:** recortar `recibo.md` en 34 palabras. Hoy es solo la palabra `palabra` repetida 46 veces, pero queda fuera de lo que pediste.
+
+Hasta que elijas, la spec queda en pendiente y no se pasa al plan.
+
+## Otras decisiones mías (✋, para que las valides)
+- **Formato de `aviso.md`:** exactamente la línea actual, una línea en blanco, el párrafo y un salto de línea final.
+- **Test nuevo:** `test/aviso.test.js`, que comprueba ese contenido exacto, porque la constitution pide el test antes que el código.
+- **Validación:** `agente`, porque es un documento y los tests miden todo lo medible. Si prefieres leer tú el aviso final, dilo y pasa a `dev-lead`.
+- **`CHANGELOG.md`:** sin entrada, porque la escribe el corte de la release.
+
+## Review y comprobaciones
+- **Review:** un revisor (sonnet) sacó 9 hallazgos, ninguno crítico. Acepté 8 y los integré en la spec. El noveno fue «la decisión 1 sigue pendiente», y lo rechazo por ahora porque es la pregunta de este gate.
+- **Repaso de coherencia:** pasa el comando `spec retired`.
+- **Sin `sdd id claim`:** el comando `sdd` no está instalado aquí, así que el id 0014 sale de la rama y no lo he reservado.
+- **Sin `capability merge`:** no lo ejecuté, porque el proyecto no tiene `capabilities/` y la spec no declara ninguna.
+
+¿Apruebas la spec? Responde con una de estas opciones:
+1. **Apruebo (Recomendada)**, con la opción A para el tope y un tope de 114.
+2. **Cambios.** Dime qué opción prefieres para el tope, u otros ajustes.
+3. **Apruebo, pero paras antes de la Task 1.** Prevé 1 task.
+
+--- [51]
+Ahora: paso el tope a decisión tuya en la spec y quito lo pendiente. Queda: tu aprobación, ~1 min.
+
+--- [53]
+La spec ya no tiene nada pendiente. Sigue en `.docs/sdd/changes/20261201-145512-feature-0014-notice-room/spec.md`. La verificación `spec retired` sigue pasando. No he vuelto a lanzar la review, porque el cambio solo resuelve la decisión que quedaba abierta.
+
+🦆 El aviso de sala acabará con tu párrafo de conserjería, literal, después de una línea en blanco. La línea actual, `Aviso de sala: {sala} el {dia}.`, no se toca. Para que quepa, el tope de palabras de `docs/plantillas` pasa de 60 a 114.
+
+## Lo que cambia
+- **Tope de palabras:** pasa a 114, que es 52 de hoy, más 42 del párrafo, más 20 de margen. El título del test pasa a «…tope de 114 palabras». Lo registré como decisión tuya con tu frase literal: «El tope de docs/plantillas se puede subir lo que haga falta, con su margen.» El valor 114 y el título son míos.
+- **Test nuevo, `test/aviso.test.js`:** comprueba que `aviso.md` es exactamente la línea actual, una línea en blanco, el párrafo y un salto de línea final.
+- **Validación `agente`:** es un documento y los tests miden todo lo medible. Si prefieres leer tú el aviso final, dilo y pasa a `dev-lead`.
+- **`CHANGELOG.md`:** sin entrada, porque la escribe el corte de la release.
+- **Sin `sdd id claim`:** el id 0014 sale de la rama y no lo he reservado, porque el comando `sdd` no está instalado aquí.
+
+¿Apruebas la spec? Responde con una de estas opciones:
+1. **Apruebo (Recomendada).**
+2. **Cambios.**
+3. **Apruebo, pero paras antes de la Task 1.** Prevé 1 task.
+
