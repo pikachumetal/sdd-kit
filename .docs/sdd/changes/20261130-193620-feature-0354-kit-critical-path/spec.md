@@ -138,6 +138,8 @@ El check separa una función pura que clasifica (filas de la lista, tests de `vi
 
 ## Enmiendas
 
+- 2026-12-01 — Decisión 5 (b): el título se busca entre comillas y vale cualquier final del `name` (`'b'`, `'a > b'`), no «el último segmento literal»; la decisión 4: una fila sin id sale `fila-sin-test: <fila>`; la base se lee con `-M` (un fichero movido sigue siendo de la base) y la configuración de git fijada — por la revisión final y su re-revisión: el criterio literal escondía tests nuevos y borraba los de un fichero movido, el fracaso que nombra el Intent — pasada de fix `310c66152` y `f7e5d5fc9` — sin aprobar
+
 ## Aprobaciones
 
 | Nombre | Fecha | Estado |
