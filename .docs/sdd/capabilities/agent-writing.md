@@ -24,7 +24,8 @@ cómo escribe y prueba el kit lo que lee un agente.
 
 - GIVEN tres escenarios, RED con n = 1 y GREEN con n = 2, a 0,5 $ por sujeto
 - WHEN el agente escribe la previsión con `sdd-agent-writing`
-- THEN además de RED (3 sujetos) y GREEN (6) lleva una tanda de REFACTOR y una partida de controles, pasada de fix y cambio de modelo
+- THEN además de RED (3 sujetos) y GREEN (6) lleva dos tandas de REFACTOR, cada una con sus sujetos, y una partida de controles, pasada de fix y cambio de modelo
+- AND las dos tandas de REFACTOR suman el doble de sujetos que una: dos líneas, o una con sus sujetos doblados
 - AND el total no sale en 4,50 $
 
 ### Una spec que mueve o reescribe reglas medidas dice el destino de cada una, y un test lo comprueba

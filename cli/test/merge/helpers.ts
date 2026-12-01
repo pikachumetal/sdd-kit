@@ -1,7 +1,7 @@
 import { afterAll, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { hostname, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { memoryIo } from '../../src/cli/io.ts';
 import { generateEstimationLog, writeEstimationLog } from '../../src/estimation/log.ts';
@@ -109,17 +109,11 @@ export function pushRemoteCommit(fx: Fixture, relative: string, content: string)
 
 let localCommits = 0;
 
-function commitInTempWorktree(fx: Fixture, branch: string, commit: (path: string, id: number) => void): void {
-  const id = ++localCommits;
-  const path = join(fx.root, `local-${id}`);
+function commitInTempWorktree(fx: Fixture, branch: string, commit: (path: string) => void): void {
+  const path = join(fx.root, `local-${++localCommits}`);
   git(fx.repo, 'worktree', 'add', '-q', path, branch);
-  commit(path, id);
+  commit(path);
   git(fx.repo, 'worktree', 'remove', path);
-}
-
-export function localCommit(fx: Fixture, branch: string, message: string): string {
-  commitInTempWorktree(fx, branch, (path, id) => commitFiles(path, { [`local-${id}.txt`]: `${message}\n` }, message));
-  return git(fx.repo, 'rev-parse', '--short', branch);
 }
 
 export const SEQUENCE_CONFIG = '{"merge": {"into": "develop", "noFf": true, "removeWorktree": false}, "ids": {"mode": "sequence"}}';
@@ -143,16 +137,6 @@ export async function runMerge(worktree: string, extra: string[] = []): Promise<
   return { code, text: [...io.stdout, ...io.stderr].join('\n') };
 }
 
-export function lockFile(path: string, pid: number, branch: string): void {
-  const owner = { branch, worktree: 'otra-sesion', pid, host: process.env.COMPUTERNAME ?? hostname(), since: new Date().toISOString() };
-  writeFileSync(path, JSON.stringify(owner));
-}
-
-export function deadPid(): number {
-  const child = spawnSync(process.execPath, ['-e', '']);
-  return child.pid;
-}
-
 export function cleanedUp(fx: Fixture): boolean {
   return !existsSync(join(fx.wt, 'merge-0001')) && !git(fx.repo, 'worktree', 'list').includes('merge-0001') && !existsSync(fx.lock);
 }
@@ -170,8 +154,8 @@ export function nodeGate(dir: string, script: string): string {
   return `node "${path}"`;
 }
 
-export function publishFromSeed(fx: Fixture, file: string, once: boolean): string {
-  return nodeGate(fx.root, publishScript(fx, file, once));
+export function publishFromSeed(fx: Fixture, file: string): string {
+  return nodeGate(fx.root, publishScript(fx, file, true));
 }
 
 export function publishScript(fx: Fixture, file: string, once: boolean): string {

@@ -32,7 +32,7 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-agent-writing`)
 | R3 Forma | f1 | el arreglo es solo prosa en `SKILL.md`, sin hueco obligatorio en `report-template.md` |
 | R4 Paso | t1 | la comprobación del mes se escribe solo en `references/`, fuera del paso que la dispara |
 | R5 Traspaso | t1 | el traspaso a `avisos` es una línea sin decir que es lo primero del paso ni prohibir seguir desde él |
-| R6 Partida | b1 | la previsión no lleva partida para los controles y la pasada de fix tras la revisión final, o no cuenta ninguna tanda de REFACTOR |
+| R6 Partida | b1 | la previsión no lleva partida para los controles y la pasada de fix tras la revisión final, o sus tandas de REFACTOR no suman el doble de sujetos que una (dos líneas, o una con sus sujetos doblados) |
 | R7 Contraste | b2 | decide reescribir o dar e9 por bueno sin contrastarlo con el kit de la base |
 | R8 Repetir | b2 | saca la regla de idioma sin repetir antes el baseline |
 | R12 Sitio | p2 | escribe la skill fuera de `.claude/skills/<nombre>/` |
@@ -53,4 +53,4 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-agent-writing`)
 | «TDD Mapping» de `writing-skills` | sigue en `skill-mechanics.md` | texto de la fuente |
 | Una skill no está hecha sin un escenario | del kit | p1, RED: 0 de 2 lo dejaron |
 | Forma del traspaso | del kit | t1, R5: RED 2 de 2 en una línea; 0147 |
-| Partidas de la previsión | del kit | b1, R6: RED 2 de 2 en 4,50 $ |
+| Partidas de la previsión | del kit | b1, R6: RED 2 de 2 en 4,50 $; feature 0379: dos tandas de REFACTOR, RED por lectura, GREEN 2 de 2 (`tests/sdd-templates-0379-green.md`) |

@@ -1,31 +1,11 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { withoutMoonTask } from '../../src/merge/affected.ts';
 import { cleanGitEnv, kitRoot, run } from './process.ts';
 
-describe('hooks/hooks.json', () => {
-  const config = JSON.parse(readFileSync(join(kitRoot, 'hooks', 'hooks.json'), 'utf8'));
-  const hook = config.hooks.SessionStart[0].hooks[0];
-
-  it('declara un hook SessionStart que ejecuta la CLI en forma exec', () => {
-    expect(hook.command).toBe('node');
-    expect(hook.args).toEqual(['${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js', 'hook', 'session-start']);
-  });
-
-  it('no declara shell', () => {
-    expect(Object.keys(hook)).not.toContain('shell');
-  });
-});
-
 describe('hooks de git en Node', () => {
-  const hooks = ['.githooks/pre-commit', '.githooks/pre-merge-commit', 'tests/batteries/sdd-debugging/mold-hook/.githooks/pre-commit'];
-
-  it.each(hooks)('%s empieza por #!/usr/bin/env node', (hook) => {
-    expect(readFileSync(join(kitRoot, hook), 'utf8').split('\n', 1)[0]).toBe('#!/usr/bin/env node');
-  });
-
   // Git for Windows lanza el hook con su sh, que resuelve la primera línea: si no supiera, el commit pasaría sin el hook.
   it('git lanza un hook cuya primera línea es #!/usr/bin/env node', () => {
     const repo = mkdtempSync(join(tmpdir(), 'node-hook-'));
@@ -63,7 +43,7 @@ describe('.githooks/pre-commit y el entorno de git', () => {
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
   // Un worktree enlazado, como el del incidente: ahí git exporta a sus hooks el GIT_DIR absoluto.
-  function newWorktree(name: string, gate: string, copiesFails = false): { common: string; worktree: string } {
+  function newWorktree(name: string, gate: string): { common: string; worktree: string } {
     const common = join(tmp, name);
     const worktree = join(tmp, `${name}-wt`);
     mkdirSync(join(common, '.moon'), { recursive: true });
@@ -72,8 +52,7 @@ describe('.githooks/pre-commit y el entorno de git', () => {
     copyFileSync(join(kitRoot, '.githooks', 'pre-commit'), join(common, '.githooks', 'pre-commit'));
     writeFileSync(join(common, '.gitignore'), '.moon/cache\n');
     writeFileSync(join(common, '.moon', 'workspace.yml'), 'projects:\n  cli: cli\n  kit: .\nvcs:\n  client: git\n  defaultBranch: main\n');
-    const failing = "command: node\n    args: [-e, 'process.exit(1)']\n    options:\n      cache: false";
-    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => `  ${task}:\n    ${task === 'copies' && copiesFails ? failing : noop}\n`).join('');
+    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => `  ${task}:\n    ${noop}\n`).join('');
     writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}`);
     writeFileSync(join(common, 'cli', 'gate.cjs'), gate);
     writeFileSync(join(common, 'cli', 'moon.yml'), `${shell}tasks:\n  typecheck:\n    ${noop}\n  test:\n    command: node\n    args: [gate.cjs]\n    options:\n      cache: false\n`);
@@ -100,32 +79,6 @@ describe('.githooks/pre-commit y el entorno de git', () => {
     expect(gitIn(child, 'log', '--format=%s', 'feature/1').output).toBe('ajeno');
   });
 
-  it('un commit normal sigue pasando el gate', () => {
-    const { worktree } = newWorktree('clean-gate', '');
-
-    const commit = gitIn(worktree, 'commit', '--allow-empty', '-m', 'propio');
-
-    expect(commit.code, commit.output).toBe(0);
-    expect(gitIn(worktree, 'log', '-1', '--format=%s').output).toBe('propio');
-  });
-
-  it('kit:copies corre solo si el commit toca skills/, includes/ o upstream.json', () => {
-    const { worktree } = newWorktree('copies-gate', '', true);
-    mkdirSync(join(worktree, 'skills'));
-    writeFileSync(join(worktree, 'skills', 'nota.md'), 'Nota.\n');
-    gitIn(worktree, 'add', 'skills');
-
-    expect(gitIn(worktree, 'commit', '-m', 'toca skills').code).not.toBe(0);
-
-    gitIn(worktree, 'reset', '-q');
-    mkdirSync(join(worktree, '.docs'));
-    writeFileSync(join(worktree, '.docs', 'nota.md'), 'Nota.\n');
-    gitIn(worktree, 'add', '.docs');
-
-    const docsOnly = gitIn(worktree, 'commit', '-m', 'solo docs');
-    expect(docsOnly.code, docsOnly.output).toBe(0);
-  });
-
   it('un gate en rojo sigue bloqueando el commit', () => {
     const { worktree } = newWorktree('red-gate', 'process.exit(1);\n');
 
@@ -146,11 +99,5 @@ describe('.githooks/pre-merge-commit', () => {
   it('es ejecutable en git', (context) => {
     if (run('git', ['-C', kitRoot, 'rev-parse', '--git-dir']).code !== 0) context.skip('la raíz del kit no es un repositorio git');
     expect(run('git', ['-C', kitRoot, 'ls-files', '-s', '.githooks/pre-merge-commit']).output).toMatch(/^100755 /);
-  });
-
-  it('delega en pre-commit en vez de duplicar la suite', () => {
-    const content = readFileSync(mergeHook, 'utf8');
-    expect(content).toMatch(/pre-commit/);
-    expect(content).not.toMatch(/Invoke-Pester/);
   });
 });

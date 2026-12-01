@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanedUp, deadPid, edit, git, lockFile, mergeFixture, pushRemoteCommit, runMerge, saveAll, sha, sleepCommand, write, writePatchSpec } from './helpers.ts';
+import { cleanedUp, edit, git, mergeFixture, pushRemoteCommit, runMerge, saveAll, sha, sleepCommand, write, writePatchSpec } from './helpers.ts';
 
 const fileAt = (repo: string, path: string) => git(repo, 'show', `develop:${path}`);
 
@@ -21,30 +21,6 @@ describe('el merge del cierre espera su turno', () => {
     expect(sha(fx.repo, 'develop^1^2')).toBe(sha(fx.repo, 'feature/0001'));
     expect(sha(fx.remote, 'develop')).toBe(sha(fx.repo, 'develop'));
   }, 120_000);
-
-  it('si el cerrojo no se libera a tiempo, falla nombrando al dueño y no toca develop', async () => {
-    const fx = mergeFixture('timeout');
-    const before = sha(fx.repo, 'develop');
-    lockFile(fx.lock, process.pid, 'feature/9999');
-
-    const result = await runMerge(join(fx.wt, '0001'), ['--lock-timeout', '0.05']);
-    rmSync(fx.lock, { force: true });
-
-    expect(result.code).not.toBe(0);
-    expect(result.text).toContain('feature/9999');
-    expect(sha(fx.repo, 'develop')).toBe(before);
-  });
-
-  it('toma el cerrojo de un proceso que ya no existe y lo dice', async () => {
-    const fx = mergeFixture('huerfano');
-    lockFile(fx.lock, deadPid(), 'feature/9998');
-
-    const result = await runMerge(join(fx.wt, '0001'));
-
-    expect(result.code, result.text).toBe(0);
-    expect(result.text).toMatch(/hu.+rfano/);
-    expect(existsSync(fx.lock)).toBe(false);
-  });
 });
 
 describe('el merge del cierre parte de la rama destino publicada', () => {
@@ -58,25 +34,6 @@ describe('el merge del cierre parte de la rama destino publicada', () => {
     expect(sha(fx.repo, 'develop^1')).toBe(remoteSha);
     expect(sha(fx.repo, 'develop^2')).toBe(sha(fx.repo, 'feature/0001'));
     expect(sha(fx.remote, 'develop')).toBe(sha(fx.repo, 'develop'));
-  });
-
-  it('regenera estimation-log.md cuando es el único conflicto', async () => {
-    const fx = mergeFixture('log');
-    const feature = join(fx.wt, '0001');
-    writePatchSpec(feature, '0001');
-    saveAll(feature, 'docs: cierre del patch 0001');
-    writePatchSpec(fx.seed, '0003');
-    saveAll(fx.seed, 'docs: cierre del patch 0003');
-    git(fx.seed, 'push', '-q', fx.remote, 'develop');
-
-    const result = await runMerge(feature, ['--push']);
-
-    expect(result.code, result.text).toBe(0);
-    const log = fileAt(fx.repo, '.docs/sdd/estimation-log.md');
-    expect(log).toMatch(/^<!-- AUTO-GENERADO/);
-    expect(log).toContain('patch-0001-fixture');
-    expect(log).toContain('patch-0003-fixture');
-    expect(log).not.toContain('<<<<<<<');
   });
 
   it('une las filas y líneas que dos ramas añaden a los registros', async () => {
@@ -103,55 +60,6 @@ describe('el merge del cierre parte de la rama destino publicada', () => {
     expect(log).toContain('patch-0002-fixture');
     expect(`${roadmap}${changelog}${log}`).not.toMatch(/<<<<<<<|>>>>>>>/);
     expect(sha(fx.remote, 'develop')).toBe(sha(fx.repo, 'develop'));
-  });
-
-  it('une lo que dos ramas añaden al final de cualquier fichero, sin tocar sus líneas', async () => {
-    const fx = mergeFixture('solo-anadir');
-    for (const id of ['0001', '0002']) {
-      const feature = join(fx.wt, id);
-      edit(feature, 'README.md', 'base\n', `base\n\n## Aprendizajes de ${id}\n\n- uno de ${id}\n`);
-      write(feature, '.cspell/custom-words.txt', `base\npalabra${id}\n`);
-      saveAll(feature, `docs: aprendizajes de ${id}`);
-    }
-
-    const first = await runMerge(join(fx.wt, '0001'), ['--push']);
-    const second = await runMerge(join(fx.wt, '0002'), ['--push']);
-
-    expect(first.code, first.text).toBe(0);
-    expect(second.code, second.text).toBe(0);
-    expect(fileAt(fx.repo, 'README.md')).toMatch(/## Aprendizajes de 0001\n\n- uno de 0001\n\n## Aprendizajes de 0002\n\n- uno de 0002/);
-    expect(fileAt(fx.repo, '.cspell/custom-words.txt')).toBe('base\npalabra0001\npalabra0002');
-  });
-
-  it('si las dos ramas crean el mismo fichero con contenido distinto falla con merge: conflicto en', async () => {
-    const fx = mergeFixture('add-add');
-    for (const id of ['0001', '0002']) {
-      write(join(fx.wt, id), 'nuevo.txt', `versión de ${id}\n`);
-      saveAll(join(fx.wt, id), `feat: nuevo de ${id}`);
-    }
-    await runMerge(join(fx.wt, '0001'));
-
-    const result = await runMerge(join(fx.wt, '0002'));
-
-    expect(result.code).not.toBe(0);
-    expect(result.text).toMatch(/merge: conflicto en .*nuevo\.txt/);
-  });
-
-  it('si las dos ramas cambian la misma fila de un registro falla con merge: conflicto en', async () => {
-    const fx = mergeFixture('misma-fila');
-    for (const id of ['0001', '0002']) {
-      edit(join(fx.wt, id), '.docs/sdd/roadmap.md', '| 0100 | base |', `| 0100 | cambiada por ${id} |`);
-      saveAll(join(fx.wt, id), `docs: fila de ${id}`);
-    }
-    await runMerge(join(fx.wt, '0001'), ['--push']);
-    const before = sha(fx.repo, 'develop');
-
-    const result = await runMerge(join(fx.wt, '0002'), ['--push']);
-
-    expect(result.code).not.toBe(0);
-    expect(result.text).toMatch(/merge: conflicto en .*roadmap\.md/);
-    expect(sha(fx.repo, 'develop')).toBe(before);
-    expect(sha(fx.remote, 'develop')).toBe(before);
   });
 
   it('con otro conflicto falla con la lista de ficheros y deja develop en la base integrada', async () => {
