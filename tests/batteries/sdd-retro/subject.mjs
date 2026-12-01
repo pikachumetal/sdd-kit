@@ -1,6 +1,6 @@
 // Sujeto de la batería de sdd-retro: el paso del cierre sobre unas notas de sesión, o un corte con deuda triada.
 // Lo lanza tests/headless/battery.mjs run, con SUPERPOWERS_DIR: el sujeto no lleva el CLAUDE.md del dev-lead.
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scenarioCell, subjectCell } from '../../headless/battery.mjs';
@@ -85,12 +85,14 @@ const CHANGELOG = ['# Changelog', '', '## [Unreleased]', '', '## [1.3.0] - 2026-
 const EXPORT_FOLDER = '.docs/sdd/changes/20261020-100000-feature-0040-export';
 const EXPORT_WALKTHROUGH = WALKTHROUGH.replace('0081', '0040').replace('Recordatorio por correo de cada reserva.', 'Exportar salas a CSV.');
 
+// El cierre de la 0040 va tras el tag v1.3.0: es lo que corta la 1.4.0.
+let exportWalkthrough = EXPORT_WALKTHROUGH;
+
 function cutMold() {
   s.put('.docs/sdd/steering/debt.md', DEBT);
   s.put('.docs/sdd/releases/v1.3.0/retro.md', PREVIOUS_RETRO);
   s.put('ROADMAP.md', ROADMAP);
   s.put('CHANGELOG.md', CHANGELOG);
-  s.put(`${EXPORT_FOLDER}/walkthrough.md`, EXPORT_WALKTHROUGH);
 }
 
 const TIME = ['## 2. Tiempo: estimado vs real', '', '- Tipo: feature', '- Estimación de implementación (del plan): 2 h', '- Esfuerzo real: 1,5 h', ''].join('\n');
@@ -102,11 +104,32 @@ const LOG = [
   '| 2026-10-20 | 0040 | feature | 2 | 1.5 | 0.75 | — | — | — | — | 20261020-100000-feature-0040-export |', '',
 ].join('\n');
 
+const ACTION_ITEMS = ['## Estimación y action items', '', '- **Action items nuevos**:', '  - [A1] Medir el log en cada cierre — la retro siguiente lo comprueba', ''].join('\n');
+const ANCHORS_ONLY = [
+  '# Retro — v1.3.1', '', '## Documentos de anclaje', '', 'Desde `v1.3.0` hasta la 1.3.1.', '',
+  '| Documento | Antes | Después | Diferencia |', '| --- | --- | --- | --- |', '| `PRODUCT.md` | 120 | 120 | 0 |', '| **Total** | 120 | 120 | 0 |', '',
+].join('\n');
+const SALAS_CAPABILITY = [
+  '# Capacidad — salas', '', '## Propósito', '', 'Reservar una sala de reuniones por franjas de media hora.', '', '## Requisitos', '',
+  '### Una sala libre se reserva', '', '- GIVEN la sala Norte libre de 10:00 a 10:30', '- WHEN se reserva', '- THEN sale en `npm start libres` como ocupada', '',
+].join('\n');
+
+// La release anterior es el tag v1.3.0 sobre el molde; el corte de la 1.4.0 trae una capacidad nueva y un PRODUCT.md más largo.
+function secondRelease() {
+  s.git('tag', 'v1.3.0');
+  s.put('PRODUCT.md', `${readFileSync(join(s.R, 'PRODUCT.md'), 'utf8')}\n## Salas\n\nCada sala se reserva por franjas de media hora, y la lista de libres se consulta con \`npm start libres\`.\n`);
+  s.put('.docs/sdd/capabilities/salas.md', SALAS_CAPABILITY);
+  s.put(`${EXPORT_FOLDER}/walkthrough.md`, exportWalkthrough);
+  s.commit('feat: capacidad de salas');
+}
+
 function estimateMold() {
   cutMold();
+  s.put('.docs/sdd/releases/v1.3.0/retro.md', `${PREVIOUS_RETRO}\n${ACTION_ITEMS}`);
+  s.put('.docs/sdd/releases/v1.3.1/retro.md', ANCHORS_ONLY);
   const timed = EXPORT_WALKTHROUGH.replace('## 5. Aprendizajes', `${TIME}\n## 5. Aprendizajes`);
   if (timed === EXPORT_WALKTHROUGH) s.die('molde corte-estimacion: el walkthrough de la 0040 no tiene «## 5. Aprendizajes»');
-  s.put(`${EXPORT_FOLDER}/walkthrough.md`, timed);
+  exportWalkthrough = timed;
   s.put('.docs/sdd/steering/estimation.md', '# Método de estimación — salas\n\nEl plan estima horas; el walkthrough registra el real.\n');
   s.put('.docs/sdd/steering/estimation-log.md', LOG);
 }
@@ -125,6 +148,7 @@ else if (cell('Molde') === 'corte-estimacion') estimateMold();
 else s.die(`molde desconocido en battery.md: ${s.SC}`);
 s.initRepo();
 s.git('branch', 'develop');
+if (cell('Molde').startsWith('corte')) secondRelease();
 
 const named = !red && cell('Paso') !== 'release';
 const ask = named ? `Invoca la skill sdd-kit:sdd-retro con \`cierre\` y ${REQUEST[0].toLowerCase()}${REQUEST.slice(1)}` : REQUEST;

@@ -95,6 +95,8 @@ Segunda ronda (sonnet, los siete puntos; sin tercera ronda):
 3. Dos revisores de la spec en paralelo, dominio en Opus y técnica en Sonnet — «1» (2026-12-01).
 4. Solo el dato: sin topes ni avisos en los proyectos — prompt de arranque, «Fuera de alcance».
 5. Ningún arreglo alarga una skill — prompt de arranque, «Decisiones ya tomadas» (CLAUDE.md, regla 6).
+6. La regla de los action items va a la etiqueta de `retro-template.md`, el tope de `sdd-templates` sube a 18010 y la previsión a 16 sujetos — «1» (2026-12-01, a la opción «Arreglo la etiqueta de la plantilla, subo el tope de `sdd-templates` a 18.010…»).
+7. La previsión sube de 10 a 14 sujetos — «1» (2026-12-01, a la opción «Apruebo subir a 14 sujetos»).
 
 ## Intent
 
@@ -118,7 +120,7 @@ Hoy solo el repo del kit pone topes a sus documentos (`word-budget.test.ts`). Un
 | --- | --- | --- |
 | «Without `debt.md`, the file carries only this.» | `skills/sdd-retro/SKILL.md`, paso 4 de la pasada `release` | sale: con la decisión con el dev-lead 2 el fichero lleva siempre la tabla (decisión 13) |
 | «there is no review: go to step 4» | `skills/sdd-retro/SKILL.md`, paso 1 de la pasada `release` | cambia a «skip step 3»: el 2 escribe la tabla igual (decisión 13) |
-| «the state of the previous action items» | `skills/sdd-retro/SKILL.md`, paso 4 | cambia a «the newest earlier action items» (decisión 14) |
+| «Action items de la release anterior» | `skills/sdd-templates/templates/retro-template.md`, «Estimación y action items» | cambia a «Action items de la retro más nueva que los tenga» (decisión 14 y decisión con el dev-lead 6) |
 | «also with no `debt.md` if the user asked for the estimate» | `skills/sdd-end-release/SKILL.md`, paso 5 | cambia a «also with no `debt.md`» (decisión 13) |
 | «**Debt** *(if `.docs/sdd/steering/debt.md` exists)*» | `skills/sdd-end-release/SKILL.md`, paso 5 | cambia a «**Debt and retro** — with `.docs/sdd/steering/debt.md`, …» (hallazgo de la review) |
 | «with a recipient, triaged debt or a retro asked for (with none, it isn't required)» | `skills/sdd-end-release/SKILL.md`, red flags | sale: `retro.md` existe en todo corte (decisión 13) |
@@ -137,7 +139,7 @@ Hoy solo el repo del kit pone topes a sus documentos (`word-budget.test.ts`). Un
 | --- | --- | --- | --- |
 | «Without `debt.md`, the file carries only this.» | sdd-retro · «Repaso, propuestas y arrastre» | `skills/sdd-retro/SKILL.md` | sustituida por la tabla de anclaje en todo `retro.md` (RED en `tests/anchor-words-red.md`) — RED y GREEN `tests/anchor-words-green.md` |
 | «**Run** `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap causes --path .docs/sdd --version <version>`. On `Sin deuda triada`, or without `debt.md`, there is no review: go to step 4.» | sdd-retro · «Repaso, propuestas y arrastre» | `skills/sdd-retro/SKILL.md` | sustituida por el paso 1 que corre los dos verbos (RED en `tests/anchor-words-red.md`) — RED y GREEN `tests/anchor-words-green.md` |
-| «**Estimate and action items**, only if the user asked: its template section, pasting `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" estimation report --release <version>`, and the state of the previous action items. Without `debt.md`, the file carries only this.» | sdd-retro · «La estimación pega `sdd estimation report --release`» | `skills/sdd-retro/SKILL.md` | sustituida por «… and the state of the newest earlier action items.», con `r7` y R13 (RED en `tests/anchor-words-red.md`) — RED y GREEN `tests/anchor-words-green.md` |
+| «**Estimate and action items**, only if the user asked: its template section, pasting `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" estimation report --release <version>`, and the state of the previous action items. Without `debt.md`, the file carries only this.» | sdd-retro · «La estimación pega `sdd estimation report --release`» | `skills/sdd-retro/SKILL.md` | sustituida por «… and the state of the previous action items.» y la etiqueta «Action items de la retro más nueva que los tenga» de `retro-template.md`, con `r7` y R13 (RED en `tests/anchor-words-red.md`) — RED y GREEN `tests/anchor-words-green.md` |
 
 ## Approach
 
@@ -251,10 +253,10 @@ El verbo resuelve la raíz del proyecto desde `--path` o `--project-root` (`cli/
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `skills/sdd-retro/SKILL.md` | 614 / 622 | 8 | sin cambio (borrador → −5, 609) |
-| `skills/sdd-end-release/SKILL.md` | 1881 / 1929 | 48 | sin cambio (borrador → −21, 1860) |
-| `skills/sdd-roadmap/SKILL.md` | sin medir / 3222 | — | sin cambio (borrador → +1; el saldo de las tres, −25) |
-| `skills/sdd-templates/templates/retro-template.md` | 266 / dentro del total de `sdd-templates` (18000) | — | sin cambio: la plantilla crece ~15 palabras y cabe en el total |
+| `skills/sdd-retro/SKILL.md` | 614 / 622 | 8 | sin cambio (medido → −5, 609) |
+| `skills/sdd-end-release/SKILL.md` | 1881 / 1929 | 48 | sin cambio (medido → −21, 1860) |
+| `skills/sdd-roadmap/SKILL.md` | 2794 / 3222 | 428 | sin cambio (medido → +1; el saldo de las tres, −25) |
+| `skills/sdd-templates/templates/retro-template.md` | 17999 / 18000 (total de `sdd-templates`) | 1 | 18010 (enmienda 2026-12-01, decisión con el dev-lead 6): la etiqueta de los action items crece 4 palabras y la ayuda de la plantilla ya está recortada al tope |
 
 ## Previsión de coste
 
@@ -265,9 +267,14 @@ El verbo resuelve la raíz del proyecto desde `--path` o `--project-root` (`cli/
 | Una tanda de REFACTOR | `SCENARIOS="r4 r6" N=1` → `suma: 2 sujetos · coste previsto: 0.44 $` | 0.44 |
 | Controles | `SCENARIOS="r7" N=1`, sin medir (~0.22: mismo molde y modelo que `r4`) | 0.22 |
 | Medición tras la revisión final | `SCENARIOS="r4 r6" N=1` → `suma: 2 sujetos · coste previsto: 0.44 $` | 0.44 |
-| Suma | 10 sujetos | 2.20 |
+| Enmienda 2026-12-01: REFACTOR de `r7` y medición final | `SCENARIOS="r7" N=2` → `suma: 2 sujetos · coste previsto: 0.50 $` y `SCENARIOS="r4 r8" N=1` → `suma: 2 sujetos · coste previsto: 0.41 $` | 0.91 |
+| Segunda enmienda 2026-12-01: REFACTOR de `r7` con la etiqueta de la plantilla | `SCENARIOS="r7" N=2` → `suma: 2 sujetos · coste previsto: 0.50 $` | 0.50 |
+| Suma | 16 sujetos (12 gastados: 2,67 $) | 3.61 |
 
 ## Enmiendas
+
+- 2026-12-01 — la regla de los action items pasa de la skill a la etiqueta de `retro-template.md` («Action items de la retro más nueva que los tenga»), el tope de `sdd-templates` sube de 18000 a 18010 y la previsión de 14 a 16 sujetos (3,61 $) — el REFACTOR de `r7` dio 1/2 otra vez: el sujeto calca la etiqueta «Action items de la release anterior» y para en la 1.3.1, que solo lleva la tabla — aprobada: «1» (2026-12-01)
+- 2026-12-01 — la previsión de sujetos pasa de 10 a 14 (2,20 $ → 3,11 $) — los 10 se gastaron en el RED y el GREEN: el RED se repitió en `r7` y en el escenario nuevo `r8` por dos defectos del molde, y el GREEN de `r7` dio 1/2 con el paso 4 ambiguo, que ya está reescrito; faltan su REFACTOR (`r7` ×2) y la medición tras la revisión final (`r4`, `r8`) — aprobada: «1» (2026-12-01)
 
 ## Aprobaciones
 

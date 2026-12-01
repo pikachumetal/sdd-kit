@@ -2,7 +2,7 @@
 
 ## Propósito
 
-la mejora del entorno del proyecto: señales del cierre y repaso por causa de cada release.
+la mejora del entorno del proyecto: señales del cierre, y repaso por causa y palabras de los documentos de anclaje de cada release.
 
 ## Requisitos
 
