@@ -1,9 +1,5 @@
 # Camino crítico — sdd-kit
 
-> Propuesta de la feature 0354 (decisiones 12 y 13 de su spec): el dev-lead la revisa —acepta, quita o añade filas— y pega el resultado en `.docs/sdd/steering/critical-path.md`, sin este bloque. La cobertura es `cli:test-slow` (`*.slow.test.ts`); los tests de `cli:test` se quedan en la base sin estar aquí. Criterios de la plantilla: **A** (si se rompe, el kit deja de funcionar, alguien hace lo que no debe o se pierde lo guardado), **B** (se ha roto dos veces o más y este test caza esas roturas), **C** (el camino feliz de una funcionalidad clave, que elige una persona) y **Arnés** (impide que la suite dé verdes falsos).
->
-> Evidencia buscada en los 2026-11-30 en `.docs/sdd/field-reports/`: casi todas las menciones a tests lentos son rojos de carga (timeouts), no roturas cazadas; ningún test llega a B. Las filas A se justifican por lo que se pierde si el camino se rompe. Medida de esta lista sobre la pasada del 2026-11-30 de `cli:test-slow` (619 tests, 4.162 s de CPU): ver «Peso» al final.
-
 | Nivel | Camino | Crit. | Test | Evidencia |
 | --- | --- | --- | --- | --- |
 | Integración | un cierre con la verificación en rojo no llega a develop | A | `merge/failures.slow.test.ts › un merge del cierre que falla deja la rama destino como estaba › con la verificación en rojo no fusiona, no empuja y limpia` | si se rompe, un rojo entra en develop y en el remoto |
