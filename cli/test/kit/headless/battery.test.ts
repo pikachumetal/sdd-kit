@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BatteryError, main, planLines, runBattery, verdict } from '../../../../tests/headless/battery.mjs';
+import { BatteryError, main, moldFingerprint, planLines, runBattery, verdict } from '../../../../tests/headless/battery.mjs';
 import { memoryFs, type MemoryFs } from './memory-fs.ts';
 
 // Una raíz absoluta en la plataforma que corre: el CI corre esta suite en Linux.
@@ -987,5 +987,219 @@ describe('fila K de la batería del entrevistador', () => {
     ['otra skill con el mismo prefijo', '>>> Skill: sdd-kit:sdd-grilling-x\n<<< ok'],
   ])('K: %s no casa', (_name, call) => {
     expect(loads(finished(call))).toBe(false);
+  });
+});
+
+describe('freno de la pasada en seco (battery.mjs run)', () => {
+  type GitReply = { code: number; stdout: string };
+  type Git = (args: string[]) => GitReply;
+  const CHECKED = join(RUNS, 'dry', 'battery', 'checked');
+  const LEFT = '$ node x\ncódigo: 0\nok\n\n';
+  const NOT_CHECKED = (ids: string) => `sin pasada en seco del molde actual: ${ids} — lánzala con DRY_RUN=1, el mismo RUNS_DIR y la misma PHASE`;
+  const UNDECLARED = 'r1 es nuevo y no declara su punto: añade s.leave o una fila mold:';
+  const ROW = { Id: 'r1', Petición: 'Apunta lo del filtro.', Molde: 'salas' };
+  const WITHOUT_R1 = TOY.replace(/^\| r1 .*\n/m, '');
+  const baseOf = (table: string | null): Git => (args) => {
+    if (args[0] === 'rev-parse') return { code: 0, stdout: 'abc\n' };
+    if (args[0] === 'show') return table === null ? { code: 128, stdout: '' } : { code: 0, stdout: table };
+    return { code: 1, stdout: '' };
+  };
+  const noBase: Git = () => ({ code: 1, stdout: '' });
+
+  function fakeWith(fs: MemoryFs, { git, left = () => LEFT }: { git?: Git; left?: (label: string) => string } = {}) {
+    const fake = fakeDeps(fs);
+    const launch = fake.deps.launch;
+    Object.assign(fake.deps, {
+      ...(git ? { git } : {}),
+      launch: (request: LaunchRequest) => {
+        const launched = launch(request);
+        const [, label, , out] = request.args;
+        fs.write(join(out, `${label}.left.txt`), left(label));
+        return launched;
+      },
+    });
+    return fake;
+  }
+
+  async function dry(fs: MemoryFs, overrides: Record<string, string> = {}, options: Parameters<typeof fakeWith>[1] = {}) {
+    const fake = fakeWith(fs, options);
+    await runBattery(env({ STEPS: 'roadmap', ...overrides }), CWD, fake.deps);
+    return fake;
+  }
+
+  const realEnv = (overrides: Record<string, string> = {}) => env({ STEPS: 'roadmap', DRY_RUN: '', ...overrides });
+  const labels = (fake: ReturnType<typeof fakeDeps>) => fake.launched.map((request) => request.args[1]);
+
+  it('frena sin marca con código 4 y no lanza', async () => {
+    const fake = fakeWith(toyFs());
+    await expect(runBattery(realEnv(), CWD, fake.deps)).rejects.toMatchObject({ code: 4, message: NOT_CHECKED('r1, r2') });
+    expect(fake.launched).toEqual([]);
+  });
+
+  it('tras la pasada en seco, la tanda real lanza', async () => {
+    const fs = toyFs();
+    await dry(fs);
+    const fake = fakeWith(fs);
+    await runBattery(realEnv(), CWD, fake.deps);
+    expect(labels(fake)).toEqual(['r2-1', 'r1-1', 'r1-2']);
+  });
+
+  it('la marca lleva la huella y la salida de s.leave', async () => {
+    const fs = toyFs();
+    await dry(fs);
+    const mark = fs.read(join(CHECKED, 'r1.txt'));
+    expect(mark).toMatch(/^huella: [0-9a-f]{64}\n/);
+    expect(mark).toContain('## r1-1\n$ node x');
+    expect(mark).toContain('## r1-2\n$ node x');
+  });
+
+  it('un molde roto no deja marca; tampoco un sujeto sin tools.txt', async () => {
+    const fs = toyFs();
+    fs.write(join(OUT, 'r1-1.mold.txt'), 'molde roto: x\n');
+    await dry(fs);
+    expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
+    expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(true);
+
+    const other = toyFs();
+    const fake = fakeWith(other);
+    const launch = fake.deps.launch;
+    Object.assign(fake.deps, {
+      launch: (request: LaunchRequest) => {
+        const launched = launch(request);
+        if (request.args[1] === 'r2-1') other.remove(join(OUT, 'r2-1.tools.txt'));
+        return launched;
+      },
+    });
+    await runBattery(env({ STEPS: 'roadmap' }), CWD, fake.deps);
+    expect(other.exists(join(CHECKED, 'r2.txt'))).toBe(false);
+  });
+
+  it.each([
+    ['subject.mjs', 'r1, r2', (fs: MemoryFs) => fs.write(join(DIR, 'subject.mjs'), 'otro molde\n')],
+    ['un fichero de una subcarpeta', 'r1, r2', (fs: MemoryFs) => fs.write(join(DIR, 'mold-a', 'b.md'), 'nuevo\n')],
+    ['la celda Molde', 'r1', (fs: MemoryFs) => fs.write(TABLE, fs.read(TABLE).replace('| Apunta lo del filtro. | salas |', '| Apunta lo del filtro. | otro |'))],
+  ])('cambiar %s vuelve a frenar', async (_name, ids, change) => {
+    const fs = toyFs();
+    await dry(fs);
+    change(fs);
+    await expect(runBattery(realEnv(), CWD, fakeWith(fs).deps)).rejects.toMatchObject({ code: 4, message: NOT_CHECKED(ids) });
+  });
+
+  it('cambiar n no frena', async () => {
+    const fs = toyFs();
+    await dry(fs);
+    fs.write(TABLE, fs.read(TABLE).replace('| 2 | 2/2 | sonnet | toy |', '| 1 | 1/1 | sonnet | toy |'));
+    const fake = fakeWith(fs);
+    await runBattery(realEnv(), CWD, fake.deps);
+    expect(labels(fake)).toEqual(['r2-1', 'r1-1']);
+  });
+
+  it('la marca es de su fase', async () => {
+    const fs = toyFs();
+    await dry(fs, { PHASE: 'red' });
+    await expect(runBattery(realEnv({ PHASE: 'green' }), CWD, fakeWith(fs).deps)).rejects.toMatchObject({ code: 4, message: NOT_CHECKED('r1, r2') });
+  });
+
+  it('la huella no cambia con CRLF, el orden de fs.list ni un fichero oculto', () => {
+    const lf = memoryFs();
+    lf.write(join(DIR, 'subject.mjs'), 'a\nb\n');
+    lf.write(join(DIR, 'mold-a', 'x.md'), 'x\n');
+    lf.write(join(DIR, 'mold-b', 'y.md'), 'y\n');
+    const crlf = memoryFs();
+    crlf.write(join(DIR, 'subject.mjs'), 'a\r\nb\r\n');
+    crlf.write(join(DIR, 'mold-a', 'x.md'), 'x\r\n');
+    crlf.write(join(DIR, 'mold-b', 'y.md'), 'y\n');
+    crlf.write(join(DIR, '.DS_Store'), 'basura');
+    const reversed = { ...crlf, list: (dir: string) => crlf.list(dir).reverse() };
+    expect(moldFingerprint(DIR, ROW, [], reversed)).toBe(moldFingerprint(DIR, ROW, [], lf));
+  });
+
+  it('la huella recorre subcarpetas y lleva las filas mold:', () => {
+    const fs = memoryFs();
+    fs.write(join(DIR, 'mold-a', 'x.md'), 'x\n');
+    const before = moldFingerprint(DIR, ROW, [], fs);
+    const moldRow = { Fila: 'M1 Señal', Escenarios: 'r1', 'Falla si…': '`mold: w.md /x/`' };
+    expect(moldFingerprint(DIR, ROW, [moldRow], fs)).not.toBe(before);
+    fs.write(join(DIR, 'mold-a', 'x.md'), 'y\n');
+    expect(moldFingerprint(DIR, ROW, [], fs)).not.toBe(before);
+  });
+
+  it('con SCENARIOS solo se marcan los lanzados, y el freno nombra solo los que no tienen marca', async () => {
+    const fs = toyFs();
+    await dry(fs, { SCENARIOS: 'r1' });
+    expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+    expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(false);
+    await expect(runBattery(realEnv(), CWD, fakeWith(fs).deps)).rejects.toMatchObject({ code: 4, message: NOT_CHECKED('r2') });
+  });
+
+  it('una marca sobrevive a otra pasada en seco de otro escenario', async () => {
+    const fs = toyFs();
+    await dry(fs, { SCENARIOS: 'r1' });
+    await dry(fs, { SCENARIOS: 'r2' });
+    expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+    expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(true);
+  });
+
+  it('--resume sin marca frena; con marca válida, lanza', async () => {
+    const fs = toyFs();
+    await expect(runBattery(realEnv(), CWD, fakeWith(fs).deps, { resume: true })).rejects.toMatchObject({ code: 4 });
+    await dry(fs);
+    const fake = fakeWith(fs);
+    await runBattery(realEnv(), CWD, fake.deps, { resume: true });
+    expect(labels(fake)).toEqual(['r2-1', 'r1-1', 'r1-2']);
+  });
+
+  describe('un escenario nuevo declara su punto', () => {
+    const git = baseOf(WITHOUT_R1);
+
+    it('nuevo sin declarar no deja marca y frena con su texto', async () => {
+      const fs = toyFs();
+      await dry(fs, {}, { git, left: () => '' });
+      expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
+      await expect(runBattery(realEnv(), CWD, fakeWith(fs, { git }).deps)).rejects.toMatchObject({ code: 4, message: UNDECLARED });
+    });
+
+    it('nuevo con una etiqueta vacía y otra no deja marca', async () => {
+      const fs = toyFs();
+      await dry(fs, {}, { git, left: (label) => (label === 'r1-1' ? '' : LEFT) });
+      expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+    });
+
+    it('nuevo con una fila mold: deja marca', async () => {
+      const fs = toyFs();
+      fs.write(TABLE, `${TOY}\n| Fila | Escenarios | Falla si… |\n| --- | --- | --- |\n| M1 Señal | r1 | \`mold: walkthrough.md /^Validación/\` |\n`);
+      await dry(fs, {}, { git, left: () => '' });
+      expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+    });
+
+    it('un escenario de la base sin declaraciones deja marca', async () => {
+      const fs = toyFs();
+      await dry(fs, {}, { git, left: () => '' });
+      expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(true);
+    });
+
+    it('cambiar la celda Molde de un escenario de la base lo hace nuevo', async () => {
+      const fs = toyFs();
+      fs.write(TABLE, TOY.replace('| Reordena el roadmap. | salas |', '| Reordena el roadmap. | otro |'));
+      await dry(fs, {}, { git: baseOf(TOY), left: () => '' });
+      expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(false);
+      expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+    });
+
+    it('batería ausente de la base: todos nuevos', async () => {
+      const fs = toyFs();
+      await dry(fs, {}, { git: baseOf(null), left: () => '' });
+      expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
+      expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(false);
+    });
+
+    it('sin origin/develop no aplica la regla y avisa antes de los veredictos', async () => {
+      const fs = toyFs();
+      const fake = await dry(fs, {}, { git: noBase, left: () => '' });
+      expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
+      const warning = fake.log.indexOf('sin origin/develop: no compruebo escenarios nuevos');
+      expect(warning).toBeGreaterThanOrEqual(0);
+      expect(warning).toBeLessThan(fake.log.findIndex((line) => line.startsWith('r1 · ')));
+    });
   });
 });
