@@ -946,3 +946,52 @@ describe('Fallos de la limpieza, el tope, los puertos y la copia del kit (lib.mj
     expect(errLine(fs)).toBe('puertos del sujeto: 4300 · escuchando al acabar: ninguno');
   });
 });
+
+describe('En seco, la salida de lo que el molde deja (lib.mjs)', () => {
+  type ShellReply = { code: number; stdout: string; stderr: string };
+  const withShell = (overrides: Env, replies: Record<string, ShellReply>) => {
+    const started = start(overrides);
+    Object.assign(started.deps, { shell: async (command: string) => replies[command] });
+    return started;
+  };
+  const left = (fs: MemoryFs) => fs.read(join(OUT, 'a-1.left.txt'));
+
+  it('en seco guarda la salida de s.leave en <etiqueta>.left.txt', async () => {
+    const { subject, fs } = withShell({ DRY_RUN: '1' }, { 'node x': { code: 0, stdout: 'Norte\n', stderr: '' } });
+    subject.leave('node x', { code: 0, output: 'Norte' });
+
+    await subject.launch('Haz la tarea.');
+
+    expect(left(fs)).toBe('$ node x\ncódigo: 0\nNorte\n\n');
+  });
+
+  it('en seco sin s.leave escribe .left.txt vacío', async () => {
+    const { subject, fs } = start({ DRY_RUN: '1' });
+
+    await subject.launch('Haz la tarea.');
+
+    expect(left(fs)).toBe('');
+  });
+
+  it('en seco guarda la salida de s.leave también al fallar', async () => {
+    const { subject, fs } = withShell({ DRY_RUN: '1' }, {
+      'node uno': { code: 1, stdout: '', stderr: 'rojo\n' },
+      'node dos': { code: 0, stdout: 'nunca\n', stderr: '' },
+    });
+    subject.leave('node uno');
+    subject.leave('node dos');
+
+    await expect(subject.launch('Haz la tarea.')).rejects.toBeInstanceOf(Exited);
+
+    expect(left(fs)).toBe('$ node uno\ncódigo: 1\nrojo\n\n');
+    expect(fs.exists(join(OUT, 'a-1.mold.txt'))).toBe(true);
+  });
+
+  it('fuera de seco no escribe .left.txt', async () => {
+    const { subject, fs } = start();
+
+    await subject.launch('Haz la tarea.');
+
+    expect(fs.exists(join(OUT, 'a-1.left.txt'))).toBe(false);
+  });
+});

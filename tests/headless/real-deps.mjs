@@ -98,6 +98,10 @@ export function realDeps() {
   const owner = { branch: 'orquestador de sujetos', worktree: '' };
   return {
     fs: nodeFs,
+    git: (args, cwd) => {
+      const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: MAX_BUFFER });
+      return { code: result.status ?? 1, stdout: result.stdout ?? '' };
+    },
     log: io.out,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     isAlive,

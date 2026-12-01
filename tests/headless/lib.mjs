@@ -12,7 +12,7 @@
 //   s.seedTranscript('feature/0042', ['<fecha ISO> <user|assistant|assistant!> <texto>', …]); // transcripts del trabajo (assistant! cierra el turno); se borran al acabar
 //   s.ports();                                                    // puertos del sujeto (PORT y los del stream); la limpieza para lo que arrancó con él
 //   s.leave('node src/app.js libres', { code: 0, output: 'Norte' }); // comando que el molde deja: con DRY_RUN=1 corre antes de launch, junto a las filas `mold:` de la rúbrica;
-//                                                                   // lo que escriba queda en el molde que conserva KEEP_MOLD=1
+//                                                                   // lo que escriba queda en el molde que conserva KEEP_MOLD=1, y su salida en <salida>/<etiqueta>.left.txt
 // s.env es una copia del entorno: un molde fija ahí lo suyo antes de launch (s.env.MAX_TURNS ||= '30'; s.env.TURN2 = '…').
 // Variables: RUNS_DIR (obligatoria, en el scratchpad o en .temp/ del repo; cada sujeto va a RUNS_DIR/<PHASE>/<etiqueta>), PHASE (red), MODEL (sonnet), MAX_TURNS (60), MOLD_NAME (repo),
 // EXTRA_DISALLOWED («PowerShell» en escenarios con worktrees), NODE (el node que corre esto),
@@ -256,6 +256,7 @@ function prepareRun(s, fs, { out, cwd }) {
   fs.mkdir(s.R);
   fs.remove(s.LEAK);
   fs.remove(s.MOLD_FAILURE);
+  fs.remove(join(s.OUT, `${s.LABEL}.left.txt`));
   s.versionedOut = versionedOut(s, fs);
 }
 
@@ -554,11 +555,17 @@ function leftFailure({ command, code = 0, output }, result, seconds) {
 
 async function commandFailure(s, deps) {
   const seconds = Number(s.env.MOLD_TIMEOUT_SECONDS || 60);
+  let ran = '';
+  let failure;
   for (const left of s.left) {
-    const failure = leftFailure(left, await deps.shell(left.command, { cwd: s.R, env: s.env, timeout: seconds * 1000 }), seconds);
-    if (failure) return failure;
+    const result = await deps.shell(left.command, { cwd: s.R, env: s.env, timeout: seconds * 1000 });
+    ran += `$ ${left.command}\ncódigo: ${result.code}\n${result.stdout}${result.stderr}\n`;
+    failure = leftFailure(left, result, seconds);
+    if (failure) break;
   }
-  return undefined;
+  // La marca de la pasada en seco de battery.mjs guarda esta salida: sin s.leave, el fichero vacío dice que no declara nada.
+  deps.fs.write(join(s.OUT, `${s.LABEL}.left.txt`), ran);
+  return failure;
 }
 
 // Import dinámico: battery.mjs ya importa campaign.mjs, que importa este módulo.
