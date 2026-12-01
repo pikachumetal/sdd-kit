@@ -54,6 +54,14 @@ describe('git() de cli/src/git', () => {
     }
   });
 
+  it("run() sin env no hereda las variables de git: run('git', …) cumple la regla por su default", () => {
+    const other = newRepo('git-env-run-other-');
+    const mine = newRepo('git-env-run-mine-');
+    process.env.GIT_DIR = join(other, '.git');
+
+    expect(run('git', ['-C', mine, 'rev-parse', '--show-toplevel']).output).toBe(mine);
+  });
+
   it('git() de cli/src/git no hereda las variables de git', async () => {
     const other = newRepo('git-env-other-');
     const mine = newRepo('git-env-mine-');

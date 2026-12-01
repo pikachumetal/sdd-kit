@@ -67,4 +67,3 @@ describe('un hotfix cuya vuelta falla se deshace entero', () => {
     expect(git(fx.repo, 'for-each-ref', 'refs/heads', 'refs/tags')).toBe(refs);
   });
 });
-

@@ -2,10 +2,26 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { escapeRegExp, findLeak, gitUserConfig, readEvidence, USER_PATH_PATTERN, type EvidenceFile } from './privacy.ts';
+import {
+  escapeRegExp,
+  findLeak,
+  gitUserConfig,
+  isCommonUser,
+  machineUser,
+  machineUserPattern,
+  readEvidence,
+  USER_PATH_PATTERN,
+  type EvidenceFile,
+} from './privacy.ts';
 import { cleanGitEnv, kitRoot, run, type RunResult } from './process.ts';
 
 const tools = join(kitRoot, 'tests', 'headless', 'extract.mjs');
+
+const tempFile = (name: string, content: string): string => {
+  const path = join(mkdtempSync(join(tmpdir(), 'privacy-')), name);
+  writeFileSync(path, content);
+  return path;
+};
 
 const ACCOUNT_EMAIL = 'cuenta.falsa@example.net';
 
@@ -20,6 +36,10 @@ const fakeAccount = accountDir(accountJson);
 
 function runTools(args: string[], options: { input?: string; env?: NodeJS.ProcessEnv } = {}): RunResult {
   return run(process.execPath, [tools, ...args], { input: options.input, env: { ...cleanGitEnv, CLAUDE_CONFIG_DIR: fakeAccount, ...options.env } });
+}
+
+function gitUserEnv(globalName: string): NodeJS.ProcessEnv {
+  return { GIT_CONFIG_GLOBAL: tempFile('gitconfig', `[user]\n\tname = ${globalName}\n`) };
 }
 
 describe('El lanzador de sujetos oculta el home y el usuario', () => {
@@ -57,8 +77,23 @@ describe('La evidencia de los sujetos no lleva el home de la máquina', () => {
     evidence = await readEvidence(repoEvidence());
   }, 120_000);
 
+  it('revisa también las salidas de las baterías, de las pasadas de fix y de las campañas', () => {
+    expect(evidence.some((file) => /\/(battery|fix)[^/]*\/out\//i.test(file.path))).toBe(true);
+    expect(evidence.some((file) => /\/campaign\/out\//i.test(file.path))).toBe(true);
+  });
+
   it('ningún fichero de specs/ o changes/ (red, green o refactor) tiene una ruta de usuario', () => {
     expect(findLeak(evidence, USER_PATH_PATTERN), because).toEqual([]);
+  });
+
+  it('ni el usuario de esta máquina suelto (ls -l)', (context) => {
+    const user = machineUser();
+    if (isCommonUser(user)) context.skip(`el usuario de esta máquina, ${user}, es una palabra corriente: casaría con cualquier salida`);
+    expect(findLeak(evidence, machineUserPattern()), because).toEqual([]);
+  });
+
+  it('lee el user.name de git en UTF-8 aunque la consola no lo sea (ticket de la feature 0099 §1)', () => {
+    expect(gitUserConfig('user.name', { ...cleanGitEnv, ...gitUserEnv('Àlice Liddell') })).toBe('Àlice Liddell');
   });
 
   it('ni el user.name de git de esta máquina (ticket del patch 0080 §2)', (context) => {

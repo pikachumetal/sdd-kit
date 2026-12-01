@@ -9,9 +9,9 @@ import { copyFixtureToRepo, counterOf, addWorktree } from './helpers.ts';
 const bin = fileURLToPath(new URL('../../bin/sdd.js', import.meta.url));
 const host = process.env.COMPUTERNAME ?? hostname();
 
-function holdLock(repo: string, pid: number): string {
+function holdLock(repo: string): string {
   const lockPath = join(repo, '.git/sdd-ids.lock');
-  const owner = { branch: 'feature/9999', worktree: 'otra-sesion', pid, host, since: new Date().toISOString() };
+  const owner = { branch: 'feature/9999', worktree: 'otra-sesion', pid: process.pid, host, since: new Date().toISOString() };
   writeFileSync(lockPath, JSON.stringify(owner));
   return lockPath;
 }
@@ -25,9 +25,9 @@ function reserveInBackground(root: string): Promise<{ code: number | null; stdou
 
 describe('id next --reserve with worktrees and processes', () => {
   it('gives distinct ids to two processes of two worktrees reserving at once', async () => {
-    const repo = copyFixtureToRepo('sequence-project', [], '0059-Reserva-simultánea');
+    const repo = copyFixtureToRepo('sequence-project', '0059-Reserva-simultánea');
     const other = addWorktree(repo, 'feature/otra', 'worktree-simultáneo');
-    const lockPath = holdLock(repo, process.pid);
+    const lockPath = holdLock(repo);
     const jobs = [reserveInBackground(repo), reserveInBackground(other)];
     await new Promise((done) => setTimeout(done, 3000));
     unlinkSync(lockPath);
@@ -37,4 +37,3 @@ describe('id next --reserve with worktrees and processes', () => {
     expect(counterOf(repo)).toBe('0007');
   }, 60_000);
 });
-

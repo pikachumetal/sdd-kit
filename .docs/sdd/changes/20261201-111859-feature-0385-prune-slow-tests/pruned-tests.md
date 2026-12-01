@@ -1,6 +1,6 @@
 # Tests podados — feature 0385
 
-Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que esta rama quita, uno por línea y con la forma de la columna Test de la lista. Son 522: 521 tests y `kit/git-env.slow.test.ts › … › testDir`, que no era un test sino la llamada `testFiles(testDir)` que `vitest list` tomaba por uno; se renombró a `tsFilesUnder` (ver `spec.md`, Enmiendas).
+Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que esta rama quita, uno por línea y con la forma de la columna Test de la lista. Son 513: 512 tests y `kit/git-env.slow.test.ts › … › testDir`, que no era un test sino la llamada `testFiles(testDir)` que `vitest list` tomaba por uno; se renombró a `tsFilesUnder` (ver `spec.md`, Enmiendas).
 
 - `cli.slow.test.ts › bin/sdd.js › writes utf-8 when stdout is a pipe`
 - `cli.slow.test.ts › bin/sdd.js › help exits 0`
@@ -21,7 +21,6 @@ Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que e
 - `comments/verb.slow.test.ts › sdd review comments › diff.interHunkContext no cuenta como añadida una línea de contexto`
 - `comments/verb.slow.test.ts › sdd review comments › un fichero borrado no rompe la lectura`
 - `estimation/releases.slow.test.ts › sdd estimation log: release por el tag en git › a patch merged after a same-day cut stays unpublished, and two same-day releases are not mixed up`
-- `estimation/releases.slow.test.ts › sdd estimation log: release por el tag en git › a folder moved from specs/ to changes/ after a tag keeps its release`
 - `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › attributes 2.x closings to their writers, not to the migrator`
 - `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › marks the kit version of the attributing commit`
 - `estimation/report.slow.test.ts › sdd estimation report: persona y versión desde git › sorts kit versions by SemVer`
@@ -149,7 +148,6 @@ Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que e
 - `kit/dist-compare.slow.test.ts › kit:dist-compare: la orden › names the shape of a file that only changes its indent`
 - `kit/dist.slow.test.ts › build de dist/ con git › takes only tracked or addable files of the whitelist`
 - `kit/dist.slow.test.ts › build de dist/ con git › runs the session-start hook from dist`
-- `kit/git-env.slow.test.ts › git() de cli/src/git › run() sin env no hereda las variables de git: run('git', …) cumple la regla por su default`
 - `kit/git-env.slow.test.ts › git() de cli/src/git › git() deja vacío el stderr de un git que falla sin escribir en él`
 - `kit/git-env.slow.test.ts › Los tests que llaman a git limpian las variables de git › acepta el mismo test con env`
 - `kit/git-env.slow.test.ts › Los tests que llaman a git limpian las variables de git › señala la llamada con comillas dobles`
@@ -163,7 +161,6 @@ Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que e
 - `kit/hooks.slow.test.ts › hooks de git en Node › %s empieza por #!/usr/bin/env node`
 - `kit/hooks.slow.test.ts › .githooks/pre-commit y el entorno de git › un commit normal sigue pasando el gate`
 - `kit/hooks.slow.test.ts › .githooks/pre-commit y el entorno de git › kit:copies corre solo si el commit toca skills/, includes/ o upstream.json`
-- `kit/hooks.slow.test.ts › .githooks/pre-merge-commit › es ejecutable en git`
 - `kit/hooks.slow.test.ts › .githooks/pre-merge-commit › delega en pre-commit en vez de duplicar la suite`
 - `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › la sesión lanzada con el script no escribe nada y sale con 0`
 - `kit/kit-session-source.slow.test.ts › Hook SessionStart del repo › la misma carpeta escrita de otra forma tampoco avisa`
@@ -191,7 +188,6 @@ Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que e
 - `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › exits with the code of claude`
 - `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › does not launch claude when the build fails`
 - `kit/kit-session-source.slow.test.ts › start-kit-session.mjs › says so when claude is not on the PATH`
-- `kit/kit-session-source.slow.test.ts › .claude/settings.json › registra un hook SessionStart que ejecuta kit-session-source.mjs con node`
 - `kit/kit-session-source.slow.test.ts › .claude/settings.json › ningún hook llama a pwsh`
 - `kit/manifests.slow.test.ts › ejecutable de claude › en Windows salta el shim sin extensión y elige el .cmd`
 - `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › trae los dos comandos`
@@ -200,7 +196,6 @@ Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que e
 - `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › reescribe las rutas fuera de la evidencia y deja docs/ como estaba`
 - `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › una segunda pasada de la reescritura no cambia nada`
 - `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › con una carpeta repetida en changes/ no mueve nada y la nombra`
-- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › con un fichero ignorado en specs/ no mueve nada y lo nombra`
 - `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › con una entrada sin nada versionado, aunque tenga subcarpetas, no mueve nada`
 - `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs tools los sustituye en el extracto del stream`
 - `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs texts los sustituye en los mensajes del agente`
@@ -216,9 +211,6 @@ Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que e
 - `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs no confunde un nombre corto con parte de otra palabra (revisión final de la feature 0214)`
 - `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs tools salta una línea que no es un evento`
 - `kit/subject-output-privacy.slow.test.ts › El lanzador de sujetos oculta el home y el usuario › extract.mjs tools escribe bajo >>> Agent las cabeceras ## del prompt (ticket de la feature 0147 §3)`
-- `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › revisa también las salidas de las baterías, de las pasadas de fix y de las campañas`
-- `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › ni el usuario de esta máquina suelto (ls -l)`
-- `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › lee el user.name de git en UTF-8 aunque la consola no lo sea (ticket de la feature 0099 §1)`
 - `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › el control del commit toma como evidencia todo lo que recorre esta revisión`
 - `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › S1 todo al día`
 - `kit/upstream-watch.slow.test.ts › Vigilancia de fuentes (tests/upstream/check.ts) › passes when the newest tag does not touch the entry paths`
@@ -409,7 +401,6 @@ Los ids que `vitest list` daba fuera de `critical-path.md` el 2026-12-01 y que e
 - `roadmap/publish.slow.test.ts › sdd roadmap publish › uses a temp worktree when develop is not checked out`
 - `roadmap/publish.slow.test.ts › sdd roadmap publish › waits for the merge lock then publishes`
 - `roadmap/publish.slow.test.ts › sdd roadmap publish › gives up when the lock is not released`
-- `roadmap/publish.slow.test.ts › sdd roadmap publish › refuses a dirty target`
 - `roadmap/publish.slow.test.ts › sdd roadmap publish › publishes in place a project that lives in a subfolder of the develop checkout`
 - `roadmap/publish.slow.test.ts › sdd roadmap publish › refuses a named file without changes in the checkout where develop is checked out`
 - `roadmap/publish.slow.test.ts › sdd roadmap publish › exits 2 without integration branch`

@@ -6,7 +6,7 @@ import { git, mergeFixture, runMerge, saveAll, sha, write, type Fixture } from '
 const ROADMAP = '.docs/sdd/roadmap.md';
 const roadmap = (rows: string[]) => ['# Roadmap', '', '## Próximo', '', '| # | Ítem | Estado |', '| --- | --- | --- |', ...rows, '', '## Deuda', ''].join('\n');
 const BASE_ROWS = ['| 0100 | base | ✅ |', '| 0110 | uno | ⏳ |', '| 0120 | dos | ⏳ |', '| 0130 | tres | ⏳ |'];
-const withRow = (after: string, added: string, rows = BASE_ROWS) => rows.flatMap((row) => (row.startsWith(`| ${after} |`) ? [row, added] : [row]));
+const withRow = (after: string, added: string) => BASE_ROWS.flatMap((row) => (row.startsWith(`| ${after} |`) ? [row, added] : [row]));
 
 function seed(fx: Fixture, relative: string, content: string): void {
   write(fx.seed, relative, content);
@@ -23,11 +23,12 @@ function onBranch(fx: Fixture, id: string, relative: string, content: string): v
   saveAll(join(fx.wt, id), `docs: ${relative} en ${id}`);
 }
 
-function sameRowInTwoPlaces(name: string, second = '| 0210 | x | ⏳ |'): Fixture {
+function sameRowInTwoPlaces(name: string): Fixture {
+  const row = '| 0210 | x | ⏳ |';
   const fx = mergeFixture(name);
   seed(fx, ROADMAP, roadmap(BASE_ROWS));
-  onBranch(fx, '0001', ROADMAP, roadmap(withRow('0100', '| 0210 | x | ⏳ |')));
-  onBranch(fx, '0002', ROADMAP, roadmap(withRow('0130', second)));
+  onBranch(fx, '0001', ROADMAP, roadmap(withRow('0100', row)));
+  onBranch(fx, '0002', ROADMAP, roadmap(withRow('0130', row)));
   return fx;
 }
 
@@ -48,4 +49,3 @@ describe('tras fusionar, las filas repetidas de los registros se limpian', () =>
     expect(sha(fx.repo, 'develop')).toBe(before);
   });
 });
-

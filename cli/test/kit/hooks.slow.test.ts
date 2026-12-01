@@ -43,7 +43,7 @@ describe('.githooks/pre-commit y el entorno de git', () => {
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
   // Un worktree enlazado, como el del incidente: ahí git exporta a sus hooks el GIT_DIR absoluto.
-  function newWorktree(name: string, gate: string, copiesFails = false): { common: string; worktree: string } {
+  function newWorktree(name: string, gate: string): { common: string; worktree: string } {
     const common = join(tmp, name);
     const worktree = join(tmp, `${name}-wt`);
     mkdirSync(join(common, '.moon'), { recursive: true });
@@ -52,8 +52,7 @@ describe('.githooks/pre-commit y el entorno de git', () => {
     copyFileSync(join(kitRoot, '.githooks', 'pre-commit'), join(common, '.githooks', 'pre-commit'));
     writeFileSync(join(common, '.gitignore'), '.moon/cache\n');
     writeFileSync(join(common, '.moon', 'workspace.yml'), 'projects:\n  cli: cli\n  kit: .\nvcs:\n  client: git\n  defaultBranch: main\n');
-    const failing = "command: node\n    args: [-e, 'process.exit(1)']\n    options:\n      cache: false";
-    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => `  ${task}:\n    ${task === 'copies' && copiesFails ? failing : noop}\n`).join('');
+    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => `  ${task}:\n    ${noop}\n`).join('');
     writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}`);
     writeFileSync(join(common, 'cli', 'gate.cjs'), gate);
     writeFileSync(join(common, 'cli', 'moon.yml'), `${shell}tasks:\n  typecheck:\n    ${noop}\n  test:\n    command: node\n    args: [gate.cjs]\n    options:\n      cache: false\n`);
@@ -95,5 +94,10 @@ describe('.githooks/pre-merge-commit', () => {
 
   it('existe, porque git no ejecuta pre-commit en un merge sin conflictos', () => {
     expect(existsSync(mergeHook)).toBe(true);
+  });
+
+  it('es ejecutable en git', (context) => {
+    if (run('git', ['-C', kitRoot, 'rev-parse', '--git-dir']).code !== 0) context.skip('la raíz del kit no es un repositorio git');
+    expect(run('git', ['-C', kitRoot, 'ls-files', '-s', '.githooks/pre-merge-commit']).output).toMatch(/^100755 /);
   });
 });

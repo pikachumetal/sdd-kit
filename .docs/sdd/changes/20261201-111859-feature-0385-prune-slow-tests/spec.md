@@ -13,7 +13,7 @@ approvers:
 
 # Spec — Podar los tests lentos que no están en el camino crítico
 
-🦆 Hoy cada cierre del kit avisa de 551 pruebas lentas que están en la base y no en la lista del camino crítico, y la batería lenta tarda 628 s. Tras esta poda quedan unas 57 pruebas lentas: las 28 de la lista y 29 más que se proponen como filas nuevas, porque protegen trabajo sin guardar, `main` y `develop`, la privacidad o el propio arnés. Las otras 522 se borran, con los ficheros y ayudas que solo usaban ellas. El aviso de `ya-en-base:` desaparece, y esta spec lleva el tiempo de las dos suites antes y después.
+🦆 Hoy cada cierre del kit avisa de 551 pruebas lentas que están en la base y no en la lista del camino crítico, y la batería lenta tarda 628 s. Tras esta poda quedan unas 66 pruebas lentas: las 28 de la lista y 38 más que se proponen como filas nuevas, porque protegen trabajo sin guardar, `main` y `develop`, la privacidad o el propio arnés. Las otras 522 se borran, con los ficheros y ayudas que solo usaban ellas. El aviso de `ya-en-base:` desaparece, y esta spec lleva el tiempo de las dos suites antes y después.
 
 Validación: dev-lead — solo para revisar las filas propuestas y pegarlas en `critical-path.md`, que solo edita una persona (plantilla de `critical-path.md`; decisión 13 de la 0354). Lo demás se cierra con la verificación del agente, registrada como «Validación en campo» (`validation.mode: field`).
 
@@ -63,9 +63,18 @@ Review de spec propuesta: un revisor con los siete puntos (lite) — señales: n
 | Integración | el workspace no pisa su `.gitignore` | A | `tasks/repo.slow.test.ts › El workspace no pisa su .gitignore › keeps an existing .temp/sdd/.gitignore` | si se rompe, se pierde un `.gitignore` escrito a mano |
 | Integración | el workspace no entra en un `git add -A` | A | `tasks/workspace.slow.test.ts › sdd workspace (test-sdd-workspace.sh) › creates a self-ignoring .gitignore and keeps the workspace out of git add -A` | si se rompe, briefs y diffs temporales se commitean |
 | Integración | la migración v3.0.1 no rompe un `.md` que no es UTF-8 | A | `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › deja intacto un .md que no es UTF-8` | si se rompe, un proyecto que migra pierde el contenido de ese fichero |
+| Integración | el hook SessionStart del repo está registrado | Arnés | `kit/kit-session-source.slow.test.ts › .claude/settings.json › registra un hook SessionStart que ejecuta kit-session-source.mjs con node` | sin registro, el aviso de `core.hooksPath` no sale y nada lo dice |
+| Integración | git ejecuta el `pre-merge-commit` | Arnés | `kit/hooks.slow.test.ts › .githooks/pre-merge-commit › es ejecutable en git` | sin el bit de ejecución, en Linux y macOS un merge sin conflictos entra sin gate |
+| Integración | el escaneo de privacidad mira las salidas de los sujetos | Arnés | `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › revisa también las salidas de las baterías, de las pasadas de fix y de las campañas` | sin él, las filas de privacidad de la evidencia pasan sin mirar nada |
+| Integración | el `user.name` se lee bien aunque lleve tildes | Arnés | `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › lee el user.name de git en UTF-8 aunque la consola no lo sea (ticket de la feature 0099 §1)` | ticket de la feature 0099 §1: un nombre mal leído hace pasar en vacío la fila del `user.name` |
+| Integración | `run('git', …)` no hereda el entorno de git | Arnés | `kit/git-env.slow.test.ts › git() de cli/src/git › run() sin env no hereda las variables de git: run('git', …) cumple la regla por su default` | el detector de `git-env` no mira `run()`: si se rompe, un test dentro del pre-commit escribe en el repo real |
+| Integración | publicar el roadmap no pisa un `develop` con cambios | A | `roadmap/publish.slow.test.ts › sdd roadmap publish › refuses a dirty target` | si se rompe, la publicación pisa una edición sin commitear del checkout de `develop` |
+| Integración | la migración v3.0.1 no borra un fichero ignorado | A | `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › con un fichero ignorado en specs/ no mueve nada y lo nombra` | si se rompe, se borra un fichero que git no puede recuperar |
+| Integración | la evidencia no lleva el usuario de la máquina | A | `kit/subject-output-privacy.slow.test.ts › La evidencia de los sujetos no lleva el home de la máquina › ni el usuario de esta máquina suelto (ls -l)` | si se rompe, el usuario del sistema se publica en el repo |
+| Integración | una carpeta movida de `specs/` a `changes/` conserva su release | A | `estimation/releases.slow.test.ts › sdd estimation log: release por el tag en git › a folder moved from specs/ to changes/ after a tag keeps its release` | la Confirmación de la ADR 0036 lo pide: si se rompe, el estimation-log atribuye el cierre a otra release |
 
-   Las 29 filas, contrastadas con `vitest list` pasando `readListIds` sobre esta spec: 28 casan; la de rutas de usuario casa tras la decisión 4.
-3. Se borran los 522 tests restantes de los 551 `ya-en-base:`. Un fichero sin tests que se queden se borra entero. Sus helpers y fixtures salen si un listado mecánico de los `.ts` no test de `cli/test/` sin ningún importador los da (script del scratchpad; su salida va al walkthrough). Los 522 ids borrados quedan en `pruned-tests.md` de esta carpeta, para auditarlos.
+   Las 38 filas, contrastadas con `vitest list` pasando `readListIds` sobre esta spec, casan todas (las 29 primeras, antes de la revisión final: 28, y la de rutas de usuario tras la decisión 4).
+3. Se borran los 513 tests restantes de los 551 `ya-en-base:`. Un fichero sin tests que se queden se borra entero. Sus helpers y fixtures salen si un listado mecánico de los `.ts` no test de `cli/test/` sin ningún importador los da (script del scratchpad; su salida va al walkthrough). Los 522 ids borrados quedan en `pruned-tests.md` de esta carpeta, para auditarlos.
 4. El título del test de rutas de usuario cambia de `(red|green|refactor)` a `(red, green o refactor)`: el lector de la lista corta las celdas por `|` (`dataRows` de `tests/critical-path/check.ts`), y con el título de hoy la fila no se puede escribir. Con el título cambiado, el check lo da `fuera:` (salida 1) hasta que su fila esté en la lista: el dev-lead pega las filas en la rama antes del primer push, porque la CI de la rama corre `kit:critical-path`. Hasta entonces, la comprobación va con las filas pegadas sin commitear en `critical-path.md` y se quitan con un Edit inverso.
 5. `kit/manifests.slow.test.ts`: `vitest list` no lista sus tres `claude plugin validate` (medido: `MISS` al contrastar), solo `ejecutable de claude`, que se borra. El bloque `claude plugin validate` se queda tal cual, invisible para el check, y no se propone fila. `architecture.md:110` lo nombra y sigue cierto.
 6. Referencias a ficheros borrados fuera de evidencia, tickets, ADR y `CHANGELOG.md` (historia, no se tocan):
@@ -112,7 +121,7 @@ Cada cierre del kit avisa hoy de 551 `ya-en-base:` (`moon run kit:critical-path`
 
 | Qué | Dónde aparece | Destino |
 | --- | --- | --- |
-| 522 tests lentos y los ficheros que quedan vacíos | `cli/test/**/*.slow.test.ts` | decisión 3 |
+| 513 tests lentos y los ficheros que quedan vacíos | `cli/test/**/*.slow.test.ts` | decisión 3 |
 | `merge/intersection.slow.test.ts` | `operations.md:12` | decisión 6 |
 | `merge/histogram.slow.test.ts` | `debt.md:66` | decisión 6 |
 | `kit/worktrees-setup.slow.test.ts` | `tests/batteries/sdd-propose/battery.md:284` | decisión 6, se queda como evidencia |
@@ -149,6 +158,8 @@ El borrado va por fichero: los ficheros sin altas se borran enteros; en los que 
 - Confianza: media
 
 ## Enmiendas
+
+- 2026-12-01 — Decisión 2: se recuperan 9 tests podados y entran 9 filas más (de 29 a 38), por la revisión final: 5 de arnés (registro del hook SessionStart, `pre-merge-commit` ejecutable, alcance del escaneo de la evidencia, lectura en UTF-8 del `user.name`, `run()` sin `env`), 3 de pérdida de datos o privacidad (`roadmap publish` con el destino sucio, migración con un fichero ignorado en `specs/`, usuario de la máquina suelto) y el de la Confirmación de la ADR 0036 (carpeta movida de `specs/` a `changes/`) — el criterio de la decisión 1 los pedía y la poda los quitó — aprobada: «1» (2026-12-01)
 
 - 2026-12-01 — Scope: entra renombrar `testFiles` a `tsFilesUnder` en `kit/git-env.slow.test.ts`, el fichero de la fila de `git-env` que ya está en la lista — `vitest list` tomaba la llamada `testFiles(testDir)` de la línea 78 por un test llamado `testDir` y lo daba `ya-en-base:` (ya lo daba antes de esta rama: está en `pruned-tests.md`); sin el cambio, el criterio de hecho no se cumple. No cambia lo que comprueba el test — aprobada: «1» (2026-12-01)
 

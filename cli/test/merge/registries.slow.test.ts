@@ -41,4 +41,3 @@ describe('los registros se unen por id', () => {
     expect(fileAt(fx, path)).toContain('| Lento | ticket 1 | 2026-10-19 |\n| Lento | ticket 2 | 2026-10-19 |');
   });
 });
-

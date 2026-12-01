@@ -69,6 +69,15 @@ describe('sdd roadmap publish', () => {
     expect(lastCommit(repo.main).subject).toBe('otra reserva');
   });
 
+  it('refuses a dirty target', async () => {
+    const repo = newRepo();
+    write(repo.main, roadmap, '# Roadmap a medio editar\n');
+    const result = await publish(repo.session, '--message', message, roadmap);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`destino con cambios: .docs/sdd/roadmap.md en ${repo.main}`);
+    expect(lastCommit(repo.main).subject).toBe('base');
+  });
+
   it('publishes from the checkout where develop is checked out, leaving other changes alone', async () => {
     const repo = newRepo();
     write(repo.main, roadmap, '# Roadmap\n\n| id | Feature |\n| --- | --- |\n| 0149 | Salas |\n| 0150 | Filtro |\n');

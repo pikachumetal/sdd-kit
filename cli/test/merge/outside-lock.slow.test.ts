@@ -16,8 +16,7 @@ function passes(fx: Fixture): Pass[] {
   return readFileSync(passesFile(fx), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Pass);
 }
 
-// Anota cada pasada (cerrojo de merge, cwd y HEAD), corre `extra` y sale con `exitCode`, o con 1 si el cerrojo estaba cogido.
-function recordingGate(fx: Fixture, { exitCode = 0, extra = '' }: { exitCode?: number; extra?: string } = {}): string {
+function recordingGate(fx: Fixture, { extra = '' }: { extra?: string } = {}): string {
   const [log, lock] = [passesFile(fx), fx.lock].map((path) => JSON.stringify(path));
   return nodeGate(fx.root, `import { appendFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -25,7 +24,7 @@ const lock = existsSync(${lock});
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 appendFileSync(${log}, JSON.stringify({ lock, cwd: process.cwd(), head }) + '\\n');
 ${extra}
-process.exit(lock ? 1 : ${exitCode});
+process.exit(lock ? 1 : 0);
 `);
 }
 
@@ -96,4 +95,3 @@ describe('dos cierres a la vez no se esperan con un cerrojo cogido', () => {
     ['feature/0001', 'feature/0002'].forEach((branch) => git(fx.repo, 'merge-base', '--is-ancestor', branch, 'develop'));
   });
 });
-

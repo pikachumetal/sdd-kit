@@ -26,4 +26,3 @@ describe('la suite no se repite si desde el commit verificado solo cambian docs'
     expect(result.text).not.toContain('omitida');
   });
 });
-

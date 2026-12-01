@@ -6,7 +6,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const fixtures = fileURLToPath(new URL('../fixtures/task-ids', import.meta.url));
-export const kitRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
 const roots: string[] = [];
@@ -31,7 +30,7 @@ export function commit(repo: string, message: string): void {
   git(repo, ['-c', 'user.email=fixture@local', '-c', 'user.name=Fixture', 'commit', '-qm', message]);
 }
 
-export function copyFixtureToRepo(name: string, branches: string[] = [], folderName = 'project'): string {
+export function copyFixtureToRepo(name: string, folderName = 'project'): string {
   const parent = tempDir();
   const repo = join(parent, folderName);
   // Node 22.18 cpSync no copia nada si el destino tiene caracteres no ASCII: se copia a una ruta ASCII y se renombra.
@@ -39,7 +38,6 @@ export function copyFixtureToRepo(name: string, branches: string[] = [], folderN
   renameSync(join(parent, 'staging'), repo);
   git(repo, ['init', '-q', '-b', 'main']);
   commit(repo, 'fixture');
-  branches.forEach((branch) => git(repo, ['branch', branch]));
   return repo;
 }
 

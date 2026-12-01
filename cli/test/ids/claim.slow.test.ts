@@ -81,4 +81,3 @@ describe('sdd id claim con el push rechazado', () => {
     expect(sha(fx.repo, 'develop')).toBe(before);
   });
 });
-

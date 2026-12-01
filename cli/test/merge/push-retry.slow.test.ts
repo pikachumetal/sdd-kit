@@ -7,7 +7,7 @@ describe('el push del cierre reintenta si la rama destino avanzó', () => {
     const fx = mergeFixture('reintento-conflicto');
     const branch = sha(fx.repo, 'feature/0001');
 
-    const result = await runMerge(join(fx.wt, '0001'), ['--push', '--verify', publishFromSeed(fx, 'feature-0001.txt', true)]);
+    const result = await runMerge(join(fx.wt, '0001'), ['--push', '--verify', publishFromSeed(fx, 'feature-0001.txt')]);
 
     expect(result.code).toBe(1);
     expect(result.text).toContain('merge: conflicto en feature-0001.txt');
@@ -16,4 +16,3 @@ describe('el push del cierre reintenta si la rama destino avanzó', () => {
     expect(git(join(fx.wt, '0001'), 'status', '--porcelain')).toBe('');
   });
 });
-

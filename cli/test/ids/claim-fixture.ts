@@ -62,7 +62,7 @@ export function remoteRoadmap(fx: ClaimFixture): string {
   return git(fx.repo, ['show', `origin/develop:${ROADMAP}`]);
 }
 
-export function addRoadmapRow(dir: string, row: string, message: string): string {
+function addRoadmapRow(dir: string, row: string, message: string): string {
   const lines = read(dir, ROADMAP).split('\n');
   const debt = lines.indexOf('## Deuda técnica');
   lines.splice(debt - 1, 0, row);
@@ -82,7 +82,7 @@ export function publishFromOther(fx: ClaimFixture, row: string): string {
   return head;
 }
 
-export function claimFixture(options: { rows?: string[]; branch?: string } = {}): ClaimFixture {
+export function claimFixture(options: { rows?: string[] } = {}): ClaimFixture {
   const root = tempDir();
   const remote = join(root, 'origin.git');
   const repo = join(root, 'repo');
@@ -99,7 +99,7 @@ export function claimFixture(options: { rows?: string[]; branch?: string } = {})
   identity(other);
   (options.rows ?? ['| 0203 | Ids con una sola numeración | ⏳ |']).forEach((row) => addRoadmapRow(repo, row, `docs(roadmap): reserva ${row.slice(2, 6)}`));
   const wt = join(root, 'wt');
-  git(repo, ['worktree', 'add', '-q', '-b', options.branch ?? BRANCH, wt, 'develop']);
+  git(repo, ['worktree', 'add', '-q', '-b', BRANCH, wt, 'develop']);
   return { root, remote, repo, other, wt };
 }
 
@@ -108,8 +108,8 @@ export function counter(fx: ClaimFixture): string | null {
   return existsSync(path) ? readFileSync(path, 'utf8').trim() : null;
 }
 
-export async function runClaim(cwd: string, extra: string[] = []): Promise<{ code: number; text: string; stderr: string }> {
+export async function runClaim(cwd: string): Promise<{ code: number; text: string; stderr: string }> {
   const io = memoryIo();
-  const code = await run(['id', 'claim', '--project-root', cwd, ...extra], io);
+  const code = await run(['id', 'claim', '--project-root', cwd], io);
   return { code, text: io.stdout.join('\n'), stderr: io.stderr.join('\n') };
 }

@@ -24,7 +24,7 @@ function seedCapability(fx: Fixture): void {
   pushSeed(fx);
 }
 
-const sync = (fx: Fixture, extra: string[] = []) => runMerge(join(fx.wt, '0001'), ['--sync', ...extra]);
+const sync = (fx: Fixture) => runMerge(join(fx.wt, '0001'), ['--sync']);
 
 describe('sdd merge --sync', () => {
   it('integra la base y se queda con los dos requisitos de la capacidad y las dos filas', async () => {
@@ -88,4 +88,3 @@ describe('sdd merge --sync', () => {
     expect(result.text).toContain("base: 'feature/0001' tiene cambios sin commitear");
   });
 });
-

@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -43,3 +43,12 @@ describe('Hook SessionStart: hooks de git', () => {
   });
 });
 
+describe('.claude/settings.json', () => {
+  type HookEntry = { hooks: { command: string }[] };
+  const hooks: Record<string, HookEntry[]> = JSON.parse(readFileSync(join(kitRoot, '.claude', 'settings.json'), 'utf8')).hooks;
+  const commandsOf = (entries: HookEntry[]): string[] => entries.flatMap((entry) => entry.hooks.map((hook) => hook.command));
+
+  it('registra un hook SessionStart que ejecuta kit-session-source.mjs con node', () => {
+    expect(commandsOf(hooks.SessionStart).some((command) => /^node\s/.test(command) && /kit-session-source\.mjs/.test(command))).toBe(true);
+  });
+});
