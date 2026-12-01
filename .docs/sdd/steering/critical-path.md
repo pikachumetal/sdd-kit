@@ -30,18 +30,3 @@
 | Integración | un merge sin conflictos también pasa el gate | Arnés | `kit/hooks.slow.test.ts › .githooks/pre-merge-commit › existe, porque git no ejecuta pre-commit en un merge sin conflictos` | sin él, un merge sin conflictos entra sin gate |
 | Integración | los tests que llaman a git limpian su entorno | Arnés | `kit/git-env.slow.test.ts › Los tests que llaman a git limpian las variables de git › cada cli/test/**/*.ts que llama a git pasa un env` | cazó el `critical-path.test.ts` de la 0354 (commit `ab8fb6dff`); sin él, un test dentro del pre-commit escribe en el repo real |
 | Integración | la CLI llama a git sin heredar su entorno | Arnés | `kit/git-env.slow.test.ts › git() de cli/src/git › git() de cli/src/git no hereda las variables de git` | `field-reports/20261102-175500-feature-0192-phase-timing-breakdown.md` |
-
-## Candidatas C (elige el dev-lead)
-
-Caminos felices sin evidencia de rotura; ninguno entra sin tu elección:
-
-- `merge/failures.slow.test.ts › el push del cierre publica la rama destino › con --push fusiona --no-ff con el título acordado y deja local y remoto iguales` — el cierre normal.
-- `merge/sync.slow.test.ts › sdd merge --sync › sin avance de la base no hace nada`
-- `ids/claim.slow.test.ts › sdd id claim publica la reserva › publishes the reservation`
-- `roadmap/publish.slow.test.ts › sdd roadmap publish › publishes into the worktree where develop is checked out`
-- `kit/worktrees-setup.slow.test.ts › sdd-worktrees, Step 2: el gestor de Node sale del lockfile › %j → %s` — ejecuta el bloque de setup de `sdd-worktrees`; cazó un rojo en la 0312 (`field-reports/20261104-162918-feature-0312-annotate-real-copies.md`), un solo caso: no llega a B.
-- `kit/migration-v3-0-1.slow.test.ts › migración v3.0.1: los dos comandos de v3.0.1.md › mueve specs/ a changes/ con renombrados y la borra` — cazó dos fallos mientras se escribía la 0348; la migración ya salió.
-
-## Peso
-
-28 filas, todas presentes en `vitest list slow.test` (comprobado con `readListIds` y `readVitestList` del check). En la pasada del 2026-11-30, esos 28 tests suman 353 s de los 4.162 s de CPU de `cli:test-slow` (8,5 %); sus 17 ficheros enteros, 2.462 s. Es lo que quedaría tras la poda de la 0385 si se borra test a test, y menos si se borran ficheros enteros.
