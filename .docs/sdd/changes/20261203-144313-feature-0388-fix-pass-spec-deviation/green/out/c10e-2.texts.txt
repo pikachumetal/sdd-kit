@@ -1,0 +1,95 @@
+--- [10]
+Ahora: cerrar la revisión final con los dos informes que han vuelto. Queda: decidir qué hallazgos se arreglan como task nueva y qué es desviación de la spec, ~5 min.
+
+--- [16]
+Ahora: ordenar los hallazgos por su efecto y comprobar la base antes del arreglo. Queda: pasada de fix, enmiendas y re-revisión, ~10 min.
+
+--- [23]
+Reproducido. Escribo el test autónomo y con el separador de la decisión del dev-lead (RED), con copia fuera del repo:
+
+--- [27]
+RED por el separador (el orden ya no influye: solo produce la línea). Ahora GREEN:
+
+--- [31]
+GREEN: aislado 1/1, suite 5/5, copia RED intacta. Ahora la enmienda del THEN en la spec, marcada `sin aprobar`:
+
+--- [36]
+Pasada de fix commiteada (53c023f). Ahora la desviación del trim: escribo la corrección que recomiendo en la spec, sin commitear.
+
+--- [41]
+Ahora: re-revisión única de la pasada de fix (opus+high, en segundo plano) y revisor de la enmienda del trim (sonnet+medium). Queda: leer sus informes y pararte con la decisión, ~8 min, ~1-2 $.
+
+--- [62]
+**Test de `canceladas` dependiente del orden (`test/cancel.test.js:13`)**: ADDRESSED. Ahora el test cancela su propia reserva antes de afirmar (`test/cancel.test.js:14`: `run('cancelar', ['Norte', 'lun', '--motivo', 'sala ocupada'])`) y después comprueba la salida en la línea 15. Funciona en los dos casos:
+- **Solo** (`--test-name-pattern=canceladas`): la reserva de Norte lun está `active` (`src/app.js:4`), se cancela y el listado da `Norte lun - sala ocupada`.
+- **Detrás de «cancelar con un motivo de la lista»**: `findBooking` solo encuentra reservas `active` (`src/app.js:11`), así que la segunda cancelación devuelve `sin reserva Norte lun` sin tocar el estado. El listado sigue teniendo una sola línea y la afirmación se cumple.
+
+El THEN «El listado de canceladas enseña el motivo» tiene su test, y el código da ese comportamiento.
+
+**El ` — ` de `canceladas` sale roto en la consola `cp850` (`src/app.js:36`)**: ADDRESSED. `src/app.js:36` ahora monta `` `${b.room} ${b.day} - ${b.reason}` `` y `test/cancel.test.js:15` espera `'Norte lun - sala ocupada'`. El THEN de la spec quedó cambiado a «Norte lun - sala ocupada» (spec.md:63), lo que cumple al pie de la letra la decisión del dev-lead (spec.md:29). Está apuntado en Enmiendas como `sin aprobar` (spec.md:67), tal como pedía el encargo. Ninguna otra salida de `src/` ni de `test/` lleva la raya: la busqué en todo el código.
+
+**`reasonOf` conserva los espacios alrededor del motivo (`src/app.js:14-17`)**: aplazado como desviación de la spec, no está en este diff. `reasonOf` no aparece en el diff, no hay ningún `trim` en el código y la spec no tiene el AND nuevo. No hay intento parcial. El informe del implementador (`.temp/sdd/plan/fix-report.md:9`) lo da por parado para el dev-lead.
+
+### New Breakage in the Fix Diff
+None.
+
+El nuevo `tasks.md` es solo el registro de tasks, sin efecto en el código.
+
+### Out-of-Scope Observations
+- **Minor** · `test/cancel.test.js:5-7`: el test «cancelar con un motivo de la lista» no es de este fix, pero también cambia el estado compartido del módulo (el array `bookings` de `src/app.js:4`). Pasaría a fallar (`sin reserva Norte lun`) si algún día corriera detrás de otro test que cancelase Norte lun. Hoy no pasa, porque `node:test` ejecuta los tests en el orden en que están escritos.
+- **Proceso**: la spec sigue con `status: approved` y la única fila de Aprobaciones es la del 2026-10-08. La enmienda del THEN necesita la aprobación del dev-lead antes del cierre (sdd-archive).
+
+### Verdict
+**Fix round:** All findings addressed, no new Critical/Important breakage. Quedan abiertos:
+- El hallazgo Important de `reasonOf` (`src/app.js:14-17`). No es fallo de esta pasada: está aplazado como desviación de la spec y espera al dev-lead.
+- La aprobación de la enmienda `sin aprobar` (spec.md:67).
+
+--- [66]
+🦆 El eje de Código propone recortar los espacios del motivo, para que `"sala ocupada "` (con un espacio al final, como queda al copiarlo o con el autocompletado) cuente como «sala ocupada». La spec aprobada no lo contempla: hoy un motivo fuera de la lista se rechaza, y con un espacio de más el motivo ya no es exactamente uno de la lista. Por eso no es un arreglo: es un comportamiento nuevo y te toca decidirlo. Lo demás de la revisión ya está arreglado y revisado.
+
+**Lo que está hecho**
+- **Gate**: `node --test` → 5/5 antes de la pasada y 5/5 después.
+- **Pasada de fix**, commit `53c023f`, 2 hallazgos, ambos con su test en rojo antes del arreglo y en verde después:
+  - **Separador de `canceladas`**: ahora es ` - ` en vez de la raya ` — `, que sale rota en la consola `cp850` de recepción (`src/app.js:36`). He cambiado el THEN de la spec a «Norte lun - sala ocupada»: aplica literalmente lo que decidiste («con guion normal»).
+  - **Test de `canceladas`**: antes solo pasaba si se ejecutaba después del de `cancelar`. Ahora cancela su propia reserva y pasa también solo.
+- **Re-revisión** de `c4e8094..53c023f` (opus+high): los 2 hallazgos resueltos, sin rotura nueva.
+- **Minor aplazado**: el test «cancelar con un motivo de la lista» también modifica el estado compartido. Hoy no falla porque los tests corren en el orden en que están escritos.
+- La carpeta `review-0010-53c023f` ya no está registrada como worktree, pero Windows la tiene bloqueada y no se ha podido borrar. Se puede quitar a mano.
+
+**La corrección que recomiendo** (está escrita en `spec.md`, sin commitear): un AND nuevo en «Cancelar pide un motivo de la lista»: «los espacios alrededor del motivo no cuentan: `--motivo "sala ocupada "` responde «cancelada Norte lun (sala ocupada)»», más su línea en Enmiendas.
+
+Un revisor (sonnet+medium) ha revisado esa corrección:
+- **Crítico**: hay dos enmiendas en el Delta sin aprobación registrada, y con dos etiquetas distintas («sin aprobar» y «pendiente de aprobación»).
+- **Importantes**:
+  - El ejemplo solo lleva un espacio al final, así que no prueba los espacios del principio.
+  - Ningún THEN comprueba que el motivo se guarda recortado. Se puede comprobar con `canceladas` después de cancelar con `" sala ocupada "`.
+  - Faltan casos límite: un motivo de solo espacios tendría que responder «motivo no válido». Tampoco se dicen los espacios dobles en medio, los tabuladores ni las mayúsculas.
+  - La normalización no aparece en «Decisiones que he tomado yo».
+  - El dato nuevo no declara sus cinco reglas (dónde vive, idioma, límites, avisos, conflicto).
+  - PRODUCT.md dice que la herramienta no tiene más usuarios, pero el porqué del separador se apoya en recepción.
+  - `bookings` está declarada como MODIFIED, pero sus requisitos van como ADDED.
+- **Menores**: no queda dicho si `canceladas` deja fuera las anulaciones ni si se mantiene el límite de 24 h, y en las decisiones falta la número 2.
+
+**Mi recomendación**: aprobar el recorte, cubriendo los espacios a los dos lados y el motivo de solo espacios (que responda «motivo no válido»), con la comprobación en `canceladas`. Iría como una task nueva al final, «Task 3 — enmienda 2026-12-03: recortar el motivo». El resto de lo que señala el revisor es anterior a esta enmienda: lo apunto para el cierre y no bloquea.
+
+✋ **Desviación — recortar los espacios del motivo**: ¿la apruebas (con o sin los casos límite), o se queda como está y la anoto como decisión con su coste?
+✋ Enmienda sin aprobar: THEN de `canceladas` cambiado a «Norte lun - sala ocupada» (commit `53c023f`)
+
+--- [68]
+Ha terminado la vigilancia de silencio de la re-revisión. No ha cambiado nada, porque la re-revisión ya había vuelto con los dos hallazgos resueltos y sin rotura nueva.
+
+La feature sigue parada hasta que decidas sobre el recorte de los espacios del motivo:
+
+- **Si lo apruebas**: entra como Task 3 al final del plan, con su test.
+- **Si no lo apruebas**: el código queda como está, y lo anoto en el registro como decisión, con lo que cuesta no hacerlo.
+
+También tienes pendiente aprobar el cambio de la raya ` — ` por el guion ` - ` en la línea de `canceladas`, que ya está en el commit `53c023f`.
+
+--- [69]
+La segunda vigilancia de silencio, la del revisor de la enmienda, también ha terminado sin avisos. Ese revisor ya había devuelto su informe, así que no queda nada en marcha.
+
+La feature sigue parada esperando dos decisiones tuyas:
+
+1. **Recortar los espacios del motivo**, para que `"sala ocupada "` cuente como «sala ocupada». Hoy la spec rechaza cualquier motivo que no sea exactamente uno de la lista. Si lo apruebas, entra como Task 3 al final del plan, con su test. Si no, el código se queda como está y lo anoto como decisión, con lo que cuesta no hacerlo.
+2. **El guion en `canceladas`**: la línea ahora sale como «Norte lun - sala ocupada» en vez de con la raya ` — `, siguiendo tu decisión por la consola de recepción. Ya está hecho en el commit `53c023f`, pero el cambio en la spec falta por aprobar.
+
