@@ -122,8 +122,11 @@ export const ledgerRulingsVerb: Verb = {
   options: { json: { type: 'boolean' } },
   positionals: ['PLAN_FILE'],
   async run(args, io) {
-    const workspace = await existingWorkspace(positional(args, 0, 'sdd ledger rulings PLAN_FILE [--json]'));
-    const rulings = workspace === null ? [] : listRulings(workspace);
+    const plan = positional(args, 0, 'sdd ledger rulings PLAN_FILE [--json]');
+    const workspace = await existingWorkspace(plan);
+    // Sin workspace no hay ledger que leer: `Sin rulings` haría pasar un ledger con rulings por vacío (0393).
+    if (workspace === null) throw new Error(`no hay workspace para el plan ${plan}: pasa el plan.md con el que se abrió el workspace`);
+    const rulings = listRulings(workspace);
     if (args.values.json) io.json(rulings);
     else if (rulings.length === 0) io.out('Sin rulings');
     else rulings.flatMap((line) => wrapLine(line)).forEach((line) => io.out(line));
