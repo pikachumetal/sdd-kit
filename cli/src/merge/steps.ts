@@ -1,6 +1,6 @@
 import { DomainError } from '../cli/args.ts';
 import { git, gitLines, hasContentChanges, refreshStat } from '../git/git.ts';
-import { completeMergeAttempt, gitWithOutput, mergeArgs, type MergeAttempt } from './attempt.ts';
+import { completeMergeAttempt, runMerge, type MergeAttempt } from './attempt.ts';
 import { cleanRegistries } from './cleanup.ts';
 import { assertNoNumberingClash } from './numbering.ts';
 
@@ -37,7 +37,7 @@ export const shortHead = async (worktree: string) => (await gitLines(worktree, [
 
 export async function mergeAndClean(attempt: Omit<MergeAttempt, 'output'>, args: string[]): Promise<void> {
   const [before] = await gitLines(attempt.worktree, ['rev-parse', 'HEAD']);
-  const merged = await gitWithOutput(attempt.worktree, mergeArgs(args));
+  const merged = await runMerge(attempt.worktree, args);
   await completeMergeAttempt({ ...attempt, output: merged.output }, merged.code);
   try {
     await cleanRegistries(attempt.worktree, attempt.mergedDestination ?? before, attempt.report);
