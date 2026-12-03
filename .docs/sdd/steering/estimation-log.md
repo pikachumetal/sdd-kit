@@ -354,9 +354,10 @@
 | 2026-12-01 | 0379 | infra/tooling | 1.5 | 0.62 | 0.41 | 23971k | 2603k | 2.25 | 11.1 | 20261201-111918-feature-0379-cost-forecast-contingency |
 | 2026-12-01 | 0387 | infra/tooling | 3.5 | 1.62 | 0.46 | 87818k | 10565k | 6.9 | 33.36 | 20261201-141508-feature-0387-word-balance-check |
 | 2026-12-03 | 0344 | infra/tooling | 2 | 1.76 | 0.88 | 65250k | 7473k | 9.71 | 30.11 | 20261203-101331-feature-0344-compaction-rule-in-ledger |
+| 2026-12-03 | 0393 | patch | 0.5 | 0.32 | 0.64 | — | — | no aplica | — | 20261203-134343-patch-0393-ledger-rulings-no-workspace |
 | 2026-12-03 | 0388 | docs | 1 | 0.93 | 0.93 | 26544k | 2362k | 6.05 | 11.03 | 20261203-144313-feature-0388-fix-pass-spec-deviation |
 
-**Factor de calibración** (ratio mediano real/estimado, 313 artefactos): **0.57** · media 0.71
+**Factor de calibración** (ratio mediano real/estimado, 314 artefactos): **0.57** · media 0.71
 
 - p25–p75: 0.37–0.88
 - p80: 0.95 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
@@ -367,7 +368,7 @@
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 121 | 39 % |
-| 0.5–0.8 | 100 | 32 % |
+| 0.5–0.8 | 101 | 32 % |
 | 0.8–1.25 | 63 | 20 % |
 | 1.25–2 | 19 | 6 % |
 | ≥2 | 10 | 3 % |
@@ -378,7 +379,7 @@
 | docs | 126 | 0.6 | 0.43–0.82 |
 | infra/tooling | 100 | 0.51 | 0.37–0.8 |
 | migration | 1 | 0.66 | — |
-| patch | 83 | 0.57 | 0.28–1.2 |
+| patch | 84 | 0.59 | 0.28–1.2 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -406,7 +407,7 @@
 | 3.0.4 | 4 | 4.53 | 0.59 | 65.64 | 90.73 |
 | 3.0.5 | 9 | 13.46 | 0.93 | 140.12 | 178.5 |
 | 3.0.6 | 16 | 20.26 | 0.55 | 56.78 | 323.73 |
-| sin publicar | 2 | 2.69 | 0.91 | 15.76 | 41.14 |
+| sin publicar | 3 | 3.01 | 0.88 | 15.76 | 41.14 |
 
 > Ver `estimation.md`.
 
@@ -414,9 +415,9 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 75 | 23.51 | 9.89 | 571.07 | 0 | 12 % | sí | 89.1 | 33.4 | 0.37 |
-| implementación | 75 | 134.46 | 72.65 | 726.27 | 1.35 | 77 % | no | 175.6 | 207.11 | 1.16 |
+| apertura | 76 | 23.55 | 10.07 | 571.07 | 0 | 13 % | sí | 89.1 | 33.62 | 0.37 |
+| implementación | 76 | 134.47 | 72.73 | 726.27 | 1.41 | 77 % | no | 175.6 | 207.2 | 1.16 |
 | revisión | 55 | 6.88 | 16.77 | 40.39 | 0.58 | 9 % | sí | 23.05 | 23.64 | 0.89 |
-| cierre | 70 | 1.51 | 2.29 | 22.87 | 0.31 | 1 % | sí | 25.6 | 3.8 | 0.14 |
+| cierre | 71 | 1.51 | 2.3 | 22.87 | 0.31 | 1 % | sí | 25.6 | 3.81 | 0.14 |
 
-Ceremonia: 43 % del trabajo (50 tareas, 25 fuera por una fase sin eventos).
+Ceremonia: 43 % del trabajo (50 tareas, 26 fuera por una fase sin eventos).
