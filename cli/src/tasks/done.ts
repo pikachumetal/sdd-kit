@@ -6,6 +6,7 @@ import { git, gitLines } from '../git/git.ts';
 import { requireRepo } from './repo.ts';
 import { requireRevision } from './revision.ts';
 import { runToLog } from './command.ts';
+import { COMPACTION_EXIT, compactionStopped } from './compaction.ts';
 import { workspaceFor } from './workspace.ts';
 
 export interface DoneRequest {
@@ -84,6 +85,7 @@ async function requireTestTimeout(request: DoneRequest, root: string): Promise<v
 
 export async function finishTask(request: DoneRequest, io: Io): Promise<number> {
   const root = await requireRepo('commit');
+  if (await compactionStopped({ plan: request.plan, task: request.task, verb: 'done' }, io)) return COMPACTION_EXIT;
   await requireRevision(request.base, 'BASE');
   await requireCommitsSince(request);
   await requireTestTimeout(request, root);

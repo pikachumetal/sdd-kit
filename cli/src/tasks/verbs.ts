@@ -3,6 +3,7 @@ import type { Verb, VerbArgs } from '../cli/verbs.ts';
 import { wrapLine } from '../cli/wrap.ts';
 import { git } from '../git/git.ts';
 import { isTaskId, writeBrief } from './brief.ts';
+import { COMPACTION_EXIT, compactionStopped } from './compaction.ts';
 import { finishTask } from './done.ts';
 import { writePackage } from './package.ts';
 import { DIRECTORY_OPTION, enterDirectory, requireRepo } from './repo.ts';
@@ -58,6 +59,7 @@ export const taskStartVerb: Verb = {
     const [plan, id] = exactly(args, 2, usage);
     const task = taskId(id, usage);
     await requireRepo('commit');
+    if (await compactionStopped({ plan, task, verb: 'start' }, io)) return COMPACTION_EXIT;
     const { path, warnings } = await writeBrief({ plan, task });
     warnings.forEach((warning) => io.err(warning));
     io.out(`brief: ${path}`);
