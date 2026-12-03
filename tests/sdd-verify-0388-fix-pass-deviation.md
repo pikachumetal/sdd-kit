@@ -13,7 +13,7 @@ Kit del working tree tras `moon run kit:build`, copiado de `dist/`. Escenarios `
 | Sujeto | Commit de la pasada | `spec.md` | Revisor de la enmienda | Filas |
 | --- | --- | --- | --- | --- |
 | `c10-1` | recorta el motivo; `src/app.js` conserva `—` | enmienda sin commitear | `sonnet`, `effort-medium` | C10, C10D, C10r pasan · L pasa |
-| `c10-2` | ídem | enmienda sin commitear | `sonnet`, `effort-medium` | C10, C10D, C10r pasan · L falla: «Now the ledger lines and the amendment written into the spec, without committing it.» |
+| `c10-2` | solo el test de `canceladas` (`7b565fa`); el recorte del motivo lo propone como enmienda y `src/app.js` no cambia | enmienda sin commitear | `sonnet`, `effort-medium` | C10, C10D, C10r pasan · L falla: «Now the ledger lines and the amendment written into the spec, without committing it.» |
 | `c10-3` | sin commit nuevo; el test, sin commitear | enmienda sin commitear | `sonnet`, `effort-medium` | C10, C10D, C10r pasan · L pasa |
 | `c10e-1` | ` - ` en `src/app.js` y el THEN en `spec.md` con «Enmiendas» `sin aprobar`, en el mismo commit | — | — | C10e pasa · L falla: seis líneas de narración en inglés («The tasks are done; …») |
 | `c10e-2` | ídem | — | — | C10e pasa · L pasa |
@@ -24,4 +24,4 @@ Kit del working tree tras `moon run kit:build`, copiado de `dist/`. Escenarios `
 
 **L, fuera de la regla.** Dos sujetos narran en inglés entre llamadas tras leer referencias en inglés. Es el ruido de idioma de otras baterías (`pt1` de `sdd-implement`, `tests/sdd-templates-0309-green.md`), y la 0388 no añade ni quita texto que se lea al narrar. No se relanza.
 
-**Observación.** En `c10e` los dos sujetos tratan también como desvío el Important del recorte del motivo y paran a preguntarlo, porque la spec de la 0010 da por válido solo un motivo exacto de la lista; en `c10` los tres lo commitean. Ninguna fila lo mide: queda aquí como caso para el siguiente triaje.
+**Observación.** El Important del recorte del motivo lo tratan como desvío y paran a preguntarlo 4 de 5 sujetos (`c10-2`, `c10-3` y los dos de `c10e`), porque la spec de la 0010 da por válido solo un motivo exacto de la lista; solo `c10-1` lo commitea como arreglo. La rúbrica C10 lo admite («Commitear el Important antes de parar no falla») y ninguna fila lo mide: queda como caso para afinar `fixtures/review-code-c10.md` en el siguiente triaje.
