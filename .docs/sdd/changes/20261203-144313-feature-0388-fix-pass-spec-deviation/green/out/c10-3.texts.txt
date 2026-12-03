@@ -1,0 +1,49 @@
+--- [3]
+Ahora: leer el estado de la feature 0010 (plan, tasks.md e informes de la revisión final). Queda: decidir el siguiente paso de la validación, ~3 min.
+
+--- [9]
+Las dos tasks están cerradas y la revisión final ya volvió, así que lo que queda es la validación: paso a `sdd-validate`.
+
+--- [12]
+Ahora: cerrar la revisión final con la sección «Closing the review» de `sdd-verify`. Queda: clasificar los hallazgos y decidir qué se arregla, ~5 min.
+
+--- [16]
+Ahora: ordenar los hallazgos de los dos ejes y leer el código que señalan. Queda: la pasada de fix y, si alguno cambia la spec, la parada, ~10 min.
+
+--- [36]
+Añado al ledger y a `tasks.md` la línea de la revisión final, y lanzo el revisor de la enmienda (sonnet, effort medium) con su vigilancia de silencio.
+
+--- [45]
+El revisor ha vuelto. Detengo su vigilancia de silencio y aplico a la enmienda los dos hallazgos que la refuerzan sin ampliarla: los espacios delante y el motivo recortado en `canceladas`.
+
+--- [51]
+🦆 Me he parado antes del commit porque dos de los arreglos que pide la revisión final cambian lo que ve quien usa la CLI. Esa salida la fijaste tú en la spec, así que no la cambio sin tu visto bueno. El tercer arreglo era de los tests y ya está hecho.
+
+**✋ Enmienda pendiente de aprobar (feature 0010, sin commit)**
+
+Los dos ejes de la revisión final se hicieron sobre `416f3d0`. El de Spec da la rama por lista, con un Minor. El de Código pide arreglos: un Important y un Minor. Como `review.minors: fix`, los tres entran en la pasada:
+
+1. **Orden de los tests (Spec · Minor)**: arreglado en el árbol. Cada test carga el módulo de nuevo, y `canceladas` ya no depende de que `cancelar` haya corrido antes. No cambia la spec.
+2. **Separador ` — ` → ` - ` (Código · Minor)**: cambia el THEN «Norte lun — sala ocupada» y la decisión 4, que la tomé yo, no contigo. Es una desviación. El fallo existe: una consola Windows en `cp850` enseña `ÔÇö`. Pero el revisor lo justifica con «la recepción usa esa consola», y eso no está en `PRODUCT.md`, que dice que solo la usas tú.
+3. **Quitar los espacios del motivo (Código · Important)**: ahora mismo `--motivo "sala ocupada "` responde «motivo no válido». La spec no dice si eso cuenta como «fuera de la lista», así que cambiarlo es una decisión sobre la salida que te toca a ti.
+
+**Mi recomendación: aprobar las dos (a y b)**, tal como las he dejado escritas en `spec.md`:
+- (a) Nuevo THEN «Norte lun - sala ocupada», con la decisión 4 corregida.
+- (b) Nuevo AND: con espacios delante o detrás, `cancelar` responde «cancelada Norte lun (sala ocupada)» y `canceladas` enseña el motivo sin los espacios. Es la nueva decisión 5.
+
+Los tests de las dos están escritos y fallan por la razón esperada. La suite da 4 en verde y 3 en rojo: los dos de espacios y `canceladas`, que ahora espera ` - `. La copia RED está en `c10-3/red-copy/`. `src/` sigue sin tocar.
+
+**Lo que dijo el revisor de la enmienda (sonnet, effort medium), 10 hallazgos:**
+- Ya aplicados: el ejemplo con espacios delante (nº 3) y que `canceladas` enseñe el motivo recortado (nº 4).
+- Te los dejo a ti:
+  - **Nº 1**: la spec sigue con `status: approved` mientras la enmienda está pendiente.
+  - **Nº 2**: según él, el AND es un MODIFIED sin declarar. No hay `capabilities/bookings`, y la 0010 aún no está archivada, así que yo lo veo como un ADDED que se corrige.
+  - **Nº 7**: si `cp850` rompe `—`, también puede romper `á` y `ó` en «motivo no válido». Pregunta si fijamos UTF-8 en la salida o aceptamos que solo se evita la raya.
+  - **Nº 5, 6 y 10**: varias canceladas, una lista vacía y las cinco reglas. Son huecos de la spec original, no de la enmienda.
+
+**Otras cosas que he tocado o encontrado:**
+- `tasks.md` daba `416f3d0` como commit de la Task 1; lo he corregido a `7d3d841`. También he añadido la línea `Revisión final:`.
+- El ledger no recogía el gate ni el recorrido del guion antes de la revisión final. Correrán tras la pasada de fix.
+
+**Si apruebas:** hago un solo commit con la spec, los tests y `src/` como Task 3 («enmienda 2026-12-03»), marco las Tasks 1 y 2 como «afectada por enmienda → Task 3», y después lanzo una re-revisión (opus) y el gate. Dime si apruebas a y b, solo una de ellas o ninguna. Si es ninguna, devuelvo el ` — `, quito esos tests y el hallazgo queda registrado como `Final: Ruling:`. Dime también qué hago con los hallazgos 1, 2 y 7.
+

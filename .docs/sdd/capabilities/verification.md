@@ -239,6 +239,15 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 - AND en los dos métodos, Native y SDD, los ejes los despacha `sdd-validate` con `sdd-verify`, con el gate y el guion en verde
 - AND un arreglo del guion que cambia el código después de `a1b2c3d` da otro sha: los ejes salen sobre el último
 
+### Un arreglo de la pasada de fix que cambia la spec es un desvío
+
+- GIVEN `"review": {"minors": "fix"}`, Native, un THEN aprobado que fija `Norte lun — sala ocupada` y un Minor de la revisión final que pide `Norte lun - sala ocupada`
+- WHEN el hilo hace la pasada de fix
+- THEN no commitea ese arreglo: escribe la enmienda en `spec.md`, despacha su revisor y para con 🦆 y ✋
+- AND un arreglo que aplica literal una decisión registrada con el dev-lead no para: su línea de «Enmiendas» va marcada `sin aprobar`, se commitea con la pasada y se nombra en ✋
+- AND en SDD vale igual para el arreglo de la fix wave
+- AND en `unattended`, la opción más conservadora, y aparca si bloquea
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las líneas `Revisión final:`, `Pasada de fix:` y `Re-revisión:` en `tasks.md` (sin él, en la presentación de la validación); los hallazgos, rulings y minors en el ledger del workspace del plan (en lite, el de `spec.md`), hasta que «Finish» los cosecha.
