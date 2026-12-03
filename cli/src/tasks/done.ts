@@ -6,6 +6,8 @@ import { git, gitLines } from '../git/git.ts';
 import { requireRepo } from './repo.ts';
 import { requireRevision } from './revision.ts';
 import { runToLog } from './command.ts';
+import { COMPACTION_EXIT, compactionStopped } from './compaction.ts';
+import { ledgerPath } from './rulings.ts';
 import { workspaceFor } from './workspace.ts';
 
 export interface DoneRequest {
@@ -44,7 +46,7 @@ async function completionLine(request: DoneRequest, lines: string[]): Promise<st
 }
 
 function appendToLedger(workspace: string, request: DoneRequest, line: string): void {
-  const ledger = join(workspace, 'progress.md');
+  const ledger = ledgerPath(workspace);
   if (!existsSync(ledger)) writeFileSync(ledger, `# SDD ledger — plan: ${request.plan}\n`);
   appendFileSync(ledger, `${line}\n`);
 }
@@ -85,9 +87,10 @@ async function requireTestTimeout(request: DoneRequest, root: string): Promise<v
 export async function finishTask(request: DoneRequest, io: Io): Promise<number> {
   const root = await requireRepo('commit');
   await requireRevision(request.base, 'BASE');
+  const workspace = await workspaceFor(request.plan);
+  if (compactionStopped({ plan: request.plan, task: request.task, verb: 'done', workspace }, io)) return COMPACTION_EXIT;
   await requireCommitsSince(request);
   await requireTestTimeout(request, root);
-  const workspace = await workspaceFor(request.plan);
   const log = join(workspace, `task-${request.task}-tests.log`);
   const code = await runToLog(request.command, log);
   const lines = logLines(log);

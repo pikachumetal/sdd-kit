@@ -161,7 +161,7 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 - GIVEN un plan con `Ejecución: native` en Windows, con PowerShell como shell principal, y una «Verificación» que no imprime nada si pasa
 - WHEN el hilo abre y cierra cada task con `sdd task start` y `sdd task done <plan> <n> <base> -- pwsh -NoProfile -Command "Invoke-Pester -Path tests/Foo.Tests.ps1 -CI"` desde la herramienta PowerShell
 - THEN `sdd task start` imprime la ruta del workspace en forma Windows (`D:\…`), y la línea `Task <N>: complete (…, tests: <comando> → (sin salida))` queda en el ledger a la primera
-- AND si `sdd task start` falla o no imprime ruta, sale con un código distinto de 0 y el hilo no escribe en el ledger
+- AND si `sdd task start` falla o no imprime ruta, sale con un código distinto de 0 y el hilo no escribe en el ledger, salvo la parada de la compactación (código 3 y prefijo `compactación:`), tras la que el hilo escribe la línea de ruling que imprime y nada más
 - AND con un test en rojo, `sdd task done` no escribe `Task <N>: complete` y sale con el código del comando; con un comando que no existe, sale con 127 y tampoco lo escribe
 - AND con una salida de vitest, que acaba en `Duration …`, la línea del ledger lleva la de `Tests N passed`; sin línea `Tests …`, la última línea no vacía de la salida
 
@@ -179,6 +179,7 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 - GIVEN un plan con `Ejecución: native`
 - WHEN el hilo ejecuta cada task
 - THEN la abre con `sdd task start` y la cierra con `sdd task done` y el comando de su «Verificación», y el ledger del workspace tiene su línea `Task <N>: complete`
+- AND si uno de los dos para con la compactación (código 3 y prefijo `compactación:`), el hilo escribe la línea de ruling que imprime y sigue con el método que dice, antes de abrir o cerrar ninguna task
 
 ### El encargo del implementador lleva el decálogo de calidad
 
@@ -204,9 +205,10 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 
 ### El walkthrough dice si la ejecución compactó
 
-- GIVEN una feature en Native de 4 tasks cuya sesión compactó en la Task 2 con dos tasks pendientes
-- WHEN el hilo retoma
-- THEN escribe en el ledger `Task 2: Ruling: compactación — sigo con SDD — quedan 2 tasks`
+- GIVEN una feature en Native de 4 tasks con la Task 1 `complete`, cuya sesión, con la herramienta `Agent`, compactó durante la Task 2
+- WHEN el hilo cierra la Task 2 con `sdd task done` y la CLI para con el código 3
+- THEN escribe en el ledger `Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks`, cierra la Task 2 y sigue con `sdd-implement-subagent` sobre el mismo ledger
+- AND sin la herramienta `Agent`, escribe `Task 2: Ruling: compactación — sigo con Native — quedan 3 tasks` y sigue en Native, y el walkthrough lleva `Compactación: sí, en la Task 2 → Native`
 - AND el walkthrough lleva en su §2 «Tiempo y coste» `Compactación: sí, en la Task 2 → SDD desde la Task 3`, y en una feature que no compactó, `Compactación: no`
 
 ### Quien implementa ve fallar los RED antes de implementar

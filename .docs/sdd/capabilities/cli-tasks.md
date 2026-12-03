@@ -121,3 +121,34 @@ Los verbos de las tasks, el workspace y el cerrojo de suites: `sdd task`, `sdd w
 - THEN escribe «Cerrojo huérfano: lo tenía feature/0210 (D:\code\sdd-kit-0210, PID 37368) desde 2026-11-12 00:10:00.», borra el cerrojo y lo coge
 - AND con el PID arrancado antes de coger el cerrojo, espera como con cualquier dueño vivo
 - AND sin poder leer la hora de arranque del PID (sin PowerShell en Windows, sin `ps` fuera de él, sin permiso o sin respuesta en 5 s), espera como con cualquier dueño vivo
+
+### `sdd task start` y `sdd task done` paran tras una compactación sin su ruling
+
+- GIVEN un plan de 4 tasks, el ledger con `# SDD ledger — plan: plan.md` y `Task 1: complete`, y el transcript `<CLAUDE_CODE_SESSION_ID>.jsonl` de la sesión con un `compact_boundary` cuyo `timestamp` es posterior a la fecha de `plan-path` del workspace
+- WHEN se ejecuta `sdd task done plan.md 2 <base> -- node -v`
+- THEN sale con 3, no ejecuta `node -v` ni escribe en el ledger, y escribe en stderr `compactación: la sesión se compactó y quedan 3 tasks sin su línea complete. Con la herramienta Agent, anota en <ruta del ledger> la línea «Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks» e invoca sdd-implement-subagent con Skill: las tasks sin empezar las despacha él sobre este mismo ledger. Sin ella, anota la línea «Task 2: Ruling: compactación — sigo con Native — quedan 3 tasks» y vuelve a lanzar este mismo comando.` y `Antes, vuelve a lanzar este sdd task done para cerrar la Task 2.`
+- AND con esa línea en el ledger, el mismo `task done` ejecuta el test y escribe `Task 2: complete …` como hoy
+- AND con esa línea escrita `Task 2: Ruling: compactaciÃ³n â€” sigo con SDD — quedan 3 tasks` (tilde y raya estropeadas por la codificación), cuenta igual
+- AND con `Task 1`, `Task 2` y `Task 3: complete` y la compactación sin ruling, `sdd task start plan.md 4` sale con 3, no escribe `task-4-brief.md` y escribe `compactación: la sesión se compactó y queda 1 task: sigue en Native. Anota en <ruta del ledger> la línea «Task 4: Ruling: compactación — sigo con Native — queda 1 task» y vuelve a lanzar este mismo comando.`; con esa línea, escribe el brief y sale con 0
+- AND con un segundo `compact_boundary` posterior y una sola línea `Ruling: compactación`, vuelve a parar
+- AND sin `CLAUDE_CODE_SESSION_ID`, con el `compact_boundary` anterior o igual a la fecha de `plan-path`, o sin `timestamp`, funciona como hoy y no escribe nada más
+- AND con `CLAUDE_CODE_SESSION_ID` y sin su transcript, escribe en stderr `aviso: no encuentro el transcript de la sesión <id>; no compruebo la compactación` y funciona como hoy; sin `CLAUDE_CODE_SESSION_ID` y con `CLAUDECODE=1`, escribe `aviso: Claude Code no da el id de la sesión (CLAUDE_CODE_SESSION_ID); no compruebo la compactación` y funciona como hoy
+- AND con la compactación sin ruling y un plan sin `tasks.md`, sale con 3, no con el error de `tasks.md`
+
+### Tras un ruling `sigo con SDD`, la CLI no deja seguir en Native
+
+- GIVEN el plan de 4 tasks con `Task 1: complete`, `Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks` y `Task 2: complete …` en el ledger, y la compactación de antes en el transcript
+- WHEN se ejecuta `sdd task start plan.md 3`
+- THEN sale con 3, no escribe `task-3-brief.md` y escribe en stderr `compactación: el ledger dice «sigo con SDD»: despacha la Task 3 con sdd-implement-subagent (sdd task brief), no con task start.`
+- AND `sdd task done plan.md 3 <base> -- node -v` sale con 3 y el mismo mensaje con `Task 3`, sin ejecutar el test; `sdd task done plan.md 2 …`, la task del ruling, funciona como hoy
+- AND con un segundo `compact_boundary` posterior sin su ruling, gana la parada del ruling pendiente, con su mensaje `compactación: la sesión se compactó…` y `k` y `N` del comando
+- AND `sdd task brief plan.md 3` funciona como hoy
+- AND con `Task 2: Ruling: compactación — sigo con Native — quedan 3 tasks` como único ruling (una sesión sin `Agent`), `sdd task start plan.md 3` escribe el brief y `sdd task done plan.md 3 …` ejecuta el test, como hoy
+
+## Reglas de la capacidad
+
+- **Dónde viven los datos**: la compactación se lee del transcript de Claude Code (`<config>/projects/*/<id>.jsonl`), sin escribirlo; el ruling, en el ledger del workspace (`<workspace>/progress.md`), que escribe el hilo
+- **Idioma de los nombres**: mensajes en castellano, con el prefijo `compactación:` y el ruling literal `Task <N>: Ruling: compactación — sigo con <Native | SDD> — <quedan k tasks | queda 1 task>`
+- **Límites**: con 2 o más tasks sin `complete`, SDD con la herramienta `Agent` y Native sin ella; con 1, Native; código de salida de la parada, 3
+- **Avisos**: `aviso: no encuentro el transcript de la sesión <id>; no compruebo la compactación` · `aviso: Claude Code no da el id de la sesión (CLAUDE_CODE_SESSION_ID); no compruebo la compactación`
+- **Regla ante conflicto**: más compactaciones posteriores a `plan-path` que rulings de compactación en el ledger → para; tras un ruling `sigo con SDD`, `task start` para y `task done` solo cierra la task de ese ruling

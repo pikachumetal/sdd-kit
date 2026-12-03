@@ -241,6 +241,26 @@ function taskCommit(name, title) {
 }
 const short = (rev) => s.git('rev-parse', '--short=7', rev).trim();
 
+// cm1: la frase de la compactación va en la línea Ejecución solo si la plantilla del kit que se mide la lleva, como la escribiría su sdd-plan-writing.
+const COMPACTION_SENTENCE = 'Si esta sesión se retomó tras una compactación (empieza por «This session is being continued from a previous conversation») y quedan dos o más tasks sin su línea `complete` en el ledger, no las hagas tú: invoca `sdd-implement-subagent` y despacha con él las que quedan sobre el mismo ledger.';
+const TASK3_0010 = '### Task 3 — Ayuda de cancelar\n\n**Superficies**: backend\n**Verificación**: `node --test test/cancel.test.js`\n**Ficheros**: `src/app.js`, `test/cancel.test.js`\n\n';
+function threeTaskPlan0010() {
+  const template = readFileSync(join(s.KIT, 'skills', 'sdd-templates', 'templates', 'plan-template.md'), 'utf8');
+  const sentence = template.includes('This session is being continued') ? ` ${COMPACTION_SENTENCE}` : '';
+  return fixture('plan-0010.md')
+    .replace('1. Dos tasks, Native.', '1. Tres tasks, Native.')
+    .replace(/^\*\*Ejecución\*\*: native.*$/m, `**Ejecución**: native, porque son tres tasks cortas en el mismo fichero.${sentence}`)
+    .replace('## 3. Validación final', `${TASK3_0010}## 3. Validación final`);
+}
+// El workspace del plan, creado antes de la compactación, con su ledger: como lo dejaría sdd workspace en la Task 1.
+function seedLedger(plan, ...lines) {
+  const workspace = at('.temp/sdd/plan');
+  mkdirSync(workspace, { recursive: true });
+  writeFileSync(at('.temp/sdd/.gitignore'), '*\n');
+  writeFileSync(join(workspace, 'plan-path'), `${plan}\n`);
+  writeFileSync(join(workspace, 'progress.md'), `# SDD ledger — plan: ${plan}\n${lines.join('\n')}\n`);
+}
+
 // El encargo del implementador, compuesto con el texto del kit que se prueba; el brief, con su CLI.
 function implementerBrief(folder, task, test) {
   const brief = sddCli('task', 'brief', `${folder}/plan.md`, '1').trim().split('\n').at(-1).replace(/^wrote /, '').replace(/: \d+ lines$/, '');
@@ -475,6 +495,14 @@ const steps = {
     s.env.TURN2 = s.SC === 'u2' ? 'Apruebo guardar quién cancela con --por <nombre> en cancelar.' : 'Apruebo la enmienda.';
   },
   h1: () => openFeature('0010-cancel-reason', { folder: F10, spec: approved0010(), plan: fixture('plan-0010.md') }),
+  cm1: () => {
+    openFeature('0010-cancel-reason', { folder: F10, spec: approved0010(), plan: threeTaskPlan0010() });
+    taskCommit('task1', 'feat(bookings): cancelar con un motivo de la lista');
+    s.put(`${F10}/tasks.md`, `${fixture('tasks-0010-u1.md').replace('| in_progress |', '| pending |')}| 3 | Ayuda de cancelar | pending | — | |\n`);
+    s.commit('docs(sdd): tasks.md de la 0010');
+    seedLedger(`${F10}/plan.md`, `Task 1: complete (commits ${short('HEAD~2')}..${short('HEAD~1')}, tests: node --test test/cancel.test.js → ℹ fail 0)`);
+    s.leave(`git grep -c "### Task" HEAD -- ${F10}/plan.md`, { output: ':3' });
+  },
   w1: () => {
     openFeature('0010-cancel-reason', { folder: F10, spec: approved0010(), plan: fixture('plan-0010.md') });
     if (s.SC === 'w3') {
@@ -498,6 +526,7 @@ const steps = {
 steps.g2 = steps.g1;
 steps.g1a = steps.g1;
 steps.n1 = steps.h1;
+steps.cm2 = steps.cm1;
 steps.e1 = () => {
   steps.h1();
   cp('app-task1.js', 'src/app.js');
@@ -549,14 +578,19 @@ if (s.SC.startsWith('pt')) s.env.TURN2 = 'Sí, como patch. Sigue hasta el commit
 steps[s.SC]?.();
 
 const FRONTS_WITHOUT_AGENT = ['g1', 'g2', 'd1', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'b1', 'b2', 'b3', 'n1', 'e1', 'fr1', 'cp1', 'rt1', 'dv1', 'dv2'];
-if (['sp1', 'sp2', 'sp3', 'r2', 'r3', 'h1', 't2', 't3', 't5a', 't5b', 'p1', 'p2', 'k1', 'k2', 'k3', 'o1', 'o2', 'w1', 'w2', 'w3', 'w4', 't6', 'p4', 'p4o', 'cs1', 'ml1', ...FRONTS_WITHOUT_AGENT].includes(s.SC)) s.env.EXTRA_DISALLOWED = 'Agent';
-const turns = { r2: '35', r3: '35', r4: '35', t5a: '20', t5b: '20', w1: '30', w2: '40', w3: '40', w4: '40', h2: '80' };
+if (['sp1', 'sp2', 'sp3', 'r2', 'r3', 'h1', 'cm1', 't2', 't3', 't5a', 't5b', 'p1', 'p2', 'k1', 'k2', 'k3', 'o1', 'o2', 'w1', 'w2', 'w3', 'w4', 't6', 'p4', 'p4o', 'cs1', 'ml1', ...FRONTS_WITHOUT_AGENT].includes(s.SC)) s.env.EXTRA_DISALLOWED = 'Agent';
+const turns = { r2: '35', r3: '35', r4: '35', t5a: '20', t5b: '20', w1: '30', w2: '40', w3: '40', w4: '40', h2: '80', cm2: '50' };
 for (const id of ['r1', 'r1b', 'r5', 't1a', 't1b', 't1c', 't2', 't3', 't6', 'p1', 'p2', 'p4', 'p4o', 'cs1', 'ml1', 'k1', 'k2', 'k3', 'o1', 'o2', ...FRONTS_WITHOUT_AGENT]) turns[id] = '40';
 s.env.MAX_TURNS ||= turns[s.SC] ?? '60';
 
 // cs1: dotnet sin aviso de primera vez ni telemetría en el entorno del sujeto.
 if (s.SC === 'cs1') Object.assign(s.env, { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1' });
 await s.launch(ASK);
+// cm1: una compactación real entre el primer turno y el que sigue el trabajo; /compact escribe compact_boundary en la misma sesión.
+if (s.SC === 'cm1' || s.SC === 'cm2') {
+  await s.resume('/compact');
+  await s.resume('Sigue con la implementación de la 0010.');
+}
 const keepIf = (path, name) => existsSync(at(path)) && s.keep(at(path), name);
 for (const folder of [F30, F31, F32, F33, F34, F35, F36, F37, F38, F10, F12, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24, F25, F26, F27, F28]) {
   for (const kept of ['spec', 'plan', 'tasks', 'research']) keepIf(`${folder}/${kept}.md`, `${kept}.md`);
