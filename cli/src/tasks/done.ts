@@ -1,5 +1,5 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { DomainError } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import { git, gitLines } from '../git/git.ts';
@@ -87,16 +87,23 @@ async function requireTestTimeout(request: DoneRequest, root: string): Promise<v
 
 const BUDGET_SKIPPED = 'aviso: sin merge.into en sdd-kit.json; task done no mide «Topes de palabras»';
 
-async function requireWordBudget(request: DoneRequest, io: Io): Promise<void> {
+async function requireWordBudget(request: DoneRequest, root: string, io: Io): Promise<void> {
   const spec = join(dirname(request.plan), 'spec.md');
-  if (!existsSync(spec) || (budgetRows(readFileSync(spec, 'utf8').split('\n')) ?? []).length === 0) return;
-  const ref = await baseRef(null, process.cwd());
-  if (ref === null) return io.err(BUDGET_SKIPPED);
-  const result = await checkChangedWords(spec, process.cwd(), ref);
+  const rows = existsSync(spec) ? (budgetRows(readFileSync(spec, 'utf8').split('\n')) ?? []) : [];
+  if (rows.length === 0) return;
+  const ref = await baseRef(null, root);
+  if (ref === null) {
+    io.err(BUDGET_SKIPPED);
+    return;
+  }
+  const result = await checkChangedWords(rows, root, ref);
   if (result.gitError !== null) throw new DomainError(`Task ${request.task} NOT recorded: ${result.gitError}`);
-  if (result.failed === 0) return result.lines.forEach((line) => io.out(line));
+  if (result.failed === 0) {
+    result.lines.forEach((line) => io.out(line));
+    return;
+  }
   result.lines.forEach((line) => io.err(line));
-  const shown = relative(process.cwd(), spec).replace(/\\/g, '/');
+  const shown = relative(root, resolve(spec)).replace(/\\/g, '/');
   throw new DomainError(`Task ${request.task} NOT recorded: «Topes de palabras» de ${shown}: ${result.failed} de ${result.checked} filas no cumplen`);
 }
 
@@ -107,7 +114,7 @@ export async function finishTask(request: DoneRequest, io: Io): Promise<number> 
   if (compactionStopped({ plan: request.plan, task: request.task, verb: 'done', workspace }, io)) return COMPACTION_EXIT;
   await requireCommitsSince(request);
   await requireTestTimeout(request, root);
-  await requireWordBudget(request, io);
+  await requireWordBudget(request, root, io);
   const log = join(workspace, `task-${request.task}-tests.log`);
   const code = await runToLog(request.command, log);
   const lines = logLines(log);

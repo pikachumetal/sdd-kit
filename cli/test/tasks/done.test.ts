@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { resultLine } from '../../src/tasks/done.ts';
 import { memoryIo } from '../../src/cli/io.ts';
 import { run } from '../../src/main.ts';
@@ -19,6 +20,7 @@ describe('sdd task done result line', () => {
 });
 
 const PLAN = '.docs/sdd/changes/x/plan.md';
+const COMPACTED = readFileSync(new URL('../fixtures/compaction/compacted.jsonl', import.meta.url), 'utf8').split(/\r?\n/).filter(Boolean);
 const SPEC = '.docs/sdd/changes/x/spec.md';
 const A_ROW = '| `docs/a.md` | 52 / 60 | 8 | sin cambio · saldo ≤ 0 |';
 const NEW_ROW = '| `docs/nuevo.md` | 0 / 30 | 30 | sin cambio |';
@@ -61,14 +63,15 @@ function featureBranch({ config = '{"merge":{"into":"develop"}}', spec = budgetS
 }
 
 // En proceso, como `sddIn` de rulings.test.ts: lanzar la CLI por caso multiplicaba por diez el tiempo del fichero.
-async function taskDone(branch: { repo: string; base: string }, changes: Record<string, string | null>) {
+async function taskDone(branch: { repo: string; base: string }, changes: Record<string, string | null>, from = '.') {
   Object.entries(changes).forEach(([path, text]) => (text === null ? rmSync(join(branch.repo, path)) : write(join(branch.repo, path), text)));
   commitAll(branch.repo, 'task');
   const previous = process.cwd();
-  process.chdir(branch.repo);
+  process.chdir(join(branch.repo, from));
   try {
     const io = memoryIo();
-    const code = await run(['task', 'done', PLAN, '2', branch.base, '--', 'node', '-e', 'console.log("tests ok")'], io);
+    const plan = relative(process.cwd(), join(branch.repo, PLAN));
+    const code = await run(['task', 'done', plan, '2', branch.base, '--', 'node', '-e', 'console.log("tests ok")'], io);
     const ledger = join(branch.repo, '.temp/sdd/plan/progress.md');
     return { code, out: io.stdout.join('\n'), err: io.stderr.join('\n'), ledger: existsSync(ledger) ? readFileSync(ledger, 'utf8') : '' };
   } finally {
@@ -101,7 +104,10 @@ describe('sdd task done con «Topes de palabras»', { timeout: 60_000 }, () => {
     expect(shorter.out).toContain('docs/a.md: 52 → 50 (-2), tope 60');
     expect(shorter.code).toBe(0);
     expect(shorter.ledger).toContain('Task 2: complete');
-    expect((await taskDone(featureBranch(), { 'docs/a.md': null })).out).toContain('docs/a.md: 52 → 0 (-52), tope 60');
+    const deleted = await taskDone(featureBranch(), { 'docs/a.md': null });
+    expect(deleted.out).toContain('docs/a.md: 52 → 0 (-52), tope 60');
+    expect(deleted.code).toBe(0);
+    expect(deleted.ledger).toContain('Task 2: complete');
   });
 
   it('does not check a row whose file the branch does not change', async () => {
@@ -122,7 +128,32 @@ describe('sdd task done con «Topes de palabras»', { timeout: 60_000 }, () => {
     expect(two.err).toContain('docs/nuevo.md: 0 → 20 (+20), tope 30');
     expect(two.err).toContain('Task 2 NOT recorded: «Topes de palabras» de .docs/sdd/changes/x/spec.md: 1 de 2 filas no cumplen');
     const folder = featureBranch({ spec: budgetSpec('| `docs/guia/` | 300 / 320 | 20 | sin cambio |') });
-    expect((await taskDone(folder, { 'docs/guia/b.md': words(30) })).err).toContain('docs/guia/: 330 palabras pasan del tope 320 que promete la spec');
+    const grown = await taskDone(folder, { 'docs/guia/b.md': words(30) });
+    expect(grown.err).toContain('docs/guia/: 330 palabras pasan del tope 320 que promete la spec');
+    expect(grown.code).toBe(1);
+  });
+
+  it('measures from a subfolder of the repo', async () => {
+    const result = await taskDone(featureBranch(), { 'docs/a.md': words(55) }, 'docs');
+    expect(result.err).toContain('docs/a.md: saldo +3 (origin/develop 52 → 55) y la spec promete saldo ≤ 0');
+    expect(result.code).toBe(1);
+  });
+
+  it('stops on compaction before measuring', async () => {
+    const config = mkdtempSync(join(tmpdir(), 'sdd-config-'));
+    const session = '33333333-3333-4333-8333-333333333333';
+    const boundary = { ...JSON.parse(COMPACTED[1]), timestamp: new Date(Date.now() + 60_000).toISOString() };
+    write(join(config, 'projects', 'proj', `${session}.jsonl`), `${[COMPACTED[0], JSON.stringify(boundary), COMPACTED[2]].join('\n')}\n`);
+    vi.stubEnv('CLAUDE_CODE_SESSION_ID', session);
+    vi.stubEnv('CLAUDE_CONFIG_DIR', config);
+    try {
+      const result = await taskDone(featureBranch(), { 'docs/a.md': words(55) });
+      expect(result.code).toBe(3);
+      expect(`${result.out}${result.err}`).not.toContain('docs/a.md');
+    } finally {
+      vi.stubEnv('CLAUDE_CODE_SESSION_ID', '');
+      vi.stubEnv('CLAUDE_CONFIG_DIR', '');
+    }
   });
 
   it('stops on an unmeasured row the branch changes', async () => {

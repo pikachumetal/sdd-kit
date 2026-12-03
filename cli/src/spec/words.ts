@@ -183,10 +183,10 @@ export async function checkWords(artifact: string, projectRoot: string, ref: str
 }
 
 // Solo las filas cuyo recuento cambia frente al merge-base: una fila que la rama no toca no puede romper lo que promete.
-export async function checkChangedWords(artifact: string, projectRoot: string, ref: string): Promise<ChangedWords> {
+export async function checkChangedWords(rows: BudgetRow[], projectRoot: string, ref: string): Promise<ChangedWords> {
   const base = await mergeBaseOf(projectRoot, ref);
   if (typeof base === 'string') return { lines: [], failed: 0, checked: 0, gitError: base };
-  const changed = (specRows(artifact) ?? []).map((row) => measureRow(row, projectRoot, base)).filter(({ base: was, now }) => (was ?? 0) !== (now ?? 0));
+  const changed = rows.map((row) => measureRow(row, projectRoot, base)).filter(({ base: was, now }) => (was ?? 0) !== (now ?? 0));
   const verdicts = changed.map((measure) => rowVerdict(measure, base.ref));
   return { lines: verdicts.flatMap((verdict) => verdict.lines), failed: verdicts.filter((verdict) => verdict.failed).length, checked: changed.length, gitError: null };
 }

@@ -25,7 +25,6 @@ export const specRetiredVerb: Verb = {
   },
 };
 
-
 export const specWordsVerb: Verb = {
   noun: 'spec',
   verb: 'words',
