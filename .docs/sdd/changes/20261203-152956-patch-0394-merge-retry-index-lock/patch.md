@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-03
 branch: patch/0394-merge-retry-index-lock
-commit: <hash>
+commit: 98552b675
 ---
 
 # Patch 0394 — `sdd merge` reintenta cuando un `index.lock` ajeno tumba `git merge`
@@ -41,6 +41,11 @@ En la CLI, `mergeAndClean` (`cli/src/merge/steps.ts:38-41`) lanza `git merge` un
 
 ## 4. Verificación
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → la pasada entera en `98552b675` dio rojos ajenos por carga (87 procesos `node`/`moon` en la máquina; 6 tests de `cli:test` y 1 de `kit:test-headless`, todos `Test timed out`, distintos en una segunda pasada de `cli:test` sola: `notices.test.ts`, 2 tests), y por partes (`operations.md` §Testing): cli:typecheck: corrió 1/1 · cli:test: corrió 2829/2844 (15 skipped) en 61 s · kit:test-headless: corrió 864/864 en 314 s, sola, por encima del tope de 5 min: va a contrastarse con el CI de la rama sobre el mismo sha
+
+- Fila propuesta: `merge/index-lock.slow.test.ts › git merge con el índice bloqueado por otro proceso › con un index.lock ajeno que se suelta durante el merge, reintenta y fusiona` · criterio B — el fallo tumbó ocho cierres (fila de `debt.md`); la lista la edita una persona
+- Tests de feature: `moon run kit:critical-path` → `lista-tocada: .docs/sdd/steering/critical-path.md` (fila pegada por el dev-lead) · borrados: `merge/index-lock.slow.test.ts › git merge con el índice bloqueado por otro proceso › con el index.lock fijo, el error nombra el índice bloqueado y dice que el destino no cambió`, `merge/index-lock.slow.test.ts › git merge que falla sin conflictos › enseña la salida entera de git, no solo la cola` · el que queda: `vitest run test/merge/index-lock.slow.test.ts` → 1/1
+
 | # | Caso | Resultado |
 | --- | --- | --- |
 | 1 | RED antes del fix: `cd cli; pnpm exec vitest run test/merge/index-lock.slow.test.ts --test-timeout 120000` | ✅ 3/3 en rojo por lo esperado: el lock que se suelta, `Error: merge: git merge falló sin conflictos.`; el lock fijo, `expected … /merge: el índice de '.+' lo tiene blo…/ but got 'merge: git merge falló sin conflictos…'`; la salida entera, el mismo mensaje sin `docs/f00.md` (cortado a 20 líneas) |
@@ -54,11 +59,14 @@ En la CLI, `mergeAndClean` (`cli/src/merge/steps.ts:38-41`) lanza `git merge` un
   - `closing-merge.md` sigue diciendo «las últimas 20 líneas» — rechazado aquí: lo fusiona `sdd-archive` desde §6.
   - el test soltaba el lock con cualquier `code:128` del trace — arreglado: casa `exit` y `code:128` en la misma línea.
 
+Validación en campo: 2026-12-03 · `index-lock.slow.test.ts` 3/3 (lock que se suelta tras el primer 128: fusiona; lock fijo: error con el índice bloqueado y `HEAD` igual; fallo sin conflictos con 30 ficheros: salida entera) · `test/merge` 116/116 · gate por partes en verde · no probado: un `sdd merge` entero de `dist/` contra un `index.lock` real de otra sesión; lo prueba el siguiente cierre con sesiones en paralelo.
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 1 h + 0,08 h del gate de cierre (tope de 5 min, `operations.md`)
 - Inicio: 2026-12-03T15:29Z
-- Esfuerzo real:
+- Esfuerzo real: 0,50 h — reloj de la sesión 0,50 h desde 2026-12-03T15:29Z, sin 0 min de espera al dev-lead (0 esperas) · desvío −50 % sobre 1 h: sin esperas ni huecos que lo expliquen; la causa ya venía reproducida en la fila 0394 y el fix cabía en un fichero
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
