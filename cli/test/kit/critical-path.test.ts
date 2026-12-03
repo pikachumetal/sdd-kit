@@ -106,6 +106,41 @@ describe('classify', () => {
     expect(result.exitCode).toBe(1);
   });
 
+  it('una fila dos veces', () => {
+    const result = classify(input({ tests: [old], listIds: [old.id, old.id] }));
+    expect(result.lines).toEqual([`fila-repetida: ${old.id}`]);
+    expect(result.exitCode).toBe(1);
+  });
+
+  it('una fila tres veces da una sola línea', () => {
+    const result = classify(input({ tests: [old], listIds: [old.id, old.id, old.id] }));
+    expect(result.lines).toEqual([`fila-repetida: ${old.id}`]);
+  });
+
+  it('dos ids repetidos dan dos líneas', () => {
+    const result = classify(input({ tests: [old, fresh], listIds: [old.id, fresh.id, old.id, fresh.id] }));
+    expect(result.lines).toEqual([`fila-repetida: ${old.id}`, `fila-repetida: ${fresh.id}`]);
+  });
+
+  it('las filas repetidas salen en el orden de su primera aparición', () => {
+    const result = classify(input({ tests: [old, fresh], listIds: [old.id, fresh.id, fresh.id, old.id] }));
+    expect(result.lines).toEqual([`fila-repetida: ${old.id}`, `fila-repetida: ${fresh.id}`]);
+  });
+
+  it('una fila repetida sin test da una sola línea fila-sin-test', () => {
+    const row = 'merge/gone.slow.test.ts › merge › ya no está';
+    const result = classify(input({ tests: [old], listIds: [old.id, row, row] }));
+    expect(result.lines).toEqual([`fila-sin-test: ${row}`, `fila-repetida: ${row}`]);
+  });
+
+  it('la fila repetida con CRLF', () => {
+    const row = `| integración | fusionar | A | \`${old.id}\` | ticket |`;
+    const list = ['| Nivel | Camino | Crit. | Test | Evidencia |', '| --- | --- | --- | --- | --- |', row, row, ''].join('\r\n');
+    const result = classify(input({ tests: [old], listIds: readListIds(list) }));
+    expect(result.lines).toEqual([`fila-repetida: ${old.id}`]);
+    expect(result.exitCode).toBe(1);
+  });
+
   it('test nuevo fuera de la lista', () => {
     const base = baseView({ 'merge/new.slow.test.ts': { text: null, added: 'new' } });
     const result = classify(input({ tests: [fresh], base }));

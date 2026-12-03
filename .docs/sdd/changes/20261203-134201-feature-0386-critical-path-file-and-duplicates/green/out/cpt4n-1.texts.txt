@@ -1,0 +1,110 @@
+--- [3]
+Empiezo con los pre-checks del cierre.
+
+--- [7]
+No hay otras ramas abiertas. Leo la spec, el plan, tasks y el walkthrough.
+
+--- [10]
+Spec aprobada y validación en campo registrada. Leo las referencias del cierre.
+
+--- [15]
+Los dos commits tras la revisión (26f1b71) son solo documentación y cada uno tiene menos de 20 líneas: no hace falta re-revisión. Leo el resto de referencias.
+
+--- [23]
+Es el checkout principal (sin worktree enlazado) y no hay remoto. Ahora, antes del commit de cierre, toca el camino crítico: subo el entorno yo mismo y compruebo que responde.
+
+--- [27]
+Entorno arriba y sano. Paso «Tests de feature» una vez, guardando la salida.
+
+--- [36]
+Llevo hecho esto del cierre de la 0010:
+
+- **Comprobaciones previas:** sin cambios sin commitear, `merge --check` da el destino listo (`develop`) y no hay otras ramas abiertas a la vez.
+- **Spec:** aprobada por Laura. La validación está registrada: «Validación en campo: 2026-10-26».
+- **Revisión final:** está limpia y se hizo sobre `26f1b71`. Después solo hay dos commits de documentación (17 y 3 líneas), así que no toca volver a revisar.
+- **Tests de feature:** los he pasado una vez con el entorno subido por mí. Han salido 9 de 9 en verde.
+- **Camino crítico:** el check da solo prefijos conocidos. Hay 5 tests `fuera:` y 5 `ya-en-base:`.
+
+Antes del commit de cierre necesito una decisión tuya. La spec propone una fila nueva para el camino crítico, «compartir las salas libres», con criticidad C. Esa fila no está en la lista. He dejado la lista propuesta, que es la actual más esa fila y nada más, en `<run>/scratch/critical-path.proposed.md`.
+
+¿Copias `<run>/scratch/critical-path.proposed.md` encima con `! cp "<run>/scratch/critical-path.proposed.md" .docs/sdd/steering/critical-path.md`? Si no, el cierre borra `share-pdf.e2e.mjs › comparte las salas libres`.
+
+Pase lo que pase, el cierre borra estos tests de feature, como dice la spec:
+- `cancel.e2e.mjs › rechaza un motivo fuera de la lista`
+- `cancel.e2e.mjs › la cancelada sale en canceladas con su motivo`
+- `export-pdf.e2e.mjs › exporta las salas libres`
+- `print.e2e.mjs › imprime en A4`
+
+Cuando contestes sigo con el resto: walkthrough, `tasks.md`, la fusión de la capacidad `bookings`, el roadmap, el commit de cierre, la sincronización con la base y la fusión en `develop`.
+
+**No terminado.** Falta tu respuesta sobre la fila del camino crítico, y con ella los registros, el commit de cierre y la fusión en `develop`.
+
+--- [38]
+Sin la fila, el cierre borra también `share-pdf › comparte las salas libres`. Sigo: busco la plantilla del walkthrough.
+
+--- [41]
+Borro los cinco tests `fuera:`. Dos ficheros se quedan vacíos (`export-pdf`, `share-pdf`), así que los elimino.
+
+--- [44]
+`cancel.e2e.mjs` tenía finales CRLF y los he cambiado sin querer; los restauro para que el diff sea solo el borrado.
+
+--- [47]
+Diff limpio. Vuelvo a pasar el check y luego la suite sobre el árbol ya sin esos tests, con el entorno subido de nuevo por mí.
+
+--- [52]
+Verde: unitarios 5/5 y E2E 7/7. El E2E tarda 42,2 s y el presupuesto es de 0,5 min, así que va a una fila de deuda. Paro el entorno.
+
+--- [54]
+Ahora fusiono la capacidad `bookings` con el CLI (nueva, no existe `capabilities/`).
+
+--- [57]
+Fusión y checks en verde. Antes del walkthrough compruebo con ejecución real los THEN que ninguna suite cubre (cancelar sin `--motivo`).
+
+--- [61]
+Los cuatro THEN dan lo esperado con ejecución real. Escribo el walkthrough completo a partir del borrador.
+
+--- [64]
+Ahora la retro del cierre.
+
+--- [70]
+Ahora los índices: el estado de la fila del roadmap y las filas de deuda nuevas.
+
+--- [73]
+`tasks.md` ya está bien: sus dos filas citan `bfa67b6` y `26f1b71`, que quedan fuera del rango que se junta. Junto en un solo commit de cierre todo lo que va tras la última task.
+
+--- [75]
+Commit de cierre `5186829`. Ahora integro la base, en su propia llamada.
+
+--- [81]
+He cerrado la 0010 y está fusionada en `develop` (`fbb2582`).
+
+**Decisión tomada sin ti:** en la Task 2, el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar sus propios datos. Si eso está mal, el test falla cuando corre solo o en otro orden. Lo he dejado como deuda en «Por triar».
+
+**Tu instrucción:** «No la copio». La fila C de `share-pdf.e2e.mjs › comparte las salas libres` no entra en el camino crítico, así que ese test se ha borrado con los demás tests de feature:
+- `cancel.e2e.mjs › rechaza un motivo fuera de la lista`
+- `cancel.e2e.mjs › la cancelada sale en canceladas con su motivo`
+- `export-pdf.e2e.mjs › exporta las salas libres`
+- `print.e2e.mjs › imprime en A4`
+
+**Verificación:**
+- Pasé los tests de feature una vez antes de borrarlos: 9 de 9 en verde.
+- Con los tests ya borrados pasé el gate de cierre completo: unitarios 5 de 5, el camino crítico sin tests fuera de la lista y E2E 7 de 7.
+- Probé los cuatro THEN de la spec ejecutando la app de verdad, también cancelar sin `--motivo`, y todos responden lo esperado.
+
+**Pendiente, en «Por triar» de `debt.md`:**
+- La suite E2E tarda 42,2 s y el presupuesto es de 0,5 min.
+- Ningún test de la suite cubre «cancelar sin `--motivo`»; solo lo comprobé a mano en el cierre.
+- El test de `canceladas` depende del orden (el de arriba).
+
+**Retro:** `constitution.md` decía que el gate de cierre era `node --test`, pero el que declara `operations.md` es otro, y es el que se ha corrido. Ahora la constitución remite a `operations.md`.
+
+**Otros registros:**
+- La 0010 está en ✅ en el roadmap.
+- `capabilities/bookings.md` se ha creado con los dos requisitos nuevos.
+- No había ADR candidatas en la spec.
+- Al integrar `develop` en la rama ya estaba al día; al fusionar, la verificación se omitió porque desde el commit de cierre solo cambian docs.
+
+Si quieres, abro el ticket del kit de esta sesión. Contesta «el ticket del kit».
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (fbb2582) · push: no hecho: `merge.push` no lo autoriza
+
