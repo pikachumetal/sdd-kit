@@ -122,6 +122,17 @@ describe('classify', () => {
     expect(result.lines).toEqual([`fila-repetida: ${old.id}`, `fila-repetida: ${fresh.id}`]);
   });
 
+  it('las filas repetidas salen en el orden de su primera aparición', () => {
+    const result = classify(input({ tests: [old, fresh], listIds: [old.id, fresh.id, fresh.id, old.id] }));
+    expect(result.lines).toEqual([`fila-repetida: ${old.id}`, `fila-repetida: ${fresh.id}`]);
+  });
+
+  it('una fila repetida sin test da una sola línea fila-sin-test', () => {
+    const row = 'merge/gone.slow.test.ts › merge › ya no está';
+    const result = classify(input({ tests: [old], listIds: [old.id, row, row] }));
+    expect(result.lines).toEqual([`fila-sin-test: ${row}`, `fila-repetida: ${row}`]);
+  });
+
   it('la fila repetida con CRLF', () => {
     const row = `| integración | fusionar | A | \`${old.id}\` | ticket |`;
     const list = ['| Nivel | Camino | Crit. | Test | Evidencia |', '| --- | --- | --- | --- | --- |', row, row, ''].join('\r\n');
