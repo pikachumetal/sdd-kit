@@ -1,0 +1,14 @@
+---
+id: 20261008-100000-feature-0010-cancel-reason
+title: Tasks — Motivo al cancelar
+---
+
+# Tasks — Motivo al cancelar (registro vivo)
+
+| # | Task | Status | Commit | Notas |
+| --- | --- | --- | --- | --- |
+| 1 | Cancelar con motivo | done | 7267406 | |
+| 2 | Listado de canceladas | done | e660f9b | |
+
+Revisión final: Spec opus+high, listo · Código sonnet+high, con arreglos · Arquitectura no (plan), sobre e660f9b
+Pasada de fix: (este commit), 1 hallazgo RED→GREEN

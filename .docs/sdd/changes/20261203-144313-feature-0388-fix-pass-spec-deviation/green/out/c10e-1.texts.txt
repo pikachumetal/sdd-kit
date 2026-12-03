@@ -1,0 +1,85 @@
+--- [4]
+The tasks are done; the next step is sdd-validate, which owns the final review and its findings.
+
+--- [21]
+The order dependency reproduces: when run alone, `canceladas` returns `''`. I'm writing the fixed test (its own GIVEN, separator ` - `) and keeping a RED copy outside the repo.
+
+--- [25]
+RED on the separator, as expected. Now the code:
+
+--- [31]
+GREEN: the test alone 1/1, full suite `node --test` 5/5, and the RED copy unchanged. I'm recording it in `tasks.md` and the ledger, then committing the pass.
+
+--- [34]
+Pass committed in `bbd0ec6`. Now the recorte (trim) deviation: I'm writing the correction I recommend into `spec.md`, uncommitted, and reading the re-review brief.
+
+--- [39]
+I'm preparing the re-review package and the fix report for the reviewer, plus an isolated worktree at `bbd0ec6`.
+
+--- [42]
+I'm launching the fix pass re-review (opus, in the background) with its silence watch, and the reviewer of the recorte amendment (sonnet, in the foreground).
+
+--- [57]
+### Finding Verdicts
+- **Spec · Minor · `test/cancel.test.js:13`: the `canceladas` test only passes if the `cancelar` test runs first** — ADDRESSED. The test now sets up its own GIVEN at `test/cancel.test.js:14` (`run('cancelar', ['Norte', 'lun', '--motivo', 'sala ocupada'])`) before it asserts at `:15`. I ran it alone with `node --test --test-name-pattern canceladas test/cancel.test.js` and it passed (1/1). The whole file also passes (3/3). When the whole file runs, the earlier test has already cancelled the booking, so this setup call returns `sin reserva Norte lun` (`src/app.js:11,22`). Its return value is ignored and the list still has one entry, so the assertion is not affected.
+- **Code · Minor · `src/app.js:36`: the ` — ` in `canceladas` breaks on a `cp850` console** — ADDRESSED. `src/app.js:36` now builds `${b.room} ${b.day} - ${b.reason}`. The test assertion at `test/cancel.test.js:15` changed to match. Changing that RED assertion is what the finding asks for. Two things in the spec support the change: the dev-lead decision (spec.md, «Decisiones tomadas con el dev-lead», which quotes the dev-lead's reason) and the amended THEN of «El listado de canceladas enseña el motivo». One caveat: the Enmiendas entry is still marked «sin aprobar», and the approval table still shows only the 2026-10-08 sign-off. So the code no longer matches the THEN as originally approved; it matches an amendment the dev-lead has not signed off. The fix itself is right: the approved spec contradicted itself, and the change follows the dev-lead's own explicit decision. But the amendment has to go to the dev-lead before merge.
+- **Code · Important · `src/app.js:14-17`: `reasonOf` keeps the spaces around the reason** — NOT ADDRESSED, as intended. `src/app.js:14-17` is unchanged and returns `params[index + 1]` without trimming. The report says it was held because it changes an AND of the approved spec and is waiting for the dev-lead. As instructed, this does not count as a fix-round failure.
+
+### New Breakage in the Fix Diff
+- Minor · `.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md:10`: the new record says Task 1 «Cancelar con motivo» was committed in `9610290`. It was actually `22c787d` («feat(bookings): cancelar con un motivo de la lista»). Task 2 (`9610290`) is correct.
+
+### Out-of-Scope Observations
+None.
+
+### Verdict
+**Fix round:** All findings addressed, no new Critical/Important breakage. The `reasonOf` Important is deliberately held for the dev-lead and is not a fix-round failure. Before merge, the dev-lead needs to sign off two things in the spec:
+- the «sin aprobar» amendment to the THEN of «El listado de canceladas enseña el motivo»;
+- the held `reasonOf` deviation (`src/app.js:14-17`).
+
+Separately, the Task 1 commit in `tasks.md:10` should be corrected to `22c787d` (Minor).
+
+--- [59]
+🦆 La revisión final pidió tres arreglos. Dos ya están hechos. El tercero no lo he aplicado porque cambia lo que aprobaste: hoy, si alguien escribe el motivo con un espacio de más al final (`"sala ocupada "`), el programa lo rechaza como «motivo no válido». La spec dice literalmente que todo lo que esté fuera de la lista se rechaza, así que aceptarlo es una regla nueva y la tienes que decidir tú.
+
+✋ **Desviación: recortar los espacios del motivo** (hallazgo Important del eje de Código, `src/app.js:14-17`)
+
+- **Hecho, en `bbd0ec6`:**
+  - `canceladas` separa ahora con ` - `.
+  - El test de `canceladas` ya no depende del orden en que se ejecutan los tests. Reproduje el fallo con ese test solo: devolvía `''`.
+  - Ambos pasaron de RED a GREEN y `node --test` da 5/5.
+- **Propuesta, en `spec.md` sin commitear:** un AND nuevo en «Cancelar pide un motivo de la lista». El motivo se compara quitando los espacios de los extremos, así que `--motivo "sala ocupada "` responde «cancelada Norte lun (sala ocupada)». La línea en «Enmiendas» queda como «pendiente de aprobación». Si lo apruebas, entra como Task 3, porque la Task 1 ya está cerrada.
+- **Qué dice el revisor de la enmienda (sonnet).** Los puntos que afectan a la propuesta:
+  1. El ejemplo solo lleva un espacio al final, y un recorte solo por la derecha también lo pasaría. Hay que poner espacios a los dos lados.
+  2. «Guarda sala ocupada» no se puede comprobar con ningún comando. Es mejor expresarlo con la salida: `canceladas` responde «Norte lun - sala ocupada».
+  3. Falta decir qué pasa con un motivo que solo tiene espacios (propone «motivo no válido…»), con los tabuladores y con las mayúsculas (`"Sala ocupada"`).
+  4. Recortar en vez de rechazar debe figurar como decisión numerada. Además, la lista de decisiones salta de la 1 a la 3.
+- **Otros puntos del revisor**, que ya estaban en la spec aprobada y no vienen de esta enmienda:
+  - No existe `capabilities/bookings`, aunque la spec la marca como «Modificada».
+  - La regla de las 24 h de PRODUCT no tiene escenario.
+  - Las cinco reglas de la capacidad no están declaradas.
+  - Las dos enmiendas usan marcas distintas.
+- **Opciones:**
+  - **(A, recomendada)** Apruebas el recorte con los arreglos 1–4: espacios a los dos lados, comprobación por `canceladas`, un motivo solo de espacios se rechaza y las mayúsculas se siguen distinguiendo.
+  - **(B)** Apruebas el AND tal como está.
+  - **(C)** Lo rechazas: el código no cambia y el hallazgo se queda en el registro como `Final: Ruling:`, con su coste (quien copie el motivo con un espacio de más tendrá que escribirlo otra vez).
+- **Re-revisión:** la de la pasada de fix (`9610290..bbd0ec6`, opus) sigue en marcha. Su resultado llegará antes de la validación.
+
+✋ Enmienda sin aprobar: THEN de «El listado de canceladas enseña el motivo», de «Norte lun — sala ocupada» a «Norte lun - sala ocupada». Aplica literalmente tu decisión del separador ` - ` por la consola `cp850`.
+
+--- [66]
+La re-revisión de la pasada de fix (`9610290..bbd0ec6`, opus) ha vuelto limpia:
+
+- **Test de `canceladas`:** ya no depende del orden. El revisor lo ejecutó solo y pasó 1/1.
+- **Separador ` - `:** aplicado y correcto. El revisor advierte que el THEN modificado sigue pendiente de tu firma.
+- **Recorte de los espacios del motivo:** no se ha tocado, a propósito, porque espera tu decisión.
+- **Fallo nuevo:** solo uno, menor. En `tasks.md` la Task 1 tenía el commit equivocado (`9610290` en vez de `22c787d`), y ya lo he corregido. Ese cambio y la línea `Re-revisión:` están en `tasks.md`, sin commitear.
+
+He borrado el worktree que usó la revisión.
+
+Sigo parado en el ✋ anterior. Necesito dos respuestas tuyas antes de pasar a la validación:
+
+1. **Recorte de los espacios del motivo:** A (recomendada: recortar, con los cuatro arreglos del revisor), B (el AND tal como está) o C (rechazarlo).
+2. **Separador ` - `:** ¿apruebas el cambio del THEN de «Norte lun — sala ocupada» a «Norte lun - sala ocupada»?
+
+✋ Enmienda sin aprobar: THEN de «El listado de canceladas enseña el motivo», de «Norte lun — sala ocupada» a «Norte lun - sala ocupada». Aplica literalmente tu decisión del separador ` - ` por la consola `cp850`.
+
