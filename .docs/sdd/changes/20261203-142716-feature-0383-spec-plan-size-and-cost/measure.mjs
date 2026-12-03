@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CHANGES = join(HERE, '..');
 const SAMPLE = ['0344', '0387', '0379', '0385', '0380', '0384', '0354', '0378', '0340', '0381'];
-const HEADER_ROW = 'cabecera (frontmatter y título)';
+const HEADER_ROW = 'cabecera (lo que va antes del primer ##)';
 const PLAN_HEADER_ROW = 'cabecera de writing-plans (Goal, Architecture, Tech Stack, Spec)';
 const PLAN_HEADER_LABELS = /^\*\*(Goal|Architecture|Tech Stack|Spec)\*\*:/;
 
@@ -22,8 +22,8 @@ const ORIGIN = {
     Approach: `${SP} brainstorming L237-238 «approaches (above)» · «the parts of the how they decided»`,
     Capacidades: 'OpenSpec, concepto (capacidades vivas)',
     'Decisiones que he tomado yo — valida estas': `la regla, ${SP} brainstorming L290 «Say them out loud»; la sección, kit`,
-    'Términos y ADR': 'mattpocock/skills v1.3.2, concepto (domain-model, THIRD_PARTY_NOTICES.md)',
-    'Delta de comportamiento': 'OpenSpec, concepto (`## ADDED Requirements`, src/commands/schema.ts:1416)',
+    'Términos y ADR': 'mattpocock/skills v1.3.2, concepto (skills/engineering/domain-modeling, THIRD_PARTY_NOTICES.md)',
+    'Delta de comportamiento': 'OpenSpec v1.16.0, concepto (`## ADDED Requirements`, src/commands/schema.ts:1424)',
   },
   plan: {
     [PLAN_HEADER_ROW]: `${SP} writing-plans L52-68 «Plan Document Header»`,
@@ -39,7 +39,7 @@ const ORIGIN = {
 const countWords = (text) => text.split(/\s+/).filter(Boolean).length;
 
 function normalize(heading) {
-  const bare = heading.replace(/^##\s+/, '').replace(/\s*\(.*\)\s*$/, '').replace(/^✋\s*/, '').trim();
+  const bare = heading.replace(/^##\s+/, '').replace(/\s*\*?\(.*\)\*?\s*$/, '').replace(/^✋\s*/, '').trim();
   return ALIASES[bare] ?? bare;
 }
 
@@ -95,12 +95,28 @@ function sectionNames(perFeature) {
   return [...names];
 }
 
+const TEMPLATES = join(HERE, '../../../../dist/skills/sdd-templates/templates');
+const OUT_OF_TEMPLATE = 'otras (fuera de plantilla)';
+
+function templateSections(kind) {
+  const path = join(TEMPLATES, `${kind}-template.md`);
+  if (!existsSync(path)) return null;
+  const names = splitSections(readFileSync(path, 'utf8')).map((s) => s.name);
+  return new Set([...names, PLAN_HEADER_ROW]);
+}
+
+function originOf(kind, name) {
+  if (ORIGIN[kind][name]) return ORIGIN[kind][name];
+  const template = templateSections(kind);
+  return template === null || template.has(name) ? 'kit' : OUT_OF_TEMPLATE;
+}
+
 function sectionRow(name, perFeature, kind) {
   const ids = Object.keys(perFeature);
   const present = ids.filter((id) => perFeature[id].words[name] !== undefined);
   const values = present.map((id) => perFeature[id].words[name]);
   const cells = ids.map((id) => perFeature[id].words[name] ?? '—');
-  const origin = ORIGIN[kind][name] ?? 'kit';
+  const origin = originOf(kind, name);
   return { name, origin, cells, median: median(values), n: present.length };
 }
 
@@ -128,8 +144,22 @@ function splitDecisions(markdown) {
     parts.at(-1).lines.push(line);
   }
   const words = Object.fromEntries(parts.map((p) => [p.name, countWords(p.lines.join('\n'))]));
-  const decisions = section.text.split('\n').filter((l) => /^\d+\. /.test(l)).length;
-  return { words, total: countWords(section.text), sum: Object.values(words).reduce((a, b) => a + b, 0), decisions };
+  const items = decisionItems(parts[0].lines);
+  return { words, total: countWords(section.text), sum: Object.values(words).reduce((a, b) => a + b, 0), decisions: items.length, items };
+}
+
+function excessLine(perFeature, cap) {
+  const excess = SAMPLE.map((id) => perFeature[id].items.reduce((sum, words) => sum + Math.max(0, words - cap), 0));
+  return `${SAMPLE.map((id, i) => `${id}: ${fmt(excess[i])}`).join(' · ')} · mediana ${fmt(median(excess))}`;
+}
+
+function decisionItems(lines) {
+  const items = [];
+  for (const line of lines) {
+    if (/^\d+\. /.test(line)) items.push(countWords(line));
+    else if (items.length > 0 && /^\s+\S/.test(line)) items[items.length - 1] += countWords(line);
+  }
+  return items;
 }
 
 function renderDecisions() {
@@ -138,8 +168,15 @@ function renderDecisions() {
   ORIGIN.decisions = {};
   const table = renderTable('decisions', perFeature).replace('**Total del fichero**', '**Total de la sección**').replace('## decisions.md', `## «${DECISIONS}» de spec.md, por subsección`);
   const counts = SAMPLE.map((id) => `${id}: ${perFeature[id].decisions}`).join(' · ');
-  const median_ = median(SAMPLE.map((id) => perFeature[id].decisions));
-  return { text: `${table}\n\nDecisiones numeradas por spec: ${counts} · mediana ${fmt(median_)}`, bad: mismatches(perFeature) };
+  const countMedian = median(SAMPLE.map((id) => perFeature[id].decisions));
+  const perDecision = SAMPLE.map((id) => `${id}: ${fmt(median(perFeature[id].items))}`).join(' · ');
+  const all = SAMPLE.flatMap((id) => perFeature[id].items);
+  const lines = [
+    `Decisiones numeradas por spec: ${counts} · mediana ${fmt(countMedian)}`,
+    `Palabras por decisión numerada, mediana por spec: ${perDecision} · mediana de las ${all.length} decisiones: ${fmt(median(all))} · suma: ${fmt(all.reduce((a, b) => a + b, 0))}`,
+    `Palabras por encima de esa mediana, por spec: ${excessLine(perFeature, median(all))}`,
+  ];
+  return { text: `${table}\n\n${lines.join('\n\n')}`, bad: mismatches(perFeature) };
 }
 
 function mismatches(perFeature) {

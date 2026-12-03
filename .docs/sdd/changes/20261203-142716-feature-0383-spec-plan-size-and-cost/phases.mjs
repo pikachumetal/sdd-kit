@@ -33,12 +33,17 @@ function branchHistory(branch) {
   return { commits, mergedAt: Number(time) * 1000 };
 }
 
+function firstSkillBetween(events, name, { from, to }) {
+  return events.skills.find((stamp) => stamp.name === name && stamp.time >= from && stamp.time < to)?.time ?? null;
+}
+
 function phaseBoundaries(timelines, commits) {
   const events = kitEvents(timelines, commits);
   const starts = phaseStarts(events);
   const implementation = starts.implementacion ?? Infinity;
-  const plan = events.skills.find(({ name, time }) => name === 'sdd-plan-writing' && time < implementation)?.time ?? null;
-  return { plan, implementation: starts.implementacion, review: starts.revision, closing: starts.cierre };
+  const plan = firstSkillBetween(events, 'sdd-plan-writing', { from: -Infinity, to: implementation });
+  const validate = firstSkillBetween(events, 'sdd-validate', { from: implementation, to: starts.cierre ?? Infinity });
+  return { plan, implementation: starts.implementacion, review: validate ?? starts.revision, reviewByValidate: validate !== null, closing: starts.cierre };
 }
 
 function phaseAt(time, bounds) {
@@ -61,12 +66,14 @@ function jsonlFiles(folders) {
 }
 
 function emptyPhases() {
-  return Object.fromEntries(PHASES.map((p) => [p, { thread: 0, agents: 0, usd: 0 }]));
+  return Object.fromEntries(PHASES.map((p) => [p, { thread: 0, agents: 0, usd: 0, threadUsd: 0, agentsUsd: 0 }]));
 }
 
 function addResponse(bucket, response, { kind, prices }) {
   bucket[kind] += tokenSum(response.usage);
-  bucket.usd += costOfModel(response.usage, response.model, prices) ?? 0;
+  const cost = costOfModel(response.usage, response.model, prices) ?? 0;
+  bucket.usd += cost;
+  bucket[`${kind}Usd`] += cost;
 }
 
 function attribute(files, { selector, bounds, prices }) {
@@ -80,6 +87,11 @@ function attribute(files, { selector, bounds, prices }) {
     responses.forEach((r) => addResponse(phases[phase], r, { kind: 'agents', prices }));
   }
   return phases;
+}
+
+function usdSince(files, { selector, prices }) {
+  const responses = [...files.threads, ...files.agents].flatMap((file) => readResponses(file, selector));
+  return responses.reduce((sum, r) => sum + (costOfModel(r.usage, r.model, prices) ?? 0), 0);
 }
 
 function cliTotals(feature) {
@@ -98,7 +110,7 @@ function timingClock(feature) {
 
 function measureFeature(id, prices) {
   const feature = sampleFeature(id);
-  const { commits } = branchHistory(feature.branch);
+  const { commits, mergedAt } = branchHistory(feature.branch);
   const folders = transcriptFolders(feature.worktree, defaultProjectsRoots());
   const selector = { branch: feature.branch };
   const session = readSession(folders, selector);
@@ -106,7 +118,8 @@ function measureFeature(id, prices) {
   const phases = attribute(jsonlFiles(folders), { selector, bounds, prices });
   const own = { thread: totalTokens(session.thread), agents: totalTokens(mergeTotals(session.dispatches.map((d) => d.totals))) };
   const mode = /^mode:\s*(\w+)/m.exec(readFileSync(join(CHANGES, feature.folder, 'spec.md'), 'utf8'))?.[1] ?? 'full';
-  return { feature, mode, bounds, phases, own, cli: cliTotals(feature), clock: timingClock(feature), sessions: jsonlFiles(folders).threads.length };
+  const afterMergeUsd = mergedAt === undefined ? null : usdSince(jsonlFiles(folders), { selector: { branch: feature.branch, from: mergedAt }, prices });
+  return { feature, mode, bounds, phases, afterMergeUsd, own, cli: cliTotals(feature), clock: timingClock(feature), sessions: jsonlFiles(folders).threads.length };
 }
 
 const sumPhases = (phases, kind) => PHASES.reduce((s, p) => s + phases[p][kind], 0);
@@ -133,30 +146,31 @@ const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)} %` : 
 function notes(m) {
   const missing = [];
   if (m.bounds.plan === null) missing.push(m.mode === 'lite' ? 'lite: sin plan' : 'sin `sdd-plan-writing`: el plan cae en spec');
-  if (m.bounds.review === null) missing.push('sin `sdd-verify` tras la última task: la revisión cae en implementación');
+  if (m.bounds.review === null) missing.push('sin `sdd-validate` ni `sdd-verify`: la revisión cae en implementación');
+  else if (!m.bounds.reviewByValidate) missing.push('sin `sdd-validate`: la revisión empieza en el último `sdd-verify`');
   if (m.bounds.closing === null) missing.push('sin cierre detectado');
   if (m.sessions > 1) missing.push(`${m.sessions} transcripts (sesión retomada), sumados`);
   return missing.join('; ') || '—';
 }
 
 function featureRows(results) {
-  const head = `| Feature | ${PHASES.map((p) => `${p}: hilo / sub (M) · $`).join(' | ')} | Total $ | Notas |\n| --- | ${PHASES.map(() => '---').join(' | ')} | --- | --- |`;
+  const head = `| Feature | ${PHASES.map((p) => `${p}: hilo / sub (M) · hilo / sub ($)`).join(' | ')} | Total $ | Tras el merge $ | Notas |\n| --- | ${PHASES.map(() => '---').join(' | ')} | --- | --- | --- |`;
   const rows = results.map((m) => {
-    const cells = PHASES.map((p) => `${mtok(m.phases[p].thread)} / ${mtok(m.phases[p].agents)} · ${usd(m.phases[p].usd)}`);
-    return `| ${m.feature.id} | ${cells.join(' | ')} | ${usd(sumPhases(m.phases, 'usd'))} | ${notes(m)} |`;
+    const cells = PHASES.map((p) => `${mtok(m.phases[p].thread)} / ${mtok(m.phases[p].agents)} · ${usd(m.phases[p].threadUsd)} / ${usd(m.phases[p].agentsUsd)}`);
+    return `| ${m.feature.id} | ${cells.join(' | ')} | ${usd(sumPhases(m.phases, 'usd'))} | ${usd(m.afterMergeUsd)} | ${notes(m)} |`;
   });
   return [head, ...rows].join('\n');
 }
 
 function summaryRows(results) {
-  const head = '| Fase | Hilo, mediana (M tokens) | Subagentes, mediana (M tokens) | $, mediana | $, suma | % del $ total |\n| --- | --- | --- | --- | --- | --- |';
+  const head = '| Fase | Hilo, mediana (M tokens) | Subagentes, mediana (M tokens) | Hilo $, mediana | Subagentes $, mediana | $, mediana | $, suma | % del $ total |\n| --- | --- | --- | --- | --- | --- | --- | --- |';
   const total = results.reduce((s, m) => s + sumPhases(m.phases, 'usd'), 0);
   const rows = PHASES.map((p) => {
     const sum = results.reduce((s, m) => s + m.phases[p].usd, 0);
     const pick = (k) => median(results.map((m) => m.phases[p][k]));
-    return `| ${p} | ${mtok(pick('thread'))} | ${mtok(pick('agents'))} | ${usd(pick('usd'))} | ${usd(sum)} | ${pct(sum, total)} |`;
+    return `| ${p} | ${mtok(pick('thread'))} | ${mtok(pick('agents'))} | ${usd(pick('threadUsd'))} | ${usd(pick('agentsUsd'))} | ${usd(pick('usd'))} | ${usd(sum)} | ${pct(sum, total)} |`;
   });
-  return [head, ...rows, `| **Total** | — | — | ${usd(median(results.map((m) => sumPhases(m.phases, 'usd'))))} | ${usd(total)} | 100 % |`].join('\n');
+  return [head, ...rows, `| **Total** | — | — | — | — | ${usd(median(results.map((m) => sumPhases(m.phases, 'usd'))))} | ${usd(total)} | 100 % |`].join('\n');
 }
 
 function clockRows(results) {

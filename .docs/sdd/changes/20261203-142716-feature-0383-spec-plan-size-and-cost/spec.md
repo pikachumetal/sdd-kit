@@ -78,6 +78,10 @@ Los scripts viven en la carpeta del spike (`measure.mjs` para O1, `phases.mjs` p
 
 ## Enmiendas
 
+- 2026-12-03 — decisión 9: el coste esperado de cada fila sale de las medianas por carril de `estimation-log.md`, porque `estimation.md` no define tallas S, M y L — la re-revisión final lo marcó sin enmienda — sin aprobar (corrige la fuente del dato, no cambia ningún objetivo)
+- 2026-12-03 — decisión 7: una skill cargada con `Read` no marca frontera (`cli/src/session/clock.ts` no guarda la ruta); si falta una, la fila lo dice y la fase sale de los commits de la rama (`phaseStarts`) — la re-revisión final — sin aprobar (corrige un supuesto técnico, no cambia ningún objetivo)
+- 2026-12-03 — decisión 2: la 0340 sí tiene `plan.md`; la mediana del plan sale de 7 features porque las tres lite (0379, 0385 y 0381) no llevan plan — la revisión final (eje Spec) lo cazó — sin aprobar (corrige un dato, no cambia ningún objetivo)
+
 ## Aprobaciones
 
 | Nombre | Fecha | Estado |
