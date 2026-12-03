@@ -145,10 +145,28 @@ Los verbos de las tasks, el workspace y el cerrojo de suites: `sdd task`, `sdd w
 - AND `sdd task brief plan.md 3` funciona como hoy
 - AND con `Task 2: Ruling: compactación — sigo con Native — quedan 3 tasks` como único ruling (una sesión sin `Agent`), `sdd task start plan.md 3` escribe el brief y `sdd task done plan.md 3 …` ejecuta el test, como hoy
 
+### `sdd task done` no registra una task que rompe «Topes de palabras»
+
+- GIVEN un repo con `"merge": { "into": "develop" }`, `origin/develop` con `docs/a.md` de 52 palabras y `docs/b.md` de 10, y una rama con `plan.md` y `spec.md` en la misma carpeta, cuya «Topes de palabras» tiene `` | `docs/a.md` | 52 / 60 | 8 | sin cambio · saldo ≤ 0 | `` y `` | `docs/nuevo.md` | 0 / 30 | 30 | sin cambio | ``
+- AND una Task 2 que deja `docs/a.md` en 55 palabras, commiteada
+- WHEN se ejecuta `node sdd.js task done plan.md 2 <base> -- node -v`
+- THEN escribe en stderr `docs/a.md: saldo +3 (origin/develop 52 → 55) y la spec promete saldo ≤ 0` y `Task 2 NOT recorded: «Topes de palabras» de <carpeta>/spec.md: 1 de 1 filas no cumplen`, sale con 1, no ejecuta `node -v` y no escribe en el ledger
+- AND `docs/nuevo.md`, que no existe todavía, no se comprueba ni se nombra; si la task lo crea con 35 palabras, escribe `docs/nuevo.md: 35 palabras pasan del tope 30 que promete la spec` y no registra la task
+- AND con `docs/a.md` en 50 palabras, escribe `docs/a.md: 52 → 50 (-2), tope 60`, ejecuta el comando y escribe `Task 2: complete …` como hoy; con `docs/a.md` borrado, `docs/a.md: 52 → 0 (-52), tope 60` y lo mismo
+- AND con `docs/a.md` reescrito en 52 palabras distintas, no la nombra
+- AND con una fila `` | `docs/guia/` | 300 / 320 | 20 | sin cambio | `` y una task que suma 30 palabras en `docs/guia/b.md`, escribe `docs/guia/: 330 palabras pasan del tope 320 que promete la spec` y no registra la task
+- AND con `docs/a.md` en 55 y la task que crea `docs/nuevo.md` con 20 palabras, escribe en stderr `docs/a.md: saldo +3 (origin/develop 52 → 55) y la spec promete saldo ≤ 0`, `docs/nuevo.md: 0 → 20 (+20), tope 30` y `Task 2 NOT recorded: «Topes de palabras» de <carpeta>/spec.md: 1 de 2 filas no cumplen`
+- AND con una task que solo toca `docs/b.md`, sin fila, no escribe ninguna línea de «Topes de palabras»
+- AND con una Task 1 que deja `docs/a.md` en 55 y una Task 2 que lo devolvería a 50, la Task 1 no se registra: el saldo se mide en cada task
+- AND con `` | `docs/a.md` | 52 / sin medir | — | sin medir, y al ✋ | ``, o con `` | `docs/a.md` | 52 / 60 | 8 | sin cambio, sin medir, y al ✋ | ``, y `docs/a.md` en 55, escribe `docs/a.md: tope sin medir y la rama lo cambia (52 → 55); mide el tope y escríbelo en la spec: es un desvío` y no registra la task; con `docs/a.md` en 52, no la nombra
+- AND sin `spec.md` junto al plan, o con la sección sin filas, no escribe nada de «Topes de palabras» y sigue como hoy
+- AND sin `merge.into`, con filas, escribe una vez en stderr `aviso: sin merge.into en sdd-kit.json; task done no mide «Topes de palabras»` y sigue como hoy; si git no puede calcular el merge-base, escribe `Task 2 NOT recorded: git dijo: <primera línea del stderr>` y sale con 1
+- AND tras una compactación sin su ruling, sale con 3 y el mensaje de la compactación, aunque `docs/a.md` incumpla
+
 ## Reglas de la capacidad
 
-- **Dónde viven los datos**: la compactación se lee del transcript de Claude Code (`<config>/projects/*/<id>.jsonl`), sin escribirlo; el ruling, en el ledger del workspace (`<workspace>/progress.md`), que escribe el hilo
+- **Dónde viven los datos**: la compactación se lee del transcript de Claude Code (`<config>/projects/*/<id>.jsonl`), sin escribirlo; el ruling, en el ledger del workspace (`<workspace>/progress.md`), que escribe el hilo; «Topes de palabras», de `spec.md` en la carpeta de `PLAN_FILE`, medida contra el merge-base de `HEAD` con la base de `sdd spec words` (`merge.into` de `.docs/sdd/sdd-kit.json`)
 - **Idioma de los nombres**: mensajes en castellano, con el prefijo `compactación:` y el ruling literal `Task <N>: Ruling: compactación — sigo con <Native | SDD> — <quedan k tasks | queda 1 task>`
 - **Límites**: con 2 o más tasks sin `complete`, SDD con la herramienta `Agent` y Native sin ella; con 1, Native; código de salida de la parada, 3
-- **Avisos**: `aviso: no encuentro el transcript de la sesión <id>; no compruebo la compactación` · `aviso: Claude Code no da el id de la sesión (CLAUDE_CODE_SESSION_ID); no compruebo la compactación`
-- **Regla ante conflicto**: más compactaciones posteriores a `plan-path` que rulings de compactación en el ledger → para; tras un ruling `sigo con SDD`, `task start` para y `task done` solo cierra la task de ese ruling
+- **Avisos**: `aviso: no encuentro el transcript de la sesión <id>; no compruebo la compactación` · `aviso: Claude Code no da el id de la sesión (CLAUDE_CODE_SESSION_ID); no compruebo la compactación` · `aviso: sin merge.into en sdd-kit.json; task done no mide «Topes de palabras»` · `Task <n> NOT recorded: «Topes de palabras» de <spec.md>: <k> de <m> filas no cumplen` · `Task <n> NOT recorded: git dijo: <primera línea del stderr de git>`
+- **Regla ante conflicto**: más compactaciones posteriores a `plan-path` que rulings de compactación en el ledger → para; tras un ruling `sigo con SDD`, `task start` para y `task done` solo cierra la task de ese ruling; `task done` para en la primera comprobación que falla, en este orden: la compactación (3), los commits del rango (1), `--test-timeout` (1), «Topes de palabras» (1) y el comando de tests (su código)

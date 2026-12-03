@@ -224,7 +224,8 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - WHEN el agente escribe la spec
 - THEN la sección «Topes de palabras» lleva una fila por fichero o carpeta con tope que la spec edita, con su ruta entre comillas invertidas, lo medido, el tope, el margen y el tope propuesto: `` `dist/skills/sdd-propose/SKILL.md` · 4.908 / 5.000 · 92 · 5.200 `` y `` `dist/skills/sdd-propose/` · 6.324 / 6.325 · 1 · 6.700 ``
 - AND el tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y el gate lo aprueba como decisión del dev-lead
-- AND lo previsto sale de `sdd spec words --artifact <spec.md>` con el cambio previsto escrito y construido, en un worktree o en la rama antes del commit, con su cifra (`sdd spec words … → 6.364`); o `sin medir`, y entonces la fila va también al ✋ y su tope propuesto es «sin cambio» hasta la medida
+- AND lo previsto va con su cifra y el comando que la contó (`… → 42`); o `sin medir`, y entonces la fila va también al ✋ y su tope propuesto es «sin cambio» hasta la medida
+- AND `sdd task done` mide en cada task las filas cuyo fichero cambia la rama y no registra la task si una de ellas no cumple o sigue `sin medir` (detalle en `cli-tasks`); medir y escribir ese tope es un desvío, con su parada
 - AND si el fichero no puede crecer —una regla del proyecto lo prohíbe o la spec lo promete—, su «Tope propuesto» lleva `saldo ≤ 0` (`sin cambio · saldo ≤ 0`), y `sdd spec words` falla si acaba más largo que en la base, aunque quepa en su tope
 - AND el de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más margen
 - AND si durante la feature se recorta texto para caber, el recorte es una edición de skill: si quita una instrucción, lleva su RED

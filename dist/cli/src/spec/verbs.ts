@@ -1,10 +1,8 @@
 import { existsSync } from 'node:fs';
 import { requiredOption, text } from '../cli/args.ts';
 import type { Verb } from '../cli/verbs.ts';
-import { configuredMergeInto } from '../merge/policy.ts';
-import { remoteForBranch } from '../merge/steps.ts';
 import { checkRetired } from './retired.ts';
-import { checkWords } from './words.ts';
+import { baseRef, checkWords } from './words.ts';
 
 const WORDS_USAGE = 'uso: sdd spec words --artifact <spec.md> [--project-root <raíz>] [--base <ref>]';
 
@@ -26,14 +24,6 @@ export const specRetiredVerb: Verb = {
     return code;
   },
 };
-
-async function baseRef(explicit: string | null, projectRoot: string): Promise<string | null> {
-  if (explicit !== null) return explicit;
-  const into = configuredMergeInto(projectRoot);
-  if (into === null) return null;
-  const remote = await remoteForBranch(projectRoot, into);
-  return remote === null ? into : `${remote}/${into}`;
-}
 
 export const specWordsVerb: Verb = {
   noun: 'spec',

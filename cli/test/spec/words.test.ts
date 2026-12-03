@@ -47,7 +47,7 @@ const firstRow = (...rows: string[]): BudgetRow | undefined => budgetRows(spec(.
 describe('budgetRows', () => {
   it('reads path, cap and balance promise', () => {
     expect(firstRow(OPERATIONS)).toEqual({
-      index: 1, cell: '`.docs/sdd/steering/operations.md`', path: '.docs/sdd/steering/operations.md', cap: 20927, promisesBalance: true,
+      index: 1, cell: '`.docs/sdd/steering/operations.md`', path: '.docs/sdd/steering/operations.md', cap: 20927, promisesBalance: true, unmeasured: false,
     });
   });
 
@@ -65,7 +65,7 @@ describe('budgetRows', () => {
   });
 
   it('rejects a measured cap without a measured number', () => {
-    expect(firstRow(capRow('sin medir / 60', 'sin cambio'))?.cap).toBeNull();
+    expect(firstRow(capRow('sin medir / 60', 'sin cambio'))).toMatchObject({ cap: null, unmeasured: true });
   });
 
   it('rejects unreadable caps', () => {
@@ -77,6 +77,12 @@ describe('budgetRows', () => {
       capRow('15 752 / 19 650', 'sin cambio'),
     ];
     expect(budgetRows(spec(...unreadable))?.map((row) => row.cap)).toEqual([null, null, null, null, null]);
+  });
+
+  it('marks a row unmeasured in either cell', () => {
+    expect(firstRow(capRow('52 / sin medir', 'sin medir, y al ✋'))).toMatchObject({ cap: null, unmeasured: true });
+    expect(firstRow(capRow('52 / 60', 'sin cambio, sin medir, y al ✋'))).toMatchObject({ cap: 60, unmeasured: true });
+    expect(firstRow(capRow('52 / 60', 'sin cambio'))?.unmeasured).toBe(false);
   });
 
   it('ignores balance lookalikes', () => {
@@ -146,6 +152,36 @@ describe('rowVerdict', () => {
   it('fails a row without a readable cap', () => {
     const row = firstRow(capRow('20907 / 20927', 'saldo ≤ 0')) as BudgetRow;
     expect(rowVerdict({ row, base: 1, now: 1 }, 'origin/develop').lines).toEqual(['fila 1 «a.md»: sin tope en «Medido / tope» ni en «Tope propuesto»']);
+  });
+
+  it('warns on an unmeasured row the branch does not change', () => {
+    const row = firstRow(capRow('52 / sin medir', 'sin medir, y al ✋')) as BudgetRow;
+    expect(rowVerdict({ row, base: 52, now: 52 }, 'origin/develop')).toEqual({ lines: ['a.md: tope sin medir, 52 → 52 (0)'], failed: false });
+  });
+
+  it('fails an unmeasured row the branch changes', () => {
+    const row = firstRow(capRow('52 / sin medir', 'sin medir, y al ✋')) as BudgetRow;
+    expect(rowVerdict({ row, base: 52, now: 55 }, 'origin/develop')).toEqual({
+      lines: ['a.md: tope sin medir y la rama lo cambia (52 → 55); mide el tope y escríbelo en la spec: es un desvío'],
+      failed: true,
+    });
+  });
+
+  it('reports every failure of an unmeasured row once', () => {
+    const row = firstRow(capRow('52 / 54', 'sin cambio, sin medir · saldo ≤ 0')) as BudgetRow;
+    expect(rowVerdict({ row, base: 52, now: 55 }, 'origin/develop')).toEqual({
+      lines: [
+        'a.md: 55 palabras pasan del tope 54 que promete la spec',
+        'a.md: saldo +3 (origin/develop 52 → 55) y la spec promete saldo ≤ 0',
+        'a.md: tope sin medir y la rama lo cambia (52 → 55); mide el tope y escríbelo en la spec: es un desvío',
+      ],
+      failed: true,
+    });
+  });
+
+  it('keeps the missing path failure for an unmeasured row', () => {
+    const row = firstRow(capRow('52 / sin medir', 'sin medir, y al ✋')) as BudgetRow;
+    expect(rowVerdict({ row, base: null, now: null }, 'origin/develop').lines).toEqual(['fila 1 «`a.md`»: sin ruta que exista entre comillas invertidas']);
   });
 
   it('counts a missing side as 0', () => {
