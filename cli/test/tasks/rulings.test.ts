@@ -2,8 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { memoryIo } from '../../src/cli/io.ts';
 import { wrapLine } from '../../src/cli/wrap.ts';
+import { run } from '../../src/main.ts';
 import { listRulings } from '../../src/tasks/rulings.ts';
+import { emptyRepo, write } from './harness.ts';
 
 const ledgerText = [
   '# SDD ledger — plan: docs/plan.md',
@@ -57,5 +60,37 @@ describe('sdd ledger rulings', () => {
 
   it('rulings without ledger', () => {
     expect(listRulings(workspaceWithLedger(null))).toEqual([]);
+  });
+});
+
+// La orden resuelve el repo desde process.cwd(), como hace `-C` en las órdenes que lo aceptan.
+async function sddIn(dir: string, args: string[]): Promise<{ code: number; out: string[]; err: string[] }> {
+  const previous = process.cwd();
+  process.chdir(dir);
+  try {
+    const io = memoryIo();
+    const code = await run(args, io);
+    return { code, out: io.stdout, err: io.stderr };
+  } finally {
+    process.chdir(previous);
+  }
+}
+
+describe('sdd ledger rulings: the plan workspace', () => {
+  it('fails and names the plan when the file has no workspace', async () => {
+    const repo = emptyRepo();
+    write(join(repo, '.temp', 'sdd', 'plan', 'progress.md'), ledgerText);
+    const result = await sddIn(repo, ['ledger', 'rulings', '.temp/sdd/plan/progress.md']);
+    expect(result.code).toBe(1);
+    expect(result.out).toEqual([]);
+    expect(result.err.join('\n')).toContain('no hay workspace para el plan .temp/sdd/plan/progress.md');
+  });
+
+  it('says Sin rulings for the plan of a workspace without rulings', async () => {
+    const repo = emptyRepo();
+    write(join(repo, 'docs', 'plan.md'), '# Plan\n\n## Task 1: x\n');
+    expect((await sddIn(repo, ['workspace', 'docs/plan.md'])).code).toBe(0);
+    const result = await sddIn(repo, ['ledger', 'rulings', 'docs/plan.md']);
+    expect(result).toEqual({ code: 0, out: ['Sin rulings'], err: [] });
   });
 });
