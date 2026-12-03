@@ -117,7 +117,12 @@ function splitOffList(tests: ListedTest[], listIds: Set<string>, base: BaseView)
 function listFailures(tests: ListedTest[], listIds: string[] | null, unreadableRows: string[]): string[] {
   if (listIds === null) return [`sin-lista: ${LIST_PATH}`];
   const present = new Set(tests.map((test) => test.id));
-  return [...unreadableRows, ...listIds.filter((id) => !present.has(id))].map((id) => `fila-sin-test: ${id}`);
+  const missing = [...unreadableRows, ...listIds.filter((id) => !present.has(id))].map((id) => `fila-sin-test: ${id}`);
+  return [...missing, ...repeatedIds(listIds).map((id) => `fila-repetida: ${id}`)];
+}
+
+function repeatedIds(ids: string[]): string[] {
+  return [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
 }
 
 export function classify({ tests, unreadable, listIds, unreadableRows = [], listChanged, base }: ClassifyInput): Classification {
