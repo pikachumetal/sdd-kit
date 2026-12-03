@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| **Intermitente: `test/kit/critical-path.test.ts` > `gitBase` > «con develop atrasado usa origin/develop», «lee un fichero con tilde en el nombre» y «un fichero movido por la rama sigue siendo de la base»** — No se repite. En el gate del cierre de la 0392 sobre el merge de sincronización 983db6e (`moon run kit:test-headless cli:typecheck cli:test --affected --base develop`, `cli:test` 2844/2862 con 3 rojos, en paralelo con `kit:test-headless`), los tres dieron `Error: Test timed out in 5000ms.`; el fichero solo, a la vez en la rama y en un worktree de `origin/develop`, 32/32 en los dos. Mismo tipo que la fila de `notices.test.ts`: git bajo carga con el tope de 5 s | cierre de la feature 0392, `sdd-archive` paso 6 | 2026-12-03 |
 
 ## En espera
 
