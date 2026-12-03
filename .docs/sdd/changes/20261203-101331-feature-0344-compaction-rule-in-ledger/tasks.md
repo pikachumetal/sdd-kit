@@ -18,9 +18,10 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`).
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | `task start` y `task done` paran tras una compactación sin su ruling | pending | — | |
-| 2 | Escenario `cm1` y su RED con el kit de `develop` | pending | — | |
-| 3 | La regla sale de la skill y del plan, y el GREEN | pending | — | |
+| 1 | `task start` y `task done` paran tras una compactación sin su ruling | done | a50a2b5 | afectada por enmienda 2026-12-03 → Task 4 |
+| 2 | Escenario `cm1` y su RED con el kit de `develop` | done | f5531e2 | |
+| 3 | La regla sale de la skill y del plan, y el GREEN | done | db885e3 | |
+| 4 | Enmienda 2026-12-03: la parada con k ≥ 2 da la línea Native sin `Agent` | in_progress | — | |
 
 ## Verificación por task
 

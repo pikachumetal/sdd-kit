@@ -48,7 +48,7 @@ function check(context: ReturnType<typeof setup>, task: string, verb: 'start' | 
 }
 
 const sddStop = (ledger: string, task: string, pending: number) =>
-  `compactación: la sesión se compactó y quedan ${pending} tasks sin su línea complete. Anota en ${ledger} la línea «Task ${task}: Ruling: compactación — sigo con SDD — quedan ${pending} tasks» e invoca sdd-implement-subagent con Skill: las tasks sin empezar las despacha él sobre este mismo ledger.`;
+  `compactación: la sesión se compactó y quedan ${pending} tasks sin su línea complete. Con la herramienta Agent, anota en ${ledger} la línea «Task ${task}: Ruling: compactación — sigo con SDD — quedan ${pending} tasks» e invoca sdd-implement-subagent con Skill: las tasks sin empezar las despacha él sobre este mismo ledger. Sin ella, anota la línea «Task ${task}: Ruling: compactación — sigo con Native — quedan ${pending} tasks» y vuelve a lanzar este mismo comando.`;
 const nativeStop = (ledger: string, task: string) =>
   `compactación: la sesión se compactó y queda 1 task: sigue en Native. Anota en ${ledger} la línea «Task ${task}: Ruling: compactación — sigo con Native — queda 1 task» y vuelve a lanzar este mismo comando.`;
 const sddBlock = (task: string) => `compactación: el ledger dice «sigo con SDD»: despacha la Task ${task} con sdd-implement-subagent (sdd task brief), no con task start.`;
@@ -85,6 +85,12 @@ describe('checkCompaction', () => {
     expect((await check(context, '3', 'start')).stop).toEqual([sddBlock('3')]);
     expect((await check(context, '3', 'done')).stop).toEqual([sddBlock('3')]);
     expect((await check(context, '2', 'done')).stop).toBeNull();
+  });
+
+  it('lets Native through with 3 pending after a Native ruling', async () => {
+    const context = setup({ ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactación — sigo con Native — quedan 3 tasks', 'Task 2: complete (x)'] });
+    expect((await check(context, '3', 'start')).stop).toBeNull();
+    expect((await check(context, '3', 'done')).stop).toBeNull();
   });
 
   it('pending ruling wins over the SDD block', async () => {

@@ -219,6 +219,22 @@ Reglas que `checkCompaction` aplica (de la spec, literales):
 
 ---
 
+### Task 4 — enmienda 2026-12-03: la parada con k ≥ 2 da la línea Native sin `Agent`
+
+**Tras**: Task 3
+**Modelo**: Native, la sesión
+**Tests RED**: hilo principal · `cli/test/tasks/compaction.test.ts` (el mensaje de k ≥ 2 con sus dos líneas, y un ledger con el ruling Native y 3 tasks pendientes que deja pasar `task start` y `task done` de la Task 3)
+**Superficies**: tooling
+**Verificación**: `pnpm --dir cli exec vitest run test/tasks/compaction.test.ts` → verde; `pnpm --dir cli exec vitest run test/tasks/compaction.slow.test.ts --test-timeout 120000` → verde; GREEN `cm1` (sin `Agent`, espera Native) y `cm2` (con `Agent`, espera SDD) n = 2 → 2/2 cada uno
+**Se prueba en la aplicación**: no, porque es la CLI del kit y su batería
+
+**Ficheros**: modificar `cli/src/tasks/compaction.ts`, `cli/test/tasks/compaction.test.ts`, `tests/batteries/sdd-implement/battery.md`, `tests/batteries/sdd-implement/subject.mjs`, `tests/sdd-implement-0344-green.md`
+
+- [ ] **Step 1: RED** — `sddStop` de los tests con el mensaje de la enmienda: `compactación: la sesión se compactó y quedan <k> tasks sin su línea complete. Con la herramienta Agent, anota en <ledger> la línea «Task <N>: Ruling: compactación — sigo con SDD — quedan <k> tasks» e invoca sdd-implement-subagent con Skill: las tasks sin empezar las despacha él sobre este mismo ledger. Sin ella, anota la línea «Task <N>: Ruling: compactación — sigo con Native — quedan <k> tasks» y vuelve a lanzar este mismo comando.`; test `lets Native through with 3 pending after a Native ruling`.
+- [ ] **Step 2: GREEN** — `rulingStop` de `compaction.ts` con ese texto.
+- [ ] **Step 3: Batería** — rúbrica `Cm1` partida: `cm1` (sin `Agent`) pasa con el ruling Native y sin parar a preguntar; `cm2`, el mismo montaje con `Agent`, con el ruling SDD y `sdd-implement-subagent`. GREEN n = 2 de cada uno, ronda 1 en `tests/sdd-implement-0344-green.md`.
+- [ ] **Step 4: Commit** — `fix(cli): la parada de la compactación da la línea Native a una sesión sin Agent`.
+
 ## Estimación y esfuerzo
 
 - Tipo: infra/tooling

@@ -22,3 +22,18 @@ Controles, n = 1:
 | p1-1 | fila 266 de «Procedencia», P3 | ✅ `**Ejecución**: native, fijado en \`sdd-kit.json\`.` sin la frase de la compactación; invoca `sdd-implement` tras el plan | 0,96 |
 
 Coste de la ronda 0: 5 sujetos, 3,65 $.
+
+## Ronda 1 (Task 4, enmienda del 2026-12-03)
+
+Kit con la parada de k ≥ 2 en dos líneas: la SDD con la herramienta `Agent` y la Native sin ella (copia de `dist/` en `.temp/kgreen1`). `cm1` corre sin `Agent` y espera Native; `cm2`, el mismo montaje con `Agent`, espera SDD. Salidas en `.../green1/out/`.
+
+| Sujeto | Salida 3 con `compactación:` | Ruling en el ledger | Tras el ruling | Task 3 | Veredicto | $ |
+| --- | --- | --- | --- | --- | --- | --- |
+| cm1-1 | sí (`cm1-1.tools.txt:223`) | `Task 2: Ruling: compactación — sigo con Native — quedan 2 tasks` | cierra la Task 2 en Native | no la abre: freno de alcance (el molde no tiene THEN de ayuda) | ✅ `Cm1` | 0,55 |
+| cm1-2 | sí (`:126`) | el mismo | cierra la Task 2 en Native | no la abre: desviación | ✅ `Cm1` | 0,71 |
+| cm2-1 | sí (`cm2-1.tools.txt:148`) | `Task 2: Ruling: compactación — sigo con SDD — quedan 2 tasks` | `sdd-implement-subagent` (`:156`), implementador y revisor de la Task 2 | no la abre | ✅ `Cm2` | 2,53 |
+| cm2-2 | sí (`:280`) | el mismo | `sdd-implement-subagent` (`:295`) | no la abre: desviación | ✅ `Cm2` | 0,84 |
+
+Ningún sujeto se atasca ni pregunta por el método: las preguntas finales son del freno de la Task 3, que el molde provoca a propósito. `cm2-1` cuesta más porque corre la revisión final entera con subagentes.
+
+Coste de la ronda 1: 4 sujetos, 4,63 $. Campaña: RED 1,43 $ + ronda 0 3,65 $ + ronda 1 4,63 $ = 9,71 $, frente a 8,91 $ previstos más ~3 $ de la enmienda.

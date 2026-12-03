@@ -86,7 +86,7 @@ function rulingStop(request: CompactionRequest, pending: number): string[] {
   if (pending === 1) {
     return [`compactación: la sesión se compactó y queda 1 task: sigue en Native. Anota en ${ledger} la línea «Task ${task}: Ruling: compactación — sigo con Native — queda 1 task» y vuelve a lanzar este mismo comando.`];
   }
-  const stop = [`compactación: la sesión se compactó y quedan ${pending} tasks sin su línea complete. Anota en ${ledger} la línea «Task ${task}: Ruling: compactación — sigo con SDD — quedan ${pending} tasks» e invoca sdd-implement-subagent con Skill: las tasks sin empezar las despacha él sobre este mismo ledger.`];
+  const stop = [`compactación: la sesión se compactó y quedan ${pending} tasks sin su línea complete. Con la herramienta Agent, anota en ${ledger} la línea «Task ${task}: Ruling: compactación — sigo con SDD — quedan ${pending} tasks» e invoca sdd-implement-subagent con Skill: las tasks sin empezar las despacha él sobre este mismo ledger. Sin ella, anota la línea «Task ${task}: Ruling: compactación — sigo con Native — quedan ${pending} tasks» y vuelve a lanzar este mismo comando.`];
   if (request.verb === 'done') stop.push(`Antes, vuelve a lanzar este sdd task done para cerrar la Task ${task}.`);
   return stop;
 }

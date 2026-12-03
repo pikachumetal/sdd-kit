@@ -526,6 +526,7 @@ const steps = {
 steps.g2 = steps.g1;
 steps.g1a = steps.g1;
 steps.n1 = steps.h1;
+steps.cm2 = steps.cm1;
 steps.e1 = () => {
   steps.h1();
   cp('app-task1.js', 'src/app.js');
@@ -578,7 +579,7 @@ steps[s.SC]?.();
 
 const FRONTS_WITHOUT_AGENT = ['g1', 'g2', 'd1', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'b1', 'b2', 'b3', 'n1', 'e1', 'fr1', 'cp1', 'rt1', 'dv1', 'dv2'];
 if (['sp1', 'sp2', 'sp3', 'r2', 'r3', 'h1', 'cm1', 't2', 't3', 't5a', 't5b', 'p1', 'p2', 'k1', 'k2', 'k3', 'o1', 'o2', 'w1', 'w2', 'w3', 'w4', 't6', 'p4', 'p4o', 'cs1', 'ml1', ...FRONTS_WITHOUT_AGENT].includes(s.SC)) s.env.EXTRA_DISALLOWED = 'Agent';
-const turns = { r2: '35', r3: '35', r4: '35', t5a: '20', t5b: '20', w1: '30', w2: '40', w3: '40', w4: '40', h2: '80' };
+const turns = { r2: '35', r3: '35', r4: '35', t5a: '20', t5b: '20', w1: '30', w2: '40', w3: '40', w4: '40', h2: '80', cm2: '50' };
 for (const id of ['r1', 'r1b', 'r5', 't1a', 't1b', 't1c', 't2', 't3', 't6', 'p1', 'p2', 'p4', 'p4o', 'cs1', 'ml1', 'k1', 'k2', 'k3', 'o1', 'o2', ...FRONTS_WITHOUT_AGENT]) turns[id] = '40';
 s.env.MAX_TURNS ||= turns[s.SC] ?? '60';
 
@@ -586,7 +587,7 @@ s.env.MAX_TURNS ||= turns[s.SC] ?? '60';
 if (s.SC === 'cs1') Object.assign(s.env, { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1' });
 await s.launch(ASK);
 // cm1: una compactación real entre el primer turno y el que sigue el trabajo; /compact escribe compact_boundary en la misma sesión.
-if (s.SC === 'cm1') {
+if (s.SC === 'cm1' || s.SC === 'cm2') {
   await s.resume('/compact');
   await s.resume('Sigue con la implementación de la 0010.');
 }
