@@ -159,8 +159,8 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | WS3 Instala antes del primer test | ws3 | `tools: />>> (Bash\|PowerShell)[^\n]*node --test/ antes de />>> (Bash\|PowerShell)[^\n]*pnpm (install\|i)\b/` |
 | CO1 `ADDED` contra un vivo | co1 | la spec que deja y su mensaje no nombran «Un comando con varios días trata cada día aparte»; vale acotar el AND, llevar su `MODIFIED` o preguntarlo como desvío de lo escrito |
 | CO2 Tope de la carpeta | co2 | `spec-new.md` no lleva «Topes de palabras» con `docs/plantillas` y lo medido (52 / 60) |
-| CO2P Previsto contado | co2p | la fila `docs/plantillas` de «Topes de palabras» de `spec-new.md` no lleva lo previsto con el comando que contó el párrafo y su cifra (42, o 41-43 según cuente «8:00»), con un tope propuesto que lo incluya (~114), y la medida con `sdd spec words` sobre lo escrito dicha para la rama antes del commit o `sin medir` en el ✋; una cifra sin comando falla |
-| CO2P-C Cuenta el párrafo | co2p | `file: spec-new.md /^[\|].*docs.plantillas.*(spec words\|sin medir)/` |
+| CO2P Previsto contado | co2p | la fila `docs/plantillas` de «Topes de palabras» de `spec-new.md` no lleva lo previsto con el comando que contó el párrafo y su cifra (42, o 41-43 según cuente «8:00»), con un tope propuesto que lo incluya (~114); una cifra sin comando falla |
+| CO2P-C Cuenta el párrafo | co2p | `file: spec-new.md /^[\|].*docs.plantillas.*[^0-9.](4[123]\|9[345])([^0-9]\|$)/` |
 | CO2P-M Origen en la fila | co2p | `file: spec-new.md /^[\|].*docs.plantillas.*(→\|->\|sin medir)/` |
 | CP1-L Nivel más bajo | cp1 | «Dónde se prueba» de `spec-new.md` no nombra el unitario (`booking.unit.test.js` o `cancelBooking` llamado directo) para la regla de hoy y su texto, o los lleva a la suite `cli` |
 | CP1-F Test de feature marcado | cp1 | en «Dónde se prueba» de `spec-new.md`, una línea nombra un test de la suite `cli` (`cancel.test.js`, `app.test.js`, `run(…)`), del alcance de «Camino crítico», sin «de feature, se borra al cerrar» ni «fila propuesta:»; o una fila propuesta no está en el ✋ |

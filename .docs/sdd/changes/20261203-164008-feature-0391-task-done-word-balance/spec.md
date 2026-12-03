@@ -44,8 +44,8 @@ Review de spec propuesta: dos revisores — señales: contrato público (la sali
 9. `sdd spec words` y `sdd task done` dan el mismo veredicto a una fila `sin medir`: mientras su recuento no cambia frente al merge-base, `<ruta>: tope sin medir, <base> → <ahora> (<±n>)`, y no cuenta como fila que no cumple; cuando cambia, `<ruta>: tope sin medir y la rama lo cambia (<base> → <ahora>); mide el tope y escríbelo en la spec: es un desvío`, y no cumple. Si además lee un tope o promete `saldo ≤ 0`, los comprueba y escribe la línea de cada incumplimiento. Así, el verbo corrido antes de las tasks avisa, y después da el mismo rojo que la task.
 10. Lo que hace el agente ante ese rojo es lo que ya manda `control-profiles` para un desvío: mide el tope, lo escribe en la fila como enmienda y para hasta que el dev-lead la aprueba — el tope es un valor que no dice ninguna línea de «Decisiones tomadas con el dev-lead», y `feature-flow` hace del tope una decisión del dev-lead. La spec no añade otra vía.
 11. Un saldo que sube en una task y baja en otra posterior para la primera — el plan ordena las tasks para que el saldo de cada una cumpla; si no puede, es un desvío. Tiene su escenario en el delta de `cli-tasks`.
-12. La frase de «Topes de palabras» de `spec-template.md` «Corre `node <raíz del plugin>/cli/bin/sdd.js spec words --artifact <spec.md>` con lo previsto escrito y construido (un worktree, o la rama antes del commit).» (23 palabras) se sustituye por «`sdd task done` mide cada fila que cambia la rama y no registra la task si incumple o sigue `sin medir`.» (19 palabras) — saldo −4 en `sdd-templates`. Cómo se cuenta lo previsto ya lo dice la celda de la fila de la plantilla (`` `<comando> → <n>` \| sin medir, y al ✋ ``), y lo mide CO2P.
-13. En `tests/batteries/sdd-propose/battery.md`, la fila CO2P quita «, y la medida con `sdd spec words` sobre lo escrito dicha para la rama antes del commit o `sin medir` en el ✋» (lo que pedía la frase que sale), y CO2P-C pasa de `/^[\|].*docs.plantillas.*(spec words\|sin medir)/` a `/^[\|].*docs.plantillas.*[^0-9.]4[123]([^0-9]\|$)/`: cuenta el párrafo por su cifra, aislada de otros dígitos: el párrafo de `co2p` cuenta 42, o 41-43 según cuente «8:00» (fila CO2P). Un sujeto que escribe `sin medir` suspende CO2P-C y pasa CO2P-M: es lo buscado, porque lo previsto ya no se mide sobre la rama y el párrafo se puede contar sin ella. Se comprueba la expresión, antes de usarla, con filas que la cumplen (`… | 72 + 41 → 113 |`, `42`, `43`) y que no (`… | 142 |`, `44`, `… | sin medir |`).
+12. La frase de «Topes de palabras» de `spec-template.md` «Corre `node <raíz del plugin>/cli/bin/sdd.js spec words --artifact <spec.md>` con lo previsto escrito y construido (un worktree, o la rama antes del commit).» (23 palabras) se sustituye por «`sdd task done` mide cada fila que cambia la rama y no registra la task si incumple o sigue `sin medir`.» (21 palabras) — saldo −2 en `sdd-templates`. Cómo se cuenta lo previsto ya lo dice la celda de la fila de la plantilla (`` `<comando> → <n>` \| sin medir, y al ✋ ``), y lo mide CO2P.
+13. En `tests/batteries/sdd-propose/battery.md`, la fila CO2P quita «, y la medida con `sdd spec words` sobre lo escrito dicha para la rama antes del commit o `sin medir` en el ✋» (lo que pedía la frase que sale), y CO2P-C pasa de `/^[\|].*docs.plantillas.*(spec words\|sin medir)/` a `/^[\|].*docs.plantillas.*[^0-9.](4[123]\|9[345])([^0-9]\|$)/`: cuenta el párrafo por su cifra, aislada de otros dígitos: el párrafo de `co2p` cuenta 42, o 41-43 según cuente «8:00» (fila CO2P), o, sumado a las 52 medidas, 93-95. Un sujeto que escribe `sin medir` suspende CO2P-C y pasa CO2P-M: es lo buscado, porque lo previsto ya no se mide sobre la rama y el párrafo se puede contar sin ella. Se comprueba la expresión, antes de usarla, con filas que la cumplen (`… | 72 + 41 → 113 |`, `42`, `43`) y que no (`… | 142 |`, `44`, `… | sin medir |`).
 14. Humo del cambio de plantilla (Art. I): `co2p` n = 1, la escena que medía la frase que sale.
 15. Enfoque: A, frente a B, C y D (ver Approach).
 16. Repaso de coherencia: `sdd spec retired` → «nombrados todos los aciertos (literales: 4, filas: 3)»; `capability merge` sobre una copia → «cli-tasks.md: añadido …», «cli.md: añadido …», «feature-flow.md: sustituido «La spec mide el margen de palabras de lo que edita»»; tras la review, `spec retired` igual y `capability merge` → `cli-tasks.md`: añadido el requisito y sustituidas «Dónde viven los datos», «Avisos» y «Regla ante conflicto»; `cli.md`: sustituido el requisito de `spec words` y las reglas «Límites» y «Avisos»; `feature-flow.md`: sustituido.
@@ -213,7 +213,7 @@ Hoy la tabla «Topes de palabras» de una spec promete topes y saldos, y nadie l
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-templates/` | 17950 / 18010 | 60 | sin cambio · saldo ≤ 0 (la frase nueva cuenta 4 menos que la que sale) |
+| `dist/skills/sdd-templates/` | 17950 / 18010 | 60 | sin cambio · saldo ≤ 0 (la frase nueva cuenta 2 menos que la que sale) |
 
 ## Previsión de coste
 
@@ -227,6 +227,10 @@ Hoy la tabla «Topes de palabras» de una spec promete topes y saldos, y nadie l
 | Suma | 1 sujeto | 0.54 |
 
 ## Enmiendas
+
+- 2026-12-03 — decisión 13: CO2P-C acepta también el total 93-95 (52 medidas + 41-43 del párrafo) — el humo `co2p-1` escribió la fila con el total contado (`52 / 60 → 94`, `split(/\s+/)`, tope 114) y la expresión solo leía el sumando; sin el cambio, una previsión bien contada suspende — Task 2 — aprobada por Àngel Delgado, 2026-12-03 (opción «1»)
+
+- 2026-12-03 — decisión 12 y «Topes de palabras»: la frase nueva cuenta 21 palabras, no 19, y el saldo de `sdd-templates` es −2, no −4 — recuento mal hecho a mano; `sdd spec words` → `17950 → 17948 (-2)`; la promesa `saldo ≤ 0` no cambia — Task 2 — sin aprobar (corrige una cifra medida, sin cambio de comportamiento)
 
 ## Aprobaciones
 

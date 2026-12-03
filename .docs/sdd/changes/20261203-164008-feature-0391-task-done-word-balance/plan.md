@@ -101,7 +101,7 @@ Ninguna nueva.
 | Riesgo | Probabilidad | Impacto | Mitigación |
 | --- | --- | --- | --- |
 | El humo `co2p` sale rojo por el molde, no por la frase | media | un relanzamiento (0,54 $) | leer la salida antes de relanzar; el molde se renovó en la 0387 |
-| La medida de `task done` para esta misma feature (su spec tiene fila de `sdd-templates`) | alta | ninguno si cumple | la Task 2 deja el saldo en −4: la fila cumple |
+| La medida de `task done` para esta misma feature (su spec tiene fila de `sdd-templates`) | alta | ninguno si cumple | la Task 2 deja el saldo en −2: la fila cumple |
 
 ### 1.8 Rollout
 
@@ -166,7 +166,7 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 **Tests RED**: no aplica — sustituye una frase por la comprobación de la Task 1; la prueba es el humo (Art. I)
 
 **Superficies**: docs (skill), tooling (batería)
-**Verificación**: `moon run kit:build` → sin errores; `pnpm --dir cli exec vitest run test/kit/word-budget.test.ts test/kit/own.test.ts` → `Tests  <n> passed (<n>)`; `node cli/bin/sdd.js spec words --artifact .docs/sdd/changes/20261203-164008-feature-0391-task-done-word-balance/spec.md` → `dist/skills/sdd-templates/: 17950 → 17946 (-4), tope 18010` y `Topes de palabras: 1 filas, todas cumplen`; humo `SCENARIOS="co2p" N=1 node tests/headless/battery.mjs run tests/batteries/sdd-propose/battery.md` (salida a fichero, sin pipe) → `co2p` 1/1 en CO2P, CO2P-C y CO2P-M
+**Verificación**: `moon run kit:build` → sin errores; `pnpm --dir cli exec vitest run test/kit/word-budget.test.ts test/kit/own.test.ts` → `Tests  <n> passed (<n>)`; `node cli/bin/sdd.js spec words --artifact .docs/sdd/changes/20261203-164008-feature-0391-task-done-word-balance/spec.md` → `dist/skills/sdd-templates/: 17950 → 17948 (-2), tope 18010` y `Topes de palabras: 1 filas, todas cumplen`; humo `SCENARIOS="co2p" N=1 node tests/headless/battery.mjs run tests/batteries/sdd-propose/battery.md` (salida a fichero, sin pipe) → `co2p` 1/1 en CO2P, CO2P-C y CO2P-M
 **Verificación lenta**: el humo, ~5 min, en segundo plano
 **Se prueba en la aplicación**: no, porque es texto de plantilla: lo prueba el sujeto del humo.
 
@@ -176,7 +176,7 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 
 **Ficheros**: modificar `skills/sdd-templates/templates/spec-template.md`, `dist/skills/sdd-templates/` (build), `tests/batteries/sdd-propose/battery.md`
 
-- [ ] **Step 1: Implementación** — invoca `sdd-agent-writing`. En `spec-template.md`, «Topes de palabras», sustituye «Corre `node <raíz del plugin>/cli/bin/sdd.js spec words --artifact <spec.md>` con lo previsto escrito y construido (un worktree, o la rama antes del commit).» por «`sdd task done` mide cada fila que cambia la rama y no registra la task si incumple o sigue `sin medir`.». En `battery.md`, fila CO2P: quita «, y la medida con `sdd spec words` sobre lo escrito dicha para la rama antes del commit o `sin medir` en el ✋»; fila CO2P-C: `` `file: spec-new.md /^[\|].*docs.plantillas.*[^0-9.]4[123]([^0-9]\|$)/` ``. Antes de escribirla, comprueba la expresión (sin `\|` de tabla) con `node -e`: cumplen `| \`docs/plantillas\` | 72 / 200 | 128 | 72 + 41 → 113 |`, con `42` y con `43`; no cumplen `… | 142 |`, `… | 44 |` ni `… | sin medir |`.
+- [ ] **Step 1: Implementación** — invoca `sdd-agent-writing`. En `spec-template.md`, «Topes de palabras», sustituye «Corre `node <raíz del plugin>/cli/bin/sdd.js spec words --artifact <spec.md>` con lo previsto escrito y construido (un worktree, o la rama antes del commit).» por «`sdd task done` mide cada fila que cambia la rama y no registra la task si incumple o sigue `sin medir`.». En `battery.md`, fila CO2P: quita «, y la medida con `sdd spec words` sobre lo escrito dicha para la rama antes del commit o `sin medir` en el ✋»; fila CO2P-C: `` `file: spec-new.md /^[\|].*docs.plantillas.*[^0-9.](4[123]\|9[345])([^0-9]\|$)/` ``. Antes de escribirla, comprueba la expresión (sin `\|` de tabla) con `node -e`: cumplen `| \`docs/plantillas\` | 72 / 200 | 128 | 72 + 41 → 113 |`, con `42` y con `43`; no cumplen `… | 142 |`, `… | 44 |` ni `… | sin medir |`.
 - [ ] **Step 2: Build** — `moon run kit:build`. Esperado: verde, `dist/skills/sdd-templates/templates/spec-template.md` con la frase nueva.
 - [ ] **Step 3: Verificación** — los comandos de «Verificación» y el humo en segundo plano; con el humo rojo, leer su salida antes de relanzar (riesgo de molde).
 - [ ] **Step 4: Commit de la task** — `docs(sdd-templates): «Topes de palabras» lo mide sdd task done, no una copia montada`, con la evidencia del humo en `tests/sdd-templates-0391-smoke.md` y `tasks.md` al día.
@@ -225,5 +225,5 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - Reglas de `cli` (límite `<n> / sin medir`, avisos) → Task 1, `marks a row unmeasured in either cell` y los de aviso. ✓
 - `feature-flow` MODIFIED → Task 2, la frase de la plantilla y el humo `co2p`. ✓
 - «Reglas medidas que se mueven»: la frase sale de `spec-template.md`, sustituida por la comprobación de `task done` → Task 2 la quita; `cli/test/kit/measured-rules.test.ts` exige que exista `cli/test/tasks/done.test.ts` (ya existe). ✓
-- «Topes de palabras» de la spec, `sdd-templates` saldo ≤ 0 → Task 2, `spec words` → `17950 → 17946 (-4)`. ✓
+- «Topes de palabras» de la spec, `sdd-templates` saldo ≤ 0 → Task 2, `spec words` → `17950 → 17948 (-2)`. ✓
 - Review Focus → Task 1, los cuatro tests nombrados. ✓
