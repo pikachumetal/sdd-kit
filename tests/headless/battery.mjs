@@ -1,7 +1,7 @@
 // Lee la tabla de escenarios de una batería (tests/batteries/<skill>/battery.md), la lanza y da su veredicto.
 // Uso: node battery.mjs plan <battery.md> [paso…]              <id> <modelo> <n> por escenario, y la suma de n con el coste previsto (SCENARIOS y N como run)
 //      node battery.mjs field <battery.md> <id> <columna>       la celda, sin las comillas de código
-//      node battery.mjs verdict <battery.md> <out> [paso…]      <id> · <pasan>/<n> · umbral <u> · verde|puerta verde · sin leer: <filas> · en <out>/<id>-*.texts.txt|rojo|sin evidencia: la puerta y las filas de máquina (SCENARIOS y N como run)
+//      node battery.mjs verdict <battery.md> <out> [paso…]      <id> · <pasan>/<n> · umbral <u> · verde|puerta verde · sin leer: <filas> · en <out>/<id>-*.texts.txt · cítalas en <out>/readings.txt: …|puerta verde · leídas con cita en <out>/readings.txt|rojo|sin evidencia: la puerta y las filas de máquina (SCENARIOS y N como run)
 //      BATTERY=<skill> [STEPS="<paso> …"] [SCENARIOS="<id> …"] [N=<n>] SPEC_DIR=… PHASE=… KIT_DIR=… RUNS_DIR=… [SUBJECT_CAP=…] COST_CAP=… \
 //      node battery.mjs run [--resume]      lanza la batería, entera, por tramos o por escenarios, y da el veredicto de lo lanzado;
 //                                           con --resume, solo las etiquetas sin tools.txt ni sujeto vivo (una tanda cortada);
@@ -14,7 +14,8 @@
 // run sale con el código del veredicto: 0 si todos los escenarios pasan su umbral, 1 con algún rojo, 3 si solo falta evidencia o no hay escenarios,
 // y con 4 sin lanzar nada si a algún escenario le falta su pasada en seco;
 // y con 3 sin lanzar nada si lo gastado en toda la campaña ya alcanza COST_CAP. Cada sujeto cuenta contra COST_CAP con el precio de plan de su escenario.
-// Con 0 y `puerta verde`, la conducta sigue sin leer: las filas en prosa las lee el hilo. `verde` solo si todas sus filas son de máquina:
+// Con 0 y `puerta verde`, la conducta la lee el hilo: una fila en prosa sale de `sin leer` solo con una línea `<etiqueta> · <fila> · «<cita>»`
+// en <out>/readings.txt por sujeto que pasa, con la cita (3 palabras o más) literal en su texts.txt o en <out>/<etiqueta>/. `verde` solo si todas sus filas son de máquina:
 // `tools: /<regex>/` presente|ausente, `tools: /<a>/ antes de /<b>/`, y `file: <fichero> /<regex>/`, que falla si en <salida>/<etiqueta>/ falta el fichero (lo guarda s.keep) o la línea, y `text: /<regex>/`, que falla si <salida>/<etiqueta>.texts.txt falta o no casa, también con emoji.
 // `mold: <fichero> /<regex>/` es del molde montado, no de la salida: con DRY_RUN=1 el sujeto la evalúa antes de lanzar, junto a los comandos
 // de s.leave, y si el fichero existe y casa deja <etiqueta>.mold.txt; el escenario sale rojo con «molde roto en <etiqueta>: …».
@@ -243,9 +244,64 @@ function failedChecksOf(row, runs, checks, place) {
     .filter(({ labels }) => labels.length > 0);
 }
 
-function statedVerdict(state, prose, id, outDir) {
-  const unread = state === 'verde' ? prose.filter(({ covers }) => covers(id)).map((row) => row.id) : [];
-  return unread.length ? `puerta verde · sin leer: ${unread.join(', ')} · en ${join(outDir, `${id}-*.texts.txt`)}` : state;
+const READINGS = 'readings.txt';
+const READING_LINE = /^(\S+) · (\S+) · «(.*)»$/;
+// Una o dos palabras casan en casi cualquier salida y darían la fila por leída sin haberla buscado.
+const MIN_QUOTE_WORDS = 3;
+const collapse = (text) => text.replace(/\s+/g, ' ').trim();
+
+function readingLines(outDir, fs) {
+  const path = join(outDir, READINGS);
+  if (!fs.exists(path)) return [];
+  return fs.read(path).replace(/^﻿/, '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+// Lo que no se lee como fichero (una subcarpeta de s.keep) se salta: el lado seguro es no encontrar la cita.
+function subjectOutput(outDir, label, fs) {
+  const dir = join(outDir, label);
+  const paths = [join(outDir, `${label}.texts.txt`), ...fs.list(dir).map((name) => join(dir, name))];
+  const readOrEmpty = (path) => {
+    try {
+      return fs.read(path);
+    } catch {
+      return '';
+    }
+  };
+  return collapse(paths.map(readOrEmpty).join('\n'));
+}
+
+function quoteState(rows, passing, { outDir, fs }) {
+  const outputs = new Map();
+  const outputOf = (label) => outputs.get(label) ?? outputs.set(label, subjectOutput(outDir, label, fs)).get(label);
+  const key = (label, row) => `${label}\n${row}`;
+  const read = new Set();
+  const bad = [];
+  for (const line of readingLines(outDir, fs)) {
+    const label = passing.find((candidate) => line.startsWith(`${candidate} · `));
+    if (!label) continue;
+    const [, , id, quote] = line.match(READING_LINE) ?? [];
+    const row = id && rows.find((candidate) => candidate.id.split(/,\s+/).includes(id));
+    const words = collapse(quote ?? '').split(' ').filter(Boolean).length;
+    if (row && words >= MIN_QUOTE_WORDS && outputOf(label).includes(collapse(quote))) read.add(key(label, row.id));
+    else bad.push({ label, id, row: row?.id });
+  }
+  const missing = rows
+    .map((row) => ({ id: row.id, labels: passing.filter((label) => !read.has(key(label, row.id))) }))
+    .filter(({ labels }) => labels.length > 0 || passing.length === 0);
+  const notes = bad.filter(({ label, row }) => !(row && read.has(key(label, row)))).map(({ label, id }) => `readings.txt no casa en ${label}${id ? ` ${id}` : ''}`);
+  return { missing, notes };
+}
+
+// Las filas se separan por «; » porque la celda de una fila combinada ya lleva comas: «S1, S2, R1».
+function statedVerdict(state, prose, id, { outDir, fs, passing }) {
+  const rows = state === 'verde' ? prose.filter(({ covers }) => covers(id)) : [];
+  if (rows.length === 0) return { text: state, notes: [] };
+  const { missing, notes } = quoteState(rows, passing, { outDir, fs });
+  const readings = join(outDir, READINGS);
+  if (missing.length === 0) return { text: `puerta verde · leídas con cita en ${readings}`, notes };
+  const unread = missing.map(({ id: row, labels }) => (labels.length === passing.length ? row : `${row} en ${labels.join('+')}`)).join('; ');
+  const where = join(outDir, `${id}-*.texts.txt`);
+  return { text: `puerta verde · sin leer: ${unread} · en ${where} · cítalas en ${readings}: <etiqueta> · <fila> · «<frase>»`, notes };
 }
 
 function judge(row, { outDir, fs, rubric: { checks, prose } }) {
@@ -255,16 +311,20 @@ function judge(row, { outDir, fs, rubric: { checks, prose } }) {
   const unloaded = runs.filter(({ text }) => kitMissing(text)).map(({ label }) => label);
   const failedChecks = failedChecksOf(row, runs, checks, { outDir, fs });
   // «cualquiera»: el escenario mide la conducta, no la puerta; t1b daba rojo al cargar sdd-tdd a propósito.
-  const passed = runs.filter(
-    ({ label, text, state }) =>
-      !unloaded.includes(label) &&
-      !failedChecks.some(({ labels }) => labels.includes(label)) &&
-      (row.Esperado === ANY || (slashSkill(state) ?? firstSkill(text)) === row.Esperado),
-  ).length;
+  const passing = runs
+    .filter(
+      ({ label, text, state }) =>
+        !unloaded.includes(label) &&
+        !failedChecks.some(({ labels }) => labels.includes(label)) &&
+        (row.Esperado === ANY || (slashSkill(state) ?? firstSkill(text)) === row.Esperado),
+    )
+    .map(({ label }) => label);
+  const passed = passing.length;
   const brokenMolds = brokenMoldsOf(row, outDir, fs);
   const state = scenarioState({ passed, missing: n - runs.length, needed, broken: unloaded.length > 0 || brokenMolds.length > 0 });
-  const notes = verdictNotes({ noTools, unfinished, unloaded, failedChecks, brokenMolds });
-  return [`${row.Id} · ${passed}/${n} · umbral ${row.Umbral} · ${statedVerdict(state, prose, row.Id, outDir)}`, ...notes].join(' · ');
+  const stated = statedVerdict(state, prose, row.Id, { outDir, fs, passing });
+  const notes = [...verdictNotes({ noTools, unfinished, unloaded, failedChecks, brokenMolds }), ...stated.notes];
+  return [`${row.Id} · ${passed}/${n} · umbral ${row.Umbral} · ${stated.text}`, ...notes].join(' · ');
 }
 
 function verdictNotes({ noTools, unfinished, unloaded, failedChecks, brokenMolds }) {

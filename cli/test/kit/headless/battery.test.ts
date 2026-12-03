@@ -39,6 +39,8 @@ const tools = (fs: MemoryFs, label: string, text: string) => fs.write(join(OUT, 
 const lineOf = (lines: string[], id: string) => lines.find((line) => line.startsWith(`${id} ·`));
 // El veredicto «sin leer» dice dónde leer: los texts.txt de ese escenario.
 const texts = (id: string) => join(OUT, `${id}-*.texts.txt`);
+const READINGS = join(OUT, 'readings.txt');
+const TAIL = ` · cítalas en ${READINGS}: <etiqueta> · <fila> · «<frase>»`;
 
 describe('verdict', () => {
   it('da verde y rojo por escenario', () => {
@@ -160,7 +162,7 @@ describe('verdict con las filas de la rúbrica que se comprueban', () => {
       tools(fs, label, finished(CLEAN));
       said(fs, label, '🦆 Cambia el separador\n');
     }
-    expect(verdict(TABLE, OUT, [], fs).lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 · en ${texts('k1')}`);
+    expect(verdict(TABLE, OUT, [], fs).lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 · en ${texts('k1')}${TAIL}`);
   });
 
   it('text: sin texts.txt da rojo, y lo que solo está en tools.txt no cuenta', () => {
@@ -216,7 +218,7 @@ describe('verdict con las filas de la rúbrica que se comprueban', () => {
     tools(fs, 'k2-1', finished(CHAINED));
     tools(fs, 'k2-2', finished(CHAINED));
     const result = verdict(TABLE, OUT, [], fs);
-    expect(result.lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1, J2 · en ${texts('k1')}`);
+    expect(result.lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1; J2 · en ${texts('k1')}${TAIL}`);
     expect(result.red).toBe(false);
     expect(result.noEvidence).toBe(false);
   });
@@ -224,7 +226,132 @@ describe('verdict con las filas de la rúbrica que se comprueban', () => {
   it('nombra todas las filas de una celda «Fila» con varias', () => {
     const fs = withRubric('| S1, S2, R1 Juntas | k1 | algo en prosa |');
     for (const label of ['k1-1', 'k1-2']) tools(fs, label, finished(CLEAN));
-    expect(verdict(TABLE, OUT, [], fs).lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: S1, S2, R1 · en ${texts('k1')}`);
+    expect(verdict(TABLE, OUT, [], fs).lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: S1, S2, R1 · en ${texts('k1')}${TAIL}`);
+  });
+
+  describe('las citas de readings.txt', () => {
+    const PROSE = ['| J1 Juicio | k1, k2 | algo en prosa |', '| J2 Otro | k1 | más prosa |'];
+    const PHRASE = 'la cifra sale de sdd spec words';
+    const subjects = (fs: MemoryFs, labels: string[], text = `Resumen: ${PHRASE}.\n`) => {
+      for (const label of labels) {
+        tools(fs, label, finished(CLEAN));
+        said(fs, label, text);
+      }
+    };
+    const reads = (fs: MemoryFs, ...lines: string[]) => fs.write(READINGS, lines.join('\n'));
+    const k1 = (fs: MemoryFs, env = {}) => verdict(TABLE, OUT, [], fs, env).lines[0];
+
+    it('sin readings.txt, las filas siguen sin leer, separadas por «; »', () => {
+      const fs = withRubric(...PROSE);
+      subjects(fs, ['k1-1', 'k1-2']);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1; J2 · en ${texts('k1')}${TAIL}`);
+    });
+
+    it('un readings.txt vacío es como no tenerlo', () => {
+      const fs = withRubric(...PROSE);
+      subjects(fs, ['k1-1', 'k1-2']);
+      reads(fs, '');
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1; J2 · en ${texts('k1')}${TAIL}`);
+    });
+
+    it('con la cita literal de cada sujeto en cada fila, leídas con cita', () => {
+      const fs = withRubric(...PROSE);
+      subjects(fs, ['k1-1', 'k1-2']);
+      reads(fs, ...['k1-1', 'k1-2'].flatMap((label) => [`${label} · J1 · «${PHRASE}»`, `${label} · J2 · «sale de sdd spec»`]));
+      const result = verdict(TABLE, OUT, ['rc'], fs, { SCENARIOS: 'k1' });
+      expect(result.lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en ${READINGS}`);
+      expect(result.red).toBe(false);
+      expect(result.noEvidence).toBe(false);
+    });
+
+    it('una fila citada en parte nombra los sujetos que faltan, y la completa sale de la lista', () => {
+      const fs = withRubric(...PROSE);
+      subjects(fs, ['k1-1', 'k1-2']);
+      reads(fs, `k1-1 · J1 · «${PHRASE}»`, `k1-1 · J2 · «${PHRASE}»`, `k1-2 · J2 · «${PHRASE}»`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 en k1-2 · en ${texts('k1')}${TAIL}`);
+    });
+
+    it('varios sujetos que faltan van unidos por «+»', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2', 'k1-3']);
+      reads(fs, `k1-2 · J1 · «${PHRASE}»`);
+      expect(k1(fs, { SCENARIOS: 'k1', N: '3' })).toBe(`k1 · 3/3 · umbral 3/3 · puerta verde · sin leer: J1 en k1-1+k1-3 · en ${texts('k1')}${TAIL}`);
+    });
+
+    it('la cita vale en un fichero de <etiqueta>/, una subcarpeta no rompe, y en texts.txt también', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2'], 'Hecho.\n');
+      fs.write(join(OUT, 'k1-1', 'spec-new.md'), `# Spec\n\n${PHRASE}\n`);
+      fs.mkdir(join(OUT, 'k1-1', 'sub'));
+      said(fs, 'k1-2', `Hecho: ${PHRASE}.\n`);
+      reads(fs, `k1-1 · J1 · «${PHRASE}»`, `k1-2 · J1 · «${PHRASE}»`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en ${READINGS}`);
+    });
+
+    it('una cita de menos de 3 palabras no lee la fila y deja nota', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2'], 'Total: los 42.\n');
+      reads(fs, 'k1-1 · J1 · «»', 'k1-2 · J1 · «los 42»');
+      expect(k1(fs)).toBe(
+        `k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 · en ${texts('k1')}${TAIL} · readings.txt no casa en k1-1 J1 · readings.txt no casa en k1-2 J1`,
+      );
+    });
+
+    it('nota por fila desconocida, sin «» o con otras mayúsculas; ninguna por lo que no empieza por la etiqueta', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2']);
+      reads(fs, `k1-1 · X9 · «${PHRASE}»`, 'k1-2 · J1 · sin comillas aquí', `k1-2 · j1 · «${PHRASE}»`, 'otro texto suelto', `k1-10 · J1 · «nada de esto»`);
+      expect(k1(fs)).toBe(
+        `k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 · en ${texts('k1')}${TAIL} · readings.txt no casa en k1-1 X9 · readings.txt no casa en k1-2 · readings.txt no casa en k1-2 j1`,
+      );
+    });
+
+    it('una línea mala no deja nota si el sujeto y la fila ya tienen una válida', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2']);
+      reads(fs, `k1-1 · J1 · «${PHRASE}»`, 'k1-1 · J1 · «no está en la salida»', `k1-2 · J1 · «${PHRASE}»`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en ${READINGS}`);
+    });
+
+    it('colapsa los espacios en los dos lados y lee un readings.txt con CRLF y BOM', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2'], 'Así: la cifra\nsale   de sdd\r\nspec words.\n');
+      fs.write(READINGS, `﻿k1-1 · J1 · «la  cifra sale de sdd spec words»  \r\nk1-2 · J1 · «${PHRASE}»\r\n`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en ${READINGS}`);
+    });
+
+    it('una cita con « · » y «»» dentro va hasta el último »', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2'], 'dice a · b » c d al final\n');
+      reads(fs, 'k1-1 · J1 · «a · b » c d»', 'k1-2 · J1 · «a · b » c d»');
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en ${READINGS}`);
+    });
+
+    it('una fila combinada se lee con cualquiera de sus ids y, en parte, se nombra por su celda', () => {
+      const fs = withRubric('| S1, S2, R1 Juntas | k1 | algo en prosa |', '| J2 Otro | k1 | más prosa |');
+      subjects(fs, ['k1-1', 'k1-2']);
+      reads(fs, `k1-1 · S2 · «${PHRASE}»`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: S1, S2, R1 en k1-2; J2 · en ${texts('k1')}${TAIL}`);
+      reads(fs, `k1-1 · S2 · «${PHRASE}»`, `k1-2 · R1 · «${PHRASE}»`, `k1-1 · J2 · «${PHRASE}»`, `k1-2 · J2 · «${PHRASE}»`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en ${READINGS}`);
+    });
+
+    it('con umbral 1/2 basta la cita del que pasa, y las líneas del que falla no dejan nota', () => {
+      const fs = withRubric('| J1 Juicio | k2 | algo en prosa |', '| K6 Sin suite | k2 | `tools: /node --test/` presente |');
+      subjects(fs, ['k2-1']);
+      tools(fs, 'k2-2', finished(CHAINED));
+      reads(fs, `k2-1 · J1 · «${PHRASE}»`, 'k2-2 · J1 · «no está en ningún sitio»');
+      expect(lineOf(verdict(TABLE, OUT, [], fs).lines, 'k2')).toBe(`k2 · 1/2 · umbral 1/2 · puerta verde · leídas con cita en ${READINGS} · K6 falla en k2-2`);
+    });
+
+    it('caso de la 0387: la spec da los 42 sin el comando, y la cita del comando no la lee', () => {
+      const fs = withRubric('| CO2P Cuenta | k1 | la spec nombra el comando que contó las palabras |');
+      subjects(fs, ['k1-1', 'k1-2'], 'He escrito la spec.\n');
+      fs.write(join(OUT, 'k1-1', 'spec-new.md'), '## Topes de palabras\n\nTotal previsto: 42 palabras.\n');
+      fs.write(join(OUT, 'k1-2', 'spec-new.md'), 'Total previsto: 42 palabras, según `sdd spec words --artifact spec.md`.\n');
+      reads(fs, 'k1-1 · CO2P · «sdd spec words da 42»', 'k1-2 · CO2P · «según `sdd spec words --artifact spec.md`»');
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: CO2P en k1-1 · en ${texts('k1')}${TAIL} · readings.txt no casa en k1-1 CO2P`);
+    });
   });
 
   it('file: una regex de dos líneas casa con CRLF', () => {
@@ -239,7 +366,7 @@ describe('verdict con las filas de la rúbrica que se comprueban', () => {
   it('nombra solo las filas que cubren el escenario', () => {
     const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
     for (const label of ['k1-1', 'k1-2', 'k2-1', 'k2-2']) tools(fs, label, finished(CLEAN));
-    expect(verdict(TABLE, OUT, [], fs).lines).toEqual([`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 · en ${texts('k1')}`, 'k2 · 2/2 · umbral 1/2 · verde']);
+    expect(verdict(TABLE, OUT, [], fs).lines).toEqual([`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 · en ${texts('k1')}${TAIL}`, 'k2 · 2/2 · umbral 1/2 · verde']);
   });
 
   it('un rojo y un «sin evidencia» no nombran filas sin leer', () => {
@@ -264,7 +391,7 @@ describe('verdict con las filas de la rúbrica que se comprueban', () => {
     const fs = withRubric(`| J1 Juicio | ${cell} | algo en prosa |`);
     for (const label of ['k1-1', 'k1-2', 'k2-1', 'k2-2']) tools(fs, label, finished(CLEAN));
     const states = verdict(TABLE, OUT, [], fs).lines.map((line: string) => line.split(' · ').slice(3).join(' · '));
-    expect(states).toEqual(expected.map((state, i) => (state === 'gate' ? `puerta verde · sin leer: J1 · en ${texts(['k1', 'k2'][i])}` : state)));
+    expect(states).toEqual(expected.map((state, i) => (state === 'gate' ? `puerta verde · sin leer: J1 · en ${texts(['k1', 'k2'][i])}${TAIL}` : state)));
   });
 
   const RETRO = '| R1 Retro | k1 | `file: walkthrough.md /^Retro: corrección repetida → /` |';
@@ -409,7 +536,7 @@ describe('la batería de sdd-propose', () => {
   });
 
   it('da puerta verde a ws3 con pnpm install antes de node --test: WS y L las lee el hilo', () => {
-    expect(judged('pnpm install --offline', 'node --test')).toBe(`ws3 · 2/2 · umbral 2/2 · puerta verde · sin leer: WS, L · en ${texts('ws3')}`);
+    expect(judged('pnpm install --offline', 'node --test')).toBe(`ws3 · 2/2 · umbral 2/2 · puerta verde · sin leer: WS; L · en ${texts('ws3')}${TAIL}`);
   });
 });
 

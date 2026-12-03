@@ -45,7 +45,7 @@ const anchorBudgets: Record<string, number> = {
   '.docs/sdd/steering/constitution.md': 2303,
   'PRODUCT.md': 1799,
   '.docs/sdd/steering/architecture.md': 4877,
-  '.docs/sdd/steering/operations.md': 20927,
+  '.docs/sdd/steering/operations.md': 20978,
 };
 
 function words(text: string): number {
