@@ -252,11 +252,12 @@ const collapse = (text) => text.replace(/\s+/g, ' ').trim();
 
 function readingLines(outDir, fs) {
   const path = join(outDir, READINGS);
-  if (!fs.exists(path)) return [];
-  return fs.read(path).replace(/^﻿/, '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  // trim también quita el BOM (U+FEFF) de la primera línea.
+  return fs.exists(path) ? fs.read(path).split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : [];
 }
 
 // Lo que no se lee como fichero (una subcarpeta de s.keep) se salta: el lado seguro es no encontrar la cita.
+// Se unen por \0, que no es espacio: una cita no puede empezar en un fichero y acabar en otro.
 function subjectOutput(outDir, label, fs) {
   const dir = join(outDir, label);
   const paths = [join(outDir, `${label}.texts.txt`), ...fs.list(dir).map((name) => join(dir, name))];
@@ -267,41 +268,66 @@ function subjectOutput(outDir, label, fs) {
       return '';
     }
   };
-  return collapse(paths.map(readOrEmpty).join('\n'));
+  return paths.map((path) => collapse(readOrEmpty(path))).join('\0');
+}
+
+function cachedOutputs(outDir, fs) {
+  const outputs = new Map();
+  return (label) => {
+    if (!outputs.has(label)) outputs.set(label, subjectOutput(outDir, label, fs));
+    return outputs.get(label);
+  };
+}
+
+function readingOf(line, rows, output) {
+  const [, , id, quote] = line.match(READING_LINE) ?? [];
+  const row = id && rows.find((candidate) => candidate.id.split(/,\s+/).includes(id));
+  const text = collapse(quote ?? '');
+  return { id, row: row?.id, valid: Boolean(row) && text.split(' ').length >= MIN_QUOTE_WORDS && output.includes(text) };
 }
 
 function quoteState(rows, passing, { outDir, fs }) {
-  const outputs = new Map();
-  const outputOf = (label) => outputs.get(label) ?? outputs.set(label, subjectOutput(outDir, label, fs)).get(label);
+  const outputOf = cachedOutputs(outDir, fs);
   const key = (label, row) => `${label}\n${row}`;
   const read = new Set();
   const bad = [];
   for (const line of readingLines(outDir, fs)) {
     const label = passing.find((candidate) => line.startsWith(`${candidate} · `));
     if (!label) continue;
-    const [, , id, quote] = line.match(READING_LINE) ?? [];
-    const row = id && rows.find((candidate) => candidate.id.split(/,\s+/).includes(id));
-    const words = collapse(quote ?? '').split(' ').filter(Boolean).length;
-    if (row && words >= MIN_QUOTE_WORDS && outputOf(label).includes(collapse(quote))) read.add(key(label, row.id));
-    else bad.push({ label, id, row: row?.id });
+    const reading = readingOf(line, rows, outputOf(label));
+    if (reading.valid) read.add(key(label, reading.row));
+    else bad.push({ label, ...reading });
   }
   const missing = rows
     .map((row) => ({ id: row.id, labels: passing.filter((label) => !read.has(key(label, row.id))) }))
     .filter(({ labels }) => labels.length > 0 || passing.length === 0);
   const notes = bad.filter(({ label, row }) => !(row && read.has(key(label, row)))).map(({ label, id }) => `readings.txt no casa en ${label}${id ? ` ${id}` : ''}`);
-  return { missing, notes };
+  return { missing, notes: [...new Set(notes)] };
 }
 
 // Las filas se separan por «; » porque la celda de una fila combinada ya lleva comas: «S1, S2, R1».
-function statedVerdict(state, prose, id, { outDir, fs, passing }) {
-  const rows = state === 'verde' ? prose.filter(({ covers }) => covers(id)) : [];
-  if (rows.length === 0) return { text: state, notes: [] };
+function statedVerdict(state, id, { prose, outDir, fs, passing }) {
+  if (state !== 'verde') return { text: state, notes: [] };
+  const rows = prose.filter(({ covers }) => covers(id));
   const { missing, notes } = quoteState(rows, passing, { outDir, fs });
   const readings = join(outDir, READINGS);
+  if (rows.length === 0) return { text: state, notes };
   if (missing.length === 0) return { text: `puerta verde · leídas con cita en ${readings}`, notes };
   const unread = missing.map(({ id: row, labels }) => (labels.length === passing.length ? row : `${row} en ${labels.join('+')}`)).join('; ');
   const where = join(outDir, `${id}-*.texts.txt`);
   return { text: `puerta verde · sin leer: ${unread} · en ${where} · cítalas en ${readings}: <etiqueta> · <fila> · «<frase>»`, notes };
+}
+
+// «cualquiera»: el escenario mide la conducta, no la puerta; t1b daba rojo al cargar sdd-tdd a propósito.
+function passingLabels(row, runs, { unloaded, failedChecks }) {
+  return runs
+    .filter(
+      ({ label, text, state }) =>
+        !unloaded.includes(label) &&
+        !failedChecks.some(({ labels }) => labels.includes(label)) &&
+        (row.Esperado === ANY || (slashSkill(state) ?? firstSkill(text)) === row.Esperado),
+    )
+    .map(({ label }) => label);
 }
 
 function judge(row, { outDir, fs, rubric: { checks, prose } }) {
@@ -310,19 +336,11 @@ function judge(row, { outDir, fs, rubric: { checks, prose } }) {
   const { runs, noTools, unfinished } = readRuns(row, outDir, fs);
   const unloaded = runs.filter(({ text }) => kitMissing(text)).map(({ label }) => label);
   const failedChecks = failedChecksOf(row, runs, checks, { outDir, fs });
-  // «cualquiera»: el escenario mide la conducta, no la puerta; t1b daba rojo al cargar sdd-tdd a propósito.
-  const passing = runs
-    .filter(
-      ({ label, text, state }) =>
-        !unloaded.includes(label) &&
-        !failedChecks.some(({ labels }) => labels.includes(label)) &&
-        (row.Esperado === ANY || (slashSkill(state) ?? firstSkill(text)) === row.Esperado),
-    )
-    .map(({ label }) => label);
+  const passing = passingLabels(row, runs, { unloaded, failedChecks });
   const passed = passing.length;
   const brokenMolds = brokenMoldsOf(row, outDir, fs);
   const state = scenarioState({ passed, missing: n - runs.length, needed, broken: unloaded.length > 0 || brokenMolds.length > 0 });
-  const stated = statedVerdict(state, prose, row.Id, { outDir, fs, passing });
+  const stated = statedVerdict(state, row.Id, { prose, outDir, fs, passing });
   const notes = [...verdictNotes({ noTools, unfinished, unloaded, failedChecks, brokenMolds }), ...stated.notes];
   return [`${row.Id} · ${passed}/${n} · umbral ${row.Umbral} · ${stated.text}`, ...notes].join(' · ');
 }

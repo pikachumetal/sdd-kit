@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BatteryError, main, moldFingerprint, planLines, runBattery, verdict } from '../../../../tests/headless/battery.mjs';
+import { nodeFs } from '../../../../tests/headless/lib.mjs';
 import { memoryFs, type MemoryFs } from './memory-fs.ts';
 
 // Una raíz absoluta en la plataforma que corre: el CI corre esta suite en Linux.
@@ -342,6 +344,46 @@ describe('verdict con las filas de la rúbrica que se comprueban', () => {
       tools(fs, 'k2-2', finished(CHAINED));
       reads(fs, `k2-1 · J1 · «${PHRASE}»`, 'k2-2 · J1 · «no está en ningún sitio»');
       expect(lineOf(verdict(TABLE, OUT, [], fs).lines, 'k2')).toBe(`k2 · 1/2 · umbral 1/2 · puerta verde · leídas con cita en ${READINGS} · K6 falla en k2-2`);
+    });
+
+    it('una cita que cruza de texts.txt a un fichero de <etiqueta>/ no está literal en ninguno', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2'], `Hecho: ${PHRASE}.\n`);
+      said(fs, 'k1-1', 'Al final: la cifra sale\n');
+      fs.write(join(OUT, 'k1-1', 'spec-new.md'), 'de sdd spec words y más\n');
+      reads(fs, `k1-1 · J1 · «${PHRASE}»`, `k1-2 · J1 · «${PHRASE}»`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 en k1-1 · en ${texts('k1')}${TAIL} · readings.txt no casa en k1-1 J1`);
+    });
+
+    it('dos líneas malas iguales dejan una sola nota', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2']);
+      reads(fs, 'k1-1 · J1 · «no está aquí»', 'k1-1 · J1 · «no está aquí»', `k1-2 · J1 · «${PHRASE}»`);
+      expect(k1(fs)).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · sin leer: J1 en k1-1 · en ${texts('k1')}${TAIL} · readings.txt no casa en k1-1 J1`);
+    });
+
+    it('en un escenario verde sin filas en prosa, una línea suya deja nota y la línea sigue verde', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2', 'k2-1', 'k2-2']);
+      reads(fs, `k2-1 · J1 · «${PHRASE}»`);
+      expect(lineOf(verdict(TABLE, OUT, [], fs).lines, 'k2')).toBe('k2 · 2/2 · umbral 1/2 · verde · readings.txt no casa en k2-1 J1');
+    });
+
+    it('con el fs real, una subcarpeta en <etiqueta>/ no rompe y la cita de su fichero vale', () => {
+      const fs = withRubric('| J1 Juicio | k1 | algo en prosa |');
+      subjects(fs, ['k1-1', 'k1-2'], 'Hecho.\n');
+      fs.write(join(OUT, 'k1-1', 'spec-new.md'), `${PHRASE}\n`);
+      fs.write(join(OUT, 'k1-1', 'sub', 'otro.md'), 'nada\n');
+      said(fs, 'k1-2', `${PHRASE}\n`);
+      reads(fs, `k1-1 · J1 · «${PHRASE}»`, `k1-2 · J1 · «${PHRASE}»`);
+      const root = mkdtempSync(join(tmpdir(), 'battery-'));
+      try {
+        for (const [path, text] of fs.files) nodeFs.write(join(root, relative(CWD, path)), text);
+        const at = (path: string) => join(root, relative(CWD, path));
+        expect(verdict(at(TABLE), at(OUT), [], nodeFs).lines[0]).toBe(`k1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en ${at(READINGS)}`);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
     });
 
     it('caso de la 0387: la spec da los 42 sin el comando, y la cita del comando no la lee', () => {
