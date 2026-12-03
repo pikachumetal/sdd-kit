@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-03
 branch: patch/0393-ledger-rulings-no-workspace
-commit: <hash>
+commit: f899e949a
 ---
 
 # Patch 0393 — `sdd ledger rulings` falla sin workspace del plan
@@ -38,10 +38,15 @@ Ticket de la feature 0792 de document-manager §1: `sdd ledger rulings .temp/sdd
 
 | # | Caso | Resultado |
 | --- | --- | --- |
-| 1 | `ledger rulings` con un fichero sin workspace → exit 1 y nombra el plan | ✅ RED antes del fix: `npx vitest run test/tasks/rulings.test.ts` → `expected +0 to be 1`, 1 failed / 6 passed; tras el fix, 7 passed (7). En el repo: `node cli/bin/sdd.js ledger rulings ROADMAP.md` → `no hay workspace para el plan ROADMAP.md: pasa el plan.md con el que se abrió el workspace`, exit 1 |
+| 1 | `ledger rulings` con un fichero sin workspace → exit 1 y nombra el plan | ✅ RED antes del fix: `npx vitest run test/tasks/rulings.test.ts` → `expected +0 to be 1`, 1 failed / 6 passed; tras el fix, 7 passed (7). En el repo: `node cli/bin/sdd.js ledger rulings ROADMAP.md` → `No hay workspace para el plan ROADMAP.md: pasa el plan.md con el que se abrió el workspace`, exit 1 |
 | 2 | `ledger rulings` con el `plan.md` de un workspace sin rulings → `Sin rulings`, exit 0 | ✅ verde antes y después del fix (control de no regresión) |
 | 3 | `tsc --noEmit -p cli` | ✅ sin salida |
 | 4 | El test frente a su copia RED (`git diff --no-index`) | ✅ idénticos |
+| 5 | Smoke con la CLI real: `ledger rulings ROADMAP.md`; `sdd workspace` de un plan en el scratchpad y `ledger rulings` de ese plan, sin ledger y con `Task 1: Ruling: x — y — z` | ✅ `No hay workspace para el plan ROADMAP.md…`, exit 1 · `Sin rulings`, exit 0 · `Task 1: Ruling: x — y — z`, exit 0; workspace y plan borrados después |
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 864/864 · cli:typecheck: corrió · cli:test: corrió 2829/2844 (15 skipped) · 3 min 45 s
+
+Validación en campo: 2026-12-03 · `rulings.test.ts` 7/7 (RED → GREEN del caso sin workspace) · gate en verde · smoke 3/3 con la CLI real · el uso real lo valida el próximo cierre que coseche rulings
 
 Revisión del patch (un revisor `sonnet`, effort medium; sin hallazgos importantes):
 
@@ -56,7 +61,7 @@ Revisión del patch (un revisor `sonnet`, effort medium; sin hallazgos important
 
 - Estimación: 0,5 h + 0,08 h del gate de cierre (tope de 5 min, `operations.md`)
 - Inicio: 2026-12-03T13:43Z
-- Esfuerzo real:
+- Esfuerzo real: 0,32 h — reloj de la sesión 0,32 h desde 2026-12-03T13:43Z, sin 0 min de espera al dev-lead (0 esperas). Desviación −36 % frente a 0,5 h: sin esperas ni huecos que la expliquen; la causa raíz ya venía localizada en el triaje y el fix es de +5 −2 líneas en `verbs.ts`
 - Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad

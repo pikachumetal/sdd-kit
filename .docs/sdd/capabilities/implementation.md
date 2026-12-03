@@ -153,6 +153,7 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 - WHEN el cierre ejecuta `node sdd.js ledger rulings <plan.md>`
 - THEN escribe esas tres líneas en el orden del ledger y sale con 0
 - AND sin ledger escribe `Sin rulings` y sale con 0
+- AND con un fichero que no es el plan de ningún workspace (`progress.md`, `ROADMAP.md`) sale con 1 y dice que no hay workspace para ese plan, en vez de `Sin rulings`
 - AND una fila de tabla del ledger (la del pre-flight) que contiene `Ruling:` no sale: solo cuentan las líneas que no empiezan por `|`
 - AND un ruling de más de 120 columnas sale partido por palabras, cada continuación con dos espacios delante; con `--json`, entero
 
