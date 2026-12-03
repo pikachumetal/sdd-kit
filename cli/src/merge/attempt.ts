@@ -1,7 +1,8 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { DomainError } from '../cli/args.ts';
 import { git, gitLines } from '../git/git.ts';
 import { resolveConflicts } from './registries.ts';
-import { SHOWN_LINES, failureReport } from './verify.ts';
+import { failureReport } from './verify.ts';
 
 export interface MergeAttempt {
   worktree: string;
@@ -25,19 +26,39 @@ export function mergeArgs(args: string[]): string[] {
   return ['-c', 'merge.conflictStyle=zdiff3', 'merge', '-X', 'diff-algorithm=histogram', ...args];
 }
 
-export async function gitWithOutput(cwd: string, args: string[]): Promise<{ code: number; output: string[] }> {
+async function gitWithOutput(cwd: string, args: string[]): Promise<{ code: number; output: string[] }> {
   const { code, stdout, stderr } = await git(cwd, args);
   const output = `${stdout}\n${stderr}`.split(/\r?\n/).filter((line) => line !== '');
   return { code, output };
 }
 
+// Otro proceso git con index.lock tumba git merge (su stash interno o la escritura del índice) antes de tocar el destino.
+const INDEX_LOCKED = /index\.lock|could not write index|unable to write index|stash failed/i;
+const LOCK_RETRIES = 3;
+const LOCK_WAIT_MS = 500;
+
+const indexLocked = (output: string[]) => output.some((line) => INDEX_LOCKED.test(line));
+const mergePrepared = async (worktree: string) => (await git(worktree, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])).code === 0;
+
+export async function runMerge(worktree: string, args: string[]): Promise<{ code: number; output: string[] }> {
+  let merged = await gitWithOutput(worktree, mergeArgs(args));
+  for (let retry = 0; retry < LOCK_RETRIES && merged.code !== 0 && indexLocked(merged.output) && !(await mergePrepared(worktree)); retry++) {
+    await sleep(LOCK_WAIT_MS);
+    merged = await gitWithOutput(worktree, mergeArgs(args));
+  }
+  return merged;
+}
+
 // Con MERGE_HEAD, git preparó el merge y fue el hook quien no dejó commitearlo; sin él, git no llegó a empezar.
 async function abortedMergeError({ worktree, stepName, output }: MergeAttempt): Promise<DomainError> {
-  const prepared = (await git(worktree, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])).code === 0;
+  const prepared = await mergePrepared(worktree);
   await git(worktree, ['merge', '--abort']);
   if (prepared) return new DomainError(`verificación: el hook rechazó el merge.\n${failureReport(output)}`);
-  const tail = output.slice(-SHOWN_LINES).join('\n');
-  return new DomainError(`${stepName}: git merge falló sin conflictos.\n${tail}`);
+  const all = output.join('\n');
+  if (indexLocked(output)) {
+    return new DomainError(`${stepName}: el índice de '${worktree}' lo tiene bloqueado otro proceso git (index.lock) tras ${LOCK_RETRIES + 1} intentos; el destino no cambió, relanza cuando acabe.\n${all}`);
+  }
+  return new DomainError(`${stepName}: git merge falló sin conflictos.\n${all}`);
 }
 
 export async function completeMergeAttempt(attempt: MergeAttempt, mergeCode: number): Promise<void> {
