@@ -354,33 +354,37 @@
 | 2026-12-01 | 0379 | infra/tooling | 1.5 | 0.62 | 0.41 | 23971k | 2603k | 2.25 | 11.1 | 20261201-111918-feature-0379-cost-forecast-contingency |
 | 2026-12-01 | 0387 | infra/tooling | 3.5 | 1.62 | 0.46 | 87818k | 10565k | 6.9 | 33.36 | 20261201-141508-feature-0387-word-balance-check |
 | 2026-12-03 | 0344 | infra/tooling | 2 | 1.76 | 0.88 | 65250k | 7473k | 9.71 | 30.11 | 20261203-101331-feature-0344-compaction-rule-in-ledger |
+| 2026-12-03 | 0386 | infra/tooling | 1.5 | 1.5 | 1 | 43588k | 3527k | 2.4 | 18.74 | 20261203-134201-feature-0386-critical-path-file-and-duplicates |
 | 2026-12-03 | 0393 | patch | 0.5 | 0.32 | 0.64 | — | — | no aplica | — | 20261203-134343-patch-0393-ledger-rulings-no-workspace |
+| 2026-12-03 | 0383 | docs | 2.5 | 0.82 | 0.33 | 27036k | 5035k | no aplica | 14.78 | 20261203-142716-feature-0383-spec-plan-size-and-cost |
+| 2026-12-03 | 0392 | infra/tooling | 2.9 | 1.06 | 0.37 | 32724k | 3221k | no aplica | 13.97 | 20261203-144116-feature-0392-verdict-prose-row-quote |
 | 2026-12-03 | 0388 | docs | 1 | 0.93 | 0.93 | 26544k | 2362k | 6.05 | 11.03 | 20261203-144313-feature-0388-fix-pass-spec-deviation |
+| 2026-12-03 | 0394 | patch | 1 | 0.5 | 0.5 | — | — | no aplica | — | 20261203-152956-patch-0394-merge-retry-index-lock |
 | 2026-12-03 | 0391 | infra/tooling | 1.5 | 1.44 | 0.96 | 51923k | 3530k | 0.6 | 21.77 | 20261203-164008-feature-0391-task-done-word-balance |
 
-**Factor de calibración** (ratio mediano real/estimado, 315 artefactos): **0.57** · media 0.72
+**Factor de calibración** (ratio mediano real/estimado, 319 artefactos): **0.57** · media 0.71
 
 - p25–p75: 0.37–0.88
 - p80: 0.95 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 24 % · sobreestimadas: 67 % · infraestimadas: 9 %
-- Error absoluto (h): media 1.28 · mediana 0.79
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.61
+- Error absoluto (h): media 1.27 · mediana 0.79
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.57
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
-| <0.5 | 121 | 38 % |
-| 0.5–0.8 | 101 | 32 % |
-| 0.8–1.25 | 64 | 20 % |
+| <0.5 | 123 | 39 % |
+| 0.5–0.8 | 102 | 32 % |
+| 0.8–1.25 | 65 | 20 % |
 | 1.25–2 | 19 | 6 % |
 | ≥2 | 10 | 3 % |
 
 | Tipo | n | Mediana | p25–p75 |
 | --- | --- | --- | --- |
 | chore | 1 | 0.67 | — |
-| docs | 126 | 0.6 | 0.43–0.82 |
-| infra/tooling | 101 | 0.52 | 0.37–0.81 |
+| docs | 127 | 0.6 | 0.43–0.82 |
+| infra/tooling | 103 | 0.52 | 0.37–0.84 |
 | migration | 1 | 0.66 | — |
-| patch | 84 | 0.59 | 0.28–1.2 |
+| patch | 85 | 0.57 | 0.28–1.2 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -408,7 +412,7 @@
 | 3.0.4 | 4 | 4.53 | 0.59 | 65.64 | 90.73 |
 | 3.0.5 | 9 | 13.46 | 0.93 | 140.12 | 178.5 |
 | 3.0.6 | 16 | 20.26 | 0.55 | 56.78 | 323.73 |
-| sin publicar | 4 | 4.45 | 0.91 | 16.36 | 62.91 |
+| sin publicar | 8 | 8.33 | 0.76 | 18.76 | 110.4 |
 
 > Ver `estimation.md`.
 
@@ -416,9 +420,9 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 77 | 23.77 | 10.31 | 571.51 | 0 | 13 % | sí | 90.5 | 34.09 | 0.37 |
-| implementación | 77 | 134.61 | 73.18 | 726.81 | 1.44 | 77 % | no | 177.1 | 207.79 | 1.15 |
-| revisión | 56 | 6.95 | 17.07 | 40.39 | 0.66 | 9 % | sí | 23.55 | 24.02 | 0.89 |
-| cierre | 72 | 1.51 | 2.3 | 22.87 | 0.31 | 1 % | sí | 26.1 | 3.81 | 0.14 |
+| apertura | 81 | 24.19 | 10.88 | 576.13 | 0 | 13 % | sí | 93.2 | 35.07 | 0.36 |
+| implementación | 81 | 134.91 | 74.3 | 726.81 | 1.64 | 76 % | no | 182.1 | 209.21 | 1.13 |
+| revisión | 59 | 7.23 | 18.23 | 40.39 | 0.73 | 9 % | sí | 24.65 | 25.47 | 0.91 |
+| cierre | 76 | 1.53 | 2.32 | 22.87 | 0.31 | 1 % | sí | 27.3 | 3.85 | 0.13 |
 
-Ceremonia: 43 % del trabajo (51 tareas, 26 fuera por una fase sin eventos).
+Ceremonia: 44 % del trabajo (54 tareas, 27 fuera por una fase sin eventos).
