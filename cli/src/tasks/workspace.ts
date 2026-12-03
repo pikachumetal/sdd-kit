@@ -3,6 +3,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { UsageError } from '../cli/args.ts';
 import { requireRepo } from './repo.ts';
 
+export const PLAN_MARKER = 'plan-path';
+
 interface Claim {
   planId: string;
   absolute: string;
@@ -43,7 +45,7 @@ function namesSamePlan(marker: string, claim: Claim): boolean {
 }
 
 function owns(dir: string, claim: Claim): boolean {
-  const marker = join(dir, 'plan-path');
+  const marker = join(dir, PLAN_MARKER);
   if (existsSync(marker)) return namesSamePlan(readFileSync(marker, 'utf8'), claim);
   mkdirSync(dir, { recursive: true });
   writeFileSync(marker, `${claim.planId}\n`);
@@ -81,7 +83,7 @@ export async function existingWorkspace(plan: string): Promise<string | null> {
   const { base, slug, claim } = await planContext(plan);
   for (let index = 0; ; index++) {
     const dir = candidate(base, slug, claim, index);
-    const marker = join(dir, 'plan-path');
+    const marker = join(dir, PLAN_MARKER);
     if (!existsSync(marker)) return null;
     if (namesSamePlan(readFileSync(marker, 'utf8'), claim)) return dir;
   }

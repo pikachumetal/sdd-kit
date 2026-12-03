@@ -59,7 +59,7 @@ export const taskStartVerb: Verb = {
     const [plan, id] = exactly(args, 2, usage);
     const task = taskId(id, usage);
     await requireRepo('commit');
-    if (await compactionStopped({ plan, task, verb: 'start' }, io)) return COMPACTION_EXIT;
+    if (compactionStopped({ plan, task, verb: 'start', workspace: await workspaceFor(plan) }, io)) return COMPACTION_EXIT;
     const { path, warnings } = await writeBrief({ plan, task });
     warnings.forEach((warning) => io.err(warning));
     io.out(`brief: ${path}`);

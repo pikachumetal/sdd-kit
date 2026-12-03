@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkCompaction } from '../../src/tasks/compaction.ts';
+import { memoryIo } from '../../src/cli/io.ts';
+import { checkCompaction, compactionStopped } from '../../src/tasks/compaction.ts';
 
 const SESSION = '22222222-2222-4222-8222-222222222222';
 const PLAN_PATH_TIME = Date.parse('2026-12-01T10:00:00.000Z');
@@ -54,108 +55,145 @@ const nativeStop = (ledger: string, task: string) =>
 const sddBlock = (task: string) => `compactación: el ledger dice «sigo con SDD»: despacha la Task ${task} con sdd-implement-subagent (sdd task brief), no con task start.`;
 
 describe('checkCompaction', () => {
-  it('stops task done with the SDD ruling when 3 tasks are pending', async () => {
+  it('stops task done with the SDD ruling when 3 tasks are pending', () => {
     const context = setup({ ledger: ['Task 1: complete (commits a..b, tests: x → ok)'] });
-    const result = await check(context, '2', 'done');
+    const result = check(context, '2', 'done');
     expect(result.stop).toEqual([sddStop(context.ledger, '2', 3), 'Antes, vuelve a lanzar este sdd task done para cerrar la Task 2.']);
   });
 
-  it('stops task start with the Native ruling when 1 task is pending', async () => {
+  it('stops task start with the Native ruling when 1 task is pending', () => {
     const context = setup({ ledger: ['Task 1: complete (x)', 'Task 2: complete (x)', 'Task 3: complete (x)'] });
-    expect((await check(context, '4', 'start')).stop).toEqual([nativeStop(context.ledger, '4')]);
+    expect((check(context, '4', 'start')).stop).toEqual([nativeStop(context.ledger, '4')]);
   });
 
-  it('passes once the ruling is in the ledger', async () => {
+  it('passes once the ruling is in the ledger', () => {
     const context = setup({ ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks'] });
-    expect(await check(context, '2', 'done')).toEqual({ warnings: [], stop: null });
+    expect(check(context, '2', 'done')).toEqual({ warnings: [], stop: null });
   });
 
-  it('counts a ruling with mangled accent and dash', async () => {
+  it('counts a ruling with mangled accent and dash', () => {
     const context = setup({ ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactaciÃ³n â€” sigo con SDD — quedan 3 tasks'] });
-    expect((await check(context, '2', 'done')).stop).toBeNull();
+    expect((check(context, '2', 'done')).stop).toBeNull();
   });
 
-  it('stops again on a second compaction', async () => {
+  it('stops again on a second compaction', () => {
     const context = setup({ boundaries: [60, 120], ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactación — sigo con Native — queda 1 task'] });
-    expect((await check(context, '2', 'done')).stop).not.toBeNull();
+    expect((check(context, '2', 'done')).stop).not.toBeNull();
   });
 
-  it('blocks task start after an SDD ruling', async () => {
+  it('blocks task start after an SDD ruling', () => {
     const context = setup({ ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks', 'Task 2: complete (x)'] });
-    expect((await check(context, '3', 'start')).stop).toEqual([sddBlock('3')]);
-    expect((await check(context, '3', 'done')).stop).toEqual([sddBlock('3')]);
-    expect((await check(context, '2', 'done')).stop).toBeNull();
+    expect((check(context, '3', 'start')).stop).toEqual([sddBlock('3')]);
+    expect((check(context, '3', 'done')).stop).toEqual([sddBlock('3')]);
+    expect((check(context, '2', 'done')).stop).toBeNull();
   });
 
-  it('lets Native through with 3 pending after a Native ruling', async () => {
+  it('lets Native through with 3 pending after a Native ruling', () => {
     const context = setup({ ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactación — sigo con Native — quedan 3 tasks', 'Task 2: complete (x)'] });
-    expect((await check(context, '3', 'start')).stop).toBeNull();
-    expect((await check(context, '3', 'done')).stop).toBeNull();
+    expect((check(context, '3', 'start')).stop).toBeNull();
+    expect((check(context, '3', 'done')).stop).toBeNull();
   });
 
-  it('pending ruling wins over the SDD block', async () => {
+  it('pending ruling wins over the SDD block', () => {
     const context = setup({ boundaries: [60, 120], ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks', 'Task 2: complete (x)'] });
-    expect((await check(context, '3', 'start')).stop).toEqual([sddStop(context.ledger, '3', 2)]);
+    expect((check(context, '3', 'start')).stop).toEqual([sddStop(context.ledger, '3', 2)]);
   });
 
-  it('ignores compactions before or at plan-path', async () => {
+  it('ignores compactions before or at plan-path', () => {
     const context = setup({ boundaries: [0, -60] });
-    expect(await check(context, '1', 'start')).toEqual({ warnings: [], stop: null });
+    expect(check(context, '1', 'start')).toEqual({ warnings: [], stop: null });
   });
 
-  it('ignores a boundary without timestamp', async () => {
+  it('ignores a boundary without timestamp', () => {
     const context = setup({ boundaries: [null] });
-    expect((await check(context, '1', 'start')).stop).toBeNull();
+    expect((check(context, '1', 'start')).stop).toBeNull();
   });
 
-  it('is silent without session id', async () => {
+  it('is silent without session id', () => {
     const context = setup();
-    expect(await check(context, '1', 'start', {})).toEqual({ warnings: [], stop: null });
-    expect(await check(context, '1', 'start', { CLAUDECODE: '1' })).toEqual({
+    expect(check(context, '1', 'start', {})).toEqual({ warnings: [], stop: null });
+    expect(check(context, '1', 'start', { CLAUDECODE: '1' })).toEqual({
       warnings: ['aviso: Claude Code no da el id de la sesión (CLAUDE_CODE_SESSION_ID); no compruebo la compactación'],
       stop: null,
     });
   });
 
-  it('warns when the transcript is missing', async () => {
+  it('warns when the transcript is missing', () => {
     const context = setup();
     const missing = '33333333-3333-4333-8333-333333333333';
-    expect(await check(context, '1', 'start', { CLAUDE_CODE_SESSION_ID: missing })).toEqual({
+    expect(check(context, '1', 'start', { CLAUDE_CODE_SESSION_ID: missing })).toEqual({
       warnings: [`aviso: no encuentro el transcript de la sesión ${missing}; no compruebo la compactación`],
       stop: null,
     });
   });
 
-  it('counts k as 1 for a lite spec', async () => {
+  it('counts k as 1 for a lite spec', () => {
     const context = setup({ planText: '---\nmode: lite\n---\n\n# Spec\n\nsin tasks\n' });
-    expect((await check(context, '1', 'start')).stop).toEqual([nativeStop(context.ledger, '1')]);
+    expect((check(context, '1', 'start')).stop).toEqual([nativeStop(context.ledger, '1')]);
   });
 
-  it('counts rulings and completes in a CRLF ledger', async () => {
+  it('counts rulings and completes in a CRLF ledger', () => {
     const context = setup({ eol: '\r\n', ledger: ['Task 1: complete (x)', 'Task 2: complete (x)', 'Task 3: complete (x)'] });
-    expect((await check(context, '4', 'start')).stop).toEqual([nativeStop(context.ledger, '4')]);
+    expect((check(context, '4', 'start')).stop).toEqual([nativeStop(context.ledger, '4')]);
     const ruled = setup({ eol: '\r\n', ledger: ['Task 1: complete (x)', 'Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks'] });
-    expect((await check(ruled, '2', 'done')).stop).toBeNull();
+    expect((check(ruled, '2', 'done')).stop).toBeNull();
   });
 
-  it('skips unparseable transcript lines', async () => {
+  it('skips unparseable transcript lines', () => {
     const context = setup({ extraTranscriptLines: ['{"type":"system","subtype":"compact_bou'] });
-    expect((await check(context, '1', 'start')).stop).toEqual([sddStop(context.ledger, '1', 4)]);
+    expect((check(context, '1', 'start')).stop).toEqual([sddStop(context.ledger, '1', 4)]);
   });
 
-  it('ignores rulings inside table rows', async () => {
+  it('ignores rulings inside table rows', () => {
     const context = setup({ ledger: ['| Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks |', 'Task 1: complete (x)'] });
-    expect((await check(context, '2', 'done')).stop).not.toBeNull();
+    expect((check(context, '2', 'done')).stop).not.toBeNull();
   });
 
-  it('picks the newest transcript when two configs hold the id', async () => {
+  it('lets task start through after the Native ruling with 1 pending', () => {
+    const context = setup({ ledger: ['Task 1: complete (x)', 'Task 2: complete (x)', 'Task 3: complete (x)', 'Task 4: Ruling: compactación — sigo con Native — queda 1 task'] });
+    expect(check(context, '4', 'start')).toEqual({ warnings: [], stop: null });
+  });
+
+  it('is silent without plan-path', () => {
+    const context = setup();
+    rmSync(join(context.workspace, 'plan-path'));
+    expect(check(context, '1', 'start')).toEqual({ warnings: [], stop: null });
+  });
+
+  it('warns when the transcript cannot be read', () => {
+    const context = setup();
+    const unreadable = '55555555-5555-4555-8555-555555555555';
+    mkdirSync(join(context.roots[0], 'proj', `${unreadable}.jsonl`));
+    expect(check(context, '1', 'start', { CLAUDE_CODE_SESSION_ID: unreadable }).warnings).toEqual([
+      `aviso: no encuentro el transcript de la sesión ${unreadable}; no compruebo la compactación`,
+    ]);
+  });
+
+  it('ignores a session id that is not a plain id', () => {
+    const context = setup();
+    const escaping = join(context.roots[0], 'evil.jsonl');
+    writeFileSync(escaping, `${boundaryLine(60)}
+`);
+    const result = check(context, '1', 'start', { CLAUDE_CODE_SESSION_ID: '../evil' });
+    expect(result.stop).toBeNull();
+    expect(result.warnings).toEqual(['aviso: no encuentro el transcript de la sesión ../evil; no compruebo la compactación']);
+  });
+
+  it('writes the stop to stderr and reports it', () => {
+    const context = setup();
+    const io = memoryIo();
+    expect(compactionStopped({ plan: context.plan, task: "2", verb: "start", workspace: context.workspace }, io, { env: context.env, roots: context.roots })).toBe(true);
+    expect(io.stderr).toEqual([sddStop(context.ledger, '2', 4)]);
+  });
+
+  it('picks the newest transcript when two configs hold the id', () => {
     const context = setup();
     const other = join(context.roots[0], '..', '..', 'other', 'projects');
     mkdirSync(join(other, 'proj'), { recursive: true });
     const stale = join(other, 'proj', `${SESSION}.jsonl`);
     writeFileSync(stale, `${FIXTURE[0]}\n`);
     utimesSync(stale, PLAN_PATH_TIME / 1000 - 3600, PLAN_PATH_TIME / 1000 - 3600);
-    const result = await checkCompaction({ plan: context.plan, task: '1', verb: 'start', workspace: context.workspace }, context.env, [other, ...context.roots]);
+    const result = checkCompaction({ plan: context.plan, task: '1', verb: 'start', workspace: context.workspace }, context.env, [other, ...context.roots]);
     expect(result.stop).not.toBeNull();
   });
 });

@@ -162,10 +162,10 @@ Cuánto para el agente a esperar al dev: perfiles de control, gates, desvío, ap
 
 ### Tras una compactación, lo que queda de un plan Native va con SDD
 
-- GIVEN un plan con `Ejecución: native` (recomendado por el handoff o fijado en `sdd-kit.json`), una sesión retomada tras una compactación y dos o más tasks sin su línea `complete` en el ledger
-- WHEN el hilo retoma la ejecución
+- GIVEN un plan con `Ejecución: native` (recomendado por el handoff o fijado en `sdd-kit.json`), una sesión con la herramienta `Agent` retomada tras una compactación y dos o más tasks sin su línea `complete` en el ledger
+- WHEN `sdd task start` o `sdd task done` paran con el código 3 y el hilo escribe la línea de ruling que imprimen
 - THEN invoca `sdd-implement-subagent` con `Skill` y sigue con SDD sobre el mismo ledger, y lo registra como `Task <N>: Ruling: compactación — sigo con SDD — quedan <k> tasks`, sin parar en `delegate` ni en `unattended`
-- AND con una sola task pendiente sigue en Native y lo registra como `Task <N>: Ruling: compactación — sigo con Native — queda 1 task`; sin compactación, sigue en Native sin línea
+- AND sin la herramienta `Agent` sigue en Native y lo registra como `Task <N>: Ruling: compactación — sigo con Native — quedan <k> tasks`; con una sola task pendiente sigue en Native y lo registra como `Task <N>: Ruling: compactación — sigo con Native — queda 1 task`; sin compactación, sigue en Native sin línea
 
 ### El perfil se hereda de la feature, de la persona, de la release o del proyecto
 

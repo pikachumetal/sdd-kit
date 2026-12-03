@@ -21,6 +21,7 @@ Validación: agente — `validation.mode: field` en `.docs/sdd/sdd-kit.json`: se
 
 - Modificadas: `cli-tasks` — `sdd task start` y `sdd task done` paran tras una compactación de la sesión sin su ruling en el ledger
 - Modificadas: `implementation` — el ruling de la compactación lo pide la CLI; `task start` y `task done` tienen una parada que sí pide escribir en el ledger
+- Modificadas: `control-profiles` — tras una compactación con dos o más tasks pendientes, el resto va con SDD solo con la herramienta `Agent` (enmienda del 2026-12-03)
 
 ## ✋ Decisiones que he tomado yo — valida estas
 
@@ -198,14 +199,27 @@ El cómo que fija A: una función compartida por `task start` y `task done`, que
 
 #### MODIFIED — El walkthrough dice si la ejecución compactó
 
-- GIVEN una feature en Native de 4 tasks con la Task 1 `complete`, cuya sesión compactó durante la Task 2
+- GIVEN una feature en Native de 4 tasks con la Task 1 `complete`, cuya sesión, con la herramienta `Agent`, compactó durante la Task 2
 - WHEN el hilo cierra la Task 2 con `sdd task done` y la CLI para con el código 3
 - THEN escribe en el ledger `Task 2: Ruling: compactación — sigo con SDD — quedan 3 tasks`, cierra la Task 2 y sigue con `sdd-implement-subagent` sobre el mismo ledger
+- AND sin la herramienta `Agent`, escribe `Task 2: Ruling: compactación — sigo con Native — quedan 3 tasks` y sigue en Native, y el walkthrough lleva `Compactación: sí, en la Task 2 → Native desde la Task 3`
 - AND el walkthrough lleva en su §2 «Tiempo y coste» `Compactación: sí, en la Task 2 → SDD desde la Task 3`, y en una feature que no compactó, `Compactación: no`
 - REMOVED - GIVEN una feature en Native de 4 tasks cuya sesión compactó en la Task 2 con dos tasks pendientes
 - REMOVED - WHEN el hilo retoma
 - REMOVED - THEN escribe en el ledger `Task 2: Ruling: compactación — sigo con SDD — quedan 2 tasks`
 - REMOVED - AND el walkthrough lleva en su §2 «Tiempo y coste» `Compactación: sí, en la Task 2 → SDD desde la Task 3`, y en una feature que no compactó, `Compactación: no`
+
+### Capacidad: `control-profiles`
+
+#### MODIFIED — Tras una compactación, lo que queda de un plan Native va con SDD
+
+- GIVEN un plan con `Ejecución: native` (recomendado por el handoff o fijado en `sdd-kit.json`), una sesión con la herramienta `Agent` retomada tras una compactación y dos o más tasks sin su línea `complete` en el ledger
+- WHEN `sdd task start` o `sdd task done` paran con el código 3 y el hilo escribe la línea de ruling que imprimen
+- THEN invoca `sdd-implement-subagent` con `Skill` y sigue con SDD sobre el mismo ledger, y lo registra como `Task <N>: Ruling: compactación — sigo con SDD — quedan <k> tasks`, sin parar en `delegate` ni en `unattended`
+- AND sin la herramienta `Agent` sigue en Native y lo registra como `Task <N>: Ruling: compactación — sigo con Native — quedan <k> tasks`; con una sola task pendiente sigue en Native y lo registra como `Task <N>: Ruling: compactación — sigo con Native — queda 1 task`; sin compactación, sigue en Native sin línea
+- REMOVED - GIVEN un plan con `Ejecución: native` (recomendado por el handoff o fijado en `sdd-kit.json`), una sesión retomada tras una compactación y dos o más tasks sin su línea `complete` en el ledger
+- REMOVED - WHEN el hilo retoma la ejecución
+- REMOVED - AND con una sola task pendiente sigue en Native y lo registra como `Task <N>: Ruling: compactación — sigo con Native — queda 1 task`; sin compactación, sigue en Native sin línea
 
 ## Topes de palabras
 
@@ -232,6 +246,7 @@ El cómo que fija A: una función compartida por `task start` y `task done`, que
 ## Enmiendas
 
 - 2026-12-03 — aprobada por el dev-lead («vale, sigue cuando acabe», a la opción 1 de la parada de la Task 3) — con k ≥ 2, la parada da la línea SDD con la herramienta `Agent` y la Native sin ella, en un solo mensaje, para que el hilo escriba una sola línea y el recuento no cambie (decisiones 6, 8 y 10, el THEN y un AND de `cli-tasks`, «Límites», «Dónde se prueba» y el escenario `cm2`): en el GREEN, `cm1-2` (sin `Agent`) anotó SDD, quedó bloqueado y paró a preguntar. Una instrucción del usuario que prohíbe subagentes no cuenta: el criterio es la herramienta, que el agente comprueba. La revisó un sonnet, cuyos tres críticos (contradicción con «Límites», el recuento con dos líneas, el criterio de `cm1`) resuelve esta forma. Coste: 4 sujetos más (`cm1` y `cm2`, n = 2), ~3 $.
+- 2026-12-03 — sin aprobar — tras la revisión final (eje Spec), la enmienda anterior llega a lo que también lo dice: un `MODIFIED` de `control-profiles` («Tras una compactación, lo que queda de un plan Native va con SDD»), el AND sin `Agent` del `MODIFIED` del walkthrough de `implementation` y la pregunta 6 de `sdd-config`; sin ellos, `control-profiles` y «Límites» de `cli-tasks` se contradirían al fusionar. Solo aplica, literal, la línea aprobada de la enmienda anterior.
 
 ## Aprobaciones
 
