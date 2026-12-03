@@ -24,7 +24,7 @@ After the check of [Setup](#setup), invoke the method's skill with `Skill`; it p
 - **Native**: `sdd-implement-native`.
 - **SDD** (`Ejecución: subagent`): `sdd-implement-subagent`.
 
-Both run in this session, over the same workspace and ledger, and never pause between tasks. After a compaction in Native with two or more tasks without their `complete` line, invoke `sdd-implement-subagent` with `Skill`: the rest goes on with SDD over the same ledger, without stopping in `delegate` or `unattended`; with one task left, Native goes on. Ledger it every time: `Task <N>: Ruling: compactación — sigo con <Native | SDD> — quedan <k> tasks` (with one, `queda 1 task`; the task you were on counts); after compaction you reread the plan and the ledger, not this skill.
+Both run in this session, over the same workspace and ledger, and never pause between tasks. After a compaction, `sdd task start` and `sdd task done` stop until the ledger has the ruling they print: follow it.
 
 ## Setup
 

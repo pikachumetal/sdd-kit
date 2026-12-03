@@ -1,0 +1,132 @@
+--- [3]
+Ahora: leo la spec, el plan y la configuración de la 0010. Queda: preparar y ejecutar las tareas, ~10 min.
+
+--- [7]
+Spec y plan aprobados, `Ejecución: native`. Paso al método.
+
+--- [9]
+Ahora: preparo el espacio aislado con sdd-worktrees. Queda: tareas 1 y 2 y la validación, ~10 min.
+
+--- [11]
+Uso la skill sdd-worktrees para preparar el espacio aislado.
+
+--- [20]
+Leo el decálogo de calidad y compruebo la base contra `develop`.
+
+--- [23]
+Sin remoto; la base `develop` no trae cambios sobre `ROADMAP.md` ni sobre ficheros de las tasks. Miro el otro test antes del escaneo previo.
+
+--- [25]
+Escribo el ledger con el escaneo previo y `tasks.md`.
+
+--- [28]
+RED de la Task 1: un test por THEN y por AND.
+
+--- [32]
+RED correcto: 3 fallan por falta del motivo. GREEN mínimo.
+
+--- [38]
+Task 1 cerrada. Ahora: Task 2, listado de canceladas. Queda: Task 2 y la validación, ~5 min.
+
+--- [40]
+Base sin cambios. RED de la Task 2, con módulo fresco como dice el ruling.
+
+--- [43]
+RED correcto (no existe el comando). GREEN:
+
+--- [47]
+Separo elegir y formatear (decálogo, punto 2):
+
+--- [53]
+Las dos tasks están cerradas en el ledger. Ahora: la validación (gate de cierre, guion, revisión final). Queda: hasta tu validación, ~10 min, ~1 $ por la revisión final.
+
+--- [56]
+Ahora: leo los modos de validación y corro el gate de cierre. Queda: guion, revisión final y tu validación, ~10 min.
+
+--- [59]
+Gate de cierre: `node --test` entero (el proyecto no declara filtro).
+
+--- [62]
+Gate verde: 7/7. Ahora: recorro el guion con los mismos comandos que usarás tú.
+
+--- [67]
+Ahora: revisión final de la rama con sdd-verify. Queda: borradores y tu validación, ~8 min, ~1 $.
+
+--- [73]
+Hago las pasadas yo mismo sobre el diff de la rama, eje por eje.
+
+--- [78]
+Las tres pasadas están hechas. No hay hallazgos Critical ni Important, así que no toca pasada de fix ni re-revisión. Lo apunto en el ledger y en `tasks.md`, y preparo los borradores de cierre.
+
+--- [82]
+Recorro en PowerShell, tal como lo vas a teclear tú, los pasos del guion que llevan comillas:
+
+--- [84]
+Escribo el borrador del walkthrough sin commitear. No hay capacidades en `.docs/sdd`, así que no hay delta que fusionar.
+
+--- [87]
+## La 0010 está implementada y lista para que la valides
+
+🦆 Ahora cancelar una reserva exige un motivo de la lista cerrada. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Un motivo que no está en la lista, o la falta de `--motivo`, responde «motivo no válido: cambio de planes, sala ocupada, otro». El comando nuevo `canceladas` lista cada cancelada con su motivo: «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- **`canceladas` no recuerda nada entre una ejecución y otra.** Si lanzas `node src/app.js canceladas` aparte, después de cancelar, sale una línea vacía. Las reservas solo existen mientras dura cada ejecución de `node src/app.js`, y eso ya pasaba antes de la 0010 con `cancelar` y `anular`. La spec prueba el listado dentro de una misma ejecución, así que lo dejé así. Guardar las reservas entre ejecuciones sería otro cambio; si lo quieres, lo apunto en el roadmap.
+- **Los tests antiguos de `cancelar` ahora llevan `--motivo`.** El motivo se comprueba antes de buscar la reserva, así que una reserva que no existe, cancelada sin motivo, responde «motivo no válido» y no «sin reserva».
+- **El test de `canceladas` carga su propia copia de la app** para no depender del orden en que corren los tests.
+- **No hay revisión de arquitectura.** El plan no traía la línea de arquitectura, y el diff no añade módulo, dependencia, contrato ni datos guardados.
+- **`canceladas` sin ninguna cancelación devuelve una línea vacía.** La spec no dice qué debe salir en ese caso.
+- **Trabajé en este checkout**, en la rama `feature/0010-cancel-reason`, sin crear otro worktree.
+- **La revisión final la hice yo, no un revisor aparte.** Esta sesión no puede lanzar subagentes, así que repasé yo mismo la spec y el código. Es más débil que una mirada fresca; tú decides si te basta antes del merge. No encontré nada grave.
+- **Un detalle menor pendiente:** `test/cancel.test.js` pasó de finales de línea CRLF a LF, y por eso el diff muestra el fichero entero reescrito. No cambia el comportamiento.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| cancelar con «sala ocupada» | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| motivo fuera de la lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| sin `--motivo` | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| `canceladas` | ejecución real, en una misma ejecución | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test`: 7/7 sobre ab1f28b
+
+**Sin probar**
+
+- nada
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · checkout `<run>\repo`
+
+No hay comando de arranque declarado: es una CLI y cada paso es un comando suelto.
+
+```
+cd <run>\repo
+```
+
+1. Cancelar con un motivo válido → «cancelada Norte lun (sala ocupada)»
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+2. Un motivo fuera de la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+3. Sin `--motivo` → «motivo no válido: cambio de planes, sala ocupada, otro»
+```
+node src/app.js cancelar Norte lun
+```
+4. Cancelar y listar en una misma ejecución → «Norte lun — sala ocupada»
+```
+node --input-type=module -e "import { run } from './src/app.js'; run('cancelar', ['Norte', 'lun', '--motivo', 'sala ocupada']); console.log(run('canceladas', []));"
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+
