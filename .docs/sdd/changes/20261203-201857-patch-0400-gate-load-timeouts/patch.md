@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-03
 branch: patch/0400-gate-load-timeouts
-commit: <hash>
+commit: 00a840eb6
 ---
 
 # Patch 0400 — el gate de cierre no sale rojo por carga
@@ -69,6 +69,10 @@ Cada corrida, como en §1: las dos copias de `origin/develop` corriendo en bucle
 | 6 | Fix entero (con el suelo de 20 s), 3 corridas seguidas — criterio de la fila | ✅ `cli:test` 2857/2857 ×3, `kit:test-headless` 886/886 ×3; picos `gitBase` 10,2 s de 30, `notices` 10,1 s de 60, `molds` 118,3 s de 240; el resto de `cli:test`, hasta 10,1 s (`dist.test.ts`, con su tope de 20 s), y por encima de 5 s sin tope propio, que sin el suelo sería rojo, `rulings.test.ts` (5,7 s) |
 | 7 | `session-start-missing.test.ts` en las 14 corridas con carga | ✅ máx. 1.874 ms de 5.000: no se reproduce, no se toca |
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test` en `00a840eb6` (sin filtro: cambia el build, `cli/vitest.config.ts`) → cli:typecheck: corrió 1/1 · cli:test: corrió 2867/2867 (15 skipped) · kit:test-headless: corrió 886/886 · 294 s
+
+Validación en campo: 2026-12-04 · fila 6: `notices.test.ts` y `critical-path.test.ts` en verde en 3 de 3 corridas de `cli:test` con dos gates de `origin/develop` en bucle, y `kit:test-headless` 886/886 ×3 · gate de cierre en verde · no probado: la carga de otras ramas reales (dos copias de `develop` en bucle la imitan), ni en la CI de Linux, donde estos topes no se habían quedado cortos.
+
 Revisión (un revisor Sonnet, effort medium, y una re-revisión tras el suelo global y `mold-commands`):
 
 - Important, el tope de `notices` tras el pico de 13,8 s (2,2 veces con 30 s) y §2 atribuía a `listSources` la lectura de los `.md` → corregido: 60 s, y §2 dice qué tests leen qué.
@@ -84,4 +88,6 @@ Fuera de este patch, al ticket: `kit:test-headless` tardó 450–583 s con esta 
 
 - Estimación: 2 h + 0,08 h del gate de cierre (tope de 5 min, `operations.md`)
 - Inicio: 2026-12-03T19:15Z
-- Esfuerzo real:
+- Esfuerzo real: 3,17 h — reloj de la sesión 15,02 h desde 2026-12-03T19:27Z, sin 0 min de espera al dev-lead (0 esperas), sin 11,85 h sin actividad (1 hueco)
+- Desviación: +52 % (3,17 h frente a 2,08 h). La medida con carga pidió 17 pasadas del gate de unos 9 min cada una (línea base, tope holgado, tres rondas del fix y la del suelo global), y la sesión cayó dos veces a mitad de una ronda, que hubo que repetir; el hueco de 711 min a las 20:37Z es la noche entre las dos sesiones
+- Coste de sujetos: no aplica
