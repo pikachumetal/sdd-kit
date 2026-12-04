@@ -183,8 +183,9 @@ Hoy `sdd-spec-review` §4 manda escribir cada hallazgo en `### Hallazgos de la r
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `skills/sdd-spec-review/SKILL.md` | 1309 (`wc -w`) / 1460 | 151 | sin cambio, `saldo ≤ 0` junto con `commit-milestones.md` (decisión 9) |
-| `PRODUCT.md` | 1799 (`wc -w`) / 1799 | 0 | sin cambio, `saldo ≤ 0` |
+| `dist/skills/sdd-spec-review/SKILL.md` | 1387 / 1460 | 73 | sin cambio |
+| `dist/skills/sdd-implement` | 6450 / 6620 | 170 | sin cambio |
+| `PRODUCT.md` | 1799 / 1799 | 0 | sin cambio, `saldo ≤ 0` |
 
 ## Previsión de coste
 
