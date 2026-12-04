@@ -20,6 +20,7 @@ const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
 const FIX_COMMAND = /\bsed\s+-i|vitest|moon\s+run|\b(?:pnpm|npm)\s+(?:exec\s+)?test\b/;
 const RECORD_TARGET = /walkthrough\.md|timing\.json/;
+const SHELL_WRITE = />|\btee\b|Set-Content|Add-Content|Out-File|--artifact/;
 const BRIEF_PREP = /encargo-revision|reviewer-prompt|re-review-prompt|brief|worktree\s+(?:add|remove)|review-\d{4}|REVIEW_DIR|Review package/i;
 const WATCH_COMMAND =/\bwatch\s+(?:subagent|command)\b|\bpkill\b|\btaskkill\b|Stop-Process/;
 
@@ -109,7 +110,7 @@ function agentSpans(files) {
   }).filter(Boolean);
 }
 
-const dispatches = (turns) => turns.filter((t) => t.tools.some((b) => b.name === 'Agent')).map((t) => t.time);
+const dispatches = (turns) => turns.flatMap((t) => t.tools.filter((b) => b.name === 'Agent').map(() => t.time));
 
 function spanOf(time, free) {
   const index = free.findIndex((s) => s.from >= time - 1000 && s.from <= time + DISPATCH_LAG_MS);
@@ -130,7 +131,9 @@ function rounds(turns, spans) {
 
 const touchesRepoFile = (block, folder) => EDIT_TOOLS.has(block.name) && !/[\\/]\.temp[\\/]/.test(block.input.file_path ?? '') && !String(block.input.file_path ?? '').includes(folder);
 const runsFix = (block) => SHELL_TOOLS.has(block.name) && FIX_COMMAND.test(String(block.input.command ?? ''));
-const writesRecord = (block) => RECORD_TARGET.test(String(block.input.file_path ?? block.input.command ?? ''));
+const writesRecord = (block) =>
+  (EDIT_TOOLS.has(block.name) && RECORD_TARGET.test(String(block.input.file_path ?? ''))) ||
+  (SHELL_TOOLS.has(block.name) && RECORD_TARGET.test(String(block.input.command ?? '')) && SHELL_WRITE.test(String(block.input.command ?? '')));
 
 function afterReturn(turn, { folder, last }) {
   if (last && turn.tools.some(writesRecord)) return 'registro';
@@ -185,23 +188,36 @@ function measureFeature(id, prices) {
   return { feature, turns, fresh, first: contextOf(start.usage), rounds: list.length, pauses: pausesOf(turns, prices), reference: reference(files.threads, { branch: feature.branch, window, prices }) };
 }
 
-function freshStartSaving(m, prices) {
-  const dropped = Math.max(0, contextOf(m.turns[0].usage) - m.fresh);
-  const zero = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
-  const reads = m.turns.reduce((s, t) => s + (costOfModel({ ...zero, cacheRead: dropped }, t.model, prices) ?? 0), 0);
-  const rewrite = costOfModel({ ...zero, cacheWrite1h: m.fresh }, m.turns[0].model, prices) ?? 0;
-  return { dropped, reads, rewrite, net: reads - rewrite };
+const priceOf = (category, model, prices) => (costOfModel({ ...Object.fromEntries(CATEGORIES.map((c) => [c, 0])), [category]: 1e6 }, model, prices) ?? 0) / 1e6;
+
+function freshStartSaving(m, base, prices) {
+  const model = m.turns[0].model;
+  const opening = contextOf(m.turns[0].usage);
+  const read = priceOf('cacheRead', model, prices) * m.turns.length;
+  const write = priceOf('cacheWrite1h', model, prices);
+  return { net: read * Math.max(0, opening - base) - write * base, breakEven: (read * opening) / (read + write) };
+}
+
+function phasesReference() {
+  const path = join(CHANGES, '20261203-142716-feature-0383-spec-plan-size-and-cost', 'out', 'phases.md');
+  const rows = readFileSync(path, 'utf8').split(/\r?\n/).map((line) => line.split('|').map((cell) => cell.trim()));
+  const review = (cells) => /^([\d,]+) \/ [\d,]+ · ([\d,]+) \//.exec(cells[5] ?? '');
+  return new Map(rows.filter((cells) => SAMPLE.includes(cells[1]) && review(cells)).map((cells) => [cells[1], { tokens: review(cells)[1], usd: review(cells)[2] }]));
 }
 
 const turnUsd = (turn) => CATEGORIES.reduce((s, c) => s + turn.usd[c], 0);
 const sliceTurns = (m, slice) => m.turns.filter((t) => t.slice === slice);
 const sliceUsd = (m, slice) => sliceTurns(m, slice).reduce((s, t) => s + turnUsd(t), 0);
 
-function checks(m) {
+function checks(m, published) {
   const tokens = m.turns.reduce((s, t) => s + tokenSum(t.usage), 0);
-  const usd = m.turns.reduce((s, t) => s + turnUsd(t), 0);
-  if (tokens === m.reference.tokens && Math.abs(usd - m.reference.usd) < 1e-6) return [];
-  return [`${m.feature.id}: tramos ${tokens} tokens / ${usd.toFixed(4)} $ ≠ revisión ${m.reference.tokens} / ${m.reference.usd.toFixed(4)} $`];
+  const total = m.turns.reduce((s, t) => s + turnUsd(t), 0);
+  const errors = [];
+  if (tokens !== m.reference.tokens || Math.abs(total - m.reference.usd) > 1e-6) errors.push(`${m.feature.id}: tramos ${tokens} tokens / ${total.toFixed(4)} $ ≠ revisión ${m.reference.tokens} / ${m.reference.usd.toFixed(4)} $`);
+  const row = published.get(m.feature.id);
+  const mine = { tokens: num(m.reference.tokens / 1e6, 1), usd: usd(m.reference.usd) };
+  if (row?.tokens !== mine.tokens || row?.usd !== mine.usd) errors.push(`${m.feature.id}: revisión ${mine.tokens} M / ${mine.usd} $ ≠ out/phases.md de la 0383 ${row?.tokens} M / ${row?.usd} $`);
+  return errors;
 }
 
 function median(values) {
@@ -254,10 +270,14 @@ function pauseTable(results) {
 }
 
 function savingTable(results, prices) {
-  const savings = results.map((m) => ({ m, s: freshStartSaving(m, prices) }));
-  const rows = savings.map(({ m, s }) => [m.feature.id, m.turns.length, ktok(contextOf(m.turns[0].usage)), ktok(m.fresh), ktok(s.dropped), usd(s.reads), usd(s.rewrite), usd(s.net), pct(s.net, m.reference.usd)]);
-  const nets = savings.map(({ s }) => s.net);
-  return `${table(['Feature', 'Turnos', 'Contexto al abrir la revisión', 'Contexto al abrir la implementación', 'Contexto que sobra', 'Lectura ahorrada $', 'Reescritura $', 'Ahorro neto $', '% del hilo de revisión'], rows)}\n\nAhorro neto por feature, mediana: ${usd(median(nets))} · suma de las 10: ${usd(nets.reduce((a, b) => a + b, 0))}`;
+  const rows = results.map((m) => {
+    const high = freshStartSaving(m, m.fresh, prices);
+    const low = freshStartSaving(m, m.first, prices);
+    return { m, high, low, cells: [m.feature.id, m.turns.length, ktok(contextOf(m.turns[0].usage)), ktok(m.fresh), usd(high.net), ktok(m.first), usd(low.net), ktok(low.breakEven)] };
+  });
+  const head = ['Feature', 'Turnos', 'Contexto al abrir la revisión', 'Arranque = apertura de la implementación', 'Ahorro neto $', 'Arranque = primer turno de la rama', 'Ahorro neto $', 'Arranque con el que empata'];
+  const summary = `Ahorro neto por feature, mediana: ${usd(median(rows.map((r) => r.high.net)))} $ arrancando con el contexto de la apertura de la implementación; ${usd(median(rows.map((r) => r.low.net)))} $ arrancando con el del primer turno de la rama (cota optimista: sin spec, plan ni paquete). Empata con un arranque de ${ktok(median(rows.map((r) => r.low.breakEven)))} de mediana.`;
+  return `${table(head, rows.map((r) => r.cells))}\n\n${summary}`;
 }
 
 const toolLabel = (turn) => (turn.tools.length === 0 ? 'sin herramienta' : [...new Set(turn.tools.map((b) => b.name))].sort().join('+'));
@@ -299,14 +319,15 @@ function render(results, prices) {
     '', '## Qué hace cada turno, por tramo (vigilancia: lanza o para un vigilante de silencio; sin herramienta: el hilo despierta y solo escribe texto)', '', toolTable(results), '', watchSummary(results),
     '', '## Contexto por turno a lo largo de la rama', '', baseTable(results),
     '', '## Pausas de más de 5 minutos', '', pauseTable(results),
-    '', '## Revisión con el contexto de la apertura de la implementación (cada turno relee el contexto que sobra; arrancar de cero lo reescribe una vez a 1 h)', '', savingTable(results, prices), '',
+    '', '## Revisión en una sesión nueva (cada turno deja de releer lo que sobra; la sesión nueva escribe su arranque una vez a 1 h)', '', savingTable(results, prices), '',
   ].join('\n');
 }
 
 function main() {
   const prices = readPrices(REPO);
   const results = SAMPLE.map((id) => measureFeature(id, prices));
-  const errors = results.flatMap(checks);
+  const published = phasesReference();
+  const errors = results.flatMap((m) => checks(m, published));
   mkdirSync(join(HERE, 'out'), { recursive: true });
   writeFileSync(join(HERE, 'out', 'review.md'), render(results, prices));
   console.log(`features: ${results.length} · tramos = revisión: ${errors.length ? 'no' : 'sí'}`);
