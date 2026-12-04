@@ -7,7 +7,8 @@ import { isAlive, killProcess } from '../../../../tests/headless/lib.mjs';
 import { cleanGitEnv, kitRoot } from '../process.ts';
 
 // Cada escenario monta un molde con git init y sus commits, y la batería lanza un sujeto real por escenario.
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
+// El hook lanza la tanda entera: con dos gates más en la máquina pasó de los 100 s de su tope (patch 0400).
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 240_000 });
 
 mkdirSync(join(kitRoot, '.temp'), { recursive: true });
 const root = mkdtempSync(join(kitRoot, '.temp', 'mc-'));
@@ -93,7 +94,7 @@ beforeAll(() => {
     NODE: process.execPath,
   };
   // Con tope: spawnSync bloquea el bucle de vitest, y un sujeto colgado dejaba la tanda sin acabar en vez de fallar.
-  const run = spawnSync(process.execPath, [join(kitRoot, 'tests', 'headless', 'battery.mjs'), 'run'], { cwd: kitRoot, env, encoding: 'utf8', windowsHide: true, timeout: 100_000 });
+  const run = spawnSync(process.execPath, [join(kitRoot, 'tests', 'headless', 'battery.mjs'), 'run'], { cwd: kitRoot, env, encoding: 'utf8', windowsHide: true, timeout: 220_000 });
   result = { status: run.status, output: `${run.stdout}${run.stderr}` };
 });
 

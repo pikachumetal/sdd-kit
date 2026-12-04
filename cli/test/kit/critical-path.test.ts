@@ -251,13 +251,14 @@ describe('extrasCommands', () => {
   });
 });
 
-describe('gitBase', () => {
+// Cada test lanza de 6 a 8 git en serie: con dos gates más en la máquina tardó hasta 8,3 s (patch 0400).
+describe('gitBase', { timeout: 30_000 }, () => {
   const git = (repo: string, ...args: string[]) =>
     execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8', env: cleanGitEnv }).trim();
   let repo = '';
   let plainRepo = '';
 
-  // Los repos se montan una vez, en el hook, que admite más tiempo: cada test mide solo gitBase y cabe en sus 5 s con carga.
+  // Los repos se montan una vez, en el hook, que admite más tiempo: cada test mide solo gitBase.
   beforeAll(() => {
     repo = mkdtempSync(join(tmpdir(), 'critical-path-'));
     git(repo, 'init', '-q', '-b', 'develop');
