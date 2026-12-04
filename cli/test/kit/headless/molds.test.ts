@@ -8,8 +8,8 @@ import { cleanGitEnv, kitRoot } from '../process.ts';
 
 // Cada clase de molde de cada batería se construye en seco en el gate: un molde que se rompe o envejece
 // (capacidades de otra versión, un marcador por debajo de la última migración) sale aquí y no en un sujeto pagado.
-// Cada molde hace git init y sus commits: con varios a la vez, uno tarda segundos.
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
+// Cada molde hace git init y sus commits: con varios a la vez, uno tarda segundos, y con dos gates más en la máquina, hasta 124 s (patch 0400).
+vi.setConfig({ testTimeout: 240_000, hookTimeout: 120_000 });
 
 const BATTERIES = join(kitRoot, 'tests', 'batteries');
 // Corto y bajo .temp/ del repo: el molde de sdd-archive anida carpetas de spec y git pasaba del tope de ruta.

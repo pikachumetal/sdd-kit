@@ -1,11 +1,14 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { listSources } from '../../../build/dist.ts';
 import { noticeFiles, renderNotice, renderSourcesTable, seeNoticeWithout, versionsInText } from '../../../build/notices.ts';
 import { classify, readRegistry, validateRegistry, type Registry } from '../../../build/sources.ts';
 import { repoRoot } from './kit-files.ts';
+
+// Los tests que leen el repo entero lanzan git ls-files: con dos gates más en la máquina tardaron hasta 13,8 s (patch 0400).
+vi.setConfig({ testTimeout: 60_000 });
 
 const toy: Registry = {
   sources: {
