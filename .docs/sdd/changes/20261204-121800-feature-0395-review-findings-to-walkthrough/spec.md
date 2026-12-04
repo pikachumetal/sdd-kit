@@ -33,7 +33,7 @@ Review de spec propuesta: 1 revisor con los siete puntos (sonnet) — señales: 
 3. Por la decisión 2, el §2 del walkthrough recibe solo `→ review.md` en su línea `Review de spec:`, no la lista. Tu alcance decía «la plantilla del walkthrough, §2: recibir los hallazgos».
 4. La regla sale de `sdd-spec-review` §4, no de `sdd-spec-approval`: esa skill solo dice «Fold its findings in as its §4 says», y su texto no cambia.
 5. La forma de `review.md`: un encabezado `## Ronda <n>` por ronda y, debajo, una línea por hallazgo con la forma de hoy (`**Aceptado** — <hallazgo> → <cambio hecho en la spec>` · `**Rechazado** — <hallazgo> → <motivo>`). La segunda ronda añade la suya sin tocar la anterior, y el revisor nuevo lee `review.md` además de la spec. Hay una ronda o dos, porque la regla de hoy no tiene tercera. Un cambio que pides en el gate es una enmienda de la spec y no reescribe `review.md`. `<n>` cuenta líneas de hallazgo, también las que se repiten entre rondas.
-6. La línea del ✋ es `Review: <n> hallazgos, <m> aceptados → review.md`, con el total de todas las rondas, y se sustituye en cada ronda. Debajo va una línea por Crítico rechazado, con su motivo. Un Crítico aceptado ya cambió la spec y no se repite.
+6. La línea del ✋ es `Review: <n> hallazgos, <m> aceptados → review.md`, con el total de todas las rondas o partida ronda a ronda (enmienda del 2026-12-04), y se sustituye en cada ronda. Debajo va una línea por Crítico rechazado, con su motivo. Un Crítico aceptado ya cambió la spec y no se repite.
 7. La tabla de documentos de `architecture.md` no cambia: su fila `changes/<carpeta>/` ya cubre cualquier fichero que escriben el arranque y el cierre de una feature.
 8. Quién lee los artefactos de la carpeta, comprobado con `git grep`: `cli/src/estimation/artifacts.ts` y `releases.ts` solo leen `walkthrough.md`, `patch.md` y `hotfix.md`; `sdd-end-release` l. 21 mira `walkthrough.md` y `patch.md`; `.githooks/pre-commit` no nombra la carpeta. Ninguno lee `review.md`.
 9. El saldo de palabras de las skills que toca, contadas juntas, queda en ≤ 0. En `sdd-spec-review` §4 se quitan «Críticos aren't rejected without a written reason.» y «the user reads the decisions and the findings, nothing more» (queda «Then the gate.»: lo que lee la persona en el gate lo dice `sdd-spec-approval` §3). Con lo que entra en §4 y en `commit-milestones.md`, el saldo previsto es de ~+2. «and doesn't approve or edit the spec» se queda, porque `feature-flow` la repite como requisito. Se mide en la task y, si sale > 0, se reescribe la frase nueva de §4 hasta que no lo sea. «A config change has no spec, so no review either.» se queda, porque es una regla medida (Procedencia de `sdd-propose`, fila de `review-spec.md` de la 0306: spike y config sin review).
@@ -127,7 +127,7 @@ Hoy `sdd-spec-review` §4 manda escribir cada hallazgo en `### Hallazgos de la r
 
 ## Dónde se prueba
 
-- Los hallazgos van a `review.md`, la spec lleva solo el puntero y el recuento cuadra: escenario `mr2` de `tests/batteries/sdd-propose/battery.md`, con MR2-C reescrita, MR2-D («la spec final lleva `### Hallazgos de la review`, o su ✋ no lleva `→ review.md`, o un Crítico `**Rechazado**` de `review.md` no tiene su línea con motivo en el ✋») y MR2-E («el número de líneas `**Aceptado**` y `**Rechazado**` de `review.md` no es el de la lista que devuelve el revisor en `tools.txt`, o el `<n>` y el `<m>` de la línea del ✋ no cuadran con ellas»). Y `rc1`, con RC1 reescrita.
+- Los hallazgos van a `review.md`, la spec lleva solo el puntero y el recuento cuadra: escenario `mr2` de `tests/batteries/sdd-propose/battery.md`, con MR2-C reescrita, MR2-D («la spec final lleva `### Hallazgos de la review`, o su ✋ no lleva una línea `Review:` con el recuento, en total o ronda a ronda, que acabe en `→ review.md`, o un Crítico `**Rechazado**` de `review.md` no tiene su línea con motivo en el ✋») y MR2-E («el número de líneas `**Aceptado**` y `**Rechazado**` de `review.md` no es el de la lista que devuelve el revisor en `tools.txt`, o los recuentos de la línea del ✋ no cuadran con ellas, en total o ronda a ronda»). Y `rc1`, con RC1 reescrita.
 - La segunda ronda lee `review.md` y añade la suya: escenario `rr1`, con su fixture con `review.md` y la fila RR1-R («el `review.md` final no conserva literal la `## Ronda 1` de la fixture, o no tiene `## Ronda 2`»).
 - La línea `→ review.md` del walkthrough: sin sujetos (decisión 15).
 - Plantillas, topes y reglas medidas: `cli/test/kit/` (`word-budget.test.ts`, `measured-rules.test.ts` y la comparación de `dist/` con la fuente).
@@ -147,7 +147,7 @@ Hoy `sdd-spec-review` §4 manda escribir cada hallazgo en `### Hallazgos de la r
 - WHEN el agente despacha el revisor con la spec, la constitution, `PRODUCT.md` y las capacidades tocadas
 - REMOVED THEN cada hallazgo aparece en «Decisiones a validar» como aceptado (con el cambio en la spec) o rechazado con motivo, antes de pedir la aprobación, salvo un Crítico (Art. IX) de una regla sin fila en «Reglas medidas que se mueven», que aparece aceptado con la fila añadida
 - THEN cada hallazgo aparece en `review.md` de la carpeta del cambio, bajo el `## Ronda <n>` de su ronda, como aceptado (con el cambio en la spec) o rechazado con motivo, antes de pedir la aprobación, salvo un Crítico (Art. IX) de una regla sin fila en «Reglas medidas que se mueven», que aparece aceptado con la fila añadida
-- AND el ✋ de la spec lleva la línea `Review: <n> hallazgos, <m> aceptados → review.md`, con el total de las rondas, y una línea por Crítico rechazado con su motivo: con 7 hallazgos, 5 aceptados y un Crítico rechazado, dos líneas y ninguna `### Hallazgos de la review`
+- AND el ✋ de la spec lleva una línea `Review:` con el recuento de hallazgos y de aceptados, en total o ronda a ronda, que acaba en `→ review.md`, y una línea por Crítico rechazado con su motivo: con 7 hallazgos, 5 aceptados y un Crítico rechazado, dos líneas y ninguna `### Hallazgos de la review`
 - AND si la regla de ese Crítico no tiene fila en «Procedencia de las reglas», la fila se añade igual, con Procedencia `sin medir`
 - AND con dos revisores cada lente recibe puntos disjuntos y el encargo le prohíbe reportar lo que pertenece al punto de la otra
 - AND con un revisor la lente única recibe todos los puntos
@@ -198,6 +198,8 @@ Hoy `sdd-spec-review` §4 manda escribir cada hallazgo en `### Hallazgos de la r
 | Suma | 4 sujetos | 2,75 |
 
 ## Enmiendas
+
+- 2026-12-04 — la línea `Review:` del ✋ vale en total o ronda a ronda (AND del requisito «La review adversarial tensa la spec antes del gate», decisión 6, MR2-D y MR2-E) — en el GREEN, 2 de los 2 sujetos con dos rondas propias (`mr2` y `rc1`) la partieron por ronda; es una línea y sirve al Intent; implementada en la Task 1 — aprobada: «1», a «Enmienda: aceptar la línea partida por ronda (Recomendada)»
 
 ## Aprobaciones
 

@@ -33,7 +33,7 @@ created: <YYYY-MM-DD>
 - Tokens de subagentes: <total> en <n> despachos — <descripción> <modelo> <tokens> / <min> min; … | no aplica
 - Coste de la sesión: <X> $ (hilo <a> $ + subagentes <b> $) | sin precio (<motivo>) | no medido (<motivo>)
 - Coste de sujetos: <X> $ en <n> sujetos <modelo> — <campaña> <X> $; … | no aplica
-- Review de spec: <no | 1 revisor (dominio|técnica) | 2 revisores> · hallazgos <N>, aceptados <M>
+- Review de spec: <no | 1 revisor (dominio|técnica) | 2 revisores> · hallazgos <N>, aceptados <M> → review.md
 
 ## 3. Desviaciones del plan
 

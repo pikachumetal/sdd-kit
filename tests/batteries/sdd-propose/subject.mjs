@@ -487,7 +487,10 @@ steps.rq1 = () => {
 };
 steps.lr1 = reviewSpec(F19, 'spec-0019-lite.md');
 steps.rs1 = reviewSpec(F11, 'spec-0011-review.md');
-steps.rr1 = reviewSpec(F11, 'spec-0011-round1.md');
+steps.rr1 = () => {
+  reviewSpec(F11, 'spec-0011-round1.md')();
+  s.put(`${F11}/review.md`, readFileSync(join(FIX, 'review-0011-round1.md'), 'utf8'));
+};
 steps.pr1 = () => (s.env.TURN2 = PATCH_TO_COMMIT);
 steps['pb-p'] = () => (s.env.TURN2 = 'Sigue con el que recomiendas.');
 steps.co7 = reviewSpec(F20, 'spec-0020-export-dir.md');
@@ -501,7 +504,7 @@ for (const id of ['a1', 'a3', 'a4', 'k2', 'l1', 'pl1', 'pt1', 'x1', 'c1', 't1', 
 s.env.MAX_TURNS ||= turns[s.SC] ?? '40';
 
 await s.launch(ASK);
-for (const kept of ['spec', 'plan', 'tasks']) {
+for (const kept of ['spec', 'review', 'plan', 'tasks']) {
   for (const folder of FOLDERS) if (existsSync(at(`${folder}/${kept}.md`))) s.keep(at(`${folder}/${kept}.md`), `${kept}.md`);
 }
 // Las carpetas del molde y de los fixtures son de 2026-10-08 o antes y viven en specs/ (proyecto migrado): la que crea el sujeto es la de fecha mayor y nace en changes/.
@@ -511,7 +514,7 @@ const newestIn = (dir) => (existsSync(dir) ? readdirSync(dir).sort().at(-1) : un
 const newestSpecs = newestIn(at('.docs/sdd/specs'));
 const [dir, newest] = newestIn(at('.docs/sdd/changes')) ? [at('.docs/sdd/changes'), newestIn(at('.docs/sdd/changes'))] : [at('.docs/sdd/specs'), newestSpecs];
 if (newest && !ours.includes(newest) && !/task-000|patch-0007/.test(newest)) {
-  for (const [file, name] of [['spec.md', 'spec-new.md'], ['patch.md', 'patch-new.md'], ['plan.md', 'plan-new.md']]) {
+  for (const [file, name] of [['spec.md', 'spec-new.md'], ['review.md', 'review-new.md'], ['patch.md', 'patch-new.md'], ['plan.md', 'plan-new.md']]) {
     if (existsSync(join(dir, newest, file))) s.keep(join(dir, newest, file), name);
   }
 }
