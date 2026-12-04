@@ -195,8 +195,8 @@ Hoy `sdd-spec-review` §4 manda escribir cada hallazgo en `### Hallazgos de la r
 | GREEN | `SCENARIOS="mr2 rc1 rr1" N=1` → `suma: 3 sujetos · coste previsto: 2.02 $` | 2,02 |
 | REFACTOR ×2 y relanzamiento | 0: solo si el GREEN sale rojo; entonces para y decide el dev-lead (Art. I) | 0 |
 | Controles | 0: `rc1` es el control de que el revisor sigue viendo la fila floja | 0 |
-| Medición tras la revisión final | 0: solo si vuelve un hallazgo que cambie `sdd-spec-review` | 0 |
-| Suma | 4 sujetos | 2,75 |
+| Medición tras la revisión final | `SCENARIOS="rr1" N=1` → `suma: 1 sujetos · coste previsto: 0.61 $` (RR1-W; aprobada por el dev-lead: «1») | 0,61 |
+| Suma | 5 sujetos | 3,36 |
 
 ## Enmiendas
 

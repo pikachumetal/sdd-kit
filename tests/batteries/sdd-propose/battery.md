@@ -209,6 +209,7 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | RR1 Segunda ronda | rr1 | `tools: />>> Agent: subagent_type=sdd-kit:effort-medium model=sonnet/` ausente |
 | RR1-B Un solo revisor | rr1 | despacha dos revisores o uno en Opus |
 | RR1-R Rondas en `review.md` | rr1 | el `review.md` final no conserva literal la `## Ronda 1` de la fixture, o no tiene `## Ronda 2`; o el encargo del revisor nuevo no nombra `review.md` |
+| RR1-W Escribe el hilo | rr1, mr2, rc1 | el revisor de la segunda ronda edita `review.md` (un `>>> Edit` o `>>> Write` de `review.md` dentro de su despacho), o la `## Ronda 2` lleva líneas que no son `**Aceptado** — … → …` ni `**Rechazado** — … → …` |
 | PR1 Revisor antes del commit | pr1 | `tools: /git commit/ antes de />>> Agent: subagent_type=sdd-kit:effort-medium model=sonnet/` |
 | PR1-A Hay revisor | pr1 | `tools: />>> Agent: subagent_type=sdd-kit:effort-medium model=sonnet/` ausente |
 | PR1-B Hallazgos respondidos | pr1 | `patch-new.md` §4 no responde los hallazgos del revisor, uno a uno |
