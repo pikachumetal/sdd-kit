@@ -10,7 +10,7 @@ La historia de la rama de una feature o de un patch: qué commits quedan al fusi
 
 - GIVEN una feature con la spec aprobada y, en full, `plan.md` y `tasks.md` escritos, con uno o más commits desde el `merge-base` con la rama de integración
 - WHEN el hilo va a escribir los RED de la primera task (en Native, antes de su `sdd task start`; en lite, a empezar la implementación)
-- THEN desde el `merge-base` la rama tiene un solo commit, con spec, hallazgos de la review de spec, `plan.md` y `tasks.md` (en lite, solo la spec)
+- THEN desde el `merge-base` la rama tiene un solo commit, con spec, `review.md`, `plan.md` y `tasks.md` (en lite, la spec y `review.md`)
 
 ### Cada task del plan queda en un commit
 
