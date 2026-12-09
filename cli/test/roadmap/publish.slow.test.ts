@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { run } from '../../src/main.ts';
 import { memoryIo } from '../../src/cli/io.ts';
+import { header, laterRow, row, separator } from './project.ts';
 
 const roadmap = '.docs/sdd/roadmap.md';
 const message = 'docs(roadmap): reservar 0150 y 0151';
@@ -80,6 +81,68 @@ function preReceive(origin: string, script: string): void {
   write(origin, 'hooks/pre-receive', `#!/bin/sh\n${script}`);
   chmodSync(join(origin, 'hooks/pre-receive'), 0o755);
 }
+
+function roadmap30({ now, next, later }: { now: string[]; next: string[]; later: string[] }): string {
+  return [
+    '# Roadmap — salas', '', '## Now', '', 'Perfil de control: delegate', '',
+    header, separator, ...now, '',
+    '## Next', '', header, separator, ...next, '',
+    '## Later', '', header, separator, ...later,
+  ].join('\n') + '\n';
+}
+
+function new30Repo(sessionRoadmap: string): Repo {
+  const base = mkdtempSync(join(tmpdir(), 'sdd-publish30-'));
+  const top = join(base, 'salas');
+  mkdirSync(top, { recursive: true });
+  git(top, 'init', '-q', '-b', 'develop');
+  write(top, '.docs/sdd/sdd-kit.json', '{"merge":{"into":"develop"}}\n');
+  write(top, 'ROADMAP.md', roadmap30({ now: [row({ id: '0150', state: '⏳' })], next: [], later: [laterRow] }));
+  git(top, 'add', '-A');
+  git(top, 'commit', '-q', '-m', 'base');
+  const sessionTop = join(base, 'f0150');
+  git(top, 'worktree', 'add', '-q', '-b', 'feature/0150', sessionTop);
+  write(sessionTop, 'ROADMAP.md', sessionRoadmap);
+  return { main: top, session: sessionTop, top };
+}
+
+describe('sdd roadmap publish ordena ROADMAP.md', () => {
+  it('ordena ROADMAP.md antes de commitear, dejando commit y árbol iguales', async () => {
+    const repo = new30Repo(roadmap30({ now: [row({ id: '0150', state: '⏳' })], next: [row({ id: '0152', state: '✅' })], later: [laterRow] }));
+    const result = await publish(repo.session, '--message', message, 'ROADMAP.md');
+    expect(result.code).toBe(0);
+    const working = readFileSync(join(repo.session, 'ROADMAP.md'), 'utf8');
+    expect(git(repo.main, 'show', 'develop:ROADMAP.md')).toBe(working.replace(/\n$/, ''));
+    const nowStart = working.indexOf('## Now');
+    const nextStart = working.indexOf('## Next');
+    const i152 = working.indexOf('| 0152 ');
+    const i150 = working.indexOf('| 0150 ');
+    expect(i152).toBeGreaterThan(nowStart);
+    expect(i152).toBeLessThan(nextStart);
+    expect(i152).toBeLessThan(i150);
+    const io = memoryIo();
+    expect(await run(['roadmap', 'check', '--path', join(repo.session, '.docs/sdd')], io)).toBe(0);
+    expect(io.stdout).toContain('Roadmap válido');
+  });
+
+  it('no ordena nada cuando los ficheros publicados no incluyen ROADMAP.md', async () => {
+    const unsorted = roadmap30({ now: [row({ id: '0150', state: '⏳' })], next: [row({ id: '0152', state: '✅' })], later: [laterRow] });
+    const repo = new30Repo(unsorted);
+    write(repo.session, '.docs/sdd/notas.md', 'x\n');
+    const result = await publish(repo.session, '--message', message, '.docs/sdd/notas.md');
+    expect(result.code).toBe(0);
+    expect(readFileSync(join(repo.session, 'ROADMAP.md'), 'utf8')).toBe(unsorted);
+  });
+
+  it('falla sin commitear si sort aborta por un estado no reconocido', async () => {
+    const repo = new30Repo(roadmap30({ now: [row({ id: '0150', state: 'hecho' })], next: [], later: [laterRow] }));
+    const result = await publish(repo.session, '--message', message, 'ROADMAP.md');
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('sdd roadmap sort: estado no reconocido');
+    expect(result.err).toContain('corre sdd roadmap check');
+    expect(git(repo.main, 'log', '-1', '--format=%s', 'develop')).toBe('base');
+  });
+});
 
 describe('sdd roadmap publish with a remote', () => {
   it('commits on top of origin/develop and pushes it when the remote is ahead', async () => {

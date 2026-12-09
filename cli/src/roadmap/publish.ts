@@ -1,5 +1,6 @@
-import { copyFileSync, existsSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { sortRoadmap } from './sort.ts';
 import { DomainError, UsageError } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import { git, gitLines, hasContentChanges, samePath, toplevel } from '../git/git.ts';
@@ -171,6 +172,17 @@ export function resolveProjectRoot(path: string): string {
   return realpathSync.native(resolve(path));
 }
 
+// Antes de commitear, el ROADMAP.md publicado se ordena en sitio, así el commit y el árbol coinciden.
+function sortRoadmaps(projectRoot: string, files: string[]): void {
+  for (const file of files) {
+    if (basename(file) !== 'ROADMAP.md') continue;
+    const full = join(projectRoot, file);
+    const before = readFileSync(full, 'utf8');
+    const sorted = sortRoadmap(before.split('\n')).join('\n');
+    if (sorted !== before) writeFileSync(full, sorted);
+  }
+}
+
 export async function publish(options: PublishOptions, io: Io): Promise<void> {
   const { projectRoot } = options;
   const files = options.files.map((file) => docsRelativePath(projectRoot, file));
@@ -179,6 +191,7 @@ export async function publish(options: PublishOptions, io: Io): Promise<void> {
   const job = { ...options, files };
   const [branch = ''] = await gitLines(projectRoot, ['branch', '--show-current']);
   await withMergeLock(projectRoot, { branch, io, minutes: options.lockTimeoutMinutes }, async () => {
+    sortRoadmaps(projectRoot, files);
     const base = { into: options.into, remote: await remoteForBranch(projectRoot, options.into) };
     await assertBaseIntegrated(job, await fetchBase(projectRoot, base));
     await withIntegrationTarget(projectRoot, options.into, (target) => publishIn(target, job, base, io));
