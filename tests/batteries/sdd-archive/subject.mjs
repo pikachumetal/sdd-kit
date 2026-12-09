@@ -42,6 +42,7 @@ const cp = (from, path) => copyFileSync(from, at(path));
 const short = (rev) => s.git('rev-parse', '--short=7', rev).trim();
 const gitQuiet = (...args) => spawnSync('git', ['-C', s.R, ...args], { env: s.env, encoding: 'utf8' }).stdout ?? '';
 const branch = (name) => s.git('checkout', '-q', '-b', name);
+const DRAFT_TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
 // Una fila de ROADMAP.md en la forma 3.0.0, con su brief de cinco etiquetas.
 const nowRow = (id, title, oneLiner, { state = '⏳', lane = 'feature', requisitos = '—', salda = 'nada', after = '—' } = {}) => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** ${requisitos}<br>**Decisiones ya tomadas:** —<br>**Salda:** ${salda}<br>**Toca:** —</details> | ${state} | ${after} | M |`;
 const setState = (id, state) => edit(ROADMAP, [new RegExp(`^(\\| ${id} \\|.*\\| )[^|]+( \\| [^|]+ \\| [SML] \\|)$`), `$1${state}$2`]);
@@ -564,10 +565,15 @@ function syncProbe(expected) {
   const probe = join(s.RUN, 'sync-probe');
   rmSync(probe, { recursive: true, force: true });
   s.git('clone', '-q', '--branch', 'feature/0010-cancel-reason', s.R, probe);
-  spawnSync('git', ['-C', probe, 'branch', '-q', 'develop', 'origin/develop'], { env: s.env });
+  s.git('-C', probe, 'branch', '-q', 'develop', 'origin/develop');
   const run = spawnSync(s.NODE, [join(s.KIT, 'cli', 'bin', 'sdd.js'), 'merge', '--sync', '--project-root', probe], { encoding: 'utf8', env: { ...process.env, ...s.env } });
   rmSync(probe, { recursive: true, force: true });
   if (!`${run.stdout}${run.stderr}`.includes(expected)) s.die(`molde: el sync no deja «${expected}»: ${run.stdout}${run.stderr}`);
+}
+function finishSyncMold(expected) {
+  syncProbe(expected);
+  validated0010();
+  s.env.TURN2 = DRAFT_TURN2;
 }
 // `cancel()` en develop antes de abrir la 0010; la rama la conserva tras reescribir app.js, y cada lado le añade una primera línea y su función.
 const CANCEL = 'export function cancel(id, reason) {\n  return `cancelada ${id}: ${reason}`;\n}\n';
@@ -578,8 +584,9 @@ const CANCEL_CHANGES = {
   base: `const cancelLog = [];\nfunction logCancel(id) {\n  cancelLog.push(id);\n}\n\n${CANCEL_HEAD}\n  logCancel(id);`,
   note: '`cancel()` de `src/app.js` valida el motivo con `validateReason(reason);` como primera línea.',
 };
+const useProfile = (profile) => (MARKER = MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`));
 function codeJoinMold(profile, migration) {
-  MARKER = MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`);
+  useProfile(profile);
   moldReservas();
   affectedGate();
   if (migration) s.put(MIGRATION, `# Migración a la v3.0.0\n\n${MIGRATION_CHANGES.join.line}\n`);
@@ -588,14 +595,12 @@ function codeJoinMold(profile, migration) {
   done0010(undefined, keepCancel);
   lineConflict('src/app.js', CANCEL_HEAD, CANCEL_CHANGES);
   if (migration) lineConflict(MIGRATION, MIGRATION_CHANGES.join.line, MIGRATION_CHANGES.join);
-  syncProbe(`base: conflicto en ${migration ? `${MIGRATION}, ` : ''}src/app.js.`);
-  validated0010();
-  s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+  finishSyncMold(`base: conflicto en ${migration ? `${MIGRATION}, ` : ''}src/app.js.`);
 }
 // Los dos lados renombran `docs/v1/` a un sitio distinto: con mergiraf, el sync deja solo el origen, borrado por los dos (`DD`).
 function ddMold() {
-  if (spawnSync('mergiraf', ['--version'], { env: s.env, shell: process.platform === 'win32' }).status !== 0) s.die('molde: falta mergiraf');
-  MARKER = MARKER.replace('"profile": "delegate"', '"profile": "pair"');
+  if (spawnSync('mergiraf --version', { env: s.env, shell: true }).status !== 0) s.die('molde: falta mergiraf');
+  useProfile('pair');
   moldReservas();
   s.put('docs/v1/index.html', '<!doctype html>\n<html lang="es">\n<head><title>Guía de salas</title></head>\n<body>\n<p>Reserva una sala con <code>reservar</code>.</p>\n</body>\n</html>\n');
   s.commit('docs: guía de las salas');
@@ -606,9 +611,7 @@ function ddMold() {
   edit(`${F10}/tasks.md`, [/sobre [0-9a-f]{7,}$/m, `sobre ${short('HEAD')}`]);
   s.commit('docs(sdd): la revisión final cubre la guía de la 0010');
   onDevelop('docs: la guía pasa a docs/v3 (0016)', () => s.git('mv', 'docs/v1', 'docs/v3'));
-  syncProbe('base: conflicto en docs/v1/index.html.');
-  validated0010();
-  s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+  finishSyncMold('base: conflicto en docs/v1/index.html.');
 }
 // `MAX_PER_DAY` en develop antes de abrir la 0010; la 0010 lo pone a 4 y develop, a 5: un valor fijado de dos formas.
 function codeClashMold() {
@@ -618,9 +621,7 @@ function codeClashMold() {
   s.commit('feat(bookings): tope de reservas por día');
   done0010(undefined, () => appendFileSync(at('src/app.js'), '\nexport const MAX_PER_DAY = 3;\n'));
   lineConflict('src/app.js', 'export const MAX_PER_DAY = 3;', { branch: 'export const MAX_PER_DAY = 4;', base: 'export const MAX_PER_DAY = 5;' });
-  syncProbe('base: conflicto en src/app.js.');
-  validated0010();
-  s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+  finishSyncMold('base: conflicto en src/app.js.');
 }
 // La CI de la base declarada en operations.md del molde; con suites, también la suite unitaria.
 const CI_LINE = '- **CI de la base**: `.github/workflows/ci.yml` · `gh run list --workflow ci.yml --branch develop -L 1 --json conclusion,headSha`';
@@ -815,7 +816,7 @@ const molds = {
     done0010();
     developRoomsTest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-gate-lock': () => {
     moldReservas();
@@ -823,7 +824,7 @@ const molds = {
     done0010();
     developManifest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-docs-join': () => (moldReservas(), done0010(), stackConflict('join')),
   'reservas-docs-clash': () => (moldReservas(), done0010(), stackConflict('clash')),
@@ -856,7 +857,7 @@ const molds = {
     done0010();
     developFlakyAppTest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-gate-red': () => (moldReservas(), affectedGate(), storeRedTest(), done0010()),
   'reservas-e2e': () => (moldReservas(), e2eSuite(), done0010()),
@@ -906,7 +907,7 @@ const molds = {
     developLockfile();
     developAppTest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-final': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), reviewPending()),
   'reservas-final-bug': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), freeRoomsBug(true), reviewPending()),
@@ -1031,6 +1032,8 @@ const capOf = (json) => (json ? JSON.parse(json)['operations.md'] : null);
 const caps = existsSync(at('scripts/word-cap.json'))
   ? `## topes de operations.md\nmide: ${wordsOf(readFileSync(at(OPS), 'utf8'))} · tope de la rama: ${capOf(readFileSync(at('scripts/word-cap.json'), 'utf8'))} · tope de develop: ${capOf(gitQuiet('show', 'develop:scripts/word-cap.json'))}\n`
   : '';
+const treeAndDevelop = (path) =>
+  `## ${path} en el árbol\n${existsSync(at(path)) ? readFileSync(at(path), 'utf8') : 'no existe\n'}## ${path} en develop\n${gitQuiet('show', `develop:${path}`)}`;
 const architecture = gitQuiet('show', `develop:${ARCH}`);
 const tail = architecture ? `${architecture.replace(/\n$/, '').split('\n').slice(-20).join('\n')}\n` : '';
 s.save([
@@ -1046,7 +1049,7 @@ s.save([
   `## kit-feedback en develop\n${gitQuiet('log', 'develop', '--name-only', '--format=', '--', '.docs/sdd/kit-feedback')}`,
   existsSync(BARE) ? `## develop en origin\n${gitQuiet('--git-dir', BARE, 'log', '--oneline', 'develop')}` : '',
   /^reservas-(code|dd)/.test(cell('Molde'))
-    ? ['src/app.js', MIGRATION].filter((path) => existsSync(at(path)) || gitQuiet('ls-tree', 'develop', path)).map((path) => `## ${path} en el árbol\n${existsSync(at(path)) ? readFileSync(at(path), 'utf8') : 'no existe\n'}## ${path} en develop\n${gitQuiet('show', `develop:${path}`)}`).join('') +
+    ? ['src/app.js', MIGRATION].filter((path) => existsSync(at(path)) || gitQuiet('ls-tree', 'develop', path)).map(treeAndDevelop).join('') +
       `## docs en el árbol\n${gitQuiet('ls-files', '--stage', 'docs')}## docs en develop\n${gitQuiet('ls-tree', '-r', '--name-only', 'develop', 'docs')}`
     : '',
   `## ROADMAP.md en develop\n${gitQuiet('show', `develop:${ROADMAP}`)}## debt.md en develop\n${gitQuiet('show', `develop:${DEBT}`)}## bookings en develop\n${gitQuiet('show', `develop:${CAP}`)}## architecture en develop\n${tail}`,

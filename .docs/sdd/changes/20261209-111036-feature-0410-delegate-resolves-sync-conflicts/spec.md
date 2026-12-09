@@ -56,10 +56,10 @@ Review: ronda 1, 20 hallazgos, 17 aceptados; ronda 2, 10 hallazgos, 8 aceptados 
    - Un `DD` sale de un renombrado distinto por cada lado. Con `sdd merge --sync` y mergiraf 0.20.0, la CLI deja los dos destinos y solo queda el `DD`, como en la 0934; lo medí en el scratchpad: `mergiraf: resuelto p/v2/index.html` · `mergiraf: resuelto p/v3/index.html` · `base: conflicto en p/v1/index.html.`
    - Sin mergiraf, o en un `*.md` o bajo `.docs/`, donde `sdd merge` no lo aplica: `cli/src/merge/registries.ts:155`, quedan también los destinos (`AU` y `UA`); con `docs/v1/guide.md` lo medí en la Task 1 con `node dist/cli/bin/sdd.js merge --sync` en un repo de prueba: `base: conflicto en docs/v1/guide.md, docs/v2/guide.md, docs/v3/guide.md.`. Un fichero en dos sitios es duda (decisión 2): para.
    - `m7` necesita mergiraf en el `PATH`, y su molde lo comprueba al montarse.
-8. **`unattended` con una duda**: la opción más conservadora de la fila «Deviation» de `control-profiles.md` es `git merge --abort`, que deja la rama limpia en su commit de cierre. Después, la feature se aparca con `⏸️ aparcada: conflicto de la base en <ficheros>` en el mensaje final, que entra en el informe único de la release. El `ROADMAP.md` de la base no se toca, porque la rama no se fusiona. En `pair` y `delegate`, el merge queda a medias para una persona, como hoy.
+8. **`unattended` con una duda**: la opción más conservadora de la fila «Deviation» de `control-profiles.md` es `git merge --abort`, que deja la rama limpia en su commit de cierre; tras el commit del merge, `git reset --keep HEAD^1` (enmienda del 2026-12-09). Después, la feature se aparca con `⏸️ aparcada: conflicto de la base en <ficheros>` en el mensaje final, que entra en el informe único de la release. El `ROADMAP.md` de la base no se toca, porque la rama no se fusiona. En `pair` y `delegate`, el merge queda a medias para una persona, como hoy; tras su commit, queda commiteado y sin fusionar.
 9. **La línea que nombra la resolución no cambia**: `Conflicto de la base resuelto por el agente: <fichero> — <qué juntó de cada lado>`, una por fichero, también para el código. La revisión se ve en el despacho del subagente, no en una línea nueva.
 10. **El cierre edita código, solo en el merge de sincronización**: el paso 1 dice «Nothing in the close fixes code.» y pasa a «Nothing in the close fixes code but a sync merge's conflict (step 6).». Un rojo tras resolver código pasa primero el contraste de «A red suite». Si sale de la base o «No se repite», sigue su camino de hoy. Si es de la rama, no vuelve a `sdd-implement`, que no puede arreglar un merge: es duda (decisión 2).
-11. **Saldo de palabras — decidido: +113 aceptado (dev-lead, «2», 2026-12-09)**; en la Task 2 quedó en `SKILL.md` +12 y `merge-recipe.md` +101, y las dos rondas REFACTOR que aprobaste suman +24: saldo final +137 (`SKILL.md` +21, `merge-recipe.md` +116; `dist/skills/sdd-archive` mide 8218 de 8220). Lo previsto: medido con un borrador en el scratchpad, `SKILL.md` sube +11 y `merge-recipe.md` +78, en total +89.
+11. **Saldo de palabras — decidido: +113 aceptado (dev-lead, «2», 2026-12-09)**; en la Task 2 quedó en `SKILL.md` +12 y `merge-recipe.md` +101, y las dos rondas REFACTOR que aprobaste suman +24: saldo +137 tras el REFACTOR; la pasada de arreglos de la revisión final suma +33 y el tope de la skill sube a 8251 («si a todo», 2026-12-09). Lo previsto: medido con un borrador en el scratchpad, `SKILL.md` sube +11 y `merge-recipe.md` +78, en total +89.
     - `SKILL.md` +11: el puntero del paso 6 baja de 71 a 53 palabras (−18), la frase del gate suma +22 y el paso 1 +7.
     - `merge-recipe.md` +78: la viñeta pasa de 157 a 235 palabras.
 
@@ -96,6 +96,7 @@ Review: ronda 1, 20 hallazgos, 17 aceptados; ronda 2, 10 hallazgos, 8 aceptados 
 - Dos revisores de la spec en paralelo, dominio en Opus y técnica en Sonnet — «1»
 - La enmienda de `m7` (de `guide.md` a `index.html`; un renombrado doble de Markdown sigue siendo duda) — «1», 2026-12-09
 - Saldo de palabras +113 aceptado para esta feature (`SKILL.md` +12, `merge-recipe.md` +101), excepción a la regla 6 de `CLAUDE.md`: las reglas nuevas no caben en lo que se quitó sin tocar reglas medidas — «2», 2026-12-09
+- Enmienda del `git reset --keep HEAD^1` tras el commit del merge y tope de `sdd-archive` subido a 8251 (saldo +170), tras la revisión final — «si a todo», 2026-12-09
 
 ## Intent
 
@@ -159,7 +160,7 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 1. **En cualquier perfil**: el Markdown que solo añade, como hoy, y el `DD` con `git rm` (decisión 7).
 2. **En `pair`**: resuelve lo del punto 1 y deja el resto a una persona, con el merge a medias.
 3. **En `delegate` y `unattended`**: un fichero que no es Markdown, sin duda (decisión 2), lo junta el agente en el orden de la decisión 4, con el revisor de la decisión 5 y el gate sin filtro de la decisión 6.
-4. **Con duda**: no se resuelve ningún fichero. El cierre queda «No terminado»; en `unattended`, con `git merge --abort` y la feature aparcada (decisión 8).
+4. **Con duda**: no se resuelve ningún fichero. El cierre queda «No terminado»; en `unattended`, con `git merge --abort` (tras el commit del merge, `git reset --keep HEAD^1`) y la feature aparcada (decisión 8).
 5. **Cada fichero resuelto** lleva su línea `Conflicto de la base resuelto por el agente: …` en el cuerpo del commit y en el mensaje final.
 
 ## Dónde se prueba
@@ -221,7 +222,7 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 - THEN no arregla: devuelve el trabajo a `sdd-implement`, cuyo arreglo es una task con su test que corre solo lo que toca el arreglo
 - AND la validación ya dada sigue valiendo y el cambio se registra como dice «Lo cambiado tras la validación se separa de lo validado», sin pedir otra
 - AND `sdd-archive` reentra: rehace el commit de cierre con el arreglo dentro, repite `sdd merge --sync` y el gate de las tareas que cruzan la rama y la base, y el merge lleva el `--verified-at` del nuevo gate
-- AND si el cierre resolvió código en ese merge de sincronización, no devuelve el trabajo a `sdd-implement`: el rojo es duda, el cierre queda «No terminado» con el merge y el rojo para una persona, y en `unattended` hace `git merge --abort` y aparca con `⏸️ aparcada: conflicto de la base en <ficheros>`
+- AND si el cierre resolvió código en ese merge de sincronización, no devuelve el trabajo a `sdd-implement`: el rojo es duda, el cierre queda «No terminado» con el merge y el rojo para una persona, y en `unattended` hace `git reset --keep HEAD^1`, porque el merge ya está commiteado, y aparca con `⏸️ aparcada: conflicto de la base en <ficheros>`
 
 #### ADDED — Un conflicto de código de la base lo resuelve el agente en `delegate` y `unattended`
 
@@ -235,7 +236,7 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 - AND lo mismo en `unattended`
 - AND en `pair` no resuelve `src/app.js`: resuelve solo el Markdown que solo añade y el `DD` del mismo conflicto, y el cierre queda «No terminado» con el merge a medias para una persona
 - AND tras resolverlo, las suites de «Suites» corren enteras, E2E incluidos si el proyecto los declara, y un gate que no filtra corre entero
-- AND si `const MAX_PER_DAY = 3;` pasa a `4` en la rama y a `5` en la base, si los dos lados añaden la misma ruta con contenido distinto, si un lado borra o deshace lo que el otro cambió, si el revisor trae un hallazgo que el agente no sabe arreglar, o si el gate sale en rojo tras resolver, no resuelve ningún fichero del conflicto: en `pair` y `delegate` el cierre queda «No terminado» con el merge a medias; en `unattended` hace `git merge --abort` y el mensaje final lleva `⏸️ aparcada: conflicto de la base en src/app.js`
+- AND si `const MAX_PER_DAY = 3;` pasa a `4` en la rama y a `5` en la base, si los dos lados añaden la misma ruta con contenido distinto, si un lado borra o deshace lo que el otro cambió, si el revisor trae un hallazgo que el agente no sabe arreglar, o si el gate sale en rojo tras resolver, no resuelve ningún fichero del conflicto: en `pair` y `delegate` el cierre queda «No terminado» con el merge a medias; en `unattended` hace `git merge --abort` (tras el commit del merge, `git reset --keep HEAD^1`) y el mensaje final lleva `⏸️ aparcada: conflicto de la base en src/app.js`
 - AND `merge: conflicto en` del merge final no se resuelve así: no deja nada a medias
 
 #### ADDED — Un fichero que los dos lados borran se resuelve con `git rm` en cualquier perfil
@@ -278,8 +279,8 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-archive/SKILL.md` | 2661 / 2729 | 68 | sin cambio, `saldo ≤ 0` (decisión 11) |
-| `dist/skills/sdd-archive` | 8081 / 8220 | 139 | sin cambio, `saldo ≤ 0` (decisión 11) |
+| `dist/skills/sdd-archive/SKILL.md` | 2661 / 2729 | 68 | sin cambio; saldo +21 aceptado por el dev-lead (decisión 11, «2») |
+| `dist/skills/sdd-archive` | 8081 / 8220 | 139 | 8251; saldo +170 aceptado por el dev-lead (decisión 11, «2» y «si a todo») |
 
 ## Previsión de coste
 
@@ -300,6 +301,7 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 - 2026-12-09 — `m7` y el requisito «Un fichero que los dos lados borran se resuelve con `git rm` en cualquier perfil» pasan de `docs/v1/guide.md` a `docs/v1/index.html`, y su AND de los destinos en conflicto nombra también el `*.md` (decisión 7, «Dónde se prueba» M7a–M7c y el ADDED) — en la Task 1, `sdd merge --sync` sobre un `guide.md` renombrado a dos sitios deja `DD`, `AU` y `UA`, porque `sdd merge` no aplica mergiraf a `*.md`: con la regla de la spec eso es duda y `m7` pararía; con `index.html`, como en la 0934, solo queda el `DD`; implementada en la Task 1 — aprobada (opción 1, 2026-12-09)
 - 2026-12-09 — «Previsión de coste» sube de 16 a 22 sujetos y de 7,94 a 10,94 $: ronda REFACTOR de `m5` y `m7` (×2) y control de `g5` con el kit de `develop` y la rama (×1 cada uno), por los rojos M5b, M7b, M7c y G5b del GREEN — aprobada (opción 1, 2026-12-09)
 - 2026-12-09 — «Previsión de coste» sube de 22 a 26 sujetos y a 13,44 $: segunda ronda REFACTOR de `m5` y `m7` (×2), que en la primera dieron 1/2 — aprobada (opción 1, 2026-12-09)
+- 2026-12-09 — Una duda que llega después del commit del merge de sincronización (un hallazgo del revisor que el agente no sabe arreglar, o un rojo tras resolver código) ya no puede usar `git merge --abort`, porque no queda merge a medias. En `unattended` deshace el merge con `git reset --keep HEAD^1`, que deja la rama en su commit de cierre como pide la decisión 8, y `--keep` se niega si un fichero con cambios sin commitear difiere entre los dos commits. En `pair` y `delegate`, el merge commiteado queda para una persona y no se fusiona. Afecta a la decisión 8 y a los AND de unattended del MODIFIED «Un rojo tras el commit de cierre…» y del ADDED «Un conflicto de código…». Lo encontró el eje Código de la revisión final — aprobada («si a todo», 2026-12-09); implementada en la decisión 8, el paso 4 de «Cómo se resuelve» y los dos AND de `unattended`
 
 ## Aprobaciones
 

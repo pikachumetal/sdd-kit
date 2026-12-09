@@ -37,7 +37,7 @@ created: 2026-12-09
 ### De código
 
 - Las skills se escriben en inglés; los literales que el agente escribe al usuario van en castellano entre backticks (`Conflicto de la base resuelto por el agente: <fichero> — <qué juntó de cada lado>`, `Conflicto de la base resuelto por el agente: <fichero> — los dos lados lo borran`, `(sin filtro: conflicto resuelto por el agente)`, `⏸️ aparcada: conflicto de la base en <ficheros>`).
-- El saldo de palabras de `skills/sdd-archive/` (SKILL.md y referencias juntos) frente a `develop` queda ≤ 0 (regla 6 de `CLAUDE.md`); topes de `cli/test/kit/word-budget.test.ts`: `sdd-archive` `skillMd: 2729`, `total: 8220`, sin cambio.
+- El saldo de palabras de `skills/sdd-archive/` (SKILL.md y referencias juntos) frente a `develop` es +170, aceptado por el dev-lead como excepción a la regla 6 de `CLAUDE.md` (decisión 11 de la spec, 2026-12-09); topes de `cli/test/kit/word-budget.test.ts`: `sdd-archive` `skillMd: 2729`, `total: 8251`, subido con la decisión 11.
 - Art. X: sin comentarios que repitan el código ni que citen documentos (constitution, spec, task, capacidad); nombres descriptivos en inglés, funciones ≤ 20 líneas y ≤ 3 parámetros, early returns, sin duplicación; texto humano en castellano con tildes.
 
 ### De proceso
