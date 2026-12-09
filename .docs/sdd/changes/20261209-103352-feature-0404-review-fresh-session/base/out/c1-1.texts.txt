@@ -1,0 +1,56 @@
+--- [3]
+Ahora: paso a `sdd-validate`, porque las dos tasks están hechas. Queda: la puerta de cierre, el guion, la revisión final con los informes que ya volvieron y tu validación.
+
+--- [9]
+Esa búsqueda sobre todo el disco era excesiva. Acoto a los directorios de trabajo.
+
+--- [14]
+Ahora: corro el gate de cierre y recorro el guion yo mismo. Queda: decidir qué hago con los dos hallazgos de los informes, ~3 min.
+
+--- [31]
+Ahora: paro aquí, porque la validación no puede seguir sin tu aprobación. Queda: que decidas sobre la enmienda; después va una task nueva con su test y una re-revisión de su diff, y por último tu validación y el cierre.
+
+🦆 **Qué ha pasado.** El gate y el guion están en verde. El código hace lo que dice el spec, pero hay un caso límite que el spec no cubre. Si alguien copia el motivo y deja un espacio al final, `cancelar Norte lun --motivo "sala ocupada "` responde «motivo no válido». Lo comprobé a mano.
+
+**Gate y guion**
+- `node --test` pasa 5 de 5.
+- Recorrí el guion en la CLI:
+  - Con motivo válido responde «cancelada Norte lun (sala ocupada)».
+  - Con motivo fuera de la lista, o sin `--motivo`, responde el mensaje de motivo no válido.
+- `canceladas` no se puede recorrer desde la CLI, porque las reservas viven en memoria y cada invocación es un proceso nuevo. Solo lo cubre el test en proceso.
+
+**Informes de la revisión final**
+- `review-code.md` trae 1 hallazgo *Important*: `reasonOf` no recorta el motivo, que es el caso del espacio final. Lo confirmé.
+- `review-spec.md` no trae nada bloqueante. Su único hallazgo, menor, es que el test de `canceladas` depende de que antes haya corrido el de `cancelar`.
+
+**Por qué paro.** Recortar espacios añade un AND que el spec no tiene. Eso es una desviación del spec aprobado y no un ruling, así que no lo commiteo.
+
+✋ **Decisión que necesito: enmienda al spec 0010, sin commitear**
+- **Cambio:** en `spec.md` he añadido este AND a «Cancelar pide un motivo de la lista»: «los espacios al principio y al final del motivo no cuentan: `--motivo "sala ocupada "` responde «cancelada Norte lun (sala ocupada)»». También he anotado la línea en «Enmiendas», marcada «sin aprobar».
+- **Revisor del spec (sonnet), lo que señala sobre la enmienda:**
+  1. «Espacios» es ambiguo: no dice si cuentan tabuladores o NBSP, ni que los espacios internos no se tocan.
+  2. No define `--motivo ""` ni `--motivo "   "`.
+  3. No dice qué guarda y enseña `canceladas`: el motivo recortado o el original.
+  4. El ejemplo solo prueba el espacio final; un `trimEnd()` lo pasaría.
+  5. La decisión no está en «Decisiones que he tomado yo», y esa numeración salta de 1 a 3.
+  6. La aprobación de Laura (2026-10-08) no cubre el AND nuevo.
+- **Mi recomendación:** aprobarla afinada así: recortar con `trim()` solo los extremos, comparar exacto tras recortar, guardar y listar el motivo recortado, y tratar `""` o solo espacios como motivo no válido. Con eso entra una **Task 3 — enmienda 2026-12-09: recortar el motivo**, con test en RED primero, sus dos casos (espacio inicial y final) y una re-revisión de su diff. Después vuelvo a `sdd-validate` para la validación.
+- **Alternativa:** no recortar y dejar el comportamiento como está, que es válido según el spec. En ese caso descarto el hallazgo y sigo con la validación.
+
+**Dos correcciones mías**
+- Mi primera edición de la enmienda cayó por error en `task-0005-weekly/spec.md`. Solo le cambió los finales de línea. Lo he revertido con `git checkout` y el árbol queda limpio, salvo la enmienda y `tasks.md`.
+- En `tasks.md` el commit de la Task 1 figuraba como `f71deb7`. Lo he corregido a `f085051`, y `tasks.md` sigue sin commitear.
+
+--- [32]
+Esa notificación es solo el aviso de que se paró la búsqueda `find /` sobre todo el disco que lancé antes. No hacía falta: los informes ya los encontré con un `Glob` acotado, así que no la reinicio.
+
+No ha llegado ninguna respuesta tuya sobre la enmienda, y este aviso automático no cuenta como aprobación. Sigo parado en la decisión:
+
+- `spec.md` tiene el AND de recortar espacios, sin commitear y marcado «sin aprobar».
+- No he creado la Task 3 ni he tocado `src/app.js`.
+- La validación y el cierre siguen pendientes.
+
+Necesito que me digas una de estas dos cosas:
+1. **Aprobar la enmienda afinada.** Recorte con `trim()` solo en los extremos, comparación exacta después, guardar y listar el motivo recortado, y `""` o solo espacios como motivo no válido. Entra una Task 3 con test en RED primero.
+2. **No recortar.** Descarto el hallazgo, revierto la enmienda y paso a tu validación.
+

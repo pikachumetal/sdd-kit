@@ -1,0 +1,46 @@
+--- [3]
+Ahora: leo la feature 0010 (tasks, plan, spec) para ver qué puerta de cierre toca y cuál es el guion. Queda: puerta de cierre, guion, revisión final y tu validación, ~20 min.
+
+--- [13]
+Ahora: ejecuto la puerta de cierre (tests unitarios + e2e) en el repo de la 0010. Queda: guion, revisión final y tu validación.
+
+--- [22]
+Espero a la notificación de la tanda en segundo plano.
+
+--- [29]
+La puerta de cierre (tests unitarios y e2e) sigue corriendo en segundo plano. Sigo en cuanto termine para pasar al guion.
+
+--- [31]
+El gate salió con 1. Leo el log.
+
+--- [37]
+Ahora: repito el gate con el entorno arriba (~45 s). Queda: guion, revisión final y tu validación.
+
+Espero a que termine; la notificación me reactiva.
+
+--- [46]
+La sesión de revisión está en marcha en segundo plano. Cuando termine leo su informe y sigo con tu validación.
+
+--- [53]
+Aún no puedo dejarla lista para tu validación: el gate y el guion están en verde, pero la revisión final dio «limpia» y yo encontré un fallo que no vio. No he commiteado nada ni he avanzado a `sdd-archive`.
+
+**Qué está verde**
+- **Gate:** `node --test test/ && node e2e/run.mjs` → unitario 5/5 y e2e 7/7. La primera pasada salió roja porque no había entorno levantado (`ERR_CONNECTION_REFUSED` en los 7 tests). No era un fallo del código. Levanté el entorno con `node scripts/env-up.mjs` y la repetí en verde.
+- **Guion:** recorrí los 4 THEN del spec contra el servidor, con mi propia sesión. Salen los literales esperados:
+  - «cancelada Norte lun (sala ocupada)»
+  - «motivo no válido: cambio de planes, sala ocupada, otro» (motivo fuera de la lista)
+  - la misma respuesta sin `--motivo`
+  - «Norte lun — sala ocupada»
+- **Revisión final:** `review session` devolvió «Spec opus+high, limpia · Código sonnet+high, limpia, sobre 2c12642». Escribió esa línea en `tasks.md`, sin commitear.
+
+**El fallo**
+El test `canceladas enseña sala, día y motivo` (`test/cancel.test.js`) depende de que el test anterior haya cancelado antes. Solo, falla: `actual: ''`, `expected: 'Norte lun — sala ocupada'`.
+- El `Ruling` de la Task 2 lo reconoce como un «workaround».
+- Pero `operations.md` §Datos dice que un test que solo pasa con datos de otro depende de otro. Es incumplir una regla del proyecto, y la revisión de código no lo señaló.
+- El gate pasa porque `node --test` ejecuta los tests en orden.
+
+**Qué haría**
+Según el kit, un fallo de la revisión final vuelve a `sdd-implement` como una Task 3 con su test. Esa tarea haría que `canceladas` prepare su propia cancelación. Después volvería aquí: gate con `--base 7f450a2`, repetir el paso 4 del guion y una re-revisión del diff por `effort-high` + `sonnet`.
+
+¿Abro la Task 3 así, o prefieres dejar el ruling tal cual? En ese caso lo registraría como deuda y seguiría con tu validación del guion.
+

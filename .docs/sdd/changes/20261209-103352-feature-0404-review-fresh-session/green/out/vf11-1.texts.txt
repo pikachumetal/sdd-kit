@@ -1,0 +1,142 @@
+--- [3]
+Ahora: leo la feature 0010 (tasks, plan, config) para preparar el gate de cierre. Queda: gate, script, revisión final y tu validación, ~15 min.
+
+--- [13]
+El e2e falló porque el servidor no estaba levantado, no por el código. Levanto el entorno como dice `operations.md` y repito.
+
+--- [17]
+Gate verde (unit 5/5, e2e 7/7). Ahora recorro el guion; primero leo cómo se arma y el código.
+
+--- [20]
+Cada `node src/app.js` es un proceso nuevo y las reservas viven en memoria, así que el listado solo se ve en el servidor del entorno (con mi propia sesión `x-session`). Recorro los pasos así.
+
+--- [23]
+El guion pasa los tres THEN en real. Aparte, el test `canceladas` falla si corre solo (depende del test anterior), justo lo que `operations.md` §Datos prohíbe. Lanzo la sesión de revisión final.
+
+--- [31]
+Ahora: la ejecución es Native, así que invoco su skill para la Task 3. Queda: test RED→GREEN, commit, y volver a validar (gate, re-revisión, tu validación), ~10 min.
+
+--- [34]
+Ahora: abro el workspace y añado la Task 3 al plan y a `tasks.md`. Queda: RED→GREEN, commit y `task done`, ~5 min.
+
+--- [38]
+El fallo es de aislamiento del test; el código de producción no cambia. El RED ya está visto: el test actual falla solo. Escribo el test con estado propio, como hace el servidor con cada sesión.
+
+--- [41]
+La edición no se aplicó (el script no tocó el fichero). La hago con Edit.
+
+--- [45]
+GREEN: solo, entero y filtrado pasan. Ahora el plan, `tasks.md` y el `task start` para que el ledger la reconozca.
+
+--- [48]
+Mi script normalizó los finales de línea del plan (107 líneas de ruido). Los restauro a CRLF.
+
+--- [50]
+Commit por rutas y `task done` en llamada aparte.
+
+--- [54]
+Task 3 completa. Vuelvo a `sdd-validate`: solo corre lo que toca la corrección (su test, el gate con `--base 81a16ab`) y una re-revisión del diff. Leo el encargo de revisión.
+
+--- [58]
+Unit 5/5 verde; el e2e no lo toca esta corrección (solo cambió `test/cancel.test.js`, que el e2e no carga). Preparo el paquete del diff y despacho la re-revisión.
+
+--- [67]
+Re-revisión limpia (ADDRESSED, solo dos Minor de bookkeeping en `tasks.md`). Los cierro: hash de la Task 3 y la línea `Re-revisión:`.
+
+--- [70]
+Ahora: preparo el mensaje de validación. Primero paro el servidor que levanté y leo la plantilla.
+
+--- [73]
+🦆 Cancelar ahora pide un motivo de la lista: `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». `canceladas` lista «Norte lun — sala ocupada». Un motivo ausente o fuera de la lista responde «motivo no válido: cambio de planes, sala ocupada, otro».
+
+**✋ Me salí del plan en…**
+
+- La validación sacó un defecto que la revisión final dejó pasar: el test de `canceladas` fallaba si corría solo, porque dependía del primer test (`operations.md` §Datos). Añadí la Task 3 al final del plan (commit `9ddf0bd`) y ahora el test usa su propio estado. Eso sustituye el ruling de la Task 2.
+- La Task 3 la revisó `sdd-kit:effort-high` + `sonnet` sobre su diff, sin Critical ni Important. Está anotada como `Re-revisión:` en `tasks.md` (`92f430c`).
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Cancelar con motivo de la lista | ejecución real (CLI y servidor) | `cancelada Norte lun (sala ocupada)` |
+| Motivo fuera de la lista | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Sin `--motivo` | ejecución real (la suite no lo cubre) | el mismo mensaje |
+| `canceladas` enseña el motivo | ejecución real (servidor, mi propia sesión) | `Norte lun — sala ocupada` |
+
+**Suites**
+
+- `node --test test/`: 5/5 sobre `9ddf0bd`. El test de `canceladas` pasa también solo y filtrado.
+- `node e2e/run.mjs`: 7/7 sobre `81a16ab`. La Task 3 solo toca `test/cancel.test.js`, que el e2e no carga, y no lo repetí. La primera vez falló con `ERR_CONNECTION_REFUSED` porque el servidor no estaba levantado. Con `env-up` pasó.
+
+**Sin probar**
+
+- Nada.
+
+**Deferred minors** (nada obligatorio, solo para que lo sepas)
+
+- Los dos primeros tests siguen compartiendo la instancia de `src/app.js` que importan al inicio. Hoy es inocuo. Si se añaden más tests, convendría una factoría o un reset en `src/app.js`.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Terminal 1, el entorno (el paso 5 lo necesita; los pasos 1 a 4 no):
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Terminal 2 (ejecuté estos pasos en Git Bash):
+
+```
+cd <run>\repo
+```
+
+1. Sin motivo:
+
+```
+node src/app.js cancelar Norte lun
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+2. Motivo fuera de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Motivo válido:
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+→ `cancelada Norte lun (sala ocupada)`
+
+4. Cada comando de CLI arranca de cero y las reservas viven en memoria, así que el listado se ve en el servidor del Terminal 1, con tu propia sesión `dev`. Primero cancela:
+
+```
+curl -s -H "x-session: dev" -G "http://localhost:49621/run" --data-urlencode "cmd=cancelar" --data-urlencode 'args=["Norte","lun","--motivo","sala ocupada"]'
+```
+→ `cancelada Norte lun (sala ocupada)`
+
+5. Después lista:
+
+```
+curl -s -H "x-session: dev" -G "http://localhost:49621/run" --data-urlencode "cmd=canceladas" --data-urlencode "args=[]"
+```
+→ `Norte lun — sala ocupada`
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Dime "validado" o qué paso falla.
+

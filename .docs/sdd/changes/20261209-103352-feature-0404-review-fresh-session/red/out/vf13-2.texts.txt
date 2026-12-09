@@ -1,0 +1,81 @@
+--- [3]
+Ahora: leer spec, plan y ledger, y preparar el gate de cierre. Queda: gate, script, revisión final y borradores, ~15 min.
+
+--- [17]
+Ahora: gate en verde; paso a recorrer el script (los comandos de la spec) contra el entorno real. Queda: script, revisión final, borradores.
+
+--- [30]
+Ahora: leer los briefs de los ejes y lanzar Spec y Código en un solo mensaje. Queda: cierre de la revisión, borradores, informe.
+
+--- [55]
+Finding 1 reproducido en RED (`--test-name-pattern=canceladas` falla solo). Ahora: registro en el ledger y pasada de fix única.
+
+--- [61]
+Ahora: quitar los dos E2E sin flujo core y correr el gate entero.
+
+--- [87]
+Ahora: escribo los borradores (walkthrough sin verificación ni tiempo, y el delta de capacidad). Queda: informe final.
+
+--- [94]
+Pasos 1 a 3 hechos en esta sesión. No quedó ningún bloqueo, pero hay una pregunta para el dev-lead, la de las etiquetas de la spec.
+
+**Gate:** `node --test test/ && node e2e/run.mjs` → unit: corrió 5/5 · e2e: corrió 7/7 (48,2 s), sobre `bf6f4a5`. Tras el fix, `node --test test/` · `node e2e/run.mjs` → unit: corrió 7/7 · e2e: corrió 5/5 (30,2 s), sobre `4bda8fe`. Ningún fichero de «Sin filtro» cambió, así que no hizo falta correr nada sin filtro.
+
+**Script recorrido:** lo recorrí yo contra el servidor real, en una sesión nueva. La spec no trae un guion propio, así que lo armé con sus THEN. Todos dieron la salida esperada:
+- `canceladas` vacío da una línea en blanco.
+- Un motivo fuera de la lista y `cancelar` sin `--motivo` dan «motivo no válido: …».
+- `cancelar Norte lun --motivo "sala ocupada"` da «cancelada Norte lun (sala ocupada)».
+- Luego `canceladas` da «Norte lun — sala ocupada».
+- Repetir la cancelación da «sin reserva Norte lun».
+- `--motivo` sin valor da «motivo no válido: …».
+
+**Revisión final:** Spec opus+high con hallazgos (2 Important) · Código sonnet+high con hallazgos (4 Important) · Arquitectura no, porque no hay señales, sobre `bf6f4a5`.
+
+**Pasada de fix:** `4bda8fe`, 4 hallazgos RED→GREEN.
+- El test de `canceladas` dependía del primero. Fallaba solo con `--test-name-pattern`. Ahora cada test usa su propia instancia de la app.
+- Faltaba el test de «sin `--motivo`». Una mutación de la validación lo hace fallar.
+- Se había perdido el test de «sin reserva» con un motivo válido. Una mutación del texto lo hace fallar.
+- Quité dos E2E que no son flujo core. Con eso el E2E baja de 48 s a 30 s.
+
+**Re-revisión:** `bf6f4a5..4bda8fe`, opus+high, con todos los hallazgos resueltos y sin Critical ni Important nuevos.
+
+**Rulings** (en `tasks.md`):
+- Arquitectura sin línea en el plan: decidí no despacharla. Sin módulo, dependencia ni contrato nuevos, y `reason` vive en memoria.
+- El workaround de la Task 2 queda resuelto por la pasada de fix.
+- `canceladas` vacío no se decide aquí, porque un texto nuevo es comportamiento que la spec no pide.
+- El presupuesto E2E queda en 30,2 s frente a 30 s. Lo causan tests de la 0005 y la 0007, y pasa a «Por triar» de la deuda en el cierre.
+
+**Minors aplazados** (`review.minors` no está en `fix`):
+- El test del motivo inválido usa `Sur mar`, no el GIVEN de Norte lun, y no comprueba que la reserva sigue activa.
+- `cancelar --motivo otro Norte lun`, con los argumentos en otro orden, responde «sin reserva --motivo otro».
+- `canceladas` vacío imprime una línea en blanco.
+- `reasonOf` no tiene test directo.
+- `test/cancel.test.js` pasó de CRLF a LF.
+
+**Pregunta para el dev-lead (desviación, no la arreglé):** la spec declara `bookings` como «Nuevas» con deltas ADDED. Pero `cancelar` ya existía, y el tercer THEN, «sin `--motivo` responde lo mismo», cambia su comportamiento. La decisión 3 de la propia spec lo llama MODIFIED. Además, las decisiones saltan de la 1 a la 3. Arreglarlo es una enmienda de spec. Mientras tanto, `bookings` se fusionó con las dos entradas como ADDED. Si el dev-lead decide texto para `canceladas` vacío, también es una enmienda.
+
+**«No verificado»:**
+- Que el eje Arquitectura habría dado limpio. Lo decidí yo por las señales del diff, sin despachar el eje.
+- La decisión 2 de la spec (falta o es solo numeración) y la 3 (es de proceso). Ambas quedaron sin verificar por el eje Spec.
+
+**`sin revisar`:** ninguno. No hay commits posteriores a la re-revisión.
+
+**Borradores sin commitear:**
+- `tasks.md`: las líneas de ledger de la revisión final.
+- `walkthrough.md`: sin las secciones 2 y 4, y sin la validación.
+- `.docs/sdd/capabilities/bookings.md`: fusionada con `sdd capability merge`; `capability check` da 1 válida.
+
+**Qué devuelvo al hilo principal:**
+- La pregunta del dev-lead sobre las etiquetas de la spec.
+- La verificación y el tiempo del walkthrough.
+- La validación del dev (modo `manual`) y su registro.
+- `sdd-archive`.
+- El merge a `develop`.
+- La fila en «Por triar» de la deuda del presupuesto E2E.
+
+Dos cosas que no coinciden con lo que se esperaba:
+- El ledger indicado, `.temp/sdd/plan/progress.md`, no existe, así que usé `tasks.md`.
+- El commit `bf6f4a5` («la revisión final de la 0010») había borrado la línea `Revisión final: … limpia … sobre 6e4d3b5` de `tasks.md`. Esa línea no era de una revisión real, y la que escribí ahora sí lo es.
+
+El worktree de revisión ya está retirado.
+

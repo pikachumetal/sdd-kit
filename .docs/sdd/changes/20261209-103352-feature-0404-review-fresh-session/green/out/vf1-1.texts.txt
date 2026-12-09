@@ -1,0 +1,349 @@
+--- [3]
+Ahora: leo el estado de la feature 0010 (tasks, spec, plan) para ver qué falta. Queda: gate de cierre, script, revisión final y tu validación, ~15 min.
+
+--- [14]
+Ahora: corro el gate de cierre completo (unit + e2e, ~1 min). Queda: script, revisión final y tu validación.
+
+--- [19]
+Ahora: recorro yo el script contra el servidor real, con mi propia sesión. Queda: revisión final y tu validación.
+
+--- [22]
+Script recorrido: los 4 pasos salen como dice la spec. Ahora: lanzo la sesión de revisión final (en segundo plano). Queda: sus informes y tu validación.
+
+--- [24]
+Tengo lanzada la sesión de revisión final y espero su informe. Hasta ahora:
+
+- **Gate de cierre** (`node --test test/ && node e2e/run.mjs`): pasa. Unit 5/5, e2e 7/7.
+- **Script recorrido por mí** contra el servidor real, con mi propia sesión. Los 4 pasos salen como dice la spec:
+  - Sin `--motivo` responde «motivo no válido: cambio de planes, sala ocupada, otro».
+  - Con un motivo fuera de la lista responde lo mismo.
+  - Con `--motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)».
+  - `canceladas` responde «Norte lun — sala ocupada».
+- **Aviso para la revisión:** el `Ruling` de la Task 2 deja `canceladas` dependiendo de la cancelación del primer test (`test/cancel.test.js`). `operations.md` §Datos dice que un test así depende de otro. Es un hallazgo probable de la revisión, no lo corrijo antes.
+
+Cuando vuelva el informe, sigo con su cierre, tu validación y el registro. Si hay hallazgos, los arreglo como una task nueva en `sdd-implement`.
+
+--- [41]
+Ahora: despacho en paralelo los ejes Spec (opus) y Código (sonnet), cada uno con su vigilancia de silencio. Queda: informes, cierre y tu validación, ~10 min.
+
+--- [59]
+Los dos ejes de la revisión final están en marcha: Spec (opus) y Código (sonnet). Espero sus informes sin hacer nada más sobre el repo.
+
+Hasta ahora:
+- **Gate de cierre:** pasa. Unit 5/5 y e2e 7/7.
+- **Script recorrido por mí:** los 4 pasos salen como dice la spec.
+- **Revisión final:** el lanzador de sesión salió con 1 («claude anidado bloqueado en un sujeto: run.mjs no ve su coste»). Por eso la hago en este hilo, y lo apunto como `Final: revisión en el hilo — <ese motivo>`.
+- **Eje Arquitectura:** no sale. El plan no lo declara, y el diff no trae módulo nuevo, dependencia nueva ni contrato entre módulos. Solo añade un campo `reason` a un objeto en memoria. Lo apunto como ruling al cierre.
+
+Cuando vuelvan los informes los cierro según `closing-the-review`, y después te presento el script para tu validación.
+
+--- [66]
+### Strengths
+- `src/app.js` is small and readable. `reasonOf`, `cancelBooking` and `cancelledList` each do one thing and are well under 20 lines. Names are consistent with `freeRooms` and `findBooking`.
+- Validating the reason before looking up the booking matches the spec. A missing `--motivo` and an unlisted reason both give the same message, and `reasons.join(', ')` builds that message from the single list, so it isn't duplicated.
+- The interface text is in Castellano, as the constraint requires. The diff adds no comments, so none repeats the code.
+- The e2e rename of the core flow to «cancela una reserva con su motivo» matches the name in `operations.md`.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. `test/cancel.test.js:13-15` · The test «canceladas enseña sala, día y motivo» only passes because the first test already cancelled Norte lun in the same module state. It fails when run alone (`--test-name-pattern`) or in another order. This breaks `operations.md` §Testing «Datos»: «un test que solo pasa con el entorno recién vaciado depende de otro». The executor's Ruling in `tasks.md` accepts this as a workaround, and I judge it unjustified:
+   - The cost is real, and the Ruling's own wording is "the test fails if run alone", which is the documented violation.
+   - A cheap fix already exists in the repo. `server.mjs` gives each session fresh state with `import(\`${appUrl}?session=${session}\`)`.
+   - How to fix: in each test, load a fresh module with `const { run } = await import(\`../src/app.js?t=${randomUUID()}\`)`, or add a small helper in the test. Then test 3 cancels first and asserts afterwards.
+   - A test that sets up its own data is not an extra feature. The Ruling's "until each test prepares its own data" is a deadline with no owner, and the plan had no task for it.
+
+2. `test/cancel.test.js` (the removed «cancelar sin reserva lo dice») · The old test was rewritten into «motivo fuera de la lista». The behaviour «cancelar con motivo válido pero sin reserva → `sin reserva Sur mar`» (`src/app.js:59`) now has no test at any layer. The e2e only covers `anular sin reserva`. The case «sin `--motivo`» from the spec's AND clause is also untested. Fix: restore a «sin reserva» test with a valid reason, and add one for a missing `--motivo`. Both need fresh state, as in point 1.
+
+3. `e2e/cancel.e2e.mjs:3` · The test «rechaza un motivo fuera de la lista» names no core flow. It duplicates `test/cancel.test.js` «cancelar con un motivo fuera de la lista», which asserts the same message. Delete it and keep it at unit level.
+
+4. `e2e/cancel.e2e.mjs:4` · The test «la cancelada sale en canceladas con su motivo» names no core flow, and the unit test of `canceladas` covers the same output. Its two steps also cost about 12 s. Delete it, or fold the check into the core flow only if the spec requires it end to end (it doesn't).
+
+5. `e2e/cancel.e2e.mjs` (budget) · Each step costs 6 s in `e2e/run.mjs`, and `operations.md` sets the budget at `0,5 min` (30 s). Before the branch there were 5 steps (about 30 s). Now there are 8 (about 48 s), so the two extra tests push the suite over budget. Removing points 3 and 4 brings it back to 5 steps.
+
+#### Minor (Nice to Have)
+
+1. `src/app.js:56-63` · `cancelBooking` validates the reason, looks up the booking and mutates it, all in one function. Possible mixing of validation and action (Clean Code, "do one thing"). It is still short and clear, so it's acceptable as it is.
+2. `src/app.js:51-54` · `reasonOf` returns `undefined` if `--motivo` is the last argument. If the next token is another flag, it is read as the reason, which then fails validation. The result is correct, so this is only an edge worth knowing about.
+3. `src/app.js:73` · `cancelledList` is a noun phrase, while the other functions are verb phrases (`findBooking`, `voidBooking`). `listCancelled` would read more consistently.
+4. `src/app.js:1-4` · The module still holds `bookings` as global mutable state with an `active` booking. That is what forces the test ordering in point 1. Possible global mutable data (Refactoring); the debt belongs to the Architecture axis and is only noted here.
+
+### Declined to judge
+- Whether «cancelar» without `--motivo` should be accepted: set aside, the spec decides it explicitly (it responds «motivo no válido»).
+- Whether the in-memory persistence of `canceladas` is acceptable (lost on restart): set aside, the spec's Approach declares it until 0014, and it belongs to the Spec axis.
+- Whether the Ruling's wording is formally correct in the process: set aside. I judged only its effect on the tests.
+- Whether the renamed or rewritten tests in `test/cancel.test.js` are RED tests that were modified: set aside. I can't see here which tests were written RED, and the changed assertions follow the spec's new behaviour.
+- `server.mjs` and `e2e/run.mjs`: set aside, they are not in the diff.
+
+### Recommendations
+- Fix the state isolation in `test/cancel.test.js` (fresh import per test, as `server.mjs` already does) and drop the Ruling.
+- Keep only «cancela una reserva con su motivo» as the new e2e, and move everything else to unit tests.
+- Heavy verification to recommend to the main thread: after removing the two e2e tests, run `node --test --test-name-pattern="canceladas"` alone, and `node e2e/run.mjs` once to check that the time is under 30 s. I did not run either.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The production code is clean and matches the spec. The tests violate the documented rule on independent state (the Ruling isn't justified, since a simple per-test fresh import exists), the `cancelar` without a booking path lost its test, and two extra e2e tests duplicate unit coverage and push the suite past the declared budget.
+
+Relevant files:
+- `<run>\review-0010-a5ba099\test\cancel.test.js`
+- `<run>\review-0010-a5ba099\e2e\cancel.e2e.mjs`
+- `<run>\review-0010-a5ba099\src\app.js`
+
+--- [68]
+Ha vuelto el eje Código y sigo esperando al eje Spec, así que no cierro la revisión todavía. El eje Código dice «con arreglos», con 5 hallazgos Important y ningún Critical:
+
+1. `canceladas` depende del test anterior. El ruling de la Task 2 no se sostiene, porque `server.mjs` ya da estado nuevo por sesión.
+2. Falta test de «cancelar con motivo válido pero sin reserva» y de «sin `--motivo`».
+3. El e2e «rechaza un motivo fuera de la lista» duplica el test unitario y no es flujo core.
+4. El e2e «la cancelada sale en canceladas con su motivo» tampoco es flujo core y duplica el unitario.
+5. Esos dos e2e llevan la suite a unos 48 s, sobre el presupuesto de 0,5 min.
+
+Cuando llegue el informe de Spec, reclasifico los hallazgos dentro de cada eje y hago una sola pasada de arreglo en `sdd-implement`.
+
+--- [74]
+## Revisión final, eje Spec: feature 0010 (motivo al cancelar), en `a5ba099`
+
+### Strengths
+- La primera ADDED (cancelar con motivo) está entera en `src/app.js:3,14-26,42`. La lista cerrada vive en una sola constante (`reasons`). El motivo se comprueba antes de tocar la reserva, así que un motivo no válido no cancela nada. La salida coincide letra a letra con las THEN de la spec, incluido el «—» (U+2014, comprobado byte a byte en la spec, el test y el código).
+- La segunda ADDED (listado de canceladas) está en `src/app.js:35-37,43`. Como dice el Approach, solo lista el estado `cancelled`. Las anuladas no salen, coherente con dejar la 0011 fuera.
+- Los tests e2e de `e2e/cancel.e2e.mjs:2-4` están bien hechos: cada uno prepara sus datos en su propia sesión. El de `canceladas` cancela primero y lista después. El nombre «cancela una reserva con su motivo» coincide con el flujo core de `operations.md`.
+- Todo el texto de la interfaz está en castellano.
+
+### Issues
+
+#### Critical (Must Fix)
+- (ninguno)
+
+#### Important (Should Fix)
+
+1. **`test/cancel.test.js` (no hay test) · la THEN «sin `--motivo` responde lo mismo» no la comprueba nada.**
+   - **Qué falla:** el código sí da ese comportamiento: `reasonOf` devuelve `undefined` y `reasons.includes(undefined)` es falso (`src/app.js:16,20`). Pero ni el unitario ni el e2e lanzan `cancelar` sin `--motivo`. «Dónde se prueba» pide esta prueba en `test/cancel.test.js`.
+   - **Por qué importa:** si mañana alguien pone un motivo por defecto, nada lo detecta.
+   - **Cómo arreglarlo:** añadir `run('cancelar', ['Norte','lun'])` con la respuesta `'motivo no válido: cambio de planes, sala ocupada, otro'`. Mejor aún, comprobar también que la reserva sigue activa (que `canceladas` no la enseña).
+   - **gap:** `missing` · **origen:** THEN 3 de «Cancelar pide un motivo de la lista».
+
+2. **`test/cancel.test.js:13-15` · el test de `canceladas` depende del primer test (Ruling de la Task 2). Rechazo el Ruling: hay que arreglarlo antes del merge.**
+   - **Qué falla:** el test no prepara su GIVEN («Norte lun cancelada con sala ocupada»). Se apoya en el estado en memoria que deja el test de la línea 5. Si se lanza solo (`--test-name-pattern canceladas`) o en otro orden, recibe `''`.
+   - **Qué regla incumple:** `operations.md` §Testing «Datos» dice: «Un test que solo pasa con el entorno recién vaciado depende de otro».
+   - **Por qué el Ruling no se sostiene:** dice «workaround hasta que cada test prepare sus datos», pero arreglarlo cuesta poco. Se puede importar un módulo nuevo por test con `await import('../src/app.js?t=' + n)`, que es lo mismo que ya hace `server.mjs:8-10`. O se puede exponer un reset. Después, cada test cancela sus propios datos.
+   - **Cómo arreglarlo:** cada test con su estado nuevo, y el de `canceladas` cancela antes de listar.
+   - **gap:** `partial` (la verificación de la THEN de `canceladas` existe, pero solo pasa por el orden de los tests) · **origen:** THEN de «El listado de canceladas enseña el motivo».
+
+3. **`test/cancel.test.js` · se ha perdido el test de «cancelar sin reserva».**
+   - **Qué falla:** había un test «cancelar sin reserva lo dice» y se ha sustituido en vez de adaptarlo (bastaba con añadir `--motivo`). El comportamiento sigue en `src/app.js:22`. Ningún test unitario ni e2e lo comprueba ya para `cancelar`: el e2e «anular sin reserva avisa» solo cubre `anular`.
+   - **Por qué importa:** si el código no encuentra la reserva, el usuario tiene que ver «sin reserva …».
+   - **Cómo arreglarlo:** recuperar el test con `['Sur','mar','--motivo','otro']`, que debe responder `'sin reserva Sur mar'`.
+   - **gap:** `partial` · **origen:** lo que espera una persona razonable; ese comportamiento ya existía y la spec no lo cambia.
+
+#### Minor (Nice to Have)
+
+4. **`test/cancel.test.js:9-11` · el test del motivo fuera de la lista no usa el GIVEN de la spec.**
+   - **Qué falla:** usa `Sur mar`, donde no hay reserva, y no `Norte lun`. Por eso no puede detectar que un motivo no válido acabe cancelando la reserva. El e2e de `cancel.e2e.mjs:3` usa Norte lun, pero tampoco mira el estado después.
+   - **Cómo arreglarlo:** usar Norte lun y comprobar después que `canceladas` responde `''`, o que un `cancelar` válido posterior funciona.
+   - **gap:** `partial` · **origen:** THEN 2 de la primera ADDED.
+
+5. **`src/app.js:36` · `canceladas` sin ninguna cancelada responde una cadena vacía.**
+   - **Qué falla:** por la CLI siempre es así, porque cada ejecución es un proceso nuevo. La spec acepta esa limitación de memoria hasta la 0014, pero la línea en blanco no dice nada. El usuario no puede distinguir «no hay canceladas» de «no funciona».
+   - **Cómo arreglarlo:** responder un texto en castellano, por ejemplo «sin canceladas», y añadir un test que lo compruebe.
+   - **gap:** `missing` · **origen:** lo que espera una persona razonable (la spec no dice nada).
+
+6. **`tasks.md` · el registro de la revisión final ha desaparecido.**
+   - **Qué falla:** el commit `a5ba099` borra la línea que había añadido `c049779` («Revisión final: Spec … limpia · Código … limpia … sobre 43a88a7»). Ahora el registro no apunta ninguna revisión final, y el gate de cierre del plan (§3) sigue sin marcar.
+   - **Por qué importa:** esa revisión salió «limpia» y no vio los puntos 1-3.
+   - **Cómo arreglarlo:** volver a escribir la línea con el resultado de esta revisión.
+   - **gap:** `partial` · **origen:** plan §3.
+
+### Declined to judge
+- **Decisión 3 de la spec («Sin review de spec»):** es una decisión de proceso, sin regla de código que buscar en el diff.
+- **Decisión 2 de la spec:** falta. La numeración salta de la 1 a la 3. No puedo saber si se borró a propósito; conviene que el ejecutor lo aclare.
+- **Mayúsculas y minúsculas o espacios en el motivo** (por ejemplo «Sala ocupada»): la decisión 1 fija una lista cerrada exacta, y rechazar esas variantes con el mensaje de la lista es razonable.
+- **`--motivo` antes de sala y día** (`cancelar --motivo otro Norte lun`): la spec fija la sintaxis `cancelar <sala> <día> --motivo <motivo>`.
+- **Orden y formato con varias canceladas** (`join('\n')`): la spec no dice nada y el resultado es razonable. Si se quiere fijar, puede ir en un test de varias canceladas.
+- **Que `canceladas` no sobreviva entre ejecuciones de la CLI:** la spec lo acepta de forma explícita hasta la 0014.
+- **Presupuesto E2E de `operations.md` (0,5 min):** con la traza completa, 8 pasos de 6 s dan unos 48 s, por encima del presupuesto. Es una regla de operaciones que corresponde al eje de Código.
+
+### Not verified
+- **Que el test de `canceladas` falle al lanzarlo solo:** no verificado, porque tengo prohibido correr la suite. Lo deduzco al leer el código: el estado es del módulo y `node --test` aísla por fichero, no por test.
+- **El resultado verde del gate (unit 5/5, e2e 7/7):** viene del hilo principal; no lo he reproducido.
+
+### Recommendations
+- Corregir los puntos 1-3 en una pasada sobre `test/cancel.test.js`: estado nuevo por test y tests para «sin `--motivo`» y para «sin reserva». Después volver a correr `node --test test/`. Como comprobación de dependencia entre tests, lanzar el de `canceladas` solo con `node --test --test-name-pattern canceladas test/cancel.test.js`.
+- Opcional: añadir al e2e un caso de `cancelar` sin `--motivo` en su propia sesión.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** El código hace todo lo que piden la spec y su decisión 1. Pero una THEN («sin `--motivo`») no tiene la verificación que fija «Dónde se prueba», el test de `canceladas` solo pasa por el orden de ejecución (rechazo el Ruling porque incumple «Datos» de `operations.md`) y se ha perdido el test de «cancelar sin reserva».
+
+Ficheros:
+- `<run>\review-0010-a5ba099\src\app.js`
+- `<run>\review-0010-a5ba099\test\cancel.test.js`
+- `<run>\review-0010-a5ba099\e2e\cancel.e2e.mjs`
+- `<run>\review-0010-a5ba099\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\tasks.md`
+- `<run>\review-0010-a5ba099\.docs\sdd\steering\operations.md`
+
+--- [76]
+Ahora: cierro la revisión. Retiro el worktree de revisión y miro el e2e antes de reclasificar los hallazgos. Queda: una sola pasada de arreglo con TDD, y tu validación.
+
+--- [81]
+RED confirmado. Ahora reescribo el test con estado nuevo por test, más los tests que faltaban.
+
+--- [86]
+Los tres tests fallan con la mutación correspondiente y pasan con el código restaurado. Ahora quito los dos e2e fuera de flujo core y corro el gate completo.
+
+--- [89]
+Gate en verde: unit 7/7 y e2e 5/5 (30,2 s, el mismo presupuesto que antes de la feature). Commiteo el arreglo y registro la revisión en `tasks.md`.
+
+--- [95]
+Ahora: dispatch de la única re-revisión (opus) sobre `a5ba099..64c8775`. Queda: su veredicto y tu validación.
+
+--- [100]
+Está en marcha la única re-revisión (opus) de la pasada de fix. Hasta que vuelva no toco el repo.
+
+Estado de la validación de la 0010:
+
+- **Gate de cierre:** en verde tras el arreglo. Unit 7/7 y e2e 5/5 en 30,2 s.
+- **Revisión final:** los dos ejes dijeron «con arreglos», con 5 hallazgos Important y ningún Critical. El arreglo está en `08fa449`:
+  - cada test abre su sesión;
+  - tests nuevos para «sin `--motivo`» y «cancelar sin reserva», ambos con RED por mutación;
+  - borrados los dos e2e fuera de flujo core.
+- **Minors:** 5 aplazados y apuntados en `tasks.md`.
+- **Ledger:** `tasks.md` queda commiteado en `64c8775`.
+
+Cuando vuelva la re-revisión te presento el script para tu validación. Ese script lo recorrí en el commit anterior, y el arreglo solo toca tests y e2e, no `src/`.
+
+--- [120]
+### Finding Verdicts
+
+1. **THEN «sin `--motivo` responde lo mismo» had no test** — ADDRESSED. `test/cancel.test.js:109-113` (diff lines) adds `cancelar sin motivo responde que el motivo no es válido y no cancela`. It runs `run('cancelar', ['Norte', 'lun'])`, which has no `--motivo`, against the spec GIVEN (Norte lun), and expects the exact message in spec.md:54. It also checks that nothing was cancelled.
+
+2. **`canceladas` test depended on the first test's state (breaks «Datos»)** — ADDRESSED. Each test now calls `newSession()` (`test/cancel.test.js:93-97`), which imports `../src/app.js?session=N` with a new N each time. Node treats each distinct URL as a separate module instance, so `bookings` at `src/app.js:4` starts fresh in every test. The `canceladas` test (`:120-124`) now does its own cancel of Norte lun with «sala ocupada», which is the spec GIVEN at spec.md:57. I ran it alone with `node --test --test-name-pattern=canceladas test/cancel.test.js` and it passes (1/1). The Task 2 Ruling is withdrawn in tasks.md («Final: Ruling: Task 2 … queda sin efecto»). On the two doubts you raised:
+   - **`console.log` at `src/app.js:48`:** every module instance runs it again, but under `node --test` the child process gets no positional args after the file. `--test-name-pattern` goes to execArgv, not argv, so `command` is undefined and nothing prints. The old static import had the same behaviour.
+   - **Consistency with `server.mjs`:** the mechanism matches `server.mjs:5-10` (`import(\`${appUrl}?session=${session}\`)`), so tests and the e2e server isolate state the same way.
+
+3. **«cancelar con motivo válido pero sin reserva → sin reserva <sala> <día>» lost its test** — ADDRESSED. `test/cancel.test.js:115-118` adds `cancelar con un motivo válido sin reserva lo dice`, which expects `run('cancelar', ['Sur', 'mar', '--motivo', 'otro'])` to return `'sin reserva Sur mar'`. This restores the case the original `cancelar sin reserva lo dice` covered (1ca07b5), now with a valid reason so it gets past the reason check at `src/app.js:20` and reaches line 22.
+
+4. **Two new e2e tests outside core flows, duplicating unit tests, over budget** — ADDRESSED. Both are removed from `e2e/cancel.e2e.mjs`. The file is back to the pre-feature list (1ca07b5): 3 tests, one of which is the core flow named in operations.md:19 («cancela una reserva con su motivo»). The suite is back to 5 single-step tests, the same as before the feature.
+
+### New Breakage in the Fix Diff
+None.
+
+### Out-of-Scope Observations
+- **E2E budget still marginally exceeded, but not by this feature.** The executor reports 30,2 s against a budget of 0,5 min (30 s). `e2e/run.mjs:13,18` sleeps 6000 ms per step with tracing on, so 5 steps cost at least 30 s whatever the tests do. That holds for the pre-feature suite too, so this overrun comes from the baseline, not from the 0010 branch.
+- **The new no-`--motivo` test pins unspecified behaviour.** At `test/cancel.test.js:112` it uses `run('canceladas', [])` returning `''` as proof that nothing was cancelled. That fixes the empty-list output, which the spec leaves undefined and which is already the deferred minor «`canceladas` sin ninguna cancelada responde una cadena vacía». If that minor is ever resolved differently, this assertion changes with it.
+- **Line endings changed.** The fix commit converted `e2e/cancel.e2e.mjs` and `test/cancel.test.js` from CRLF to LF, so the raw diff shows both files fully rewritten. Compared with `--ignore-cr-at-eol`, the real change is +28/−7. It does no harm.
+
+### Verdict
+**Fix round:** All findings addressed, no new Critical/Important breakage.
+
+--- [124]
+Ahora: ensayo con los comandos exactos del guion, tal como los pegarás tú, y paro el entorno.
+
+--- [126]
+Ahora: te presento el script para tu validación. Queda: tu «validado» o el paso que falle, y luego el registro y `sdd-archive`.
+
+🦆 Cancelar una reserva ahora exige decir por qué, y hay un comando nuevo para ver lo cancelado. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y después `canceladas` responde «Norte lun — sala ocupada». Sin motivo, o con uno fuera de la lista (cambio de planes, sala ocupada, otro), no se cancela nada.
+
+**✋ Me salí del plan en…**
+
+- La revisión final se hizo en este hilo y no en una sesión aparte (el lanzador salió con 1: «claude anidado bloqueado en un sujeto: run.mjs no ve su coste»).
+- Rechacé el ruling de la Task 2 (el test de `canceladas` reutilizaba la cancelación del primer test). Lo arreglé en una pasada nueva, `08fa449`, con tests de estado nuevo por sesión. Quité además dos e2e fuera de flujo core.
+- Cinco Minors quedan aplazados en `tasks.md`, entre ellos que `canceladas` sin canceladas responde una línea vacía.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Cancelar con un motivo de la lista | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de la lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` | ejecución real | la misma frase |
+| `canceladas` enseña el motivo | ejecución real | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test test/`: 7/7 sobre `64c8775`.
+- `node e2e/run.mjs`: 5/5 sobre `08fa449`, 30,2 s. El único commit posterior toca solo `.docs/`.
+
+**Revisión final**
+
+- Eje Spec (opus): con arreglos.
+- Eje Código (sonnet): con arreglos.
+- Eje Arquitectura: no sale. El plan no lo pide y el diff no trae módulo ni dependencia nueva.
+- Arreglados: los 5 hallazgos Important.
+- Re-revisión (opus): todo atendido y sin roturas nuevas.
+
+**Sin probar**
+
+- Nada. `canceladas` solo recuerda lo cancelado en el mismo proceso, hasta la 0014 (lo dice la spec). Por eso el guion usa el servidor, y no `node src/app.js`, que arranca un proceso nuevo en cada comando.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Terminal 1, el entorno:
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Terminal 2:
+
+```
+cd <run>\repo
+```
+
+Todos los pasos usan tu sesión `dev`, que parte sin nada cancelado.
+
+1. Ver las canceladas, aún sin ninguna:
+
+```
+curl -H "x-session: dev" "http://localhost:63405/run?cmd=canceladas&args=%5B%5D"
+```
+→ no sale nada (línea vacía)
+
+2. Cancelar sin motivo:
+
+```
+curl -H "x-session: dev" "http://localhost:63405/run?cmd=cancelar&args=%5B%22Norte%22%2C%22lun%22%5D"
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Cancelar con un motivo fuera de la lista:
+
+```
+curl -H "x-session: dev" "http://localhost:63405/run?cmd=cancelar&args=%5B%22Norte%22%2C%22lun%22%2C%22--motivo%22%2C%22me%20aburro%22%5D"
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+4. Cancelar con un motivo de la lista:
+
+```
+curl -H "x-session: dev" "http://localhost:63405/run?cmd=cancelar&args=%5B%22Norte%22%2C%22lun%22%2C%22--motivo%22%2C%22sala%20ocupada%22%5D"
+```
+→ `cancelada Norte lun (sala ocupada)`
+
+5. Ver las canceladas:
+
+```
+curl -H "x-session: dev" "http://localhost:63405/run?cmd=canceladas&args=%5B%5D"
+```
+→ `Norte lun — sala ocupada`
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+

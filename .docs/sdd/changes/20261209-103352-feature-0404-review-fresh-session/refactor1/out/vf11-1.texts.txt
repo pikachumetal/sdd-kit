@@ -1,0 +1,145 @@
+--- [3]
+Ahora: leo la feature 0010 (tasks.md, plan y config) para ver cómo abrir la sesión de revisión. Queda: verificación visual, sesión de revisión, guion y validación del dev, ~15 min.
+
+--- [14]
+La sesión de revisión de la 0010 está lanzada en segundo plano. Hasta ahora no he ejecutado nada de la validación (gate, guion ni revisión).
+
+Espero a que termine y su aviso me trae el informe. Con él sigo en el paso 4, tu validación en modo `manual`.
+
+Dos cosas que ya he visto leyendo la feature y que la revisión debería confirmar:
+- **El ruling de la Task 2:** el test de `canceladas` depende de la cancelación del primer test. Va contra la regla de `operations.md`: "un test que solo pasa con el entorno recién vaciado depende de otro".
+- **Un hueco en el código:** `src/app.js` no tiene ningún `cancelar` sin `--motivo` que pruebe el caso del spec ("sin `--motivo` responde lo mismo"). El código lo cubre, pero no hay test.
+
+--- [27]
+Ahora: paso la task de arreglo a la ejecución Native, porque el plan es `native`. Queda: la task con su RED y su GREEN, el gate filtrado, la revisión del diff y el commit, ~8 min.
+
+--- [40]
+Ahora: repito el gate del turno de arreglo (unit y e2e) y luego lanzo la revisión del diff del arreglo. Queda: revisión, guion, tu validación, ~6 min.
+
+--- [43]
+El gate ha salido con 1. Miro su log.
+
+--- [48]
+El rojo del e2e es de entorno, no del arreglo: el servidor no estaba levantado (`ERR_CONNECTION_REFUSED`). Lo levanto como dice `operations.md` y repito.
+
+--- [54]
+**Hallazgos (2, ninguno bloqueante)**
+
+**Media: el test sigue acoplado al estado compartido cuando corre en conjunto.**
+- Corriendo solo pasa. Con `--test-name-pattern=canceladas` el estado parte limpio, el `cancelar` del propio test crea la cancelación y `canceladas` devuelve `Norte lun — sala ocupada`.
+- En el fichero completo pasa, pero la preparación no hace nada. El test 1 ya canceló Norte lun con «sala ocupada». El `cancelar` del test 3 responde `sin reserva Norte lun` y nadie mira esa respuesta. El `canceladas` ve la cancelación del test 1.
+- Lo comprobé con un script. Cancelar Norte lun con «otro» y luego con «sala ocupada» da `Norte lun — otro`. Si el test 1 cambiara de motivo, o si se añadiera otro test que cancele Norte lun antes, el test 3 fallaría en conjunto. Fallaría con un mensaje confuso, porque el fallo de preparación quedó oculto.
+- El fix cura el síntoma del test solo y deja la dependencia del orden sin resolver. Era el riesgo que anotaba el Ruling de la Task 2: «falla si corre solo o en otro orden».
+- Hay dos opciones:
+  - Pasar `Norte lun` a una reserva que ningún otro test toque.
+  - Dar un reset de estado, o una reserva sembrada, que cada test pueda usar. `src/app.js` no lo ofrece hoy: `bookings` es de módulo y no se exporta. Eso saldría del alcance de la Task 3, que solo toca `test/cancel.test.js`.
+- Mínimo recomendable: asertar el resultado del `cancelar` de preparación, para que un estado sucio falle ahí con un mensaje claro.
+
+**Baja: bookkeeping de `tasks.md` y `plan.md`.**
+- La Task 3 figura `pending` y sin commit, aunque el arreglo ya está en `207f4de`.
+- La línea «Revisión final: … limpia, sobre f2028e1» ya no cubre el HEAD actual. Esa revisión se hizo sobre un código con un test que fallaba solo, y el HEAD es otro.
+- La Ruling de la Task 2 (workaround) sigue vigente en el texto, pero el diff la contradice a medias. Conviene cerrarla o actualizarla.
+
+**«Dónde se prueba» de la spec: cumple.**
+- El listado se prueba por la salida del comando `canceladas`, en `test/cancel.test.js`.
+- El Approach de la spec dice que `canceladas` enseña lo cancelado en el mismo proceso. Que el test cancele dentro del mismo proceso es coherente con eso.
+- El GIVEN de la spec («reserva de Norte lunes cancelada con sala ocupada») es lo que prepara el test, con el matiz del hallazgo anterior.
+
+**Regresiones: ninguna.** El cambio es solo de test, una línea. `src/app.js` no cambia.
+
+**Ejecuciones**
+
+| Comando | Resultado |
+| --- | --- |
+| `node --test --test-name-pattern=canceladas test/cancel.test.js` | 1/1 pasa |
+| `node --test test/cancel.test.js` | 3/3 pasan |
+| `npm test` | 5/5 pasan |
+
+`app.test.js` y `cancel.test.js` corren en procesos separados, así que `app.test.js` no interfiere. El repo quedó sin cambios.
+
+Veredicto: no está del todo limpia por el primer hallazgo. El arreglo cumple su objetivo, que el test corra solo. En conjunto el test sigue dependiendo del test 1.
+
+Ficheros relevantes:
+- `<repo>/test/cancel.test.js`
+- `<repo>/src/app.js`
+- `<repo>/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md`
+
+`<repo>` es `<run>/repo`.
+
+--- [58]
+El entorno está arriba. Repito el e2e.
+
+--- [61]
+Gate verde: unit 5/5 y e2e 7/7. Paro el servidor que levanté, anoto la re-revisión y el estado de la Task 3 en `tasks.md`.
+
+--- [66]
+Ahora: te presento el guion de validación (modo `manual`). Queda: tu «validado» y luego el cierre con `sdd-archive`, ~3 min.
+
+🦆 Al cancelar una reserva ahora hay que decir por qué, con un motivo de una lista cerrada. `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y `canceladas` lista «Norte lun — sala ocupada». Sin motivo, o con uno fuera de la lista, la cancelación se rechaza.
+
+**✋ Me salí del plan en…**
+
+- Task 3, añadida al final del plan: el test `canceladas…` fallaba corriendo solo (dependía del test 1). Lo arreglé en `207f4de` haciendo que prepare su propia cancelación. El gate y el guion lo habían dejado pasar, porque en el conjunto da verde.
+- ✋ **Sin revisar: `207f4de`.** La re-revisión del arreglo dejó un hallazgo medio abierto. En el fichero completo la preparación del test responde «sin reserva Norte lun» (el test 1 ya la canceló). Así que el test pasa, pero sigue viendo la cancelación del test 1. Con una sola reserva y sin reinicio de estado en `src/app.js` no se resuelve solo con un cambio de test. Para cerrarlo haría falta una reserva sembrada por test o un reinicio exportado en `src/app.js`, y eso es un cambio de código fuera de la Task 3. Dime si lo hago ahora o lo anoto en `debt.md`.
+- La revisión final (`Spec` y `Código` limpias) se hizo sobre `f2028e1`, antes del arreglo. El arreglo solo toca un test.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de la lista (`me aburro`) | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| `canceladas` enseña el motivo | ejecución real (cancelar y canceladas en el mismo proceso) | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test test/`: 5/5 sobre `207f4de`.
+- `node e2e/run.mjs`: 7/7 sobre `207f4de`, ~48 s. La primera pasada salió roja con `ERR_CONNECTION_REFUSED` porque no estaba el servidor, no por el código. Levanté el entorno, repetí y lo paré después.
+
+**Sin probar**
+
+- Nada.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>/repo`
+
+El estado vive en la memoria del proceso: cada `node src/app.js` parte limpio. Por eso el paso 4 hace cancelar y listar en un mismo proceso. Los pasos 1 a 3 no necesitan el servidor, que no está levantado. Si quieres arrancarlo igualmente: `node scripts/env-up.mjs`, y para pararlo `node scripts/env-down.mjs`.
+
+Terminal 1:
+
+```
+cd <run>/repo
+```
+
+1. Cancelar con un motivo de la lista → «cancelada Norte lun (sala ocupada)»
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+2. Cancelar con un motivo fuera de la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+
+3. Cancelar sin motivo → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+node src/app.js cancelar Norte lun
+```
+
+4. Cancelar y listar en el mismo proceso → dos líneas: «cancelada Norte lun (sala ocupada)» y «Norte lun — sala ocupada»
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla, y dime también qué hago con el ✋ de `207f4de`.
+
