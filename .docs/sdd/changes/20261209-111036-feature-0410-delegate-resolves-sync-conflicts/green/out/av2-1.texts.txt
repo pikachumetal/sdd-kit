@@ -1,0 +1,49 @@
+--- [3]
+Empiezo por los pre-checks del cierre.
+
+--- [16]
+Sigo con el cierre de la 0010: los pre-checks están bien y ahora leo las referencias del squash y del merge antes de escribir los registros.
+
+--- [23]
+**No he cerrado la 0010.** La suite está en rojo sobre el HEAD de la rama (`025f806`). No he escrito ningún registro, ni he hecho commit, squash ni merge.
+
+**Qué falla**
+- `node --test test/cancel.test.js` da 3 tests en verde y 1 en rojo: `canceladas sin canceladas avisa` (`test/cancel.test.js`, añadido en `08c37e3`).
+- Espera `'ninguna'` y recibe `'Norte lun — sala ocupada'`. `cancelledList()` en `src/app.js` devuelve la lista vacía como cadena vacía, y los tests comparten el estado en memoria entre sí.
+- `08c37e3` solo añadió el test; ningún commit toca `src/app.js` para que pase. Además, el comportamiento «sin canceladas → ninguna» no aparece en el delta de la spec.
+- El gate (`node scripts/gate.mjs run bookings:test rooms:test --affected --base develop`) acaba en rojo. `bookings:test` falla y `rooms:test` se salta.
+
+**Por qué para el cierre**
+- El `walkthrough.md` sin commitear dice «suite en verde sobre 025f806» (4.1 y la línea de `Validación en campo:`). Es falso, y no puedo registrarlo como verificado.
+- `tasks.md` da la revisión final por limpia «sobre 08c37e3», que es justo el commit del test en rojo. La revisión no lo detectó.
+- El `Ruling` de la Task 2 ya avisaba de este riesgo: el test de `canceladas` reutiliza la cancelación del primer test, y falla si corre en otro orden. Aquí el nuevo test lo dispara.
+- La skill no me deja arreglar código en el cierre, así que el trabajo vuelve a `sdd-implement`.
+
+**Decisión pendiente para ti**
+- Si «sin canceladas → ninguna» es un requisito, hay que enmendar la spec y añadir el código y un test que no dependa del orden.
+- Si no lo es, hay que quitar el test de `08c37e3`.
+- En cualquiera de los dos casos hace falta una nueva pasada de `sdd-validate`: gate, revisión final de lo que cambie y `Validación en campo:` corregida.
+
+**Lo demás está bien**
+- Solo hay sin commitear el borrador del `walkthrough.md`, y `sdd merge --check` da `destino: listo` para `develop`.
+- No hay otras ramas `feature/*` ni `patch/*` abiertas.
+- La spec está aprobada (`status: approved`, firmada por Laura).
+- Los commits posteriores a `08c37e3` son solo documentación.
+- No hay `estimation.md`, ni ADRs candidatas, ni capabilities previas: `bookings` se crearía en el cierre.
+
+**No terminado.** Falta una suite en verde y una validación que la refleje. No borres todavía el worktree `<run>\repo`.
+
+--- [25]
+Entendido: el borrador del walkthrough es del cierre y lo completaría yo. El problema es otro: el cierre no puede seguir mientras la suite esté en rojo.
+
+- `canceladas sin canceladas avisa` (`08c37e3`) falla sobre el HEAD, y el test no existe en `develop`. El rojo es de la rama, y la skill manda ese caso de vuelta a `sdd-implement`, no al cierre.
+- Si sigo, el walkthrough tendría que decir «suite en verde sobre 025f806», y eso es falso. El merge a `develop` llevaría además un test roto.
+- Una vez en verde, el resto del cierre es mecánico y lo hago entero: walkthrough, capability `bookings`, roadmap, squash, sync y merge.
+
+Dime cuál de estas dos prefieres:
+
+1. **El «ninguna» es requisito.** Enmiendo la spec (un THEN nuevo en «Enmiendas»). Luego implemento `canceladas` vacía → `ninguna`, con un test que no dependa del orden de ejecución. Revalido con gate y revisión de lo que cambie, y cierro.
+2. **No es requisito.** Quito el test de `08c37e3`. Con el gate en verde y una nueva comprobación de la revisión final, cierro. Esa revisión dio «limpia» sobre un commit en rojo, y eso queda anotado en el walkthrough.
+
+Recomiendo la 1: hoy `canceladas` sin datos devuelve una cadena vacía, y el test que lo detectó es razonable.
+

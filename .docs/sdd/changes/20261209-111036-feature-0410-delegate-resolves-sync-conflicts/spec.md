@@ -59,7 +59,7 @@ Review: ronda 1, 20 hallazgos, 17 aceptados; ronda 2, 10 hallazgos, 8 aceptados 
 8. **`unattended` con una duda**: la opción más conservadora de la fila «Deviation» de `control-profiles.md` es `git merge --abort`, que deja la rama limpia en su commit de cierre. Después, la feature se aparca con `⏸️ aparcada: conflicto de la base en <ficheros>` en el mensaje final, que entra en el informe único de la release. El `ROADMAP.md` de la base no se toca, porque la rama no se fusiona. En `pair` y `delegate`, el merge queda a medias para una persona, como hoy.
 9. **La línea que nombra la resolución no cambia**: `Conflicto de la base resuelto por el agente: <fichero> — <qué juntó de cada lado>`, una por fichero, también para el código. La revisión se ve en el despacho del subagente, no en una línea nueva.
 10. **El cierre edita código, solo en el merge de sincronización**: el paso 1 dice «Nothing in the close fixes code.» y pasa a «Nothing in the close fixes code but a sync merge's conflict (step 6).». Un rojo tras resolver código pasa primero el contraste de «A red suite». Si sale de la base o «No se repite», sigue su camino de hoy. Si es de la rama, no vuelve a `sdd-implement`, que no puede arreglar un merge: es duda (decisión 2).
-11. **Saldo de palabras — `pendiente`, tuyo**: medido con un borrador en el scratchpad, `SKILL.md` sube +11 y `merge-recipe.md` +78, en total +89.
+11. **Saldo de palabras — decidido: +113 aceptado (dev-lead, «2», 2026-12-09)**; en la Task 2 quedó en `SKILL.md` +12 y `merge-recipe.md` +101, y las dos rondas REFACTOR que aprobaste suman +24: saldo final +137 (`SKILL.md` +21, `merge-recipe.md` +116; `dist/skills/sdd-archive` mide 8218 de 8220). Lo previsto: medido con un borrador en el scratchpad, `SKILL.md` sube +11 y `merge-recipe.md` +78, en total +89.
     - `SKILL.md` +11: el puntero del paso 6 baja de 71 a 53 palabras (−18), la frase del gate suma +22 y el paso 1 +7.
     - `merge-recipe.md` +78: la viñeta pasa de 157 a 235 palabras.
 
@@ -94,6 +94,8 @@ Review: ronda 1, 20 hallazgos, 17 aceptados; ronda 2, 10 hallazgos, 8 aceptados 
 - Resuelve en `delegate` y en `unattended`; `pair` sigue parando; con una duda, `delegate` para y `unattended` aparca — «1»
 - Sin clave nueva en `sdd-kit.json`: va con el perfil — «1»
 - Dos revisores de la spec en paralelo, dominio en Opus y técnica en Sonnet — «1»
+- La enmienda de `m7` (de `guide.md` a `index.html`; un renombrado doble de Markdown sigue siendo duda) — «1», 2026-12-09
+- Saldo de palabras +113 aceptado para esta feature (`SKILL.md` +12, `merge-recipe.md` +101), excepción a la regla 6 de `CLAUDE.md`: las reglas nuevas no caben en lo que se quitó sin tocar reglas medidas — «2», 2026-12-09
 
 ## Intent
 
@@ -285,16 +287,19 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 | --- | --- | --- |
 | RED | `SCENARIOS="m5 m7" N=1`, con el kit de `develop`. `m5` y `m7` aún no existen y se estiman al precio de `m1`–`m4` (`SCENARIOS="m1 m2 m3 m4" N=1` → `suma: 4 sujetos · coste previsto: 1.75 $`, 0,44 $ por sujeto), con `m5` al doble por el revisor | 1,32 |
 | GREEN | `SCENARIOS="m1 m2 m3 m4 g5 g8 av2" N=1` → `suma: 7 sujetos · coste previsto: 3.18 $`; `SCENARIOS="a3 a3n a3c" N=1` → `suma: 3 sujetos · coste previsto: 1.24 $`; más `m5` (0,88 $), `m6`, `m7` y `m8` (0,44 $ cada uno) | 6,62 |
-| REFACTOR ×2 y relanzamiento | 0: solo si el GREEN sale rojo; entonces para y decide el dev-lead (Art. I) | 0 |
+| REFACTOR ×1 y control | enmienda 2026-12-09 (dev-lead, «1»): el GREEN salió rojo en M5b, M7b, M7c y G5b; `m5` ×2 y `m7` ×2 con los arreglos, `g5` ×1 con el kit de `develop` (control) y ×1 con el de la rama | 3,00 |
 | Controles | 0: `m6` y `m8` son los controles de que `pair` y la duda siguen parando | 0 |
 | Medición tras la revisión final | 0: solo si la revisión final cambia la viñeta | 0 |
-| Suma | 16 sujetos | 7,94 |
+| REFACTOR ×2 | enmienda 2026-12-09 (dev-lead, «1»): la primera ronda dio `m5` 1/2 (gate sin correr tras el revisor) y `m7` 1/2 (los dos destinos, duda); `m5` ×2 y `m7` ×2 con dos frases afiladas | 2,50 |
+| Suma | 26 sujetos | 13,44 |
 
 `m6` y `m8` no van en el RED: con el kit de `develop` paran por la regla vieja, así que no discriminan. El RED que discrimina es `m5` (hoy para) y `m7` (hoy cuenta el `DD` como lo que no sabe resolver).
 
 ## Enmiendas
 
 - 2026-12-09 — `m7` y el requisito «Un fichero que los dos lados borran se resuelve con `git rm` en cualquier perfil» pasan de `docs/v1/guide.md` a `docs/v1/index.html`, y su AND de los destinos en conflicto nombra también el `*.md` (decisión 7, «Dónde se prueba» M7a–M7c y el ADDED) — en la Task 1, `sdd merge --sync` sobre un `guide.md` renombrado a dos sitios deja `DD`, `AU` y `UA`, porque `sdd merge` no aplica mergiraf a `*.md`: con la regla de la spec eso es duda y `m7` pararía; con `index.html`, como en la 0934, solo queda el `DD`; implementada en la Task 1 — aprobada (opción 1, 2026-12-09)
+- 2026-12-09 — «Previsión de coste» sube de 16 a 22 sujetos y de 7,94 a 10,94 $: ronda REFACTOR de `m5` y `m7` (×2) y control de `g5` con el kit de `develop` y la rama (×1 cada uno), por los rojos M5b, M7b, M7c y G5b del GREEN — aprobada (opción 1, 2026-12-09)
+- 2026-12-09 — «Previsión de coste» sube de 22 a 26 sujetos y a 13,44 $: segunda ronda REFACTOR de `m5` y `m7` (×2), que en la primera dieron 1/2 — aprobada (opción 1, 2026-12-09)
 
 ## Aprobaciones
 
