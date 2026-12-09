@@ -2,11 +2,11 @@
 
 > Índice vivo del trabajo del proyecto: qué se hace ya, qué viene y qué se guarda para luego. Lo escribe `sdd-roadmap` (filas nuevas, orden, descartes) y los cierres (`sdd-archive`) y el corte de `sdd-end-release` (estado de sus filas, la sección de release); lo leen esas mismas skills y `sdd roadmap check`. Borra los bloques de ayuda (`>`) al redactar.
 >
-> **La prioridad es el orden dentro de cada estado**: arriba va antes. No hay columna de prioridad.
+> **La prioridad es el orden por estado**: arriba va antes.
 >
 > **Forma cerrada.** Tres secciones, `## Now`, `## Next` y `## Later`, en ese orden y solo con tablas; la única línea de texto es `Perfil de control: <perfil>`, entre `## Now` y su tabla. La cabecera de las tres tablas es literal: `| Id | Externo | Tarea | Estado | Tras | Tamaño |`. Una celda vacía se escribe `—` (Externo y Tras; en Later, también Tamaño y el brief). Los ids de «Tras» van separados por comas (`0012, 0013`).
 >
-> **Estado**: `⏳` pendiente · `🔄` en curso · `✅` hecha y validada · `🧪 validación diferida a <disparador>` · `⏸️ aparcada: <motivo>`. Cada fila va en la sección de su estado: `✅`/`🧪`/`🔄` en Now, `⏳` en cualquiera, `⏸️` al final de Later; Next solo `⏳`. En Now el orden es `✅`, `🧪`, `🔄`, `⏳`, y las filas de una misma persona (el texto tras `⏳`/`🔄`/`✅`) van juntas; en Later, `⏳` antes de `⏸️`.
+> **Estado**: `⏳` pendiente · `🔄` en curso · `✅` hecha y validada · `🧪 validación diferida a <disparador>` · `⏸️ aparcada: <motivo>`. Cada fila va en la sección de su estado: Now `✅`/`🧪`/`🔄`, Later `⏸️` al final, `⏳` en cualquiera y Next solo `⏳`.
 >
 > **Tamaño**: `S`, `M` o `L`, obligatorio en Now y Next.
 >

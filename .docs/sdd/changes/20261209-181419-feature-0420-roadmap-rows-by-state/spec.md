@@ -167,13 +167,13 @@ Orden canónico de estados: `Now` = `['✅', '🧪', '🔄', '⏳']`; `Later` = 
 
 ## Topes de palabras
 
-> El tope no sube en ninguna (`saldo ≤ 0`, regla 6 de `CLAUDE.md`): lo que la feature añade se compensa dentro de la misma skill. En `sdd-roadmap`, la frase de orden nueva sustituye a «The order of the rows is the priority» (± neutro). En `sdd-archive`, la orden de correr `sort` que se añade a `records.md` se paga apretando la redacción del mismo bullet §Roadmap. En `sdd-templates`, el orden nuevo sustituye «La prioridad es el orden de las filas» y amplía el bloque de Estado, con holgura de sobra en el total. `sdd task done` mide cada fichero que la task cambia y no registra la task si el saldo no cumple; si alguna no llegara a `saldo ≤ 0`, para en el gate. Se mide al implementar (hoy `sin medir`: el texto exacto que entra y sale no está escrito aún).
+> El tope no sube en ninguna (`saldo ≤ 0`, regla 6 de `CLAUDE.md`): lo que la feature añade se compensa dentro de la misma skill. Medido frente a `develop` con `sdd spec words`: `sdd-roadmap` queda en saldo 0 (la frase de orden nueva sustituye a «The order of the rows is the priority» y se retira el aviso de «release section/version in Now», que ya gobiernan §Prepare a release y la plantilla); `sdd-archive` baja 6 (la orden de correr `sort` en `records.md` se paga apretando el bullet §Roadmap); `sdd-templates` queda en saldo 0 (el orden nuevo sustituye «La prioridad es el orden de las filas» y la colocación por estado reemplaza «Later solo admite ⏳ y ⏸️»; la enumeración del orden la da el checker, no el doc). `sdd task done` mide cada fichero que la task cambia y no registra la task si el saldo no cumple; si alguna no llegara a `saldo ≤ 0`, para en el gate.
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `skills/sdd-roadmap` (SKILL.md y total) | sin medir / 3222 skillMd · 3630 total | — | sin cambio, `saldo ≤ 0` |
-| `skills/sdd-archive` (total, por `records.md`) | sin medir / 8251 total | — | sin cambio, `saldo ≤ 0` |
-| `skills/sdd-templates` (total, por `now-next-later-template.md`) | sin medir / 18010 total | — | sin cambio, `saldo ≤ 0` |
+| `skills/sdd-roadmap` (total) | 3156 / 3630 | 474 | sin cambio, `saldo ≤ 0` |
+| `skills/sdd-archive` (total, por `records.md`) | 8001 / 8251 | 250 | sin cambio, `saldo ≤ 0` |
+| `skills/sdd-templates` (total, por `now-next-later-template.md`) | 17932 / 18010 | 78 | sin cambio, `saldo ≤ 0` |
 
 ## Enmiendas
 
