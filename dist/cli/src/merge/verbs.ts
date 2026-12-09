@@ -21,7 +21,7 @@ export const mergeVerb: Verb = {
     'lock-timeout': { type: 'string' },
   },
   async run(args, io) {
-    if (process.env[REVIEW_SESSION_ENV]) {
+    if (process.env[REVIEW_SESSION_ENV] !== undefined) {
       io.err('sdd merge: estás en la sesión de revisión; el cierre es del hilo');
       return 1;
     }

@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -105,6 +106,27 @@ describe('sdd review session', () => {
     expect(args[1]).toMatch(/Ledger: [^ ]*progress\.md/);
   });
 
+  it('resolves a root-relative plan path from a subfolder', async () => {
+    const root = project();
+    mkdirSync(join(root, 'sub'));
+    process.chdir(join(root, 'sub'));
+    expect((await session(join(FOLDER, 'plan.md'))).code).toBe(0);
+    expect(logged().args[1]).toContain(join(root, FOLDER, 'plan.md'));
+  });
+
+  it('the brief names the tasks.md of the change', async () => {
+    const root = project();
+    await session();
+    expect(logged().args[1]).toContain(`Tasks: ${join(root, FOLDER, 'tasks.md')} `);
+  });
+
+  it('without tasks.md the session creates it with its line and exits 0', async () => {
+    const root = project(true);
+    rmSync(join(root, FOLDER, 'tasks.md'));
+    expect((await session(join(FOLDER, 'spec.md'))).code).toBe(0);
+    expect(logged().args[1]).toContain('creating it if missing');
+  });
+
   it('brief names no plan in lite', async () => {
     project(true);
     expect((await session(join(FOLDER, 'spec.md'))).code).toBe(0);
@@ -142,13 +164,25 @@ describe('sdd review session', () => {
   it('exits 1 without a new Revisión final line', async () => {
     project();
     process.env.FAKE_CLAUDE_MODE = 'no-line';
-    expect((await session()).code).toBe(1);
+    const { code, err } = await session();
+    expect(code).toBe(1);
+    expect(err).toContain('sdd review session: tasks.md no ganó una línea «Revisión final:»');
   });
 
   it('exits 1 on an error result', async () => {
     project();
     process.env.FAKE_CLAUDE_MODE = 'error';
-    expect((await session()).code).toBe(1);
+    const { code, err } = await session();
+    expect(code).toBe(1);
+    expect(err).toContain('sdd review session: el informe de la sesión trae is_error');
+  });
+
+  it('says why when claude exits with an error code', async () => {
+    project();
+    process.env.FAKE_CLAUDE_MODE = 'exit-2';
+    const { code, err } = await session();
+    expect(code).toBe(1);
+    expect(err).toContain('sdd review session: claude salió con 2');
   });
 
   it('the brief is a single line', async () => {
@@ -182,12 +216,19 @@ describe('sdd review session', () => {
     expect(existsSync(process.env.FAKE_CLAUDE_LOG as string)).toBe(false);
   });
 
+  it('exits 3 with the variable set but empty', async () => {
+    project();
+    process.env.SDD_REVIEW_SESSION = '';
+    expect((await session()).code).toBe(3);
+    expect(existsSync(process.env.FAKE_CLAUDE_LOG as string)).toBe(false);
+  });
+
   it('exits 1 without claude in the PATH', async () => {
     const root = project();
     const empty = join(dirname(root), 'empty-bin');
     mkdirSync(empty);
     const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
-    process.env[pathKey] = [empty, dirname(process.execPath)].join(delimiter);
+    process.env[pathKey] = empty;
     const io = memoryIo();
     expect(await run(['review', 'session', '--plan', join(FOLDER, 'plan.md'), '--model', MODEL], io)).toBe(1);
     expect([...io.stdout, ...io.stderr].join('\n')).toContain('sdd review session: no encuentro claude en el PATH');
@@ -196,9 +237,25 @@ describe('sdd review session', () => {
   it('kills the session after the time limit', async () => {
     project();
     process.env.FAKE_CLAUDE_MODE = 'silent';
-    const { code, out, err } = await session(join(FOLDER, 'plan.md'), MODEL, 1500);
+    const { code, out, err } = await session(join(FOLDER, 'plan.md'), MODEL, 3000);
     expect(code).toBe(1);
     expect(`${out}\n${err}`).toContain('la sesión de revisión pasó de 120 min');
+    expect(alive(logged().pid)).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32')('stops the session when the verb gets SIGTERM', async () => {
+    const root = project();
+    const bin = join(dirname(root), 'fake-bin');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${FAKE}" "$@"\n`);
+    chmodSync(join(bin, 'claude'), 0o755);
+    const sdd = fileURLToPath(new URL('../../bin/sdd.js', import.meta.url));
+    const env = { ...process.env, FAKE_CLAUDE_MODE: 'silent', PATH: [bin, process.env.PATH].join(delimiter) };
+    const verb = spawn(process.execPath, [sdd, 'review', 'session', '--plan', join(FOLDER, 'plan.md'), '--model', MODEL], { cwd: root, env, stdio: 'ignore' });
+    while (!existsSync(process.env.FAKE_CLAUDE_LOG as string)) await new Promise((wake) => setTimeout(wake, 50));
+    verb.kill('SIGTERM');
+    await new Promise((done) => verb.on('close', done));
+    await new Promise((wake) => setTimeout(wake, 200));
     expect(alive(logged().pid)).toBe(false);
   });
 });

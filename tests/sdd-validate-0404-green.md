@@ -6,8 +6,8 @@ Baterías `tests/batteries/sdd-validate/battery.md` y `tests/batteries/sdd-verif
 | --- | --- | --- | --- |
 | GREEN | `2be84b7c1` | `green/out/` | 14,56 $ |
 | base (control de `c1`) | `develop` | `base/out/` | 0,49 $ |
-| REFACTOR 1 | `863ce0c6e` | `refactor1/out/` | 9,6 $ |
-| REFACTOR 2 | `562b10ff4` (final) | `refactor2/out/` | 15,3 $ |
+| REFACTOR 1 | `863ce0c6e` | `refactor1/out/` | 9,12 $ |
+| REFACTOR 2 | `562b10ff4` (final) | `refactor2/out/` | 15,32 $ |
 
 Las carpetas cuelgan de `.docs/sdd/changes/20261209-103352-feature-0404-review-fresh-session/`; las citas, en el `readings.txt` de cada una.
 

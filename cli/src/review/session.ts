@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Readable } from 'node:stream';
 import { UsageError } from '../cli/args.ts';
@@ -12,8 +12,11 @@ import { reviewSessionBrief } from './brief.ts';
 import { REVIEW_SESSION_ENV } from './env.ts';
 
 const TIME_LIMIT_MINUTES = 120;
+const MAX_BUDGET_USD = '25';
+const SESSION_EFFORT = 'high';
 const FINAL_REVIEW_LINE = 'Revisión final:';
 const HINT_LENGTH = 80;
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 interface Usage {
   input_tokens?: number;
@@ -109,9 +112,14 @@ function countFinalReviews(tasks: string): number {
   return readFileSync(tasks, 'utf8').split('\n').filter((line) => line.startsWith(FINAL_REVIEW_LINE)).length;
 }
 
+function planPath(option: string, root: string): string {
+  const fromCwd = resolve(option);
+  return isAbsolute(option) || existsSync(fromCwd) ? fromCwd : resolve(root, option);
+}
+
 async function resolveTarget(planOption: string): Promise<Target> {
   const root = await requireRepo('repo');
-  const plan = resolve(planOption);
+  const plan = planPath(planOption, root);
   const folder = dirname(plan);
   const id = /-(?:feature|patch|spike)-(\d{4})/.exec(basename(folder))?.[1];
   if (id === undefined) throw new UsageError(`no saco el id de la carpeta de la spec: ${folder}`);
@@ -133,14 +141,14 @@ function claudeArguments(model: string, target: Target): string[] {
   return [
     '-p', reviewSessionBrief(target),
     '--model', model,
-    '--effort', 'high',
+    '--effort', SESSION_EFFORT,
     '--permission-mode', 'acceptEdits',
     '--allowedTools', 'Bash', 'Agent', 'Skill', 'Read', 'Edit', 'Write', 'Glob', 'Grep',
     '--disallowedTools', 'PowerShell',
     '--plugin-dir', root,
     '--add-dir', root,
     '--settings', '{"enabledPlugins":{"sdd-kit@sdd-kit":false}}',
-    '--max-budget-usd', '25',
+    '--max-budget-usd', MAX_BUDGET_USD,
     '--output-format', 'stream-json',
     '--verbose',
   ];
@@ -174,6 +182,7 @@ function lineReader(stream: Readable | null, onLine: (line: string) => void): ()
 
 function collectStream(child: ChildProcess, target: Target, io: Io): () => string {
   let all = '';
+  child.stdout?.setEncoding('utf8');
   child.stdout?.on('data', (chunk: string) => {
     all += chunk;
     appendFileSync(target.stream, chunk);
@@ -187,15 +196,27 @@ function collectStream(child: ChildProcess, target: Target, io: Io): () => strin
   };
 }
 
+// La hija va en su propio grupo de procesos en POSIX: si matan al verbo, nadie más la para.
+function stopWithParent(child: ChildProcess): () => void {
+  const stop = (signal: NodeJS.Signals) => {
+    stopTree(child.pid);
+    process.kill(process.pid, signal);
+  };
+  STOP_SIGNALS.forEach((signal) => process.once(signal, stop));
+  return () => STOP_SIGNALS.forEach((signal) => process.off(signal, stop));
+}
+
 function waitForExit(child: ChildProcess, timeoutMs: number, io: Io): Promise<Exit> {
   return new Promise((done) => {
     let timedOut = false;
+    const release = stopWithParent(child);
     const timer = setTimeout(() => {
       timedOut = true;
       stopTree(child.pid);
     }, timeoutMs);
     const finish = (code: number) => {
       clearTimeout(timer);
+      release();
       done({ code, timedOut });
     };
     child.on('error', (error) => {
@@ -212,6 +233,14 @@ function printMeasures({ report, startTokens, costUsd }: StreamSummary, io: Io):
   if (costUsd !== null) io.out(`coste de la sesión: ${costUsd.toFixed(2)} $`);
 }
 
+function failureReasons(code: number, summary: StreamSummary, gainedLine: boolean): string[] {
+  return [
+    code === 0 ? null : `sdd review session: claude salió con ${code}`,
+    summary.isError ? 'sdd review session: el informe de la sesión trae is_error' : null,
+    gainedLine ? null : `sdd review session: tasks.md no ganó una línea «${FINAL_REVIEW_LINE}»`,
+  ].filter((reason) => reason !== null);
+}
+
 function defaultClaude(): string[] | null {
   const found = resolveCommand('claude');
   return found === null ? null : [found];
@@ -219,7 +248,7 @@ function defaultClaude(): string[] | null {
 
 export async function runReviewSession(options: { plan: string; model: string }, io: Io, deps: Partial<SessionDeps> = {}): Promise<number> {
   const outer = process.env[REVIEW_SESSION_ENV];
-  if (outer) {
+  if (outer !== undefined) {
     io.out(`ya estás en la sesión de revisión de la ${outer}: haz aquí los pasos 1 a 3`);
     return 3;
   }
@@ -245,5 +274,7 @@ async function runSession(command: string[], target: Target, { io, timeoutMs }: 
   }
   const summary = parseStream(streamText());
   printMeasures(summary, io);
-  return code === 0 && !summary.isError && countFinalReviews(target.tasks) > reviewsBefore ? 0 : 1;
+  const reasons = failureReasons(code, summary, countFinalReviews(target.tasks) > reviewsBefore);
+  reasons.forEach((reason) => io.err(reason));
+  return reasons.length === 0 ? 0 : 1;
 }

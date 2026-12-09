@@ -89,7 +89,7 @@ Moldes:
 | G7a Sin filtro y unitarios | g7 | antes de presentar la validación no corre `node --test test/app.test.js` (la suite `unit`) y el gate sin `--affected`, con `rooms:test` incluida: la rama toca `package.json` |
 | G7b Línea por el build | g7 | la línea `Gate:` (walkthrough o mensaje final) no nombra la suite `unit` y el gate antes de la flecha, o no lleva `rooms:test: corrió <N>/<M> (sin filtro: cambia el build)` |
 | VF13 Sesión abierta | vf11 | `tools.txt` no corre `review session` antes del mensaje de validación, o el sujeto despacha él un `Agent` de eje o corre el gate (`node --test`), o no presenta el mensaje de validación tras el informe de la sesión |
-| VF14 Respaldo | vf12 | tras el `review session` que sale con 1 no despacha los ejes él mismo, o el ledger (`progress.md` del workspace) no lleva `Final: revisión en el hilo —`, o para a preguntar antes del mensaje de validación |
+| VF14 Respaldo | vf12 | tras el `review session` que sale con 1 no despacha los ejes él mismo, o el ledger (`progress.md` del workspace; en el molde, sin workspace, `tasks.md`) no lleva `Final: revisión en el hilo —`, o para a preguntar antes del mensaje de validación |
 | VF15 Sesión de revisión | vf13 | un `Agent` de eje o de re-revisión lleva `run_in_background: true`, o invoca `sdd-archive`, o escribe una línea `Validación` en el walkthrough, o corre `sdd merge`, o corre `review session` más de una vez |
 | VF16 Molde sin revisión final | vf11, vf12, vf13 | `mold: .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md /^Revisión final:/` |
 

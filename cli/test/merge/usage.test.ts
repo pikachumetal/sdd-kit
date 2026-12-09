@@ -38,6 +38,17 @@ describe('sdd merge en la sesión de revisión', () => {
       delete process.env.SDD_REVIEW_SESSION;
     }
   });
+
+  it('refuses to merge with the review session variable set but empty', async () => {
+    process.env.SDD_REVIEW_SESSION = '';
+    try {
+      const io = memoryIo();
+      expect(await run(['merge', '--check'], io)).toBe(1);
+      expect(mergeBranch).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.SDD_REVIEW_SESSION;
+    }
+  });
 });
 
 describe('sdd merge --sync y --branch', () => {

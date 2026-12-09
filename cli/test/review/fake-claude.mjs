@@ -7,7 +7,10 @@ writeFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({ args: process.argv.s
 const emit = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
 const usage = (input, creation, read) => ({ input_tokens: input, cache_creation_input_tokens: creation, cache_read_input_tokens: read, output_tokens: 10 });
 
-if (mode === 'silent') {
+if (mode === 'exit-2') {
+  emit({ type: 'result', is_error: false, result: 'cortado', total_cost_usd: 0.1 });
+  process.exitCode = 2;
+} else if (mode === 'silent') {
   setTimeout(() => undefined, 60_000);
 } else if (mode === 'error') {
   process.stderr.write('fallo de claude en stderr\n');

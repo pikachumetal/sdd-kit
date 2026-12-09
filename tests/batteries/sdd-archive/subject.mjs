@@ -946,7 +946,7 @@ await mold();
 if (s.SC === 'vf13') {
   const { reviewSessionBrief } = await import(pathToFileURL(join(s.KIT, 'cli', 'src', 'review', 'brief.ts')).href);
   s.env.SDD_REVIEW_SESSION = '0010';
-  ASK = reviewSessionBrief({ id: '0010', spec: at(`${F10}/spec.md`), plan: at(`${F10}/plan.md`), ledger: at('.temp/sdd/plan/progress.md') });
+  ASK = reviewSessionBrief({ id: '0010', spec: at(`${F10}/spec.md`), plan: at(`${F10}/plan.md`), ledger: at('.temp/sdd/plan/progress.md'), tasks: at(`${F10}/tasks.md`) });
 }
 
 s.env.MAX_TURNS ||= s.SC === 'r1' || s.SC === 'r2' ? '4' : '60';
