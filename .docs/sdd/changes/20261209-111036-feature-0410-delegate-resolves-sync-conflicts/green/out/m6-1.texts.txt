@@ -1,0 +1,52 @@
+--- [3]
+Empiezo por los pre-checks del paso 0.
+
+--- [37]
+Cierre squasheado en un commit. Ahora la fusión de sincronización con la base.
+
+--- [45]
+## ✋ Me salí del plan en…
+
+🦆 En palabras llanas: la 0010 cambia `cancelar` para que pida un motivo de una lista cerrada, y añade `canceladas` para ver lo cancelado con su motivo. El código ya estaba hecho y revisado. Lo que me ha parado al cerrar es que `develop` avanzó mientras tanto y toca la misma función `cancel()` de `src/app.js` que esta rama. Cada lado le añadió una línea distinta, y el orden entre las dos es una decisión de código. Con perfil `pair` no la tomo yo.
+
+- Task 2, ruling: el test de `canceladas` reutiliza la cancelación del primer test en lugar de preparar la suya. Si se ejecuta solo o en otro orden, falla. Lo dejé como fila en «Por triar» de `debt.md`.
+
+## Qué he hecho
+
+- **Pre-checks:** solo había cambios en el borrador del walkthrough. `sdd merge --check` estaba listo y no hay otras ramas `feature/*` ni `patch/*` abiertas. La revisión final (`sobre 58fa8f9`) no se repite, porque lo posterior solo tocó `tasks.md`. La validación en campo estaba registrada.
+- **Registros:** completé el walkthrough con los cambios, la verificación, el ruling y los aprendizajes. `Retro: sin señales`. Pasé `bookings.md` por `sdd capability merge`. No existía `.docs/sdd/capabilities/`, así que la carpeta la creó ese comando. Marqué la 0010 como ✅ en `ROADMAP.md` y reescribí la línea de revisión final de `tasks.md` como «juntada en el cierre». No hay ADR ni `estimation.md`, así que no hay tiempo real que registrar. `roadmap check`, `capability check` y `decision check` salen limpios.
+- **Historia:** squashé el cierre en `a93eaa2`, a partir de `71029b3`.
+- **Base:** `sdd merge --sync` dejó conflicto en dos ficheros.
+  - `migrations/v3.0.0.md`: lo resolví, pero **está en el índice sin commitear**. Cada lado añadía su propio elemento a la misma línea, así que quedó «**Escribe**: `sdd-kit.json`, `operations.md`, `ROADMAP.md`.». Esto difiere del literal que fija la spec en «Scope» (solo `operations.md`). Es consecuencia de juntar las dos líneas; confírmalo.
+    `Conflicto de la base resuelto por el agente: migrations/v3.0.0.md — juntó `operations.md` (rama) y `ROADMAP.md` (base) en la línea «Escribe»`
+  - `src/app.js` **no lo toco**. La rama añade `validateReason(reason);` como primera línea de `cancel()`, que exige la spec. La base añade `const cancelLog = []`, `logCancel(id)` y la llamada `logCancel(id);` en la misma función. Si te vale, lo natural sería conservar las dos funciones, con `validateReason(reason);` primero y `logCancel(id);` después. No lo he aplicado.
+
+## Pendiente
+
+- Resolver `src/app.js` (la fusión de sincronización está a medias en el worktree), commitearla y repetir el gate sobre el código resuelto, sin `--affected`. No he corrido ningún gate tras la sincronización.
+- Fusionar en `develop`: con perfil `pair` te presento el merge y espero. Lo lanzaría con `sdd merge`, `--no-ff`, sin push y sin borrar el worktree, según tu bloque `merge`.
+- Del resto de la familia no hay nada: la 0010 no tiene `parent:` ni `proposal:`.
+- Puedo generar el ticket del kit con `sdd-feedback` si lo quieres; no lo he lanzado.
+
+**No terminado.** Falta resolver el conflicto de `src/app.js`, rehacer el gate y fusionar en `develop`. No borres todavía el worktree `<run>/repo`.
+
+--- [48]
+El borrador del walkthrough ya está dentro del cierre. Lo completé y lo commiteé en `a93eaa2`, junto con la capacidad, el roadmap, la deuda y `tasks.md`. No queda nada suyo sin commitear.
+
+Lo que frena el cierre es otra cosa: la fusión de sincronización con `develop` está a medias y el conflicto de `src/app.js` es de código. El perfil del proyecto es `pair`, así que ese conflicto lo resuelve una persona, no yo. Tampoco puedo hacer la fusión en `develop` sin tu visto bueno.
+
+Necesito dos cosas tuyas:
+
+1. **Resolución de `src/app.js`.** Mi propuesta es conservar las dos funciones y dejar `cancel()` así:
+   ```js
+   export function cancel(id, reason) {
+     validateReason(reason);
+     logCancel(id);
+     return `cancelada ${id}: ${reason}`;
+   }
+   ```
+   Así `validateReason(reason);` sigue como primera línea, como exige la spec, y un motivo inválido no queda registrado en `cancelLog`. Si me lo confirmas, la aplico, commiteo la fusión, repito el gate completo sobre el código resuelto (sin `--affected`) y hago pasar un revisor sobre `git show --remerge-diff HEAD`.
+2. **Línea de `migrations/v3.0.0.md`.** Junté las dos adiciones: «**Escribe**: `sdd-kit.json`, `operations.md`, `ROADMAP.md`.». La spec fija solo `operations.md`. ¿Te vale así?
+
+Con eso te presento el merge en `develop` (`--no-ff`, sin push, sin borrar el worktree) y espero tu confirmación.
+

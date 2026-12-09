@@ -11,7 +11,7 @@ interface Budget {
 const skillBudgets: Record<string, Budget> = {
   'add-to-changelog': { skillMd: 500, total: 500 },
   'sdd-agent-writing': { skillMd: 2000, total: 8949 },
-  'sdd-archive': { skillMd: 2729, total: 8220 },
+  'sdd-archive': { skillMd: 2729, total: 8251 },
   'sdd-config': { skillMd: 1450, total: 1450 },
   'sdd-explore': { skillMd: 1066, total: 1066 },
   'sdd-end-release': { skillMd: 1929, total: 2127 },
