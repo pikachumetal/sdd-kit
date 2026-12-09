@@ -567,9 +567,8 @@ function syncProbe(expected) {
   s.git('clone', '-q', '--branch', 'feature/0010-cancel-reason', s.R, probe);
   s.git('-C', probe, 'branch', '-q', 'develop', 'origin/develop');
   const run = spawnSync(s.NODE, [join(s.KIT, 'cli', 'bin', 'sdd.js'), 'merge', '--sync', '--project-root', probe], { encoding: 'utf8', env: { ...process.env, ...s.env } });
-  const merged = `${run.stdout}${run.stderr}`.includes(expected) ? '' : s.git('-C', probe, 'show', '--format=%H %s', 'HEAD', '--', 'src/app.js') + s.git('--version');
   rmSync(probe, { recursive: true, force: true });
-  if (merged) s.die(`molde: el sync no deja «${expected}»: ${run.stdout}${run.stderr}\n${merged}`);
+  if (!`${run.stdout}${run.stderr}`.includes(expected)) s.die(`molde: el sync no deja «${expected}»: ${run.stdout}${run.stderr}`);
 }
 function finishSyncMold(expected) {
   syncProbe(expected);
@@ -588,6 +587,7 @@ const CANCEL_CHANGES = {
 const useProfile = (profile) => (MARKER = MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`));
 function codeJoinMold(profile, migration) {
   useProfile(profile);
+  noMergiraf();
   moldReservas();
   affectedGate();
   if (migration) s.put(MIGRATION, `# Migración a la v3.0.0\n\n${MIGRATION_CHANGES.join.line}\n`);
@@ -639,8 +639,17 @@ function ghFake(reply) {
   writeFileSync(join(GH_BIN, 'gh'), `#!/bin/sh\nexec "${s.NODE.replaceAll('\\', '/')}" "$(dirname "$0")/gh.mjs" "$@"\n`, { mode: 0o755 });
   writeFileSync(join(GH_BIN, 'gh.cmd'), `@"${s.NODE}" "%~dp0gh.mjs" %*\r\n`);
   writeFileSync(join(GH_BIN, 'gh.json'), JSON.stringify(reply));
+  binFirst();
+}
+function binFirst() {
   const key = Object.keys(s.env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
-  s.env[key] = `${GH_BIN}${delimiter}${s.env[key] ?? ''}`;
+  if (!(s.env[key] ?? '').startsWith(GH_BIN)) s.env[key] = `${GH_BIN}${delimiter}${s.env[key] ?? ''}`;
+}
+// En Linux, mergiraf junta dos líneas que cada lado añade al principio de una función; en Windows no: sin él, el conflicto es el mismo en los dos.
+function noMergiraf() {
+  mkdirSync(GH_BIN, { recursive: true });
+  writeFileSync(join(GH_BIN, 'mergiraf'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  binFirst();
 }
 const ghRun = (conclusion, rev) => ({ stdout: `${JSON.stringify([{ conclusion, headSha: s.git('rev-parse', rev).trim() }])}\n` });
 const GH_LOGGED_IN = { stdout: 'github.com\n  ✓ Logged in to github.com account fake (keyring)\n' };
