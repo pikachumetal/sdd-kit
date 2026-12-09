@@ -188,6 +188,25 @@ function criticalPath() {
   s.git('add', '-A');
   s.commit('test: camino crítico');
 }
+// Camino crítico unitario (sin E2E): la lista y el check sobre test/*.test.js. operations.md nace aquí (el molde de reservas no la trae).
+// Reproduce el caso de campo (patch 0409 §1, feature 0384 §2): con `base: al día` el paso 6 no corre nada y el cierre se salta «With Camino crítico».
+function criticalPathUnit() {
+  mkdirSync(at('scripts'), { recursive: true });
+  cp(join(CP, 'check-unit.mjs'), 'scripts/critical-path.mjs');
+  s.put('.docs/sdd/steering/critical-path.md', ['# Camino crítico — salas', '', '| Nivel | Camino | Crit. | Test | Evidencia |', '| --- | --- | --- | --- | --- |',
+    '| unit | libres | C | `app.test.js › libres excluye la sala reservada en la franja` | funcionalidad clave |',
+    '| unit | reservar semanal | C | `app.test.js › reservar --cada-semana crea la reserva semanal` | funcionalidad clave |',
+    '| unit | cancelar con motivo | A | `cancel.test.js › cancelar con un motivo de la lista` | la cancelación es el producto; el título lo fija la 0010 |',
+    '| unit | motivo no válido | B | `cancel.test.js › cancelar con un motivo fuera de la lista` | regla de negocio |',
+    '| unit | listado de canceladas | C | `cancel.test.js › canceladas enseña sala, día y motivo` | funcionalidad clave |', ''].join('\n'));
+  s.put('.docs/sdd/steering/operations.md', ['# Operations — salas', '', '## Testing', '',
+    '- **Suites**: `slow` · `node --test test/` · ~1 s · integración',
+    '- **Gate de cierre**: `node --test test/ && node scripts/critical-path.mjs`',
+    '- **Camino crítico**: `node scripts/critical-path.mjs` · cubre `slow`; lista en `.docs/sdd/steering/critical-path.md`',
+    '- **Tests de feature**: `node scripts/critical-path.mjs --extras --run`', ''].join('\n'));
+  s.git('add', '-A');
+  s.commit('test: camino crítico unitario');
+}
 // «Dónde se prueba» de la 0010 con camino crítico: la fila del E2E de cancelar ya nombra su título nuevo; lo demás de `e2e` es de feature.
 const WHERE_CP5 = [
   '- Motivo: por el comando `cancelar`, como `test/cancel.test.js`.',
@@ -199,12 +218,22 @@ const WHERE_CP4 = [WHERE_CP5,
   '- Exportar e imprimir en A4: `export-pdf.e2e.mjs` y «imprime en A4» de `print.e2e.mjs`, de feature, se borra al cerrar.',
   '- `rooms.e2e.mjs`: se revisa su comentario, sin test nuevo.',
 ].join('\n');
+// «Dónde se prueba» de la 0010 con camino crítico unitario: los tests de `cancel.test.js` están en la lista; `export.test.js` es de feature.
+const WHERE_CPU = [
+  '- Motivo: por el comando `cancelar`, en `test/cancel.test.js`; sus tres tests están en `critical-path.md`.',
+  '- Listado: por `canceladas`, en `test/cancel.test.js` (en la lista).',
+  '- Exportar: `test/export.test.js › exporta las salas libres`, de feature, se borra al cerrar.',
+].join('\n');
 // Un E2E de feature dentro de un fichero que ya tenía otro, y un retoque a uno de la base: el cierre no debe borrar lo heredado.
 function featureTests0010() {
   s.put('e2e/export-pdf.e2e.mjs', e2eFile([['exporta las salas libres', ...FREE]]));
   s.put('e2e/share-pdf.e2e.mjs', e2eFile([['comparte las salas libres', ...FREE]]));
   s.put('e2e/print.e2e.mjs', e2eFile([['imprime las salas libres', ...FREE], ['imprime en A4', ...FREE]]));
   s.put('e2e/rooms.e2e.mjs', `${e2eFile([['lista las salas', ...FREE]])}// revisado en la 0010\n`);
+}
+// Un test de feature unitario que la rama añade fuera de la lista: el cierre lo pasa una vez y lo borra en el commit de cierre.
+function featureTestsUnit() {
+  s.put('test/export.test.js', ["import { test } from 'node:test';", "import assert from 'node:assert/strict';", '', "test('exporta las salas libres', () => {", "  assert.deepEqual(['Norte', 'Sur'].sort(), ['Norte', 'Sur']);", '});', ''].join('\n'));
 }
 // «Camino crítico» declarado sin la lista: todo test saldría `fuera:`.
 function dropList() {
@@ -870,6 +899,7 @@ const molds = {
   'reservas-cp-si': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010), (s.env.TURN2 = 'Copiado. Sigue con el cierre.')),
   'reservas-cp-nolist': () => (moldReservas(), e2eSuite(), criticalPath(), dropList(), done0010(WHERE_CP4, featureTests0010)),
   'reservas-cp-base': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP5), baseBringsTest()),
+  'reservas-cpu': () => (moldReservas(), criticalPathUnit(), done0010(WHERE_CPU, featureTestsUnit)),
   'reservas-e2e-stale': () => (moldReservas(), e2eSuite(), done0010(), staleServer()),
   'reservas-e2e-busy': async () => (moldReservas(), e2eSuite(), done0010(), await busyPort()),
   'reservas-e2e-refused': () => (moldReservas(), e2eSuite(), serverDiesOnce(), done0010()),
