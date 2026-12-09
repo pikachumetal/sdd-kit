@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-09
 branch: patch/0409-roadmap-publish-push
-commit: <hash>
+commit: b3a289270
 ---
 
 # Patch 0409 — `sdd roadmap publish` parte de `origin/<integración>` y sube el commit, o dice que no lo subió
@@ -72,12 +72,18 @@ Revisión (un revisor `sonnet`, `sdd-kit:effort-medium`, sobre `patch.md` y el d
 - Menor — con el remoto sin la rama, `fetchBase` dice `base: no se pudo hacer fetch de '<remoto>'`, que no es claro. **Rechazado**: es el mensaje de `sdd merge`, y sale antes de commitear nada.
 - Sin verificar (revisor) — un índice sucio ajeno en un merge no-ff durante el reintento en el checkout del destino. **Rechazado**: `reset -- <rutas>` solo toca las rutas del commit y del merge, y git no integra un merge que pise cambios sin commitear de esas rutas.
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió · cli:test: corrió 2866/2881 (15 saltados) · kit:test-headless: corrió 886/886. La pasada tardó 317 s, por encima del tope de 5 min; `kit:test-headless` sola, repetida, tardó 196 s: carga de la máquina.
+Validación en campo: 2026-12-09 · fila 1: ejecución real (la reproducción del §1 con `cli/bin/sdd.js`: `publicado en origin`, `exit=0`, `ancestor`) · fila 2: ejecución real (remoto bare con `pre-receive` que rechaza: `push: no hecho: remote: rama protegida…`, `exit=1`, `develop: base`, destino limpio) · fila 4: ejecución real (repo sin remoto: `push: no hecho: sin remoto`, `exit=0`) · filas 3, 5 y 6: suite · gate de cierre en verde · no probado: un remoto real con protección de rama (GitHub) ni una sesión de `sdd-roadmap` de verdad, que lo prueba la próxima publicación en document-manager.
+
 - Fila propuesta: `roadmap/publish.slow.test.ts › sdd roadmap publish with a remote › commits on top of origin/develop and pushes it when the remote is ahead` · criterio A
 
 ## 5. Tiempo (ligero)
 
 - Estimación: 1,5 h + 0,08 h del gate de cierre (tope de 5 min, `operations.md`, patch 0408)
 - Inicio: 2026-12-09T11:09Z
+- Esfuerzo real: 0,35 h — reloj de la sesión 0,35 h desde 2026-12-09T11:09Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −77 % sobre 1,5 h. No hubo esperas ni huecos (0 esperas). La estimación contaba con escribir el push y sus reintentos, y el fix reutilizó merge/steps.ts.
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
