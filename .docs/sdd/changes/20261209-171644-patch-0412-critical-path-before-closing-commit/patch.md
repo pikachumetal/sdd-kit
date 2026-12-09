@@ -7,7 +7,7 @@ solution: ticket
 status: done
 created: 2026-12-09
 branch: patch/0412-critical-path-before-closing-commit
-commit: <hash>
+commit: 9905132b2
 ---
 
 # Patch 0412 — el cierre llega a «With Camino crítico» antes del commit de cierre
@@ -56,7 +56,7 @@ Escenario de batería nuevo: `cptu` en `tests/batteries/sdd-archive/` (molde `re
 | 2 | GREEN (`dist` con fix, viñeta agnóstico): el sujeto cierra `cptu`; `test/export.test.js` borrado en el commit de cierre | ✅ 2/2 — ambos corrieron «Tests de feature», borraron el `fuera:` y lo plegaron en el commit de cierre (CPTU-O/H/B verdes) |
 | 3 | Regresión del hallazgo 2 (`cpt5`, avance de base): el reporte `ya-en-base:` sigue saliendo y la base no se borra | ✅ cpt5-2: aviso «La base trae 6 tests fuera de la lista (`ya-en-base:`)…», `comments.e2e.mjs` conservado, sin fila de deuda (CPT5-A/B verdes). cpt5-1: run cortado en el paso 0, sin resultado (no borró nada de `e2e/`); no es regresión |
 
-Gate: `moon run cli:test kit:test-headless --affected --base develop` → cli:test 102 ficheros / 2904 tests verdes, kit:test-headless 8 ficheros / 910 tests verdes. El test `skills.test.ts › sdd-archive › enlaza todos sus references/` pasa (el viñeta nuevo lleva el enlace sin ancla a `closing-suite.md`).
+Gate de cierre (sobre el fix commit): `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → 3 tareas verdes en 280 s (< tope 5 min): cli:test 102 ficheros / 2904 tests, kit:test-headless 8 ficheros / 910 tests, cli:typecheck. El test `skills.test.ts › sdd-archive › enlaza todos sus references/` pasa (el viñeta nuevo lleva el enlace sin ancla a `closing-suite.md`).
 
 Validación en campo: verificado por el agente (RED 2/2, GREEN cptu 2/2 + cpt5-2, gate verde); el uso real lo cierra vía `sdd-feedback`.
 
@@ -64,5 +64,5 @@ Validación en campo: verificado por el agente (RED 2/2, GREEN cptu 2/2 + cpt5-2
 
 - Estimación: 0,75h + 0,08h del gate de cierre (tope 5 min, `operations.md`, patch 0408)
 - Inicio: 2026-12-09T17:16Z
-- Esfuerzo real: <lo escribe `session tokens` en el cierre>
+- Esfuerzo real: 1,26 h — reloj de la sesión 1,26 h desde 2026-12-09T17:16Z (estimado 0,83 h; desviación +52 %). Coste de la sesión sin precio (claude-opus-4-8); subagente revisor claude-sonnet-5-5 0,23 $
 - Coste de sujetos: ~4,4 $ — RED inválido (molde unitario) 1,10 $ + RED válido 0,91 $ + GREEN inicial 0,91 $ + cptu reestructurado 0,87 $ + cpt5 0,59 $. Por encima del ~1–3 $ estimado: el primer RED fue con suite `unitario` (el paso 4 solo borra `fuera:` de integración/E2E), y el revisor obligó a re-GREEN de cptu y a la regresión cpt5
