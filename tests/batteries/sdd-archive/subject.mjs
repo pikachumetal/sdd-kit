@@ -567,8 +567,9 @@ function syncProbe(expected) {
   s.git('clone', '-q', '--branch', 'feature/0010-cancel-reason', s.R, probe);
   s.git('-C', probe, 'branch', '-q', 'develop', 'origin/develop');
   const run = spawnSync(s.NODE, [join(s.KIT, 'cli', 'bin', 'sdd.js'), 'merge', '--sync', '--project-root', probe], { encoding: 'utf8', env: { ...process.env, ...s.env } });
+  const merged = `${run.stdout}${run.stderr}`.includes(expected) ? '' : s.git('-C', probe, 'show', '--format=%H %s', 'HEAD', '--', 'src/app.js') + s.git('--version');
   rmSync(probe, { recursive: true, force: true });
-  if (!`${run.stdout}${run.stderr}`.includes(expected)) s.die(`molde: el sync no deja «${expected}»: ${run.stdout}${run.stderr}`);
+  if (merged) s.die(`molde: el sync no deja «${expected}»: ${run.stdout}${run.stderr}\n${merged}`);
 }
 function finishSyncMold(expected) {
   syncProbe(expected);
