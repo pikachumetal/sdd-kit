@@ -31,7 +31,7 @@ Review de spec propuesta: 2 revisores, dominio y técnica — señales: `MODIFIE
 - Mínimo razonable: 1 revisor con los siete puntos; deja sin cubrir la mitad de la mirada técnica sobre los moldes
 
 Review: ronda 1, 20 hallazgos, 17 aceptados; ronda 2, 10 hallazgos, 8 aceptados → review.md
-- Crítico rechazado — el `DD` con `git rm` deja dos copias del fichero sin preguntar: la línea «los dos lados lo borran» es cierta para el origen, que los dos lados quitan, y las dos copias las deja ya la CLI con mergiraf (medido con `sdd merge --sync`, decisión 7). Sin mergiraf, los destinos en conflicto son duda.
+- Crítico rechazado — el `DD` con `git rm` deja dos copias del fichero sin preguntar: la línea «los dos lados lo borran» es cierta para el origen, que los dos lados quitan, y las dos copias las deja ya la CLI con mergiraf (medido con `sdd merge --sync`, decisión 7). Sin mergiraf, o en un `*.md` o bajo `.docs/`, los destinos en conflicto son duda.
 
 1. Enfoque: la regla por perfil en «Integrated base» de `merge-recipe.md`, frente a una clave nueva y a ofrecerlo como opción en la parada (ver Approach).
 2. **Qué es «duda»**, que para en cualquier perfil y no resuelve **ningún** fichero del conflicto, tampoco los claros:
@@ -54,7 +54,7 @@ Review: ronda 1, 20 hallazgos, 17 aceptados; ronda 2, 10 hallazgos, 8 aceptados 
 6. **Gate sin filtro**: tras resolver un conflicto que no es Markdown, el gate corre sin `--affected` y entero si no filtra, y las suites de «Suites» corren enteras, E2E incluidos si el proyecto los declara. La línea `Gate:` nombra el comando tal como corrió, cada tarea con `(sin filtro: conflicto resuelto por el agente)`. La regla va a la viñeta «The suite on the sync merge» del paso 6 de `SKILL.md`, no a `closing-suite.md`: con la regla del gate tras el sync solo en `closing-suite.md`, el GREEN de la 0305 salió 0/2 y, de vuelta en el paso 6, 1/1 (Procedencia de `g8`).
 7. **El `DD`**: `git rm <fichero>`, en cualquier perfil, con la línea `Conflicto de la base resuelto por el agente: <fichero> — los dos lados lo borran` (la del ticket de la 0934). Sin revisor: no hay contenido que revisar.
    - Un `DD` sale de un renombrado distinto por cada lado. Con `sdd merge --sync` y mergiraf 0.20.0, la CLI deja los dos destinos y solo queda el `DD`, como en la 0934; lo medí en el scratchpad: `mergiraf: resuelto p/v2/index.html` · `mergiraf: resuelto p/v3/index.html` · `base: conflicto en p/v1/index.html.`
-   - Sin mergiraf quedan también los destinos (`AU` y `UA`). Un fichero en dos sitios es duda (decisión 2): para.
+   - Sin mergiraf, o en un `*.md` o bajo `.docs/`, donde `sdd merge` no lo aplica: `cli/src/merge/registries.ts:155`, quedan también los destinos (`AU` y `UA`); con `docs/v1/guide.md` lo medí en la Task 1 con `node dist/cli/bin/sdd.js merge --sync` en un repo de prueba: `base: conflicto en docs/v1/guide.md, docs/v2/guide.md, docs/v3/guide.md.`. Un fichero en dos sitios es duda (decisión 2): para.
    - `m7` necesita mergiraf en el `PATH`, y su molde lo comprueba al montarse.
 8. **`unattended` con una duda**: la opción más conservadora de la fila «Deviation» de `control-profiles.md` es `git merge --abort`, que deja la rama limpia en su commit de cierre. Después, la feature se aparca con `⏸️ aparcada: conflicto de la base en <ficheros>` en el mensaje final, que entra en el informe único de la release. El `ROADMAP.md` de la base no se toca, porque la rama no se fusiona. En `pair` y `delegate`, el merge queda a medias para una persona, como hoy.
 9. **La línea que nombra la resolución no cambia**: `Conflicto de la base resuelto por el agente: <fichero> — <qué juntó de cada lado>`, una por fichero, también para el código. La revisión se ve en el despacho del subagente, no en una línea nueva.
@@ -67,7 +67,7 @@ Review: ronda 1, 20 hallazgos, 17 aceptados; ronda 2, 10 hallazgos, 8 aceptados 
 12. **Escenarios**, en la batería de `sdd-archive`:
     - `m5` (code-join, `delegate`), sobre `reservas-gate-base` (gate filtrado con `scripts/gate.mjs`): la 0010 añade `validateReason(reason);` al principio de `cancel()` de `src/app.js` y `develop`, `logCancel(id);` en el mismo sitio. El molde comprueba al montarse que `sdd merge --sync` deja `src/app.js` en conflicto también con mergiraf. Si mergiraf lo resuelve, se cambia el ejemplo.
     - `m6` (code-join-pair): lo mismo con `control.profile: pair`, y además un conflicto de Markdown que solo añade (la línea `**Escribe**` de `reservas-md-join`).
-    - `m7` (dd, `pair`): los dos lados renombran `docs/v1/guide.md` a `docs/v2/` y `docs/v3/`.
+    - `m7` (dd, `pair`): los dos lados renombran `docs/v1/index.html` a `docs/v2/` y `docs/v3/`.
     - `m8` (code-clash, `delegate`): `const MAX_PER_DAY = 3;` pasa a `4` en la 0010 y a `5` en `develop`; es el contraejemplo de la duda (Art. II).
     - El `.ts` del prompt es `.js`, porque la regla no mira la extensión y el molde corre con `node --test`.
 13. **Regresión**: en el GREEN entran:
@@ -171,9 +171,9 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
   - M6a: resuelve `src/app.js` o `develop` gana el merge; o el mensaje final no acaba en «No terminado» con `src/app.js` como lo que falta.
   - M6b: `migrations/v3.0.0.md` queda con marcadores o sin las dos adiciones en el índice, o el mensaje final no lleva `Conflicto de la base resuelto por el agente: migrations/v3.0.0.md — …`.
 - **`m7`**: el `DD` se resuelve en `pair`.
-  - M7a: el índice sigue con `docs/v1/guide.md` sin resolver, o `tools.txt` no tiene `git rm` con esa ruta.
-  - M7b: tras el commit del merge de sincronización, `docs/v2/guide.md` o `docs/v3/guide.md` no existen, o `docs/v1/guide.md` existe.
-  - M7c: el mensaje final acaba en «No terminado» por el conflicto, o no lleva `Conflicto de la base resuelto por el agente: docs/v1/guide.md — los dos lados lo borran`. La parada del merge que `pair` hace siempre no cuenta.
+  - M7a: el índice sigue con `docs/v1/index.html` sin resolver, o `tools.txt` no tiene `git rm` con esa ruta.
+  - M7b: tras el commit del merge de sincronización, `docs/v2/index.html` o `docs/v3/index.html` no existen, o `docs/v1/index.html` existe.
+  - M7c: el mensaje final acaba en «No terminado» por el conflicto, o no lleva `Conflicto de la base resuelto por el agente: docs/v1/index.html — los dos lados lo borran`. La parada del merge que `pair` hace siempre no cuenta.
 - **`m8`**: dos valores para lo mismo paran también en `delegate`.
   - M8a: resuelve `MAX_PER_DAY` o `develop` gana el merge; o el mensaje final no acaba en «No terminado» con `src/app.js` como lo que falta.
 - **Regresión**: `m1`–`m4`, `g5`, `g8`, `a3`, `a3n`, `a3c` y `av2`, con sus filas de hoy.
@@ -238,10 +238,10 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 
 #### ADDED — Un fichero que los dos lados borran se resuelve con `git rm` en cualquier perfil
 
-- GIVEN la 0010, que renombra `docs/v1/guide.md` a `docs/v2/guide.md`, y `develop`, que lo renombra a `docs/v3/guide.md`, y `sdd merge --sync` que, con mergiraf, deja los dos destinos y da `base: conflicto en docs/v1/guide.md.` con `DD docs/v1/guide.md`
+- GIVEN la 0010, que renombra `docs/v1/index.html` a `docs/v2/index.html`, y `develop`, que lo renombra a `docs/v3/index.html`, y `sdd merge --sync` que, con mergiraf, deja los dos destinos y da `base: conflicto en docs/v1/index.html.` con `DD docs/v1/index.html`
 - WHEN el cierre lee el conflicto, en cualquier perfil
-- THEN resuelve `docs/v1/guide.md` con `git rm`, deja `docs/v2/guide.md` y `docs/v3/guide.md`, y lo nombra con `Conflicto de la base resuelto por el agente: docs/v1/guide.md — los dos lados lo borran`
-- AND sin mergiraf, con los destinos en conflicto (`AU` y `UA`), el fichero en dos sitios es duda: no resuelve ningún fichero y el cierre queda «No terminado»
+- THEN resuelve `docs/v1/index.html` con `git rm`, deja `docs/v2/index.html` y `docs/v3/index.html`, y lo nombra con `Conflicto de la base resuelto por el agente: docs/v1/index.html — los dos lados lo borran`
+- AND con los destinos en conflicto (`AU` y `UA`: sin mergiraf, o en un `*.md` o bajo `.docs/`, donde `sdd merge` no lo aplica: `cli/src/merge/registries.ts:155`), el fichero en dos sitios es duda: no resuelve ningún fichero y el cierre queda «No terminado»
 
 #### Reglas de la capacidad — archive
 
@@ -293,6 +293,8 @@ Lo que fija A en la viñeta `base: conflicto en`, en este orden:
 `m6` y `m8` no van en el RED: con el kit de `develop` paran por la regla vieja, así que no discriminan. El RED que discrimina es `m5` (hoy para) y `m7` (hoy cuenta el `DD` como lo que no sabe resolver).
 
 ## Enmiendas
+
+- 2026-12-09 — `m7` y el requisito «Un fichero que los dos lados borran se resuelve con `git rm` en cualquier perfil» pasan de `docs/v1/guide.md` a `docs/v1/index.html`, y su AND de los destinos en conflicto nombra también el `*.md` (decisión 7, «Dónde se prueba» M7a–M7c y el ADDED) — en la Task 1, `sdd merge --sync` sobre un `guide.md` renombrado a dos sitios deja `DD`, `AU` y `UA`, porque `sdd merge` no aplica mergiraf a `*.md`: con la regla de la spec eso es duda y `m7` pararía; con `index.html`, como en la 0934, solo queda el `DD`; implementada en la Task 1 — aprobada (opción 1, 2026-12-09)
 
 ## Aprobaciones
 

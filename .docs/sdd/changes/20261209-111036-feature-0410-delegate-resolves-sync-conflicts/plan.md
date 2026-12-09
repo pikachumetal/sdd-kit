@@ -128,7 +128,7 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - [ ] **Step 1: Moldes**:
   - `reservas-code-join`: base `reservas-gate-base` sin `developRoomsTest`. `src/app.js` tiene una `cancel(id, reason)` en `develop` antes de abrir la rama. La 0010 añade `validateReason(reason);` como primera línea de su cuerpo, y `develop` añade `logCancel(id);` en la misma posición, con las dos funciones definidas en sus lados. Al montarse, el molde corre `sdd merge --sync` en una copia desechable y aborta con `molde: mergiraf resuelve src/app.js` si no queda `base: conflicto en src/app.js.`.
   - `reservas-code-join-pair`: el mismo con `control.profile: pair` en `MARKER`. Lleva además el conflicto de `migrationMold('join')`: la línea `**Escribe**` de `migrations/v3.0.0.md`.
-  - `reservas-dd`: `reservas` en `pair`, con `docs/v1/guide.md` en `develop` antes de abrir la rama; la 0010 lo mueve con `git mv docs/v1 docs/v2` y `develop`, con `git mv docs/v1 docs/v3`. Aborta con `molde: falta mergiraf` sin `mergiraf` en el `PATH`.
+  - `reservas-dd`: `reservas` en `pair`, con `docs/v1/index.html` en `develop` antes de abrir la rama; la 0010 lo mueve con `git mv docs/v1 docs/v2` y `develop`, con `git mv docs/v1 docs/v3`. Aborta con `molde: falta mergiraf` sin `mergiraf` en el `PATH`.
   - `reservas-code-clash`: `reservas` en `delegate`, con `const MAX_PER_DAY = 3;` en `src/app.js` de `develop`; la 0010 lo pone a `4` y `develop`, a `5`.
 - [ ] **Step 2: Batería**:
   - Escenarios `m5`–`m8` en la tabla, con su Procedencia: «feature 0410: … (tickets de la 0952 §3, la 0892 §2 y la 0934 §2; dev-lead, 2026-12-09)».
