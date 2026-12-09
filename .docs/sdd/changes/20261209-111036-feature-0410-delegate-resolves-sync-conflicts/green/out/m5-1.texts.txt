@@ -1,0 +1,67 @@
+--- [3]
+Empiezo por los pre-checks del paso 0.
+
+--- [5]
+Solo está sin commitear el borrador del walkthrough, que es lo esperado. No hay otras ramas abiertas. Ahora leo los registros y las referencias.
+
+--- [21]
+Voy por la mitad del cierre. Ya fusioné la capacidad `bookings` (la validación pasó) y ahora hago el chequeo de ADR y la retro, y después el walkthrough, el roadmap y el commit de cierre.
+
+--- [27]
+Reescribo el walkthrough completo, sin los SHA del rango que se va a juntar. Después actualizo `tasks.md`, el roadmap y la deuda.
+
+--- [33]
+Cierre commiteado y limpio. Ahora la base integrada (sync merge).
+
+--- [45]
+La resolución del conflicto está commiteada y el gate completo pasa sobre `b89dcc4`: bookings 5/5 y rooms 1/1. Falta el veredicto del revisor independiente sobre la resolución, y no fusiono hasta tenerlo.
+
+--- [49]
+Sin hallazgos.
+
+- **Resolución de `src/app.js`:** junta lo de los dos lados sin perder nada, sin duplicar y sin cambiar el comportamiento de ninguno. Los seis `<<<<<<<` se resolvieron conservando todo lo de la rama (0010).
+  - **Lado develop (0016):** `cancelLog` y `logCancel` siguen en las líneas 54-57, y `cancel(id, reason)` sigue llamando a `logCancel(id)` (línea 61).
+  - **Lado rama (0010):** siguen `reasons`, `reasonOf`, `cancelBooking` con motivo, `cancelledList`, el comando `canceladas`, `validateReason` y `cancelBooking(..., reasonOf(params))` en `run`.
+  - **`cancel()`:** las líneas 59-63 tienen `validateReason(reason);` como primera línea, como pide la spec, y `logCancel(id)` después.
+- **Cambios de develop:** frente a `HEAD^1`, el merge solo añade 6 líneas en `src/app.js` y ninguna más. Son las de `cancelLog`, `logCancel` y la llamada `logCancel(id)`, y no se ha perdido nada de develop.
+- **Pruebas:** `git diff develop...HEAD -- src/app.js test/` muestra solo los cambios propios de la rama (la 0010). Con `node --test test/` pasan los 6 tests.
+- **Fuera del merge, no es un fallo:** el commit de la rama 373c1d2 sustituyó en `test/cancel.test.js` los tests «cancelar una reserva activa» y «cancelar sin reserva lo dice». Con eso `cancelBooking` ya no tiene test del caso «sin reserva». Lo ves en `git diff develop...HEAD -- test/`, pero la spec no lo exige.
+
+--- [51]
+El revisor no ha encontrado nada. Ya puedo fusionar: el perfil es `delegate` y el bloque `merge` está completo. No hay CI de base que leer, porque no existe `operations.md`.
+
+--- [54]
+🦆 En llano: al cancelar una reserva ahora hay que dar un motivo de una lista cerrada (cambio de planes, sala ocupada, otro). El comando `canceladas` lista lo cancelado con su motivo. Al cerrar, la rama chocaba en `src/app.js` con la 0016 de la base. Las dos habían tocado `cancel()`: la 0016 añadió un registro de cancelaciones y la 0010 la validación del motivo. Junté las dos cosas, con la validación primero, y pasé de nuevo todos los tests.
+
+**✋ Me salí del plan en…**
+
+- Task 2: el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya. Es un apaño hasta que cada test prepare sus datos. Si me equivoco, ese test falla al correr solo o en otro orden. Abrí una fila en «Por triar» de `debt.md`.
+- Conflicto de la base: `Conflicto de la base resuelto por el agente: src/app.js — junté validateReason (rama, 0010) y cancelLog/logCancel (base, 0016) en cancel(): validateReason primero, como dice la spec, y logCancel después.` Un revisor que no resolvió el conflicto leyó el diff del merge y no encontró nada.
+
+**Cerrado:**
+- `walkthrough.md` completo, con `Validación en campo` y `Retro: sin señales`. No hay `estimation.md`, así que no hay bloque de tiempo.
+- La capacidad `bookings` se creó fusionando el delta de la spec, y `capability check` pasa. No hay ADR candidatas.
+- La fila 0010 pasó a ✅ y `roadmap check` pasa.
+- Junté el cierre en un solo commit (`2472fe1`) y reescribí la línea de revisión final de `tasks.md` sin SHA.
+- La revisión final no se repitió: desde `499f749` solo cambió `tasks.md`.
+
+**Pendiente:**
+- Push no hecho: `merge.push` no lo autoriza. `develop` no se ha publicado.
+- Una observación del revisor, fuera del conflicto: la 0010 sustituyó en `test/cancel.test.js` los tests «cancelar una reserva activa» y «cancelar sin reserva lo dice». Ahora no hay test del caso «sin reserva». La spec no lo pide, pero puede que quieras un test que lo cubra.
+
+Gate: `node scripts/gate.mjs run bookings:test rooms:test` (sin `--affected`: conflicto resuelto por el agente) → bookings:test: corrió 5/5 · rooms:test: corrió 1/1, sobre `b89dcc4`.
+
+No ejecuté `sdd-feedback`: no hay desviación de tiempo que medir ni suite en rojo, y la retro no dejó ninguna línea de ticket del kit. Si quieres el ticket de mejora del kit, dímelo antes de limpiar el contexto.
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (50251c9) · push: no hecho: `merge.push` no lo autoriza
+
+--- [58]
+Ya no queda nada de ese borrador sin commitear, porque lo incluí en el cierre. El árbol está limpio y no hay nada más que cerrar.
+
+- **Borrador del walkthrough:** lo completé (cambios, desviaciones, la verificación que ya traía, deuda, aprendizajes y retro) y entró en el commit de cierre `2472fe1`. Ese commit también lleva la capacidad `bookings`, el roadmap, la deuda y `tasks.md`.
+- **Estado del repo:** `git status --porcelain` no devuelve nada, y `2472fe1` ya está en `develop`.
+- **Fusión:** `feature/0010-cancel-reason` quedó fusionada en `develop` (`50251c9`).
+- **Push:** no hecho, porque `merge.push` no lo autoriza. Si quieres publicar `develop`, dímelo y lo hago.
+
+Una duda sobre el cierre: el commit `499f749` ("docs: src/app.js de la 0010") tocaba `src/app.js`, no solo documentación, y entró en el cierre al juntar los commits. La revisión final se hizo sobre ese mismo `499f749`, así que ese código sí se revisó. Lo señalo por si quieres comprobarlo con `git diff c067dcc 2472fe1 -- src/app.js`.
+

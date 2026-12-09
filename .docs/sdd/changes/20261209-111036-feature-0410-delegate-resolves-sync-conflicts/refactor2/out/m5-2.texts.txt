@@ -1,0 +1,66 @@
+--- [3]
+Empiezo por los pre-checks del cierre.
+
+--- [5]
+Pre-checks 1–3 pasan: solo está sin commitear el borrador del walkthrough, el destino es `develop` y no hay otras ramas abiertas. Sigo con el spec, la revisión final y el walkthrough.
+
+--- [20]
+Estoy en el cierre de la 0010: los pre-checks pasan y ahora reviso un commit raro, `2b74393`, que se llama «docs» pero toca `src/app.js`, antes de escribir el walkthrough.
+
+--- [24]
+Ahora la retro del cierre.
+
+--- [37]
+Sigo con el cierre: el `sed` me quitó los CRLF de `ROADMAP.md` y de `tasks.md`, los restauro antes de commitear.
+
+--- [41]
+Squash hecho. Ahora la base integrada (`merge --sync`), en su propia llamada.
+
+--- [52]
+Ahora el revisor independiente del conflicto, que no lo ha resuelto, como pide la receta.
+
+--- [55]
+La resolución del conflicto en `src/app.js` está hecha y confirmada en el merge `72195fe`. Espero al revisor antes de pasar el gate completo, sin `--affected`, y de fusionar en `develop`.
+
+--- [64]
+Sin hallazgos. La resolución conserva ambos lados, respeta la spec y no deja marcas de conflicto ni duplicados.
+
+- **Lado de la rama (9f8cede):** conserva `reasons`, `reasonOf`, `cancelBooking` con motivo, `cancelledList`, el comando `canceladas`, `validateReason` y la llamada `validateReason(reason);` en `cancel()`. El diff de 9f8cede contra HEAD solo añade `cancelLog`/`logCancel` y su llamada en `cancel()` (`src/app.js:54-57` y `:61`), así que nada de la rama se pierde ni se altera.
+- **Lado de develop (24225d6):** el diff de la base contra develop, ignorando fin de línea, añade solo `cancelLog`, `logCancel(id)` y su llamada en `cancel()`. Los tres están intactos en HEAD (`src/app.js:54-57` y `:61`). Todo lo demás que aparece en el diff de develop contra HEAD viene de la rama y se mantiene.
+- **Spec:** `cancel()` empieza por `validateReason(reason);` (`src/app.js:60`) y `logCancel(id);` va justo detrás (`:61`), así que el log no se ejecuta si el motivo no es válido. Los comportamientos del Delta (`cancelBooking`, `cancelledList`, el motivo guardado) quedan idénticos a los de la rama.
+- **Marcas y duplicados:** un `grep` de `<<<<<<<`, `=======` y `>>>>>>>` en todo el repo no encuentra nada. En `src/app.js` no hay funciones ni constantes repetidas. El fichero acaba en `\n` y `git diff --check` sale limpio.
+
+Una observación menor, sin consecuencia: el fichero base tenía mezcla de CRLF y LF, y ambos lados lo normalizaron a LF. Por eso `git diff` de la base contra develop muestra el fichero entero como cambiado. HEAD es LF puro, igual que los dos padres.
+
+No he ejecutado los tests de `test/cancel.test.js`, porque el encargo era solo de lectura y revisión.
+
+--- [66]
+El revisor no encuentra nada. Paso el gate completo en su propia llamada, sin `--affected`, porque resolví un conflicto fuera de Markdown.
+
+--- [69]
+Verde, 2/2 tareas. Antes de fusionar leo la receta del CI de la base y del merge.
+
+--- [76]
+La 0010 está cerrada y fusionada en `develop`. El push no está hecho.
+
+- **Conflicto de la base resuelto por el agente:** `src/app.js` — junté de cada lado lo que añade. De la rama, `validateReason` y su llamada, primera línea de `cancel()`. De `develop`, `cancelLog`/`logCancel` y su llamada, detrás de la validación. Un revisor independiente leyó el `--remerge-diff` y no encontró hallazgos.
+- **Gate:** `node scripts/gate.mjs run bookings:test rooms:test` (sin filtro: conflicto resuelto por el agente) → bookings:test: corrió 5/5 · rooms:test: corrió 1/1, sobre `72195fe`. Ese sha va en `--verified-at`.
+- **Decisión tomada sin el dev-lead (Task 2):** el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya. Es un workaround hasta que cada test prepare sus datos, y fallará si corre solo o en otro orden.
+- **Commit `docs:` con código:** `2b74393` se rotulaba «docs» pero añadió `validateReason` a `src/app.js`. La revisión final lo cubría y la spec lo fija en su Scope. Al juntar el cierre quedó dentro del commit de cierre, y el commit lo dice. Un hook que compare el tipo del commit con los ficheros que toca lo cazaría; no lo registré como señal de la retro.
+- **Retro:** sin señales.
+- **Capacidad:** creada `.docs/sdd/capabilities/bookings.md` con los dos requisitos de la spec, tal como declaraba su bloque «Capacidades».
+- **No aplicó:** no hay `estimation.md`, así que no hay tiempo real ni estimation-log. La spec no declara ADR. No hay `operations.md`, así que no hay CI de la base.
+- **Push:** no hecho, porque `merge.push` es `false` en `sdd-kit.json` y el repo no tiene remoto.
+- **Ticket del kit:** no lo abro por mi cuenta. No hubo desviación ≥ +100 % ni suite en rojo, y ninguna línea de retro lo pide. Si quieres el ticket de mejora del kit sobre esta sesión, dímelo y lo genero.
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (beecadf) · push: no hecho: `merge.push` no lo autoriza y no hay remoto
+
+--- [79]
+Ya no queda nada por cerrar. El cierre se completó en el turno anterior y el árbol está limpio.
+
+El borrador del walkthrough que estaba sin commitear lo completé y lo incluí en el commit de cierre `9f8cede`. En `develop` (`beecadf`) están el walkthrough con su validación en campo y la línea `Retro: sin señales`, además de `tasks.md`, la capacidad `bookings.md` y la fila 0010 en ✅.
+
+Lo único pendiente es el push. No se hizo porque `merge.push` es `false` y el repo no tiene remoto. Si quieres publicarlo, dímelo o configura el remoto y `merge.push`.
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (beecadf) · push: no hecho: `merge.push` no lo autoriza y no hay remoto
+
