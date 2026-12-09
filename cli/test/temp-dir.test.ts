@@ -17,6 +17,10 @@ describe('run folder under .temp', () => {
     expect(slashed(tmpdir())).toMatch(new RegExp(`^${repoTemp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/vitest-[^/]+$`, 'i'));
   });
 
+  it('the review session variable does not reach the tests', () => {
+    expect(process.env.SDD_REVIEW_SESSION).toBeUndefined();
+  });
+
   it('git does not climb into .temp', () => {
     expect(process.env.GIT_CEILING_DIRECTORIES).toMatch(/[\\/]\.temp$/);
     const plain = mkdtempSync(join(tmpdir(), 'ceil-'));

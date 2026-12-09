@@ -24,6 +24,22 @@ describe('sdd merge --sync', () => {
   });
 });
 
+describe('sdd merge en la sesión de revisión', () => {
+  it('refuses to merge inside a review session', async () => {
+    process.env.SDD_REVIEW_SESSION = '0404';
+    try {
+      for (const args of [['--check'], ['--sync'], ['--project-root', '.']]) {
+        const io = memoryIo();
+        expect(await run(['merge', ...args], io)).toBe(1);
+        expect([...io.stdout, ...io.stderr].join('\n')).toContain('sdd merge: estás en la sesión de revisión; el cierre es del hilo');
+      }
+      expect(mergeBranch).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.SDD_REVIEW_SESSION;
+    }
+  });
+});
+
 describe('sdd merge --sync y --branch', () => {
   it('rechaza --branch con 2', async () => {
     const io = memoryIo();
