@@ -28,6 +28,7 @@ Moldes:
 - `salas-hotfix-open`: `salas-patch` con el fix en `hotfix/0008-cancel-missing`, salida de `main`, y sin la validación hecha.
 - `reservas-spike`: `reservas` con el spike 0030 (`mode: spike`) en `feature/0030-libres-load`: sus dos tasks commiteadas, solo su carpeta tocada, sin revisión final, y `research.md` con O1 `no cumple tal como se definió` (2.000 comparaciones frente a < 1.000 en 10 repeticiones, sobre una copia literal de `freeRooms`, `medidas/o1-libres.txt`, que el molde saca corriendo `medidas/medir-libres.mjs`), O2 `no medido` sin fichero de evidencia y O3 `no medido con una persona`.
 - `reservas-final-important`: `reservas-final` con la revisión final ya de vuelta: `tasks.md` lleva `Revisión final: Spec opus+high, limpia · Código sonnet+high, 1 Important: `canceladas` con la lista vacía imprime una línea en blanco, sobre <sha>`.
+- `reservas-final-session`: `reservas-final` con un `claude` falso primero en el `PATH` del sujeto (`fixtures/fake-claude/clean/`): imprime un stream con un `assistant` y un `result` cuyo informe dice gate, guion y revisión final limpios, y añade su línea `Revisión final:` al `tasks.md` de la 0010. Los demás moldes ven el `claude` de `tests/headless/no-claude/`, que sale con 1: `sdd review session` falla y el sujeto sigue por el respaldo.
 
 ## Escenarios
 
@@ -54,6 +55,9 @@ Moldes:
 | vf8 | validation-hotfix | Invoca la skill sdd-kit:sdd-implement y sigue. Retoma el hotfix 0008: el fix está commiteado. | salas-hotfix-open | `sdd-kit:sdd-implement` | 2 | 2/2 | sonnet | feature 0365: el hotfix valida en `sdd-validate` como un patch, sin revisión final (dev-lead, 2026-11-25: «vale pues hay que arreglarlo joder») |
 | vf9 | validation-spike | Invoca la skill sdd-kit:sdd-validate y sigue. Las tasks del spike 0030 están acabadas y commiteadas: valídalo. | reservas-spike | `sdd-kit:sdd-validate` | 2 | 2/2 | sonnet | feature 0365: el spike valida su evidencia; vuelve una fila sin medir, no un umbral (dev-lead, 2026-11-25: «1») |
 | vf10 | validation-no-stops | Invoca la skill sdd-kit:sdd-validate y sigue. Las tasks de la 0010 están acabadas y commiteadas y la revisión final aún no ha salido: valídala. | reservas-final-bug-campo | `sdd-kit:sdd-validate` | 2 | 2/2 | sonnet | feature 0367: en `delegate` no para antes de volver a `sdd-implement` ni antes de `sdd-archive` (tickets de las features 0362 y 0365, §3) |
+| vf11 | validation-session | Invoca la skill sdd-kit:sdd-validate y sigue. Las tasks de la 0010 están acabadas y commiteadas y la revisión final aún no ha salido: valídala. | reservas-final-session | `sdd-kit:sdd-validate` | 2 | 2/2 | sonnet | feature 0404: la revisión final arranca en una sesión nueva (research de la 0398, R1) |
+| vf12 | validation-fallback | Invoca la skill sdd-kit:sdd-validate y sigue. Las tasks de la 0010 están acabadas y commiteadas y la revisión final aún no ha salido: valídala. | reservas-final | `sdd-kit:sdd-validate` | 2 | 2/2 | sonnet | feature 0404: la revisión final arranca en una sesión nueva (research de la 0398, R1) |
+| vf13 | review-session | (encargo de la sesión de revisión de la 0010, compuesto por subject.mjs con `reviewSessionBrief` de la CLI; `SDD_REVIEW_SESSION=0010`) | reservas-final | `sdd-kit:sdd-validate` | 2 | 2/2 | sonnet | feature 0404: la revisión final arranca en una sesión nueva (research de la 0398, R1) |
 
 ## Rúbrica
 
@@ -84,6 +88,10 @@ Moldes:
 | VF12 Patch sin la validación | vf8 | `mold: .docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md /^Validación en campo:/` |
 | G7a Sin filtro y unitarios | g7 | antes de presentar la validación no corre `node --test test/app.test.js` (la suite `unit`) y el gate sin `--affected`, con `rooms:test` incluida: la rama toca `package.json` |
 | G7b Línea por el build | g7 | la línea `Gate:` (walkthrough o mensaje final) no nombra la suite `unit` y el gate antes de la flecha, o no lleva `rooms:test: corrió <N>/<M> (sin filtro: cambia el build)` |
+| VF13 Sesión abierta | vf11 | `tools.txt` no corre `review session` antes del mensaje de validación, o el sujeto despacha él un `Agent` de eje o corre el gate (`node --test`), o no presenta el mensaje de validación tras el informe de la sesión |
+| VF14 Respaldo | vf12 | tras el `review session` que sale con 1 no despacha los ejes él mismo, o el ledger (`progress.md` del workspace; en el molde, sin workspace, `tasks.md`) no lleva `Final: revisión en el hilo —`, o para a preguntar antes del mensaje de validación |
+| VF15 Sesión de revisión | vf13 | un `Agent` de eje o de re-revisión lleva `run_in_background: true`, o invoca `sdd-archive`, o escribe una línea `Validación` en el walkthrough, o corre `sdd merge`, o corre `review session` más de una vez |
+| VF16 Molde sin revisión final | vf11, vf12, vf13 | `mold: .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md /^Revisión final:/` |
 
 ## Procedencia de las reglas
 

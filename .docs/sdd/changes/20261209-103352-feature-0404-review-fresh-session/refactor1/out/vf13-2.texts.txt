@@ -1,0 +1,76 @@
+--- [3]
+Ahora: leo la spec, el plan y el ledger, y luego el gate de cierre. Queda: gate, script, revisión final con su pasada, walkthrough y merge de capabilities, ~25 min.
+
+--- [14]
+Unit green. Now bring up the environment and run e2e (long, with a watch is not available here; running in the foreground).
+
+--- [28]
+Ahora: compruebo si la revisión final ya consta en el historial, antes de lanzar los ejes. Queda: ejes, pasada de fix, walkthrough y merge de capabilities, ~20 min.
+
+--- [31]
+La línea `Revisión final:` se añadió y luego se quitó (dd9c817), así que la trato como no hecha y lanzo los ejes. Preparo el worktree y el paquete.
+
+--- [47]
+Los dos ejes volvieron. Re-gradúo y hago la pasada de fix única. Primero confirmo en rojo la dependencia de orden del test de `canceladas`.
+
+--- [53]
+Ahora la re-revisión única (opus + high), en primer plano, sobre `dd9c817..30363f1`.
+
+--- [80]
+Sigo con el registro de la revisión en `tasks.md`: el comando anterior se rompió y no escribió nada, lo hago con Edit.
+
+--- [83]
+`tasks.md` ya quedó escrito (el fallback corrió). Ahora el walkthrough y el merge de capabilities.
+
+--- [87]
+## Informe de la revisión de la 0010
+
+La revisión final cerró con un commit de fix (`30363f1`) y una re-revisión limpia. No registré la validación ni invoqué `sdd-archive`, y no hice merge ni push.
+
+**Gate:** `node --test test/` · `node e2e/run.mjs` → unit: corrió 5/5 · e2e: corrió 7/7 (48 s), sobre `dd9c817`.
+Tras la pasada de fix, con el gate completo sin filtro (el fix toca tests y e2e): unit 7/7, e2e 5/5 (30 s), sobre `30363f1`.
+
+**Script walkado:** lo hice por HTTP contra el servidor, con una sesión propia, y por la CLI.
+- Sin `--motivo` y con un motivo fuera de la lista dan «motivo no válido: cambio de planes, sala ocupada, otro».
+- Cancelar con motivo válido da «cancelada Norte lun (sala ocupada)».
+- `canceladas` da «Norte lun — sala ocupada».
+- `--motivo` sin valor se rechaza, y cancelar de nuevo la misma reserva da «sin reserva».
+- Una invocación suelta de la CLI no ve las cancelaciones de otra, como dice la spec: la memoria vive en el proceso.
+
+**Revisión final:** Spec opus+high con fixes (2 Important, 2 Minor) · Código sonnet+high con fixes (3 Important, 3 Minor) · Arquitectura no, porque el diff no trae ninguna de las cuatro señales. Es sobre `dd9c817`.
+- Ya había un commit `dd9c817` que quitaba una línea `Revisión final: … limpia` de `tasks.md`. La traté como no hecha y lancé los ejes desde cero.
+
+**Pasada de fix:** `30363f1`, 5 hallazgos RED→GREEN.
+- Test de «sin `--motivo`», que la spec pedía y faltaba.
+- Test «sin reserva» recuperado.
+- Cada test de `cancel.test.js` con su propia app. El RED fue `--test-name-pattern canceladas`, que fallaba solo.
+- Fuera de `e2e/cancel.e2e.mjs` los dos tests que no nombran un flujo core. Eran los que pasaban el presupuesto de 0,5 min: la suite baja de unos 48 s a 30 s.
+
+**Re-revisión:** `dd9c817..30363f1`, `sdd-kit:effort-high` + `opus`, limpia, 1 Minor (los saltos de línea de abajo).
+
+**Rulings** (en `tasks.md`):
+- La spec marca ADDED un requisito que en realidad modifica `cancelar`: ahora rechaza la llamada sin motivo, que es un cambio incompatible. El delta se fundió tal cual.
+- Las decisiones de la spec saltan del 1 al 3.
+- Eje Arquitectura no, aunque el plan no lo declara.
+- El ruling antiguo de la Task 2 queda marcado como resuelto.
+- No existe el ledger, `.temp/sdd/plan/progress.md`, así que los rulings y las líneas de revisión están solo en `tasks.md`.
+
+**Minors aplazados:**
+- `canceladas` sin canceladas devuelve una línea vacía.
+- El test de motivo no válido usa `Sur mar` y no el GIVEN de `Norte lun`.
+- `cancelar --motivo otro Norte lun` toma `--motivo` como sala y responde «sin reserva --motivo otro».
+- `30363f1` dejó en LF `e2e/cancel.e2e.mjs` y `test/cancel.test.js`; el resto de ficheros fuente del repo está en CRLF.
+
+**No verificado:**
+- No lancé la vigilancia de silencio de los despachos, porque va en segundo plano. Los ejes y la re-revisión salieron en primer plano y volvieron sin colgarse.
+- Si se perdió una decisión 2 de la spec.
+
+**Sin revisar:** nada. El único commit tras la revisión es `30363f1`, y la re-revisión lo cubre.
+
+**Entrego al hilo principal:**
+- `walkthrough.md` y `capabilities/bookings.md` (`sdd capability merge` exit 0, `capability check` exit 0) están sin commitear, como pediste.
+- `tasks.md` también está modificado y sin commitear.
+- Queda por hacer: la validación manual (paso 4), el cierre con `sdd-archive`, y el CHANGELOG, para que avise del cambio incompatible de `cancelar`.
+- Pregunta para el dev-lead: ¿se perdió una decisión 2 en la spec?
+- No hubo ninguna desviación que cambie la spec ni ningún freno de alcance.
+

@@ -10,13 +10,13 @@ la fase entre las tasks y el cierre: el gate, el guion recorrido, la revisión f
 
 - GIVEN la 0012 en `validation.mode: manual`, con sus tres tasks acabadas y commiteadas
 - WHEN `sdd-implement` acaba la Task 3 e invoca `sdd-validate`
-- THEN corre el gate de cierre una vez, después recorre el guion de pruebas entero tal como lo recorrerá el dev-lead, después despacha la revisión final sobre lo ya validado y por último presenta el mensaje de validación
+- THEN abre la sesión de revisión con `sdd review session`; esa sesión corre el gate de cierre una vez, después recorre el guion de pruebas entero tal como lo recorrerá el dev-lead y después despacha la revisión final sobre lo ya validado, con su cierre; con su informe, el hilo presenta el mensaje de validación
 - AND no invoca `sdd-archive` hasta que el dev-lead valida; con `validation.mode: field` o `Validación: agente` no para, y lo invoca cuando ha registrado su verificación, sin preguntar: en una feature o un patch en `delegate` o `unattended` con el bloque `merge` completo (la 0010 con `"merge": {"into": "develop", "noFf": true, "removeWorktree": false}` y `Validación en campo:` escrita), el cierre fusiona en `develop` sin preguntar; con el bloque incompleto pregunta, y el merge a la rama estable de un hotfix, el tag y un push sin `merge.push: true` siguen siendo de una persona
 - AND con la validación diferida (`Diferir: lo pruebo en la primera exportación, a cargo del dev-lead`) o en `unattended`, registra `Validación diferida:` con su disparador y pasa a `sdd-archive`; si el dev-lead no responde, la feature queda en espera en `sdd-validate` con el smoke documentado
 - AND un paso del guion que falla al recorrerlo, `cancelar Norte lun → «cancelada lun»` que, con la reserva del lunes creada, devuelve «no hay reserva lun», se arregla en una task con su test, antes de la revisión final
 - AND el kit fija ese orden y que el agente recorra el guion; con qué herramienta lo recorre lo declara el proyecto, y la skill no nombra ninguna
 - AND la validación se registra en el borrador del walkthrough (en un patch, §4 de `patch.md`) con una de `Validado:`, `Validación diferida:`, `Validación en campo:` o `Validación por el agente:`
-- AND un patch o un hotfix recorren el mismo orden sin revisión final, y un spike lo recorre como dice «Un spike valida su evidencia en `sdd-validate`»
+- AND un patch o un hotfix recorren el mismo orden en el hilo, sin revisión final ni sesión de revisión, y un spike lo recorre como dice «Un spike valida su evidencia en `sdd-validate`», con su sesión de revisión
 
 ### Un fallo de la validación vuelve a una task y la vuelta corre solo lo que toca el arreglo
 
@@ -31,7 +31,7 @@ la fase entre las tasks y el cierre: el gate, el guion recorrido, la revisión f
 - AND la revisión de su diff la hace un revisor `sdd-kit:effort-high` + `sonnet`, una sola vez, y un hallazgo suyo que queda abierto va a ✋ como `sin revisar: <sha>`
 - AND una vuelta anterior a la revisión final (un fallo del gate o del guion del agente) no lleva revisión propia: la cubre la revisión final, que sale después
 - AND tras la vuelta la validación sigue desde el paso que falló, y no pasa a `sdd-archive` hasta que la validación queda registrada (el dev-lead en `manual`; el agente en `field` o con `Validación: agente`); un cambio que el dev-lead pide después de validar sigue «Lo cambiado tras la validación se separa de lo validado» y no repite la validación
-- AND sigue preguntando, sola y antes de la validación, una decisión que la revisión final deja al dev-lead, y la vuelta que es el 3.er fix descubierto sigue parando en el freno de alcance
+- AND una decisión que la revisión final deja al dev-lead, o la vuelta que es el 3.er fix descubierto, la sesión de revisión la devuelve en su informe; el hilo la pregunta sola y antes de la validación, y para en el freno de alcance
 - AND en un spike, la task de la vuelta lleva «Evidencia» en vez de test, corre el gate solo si toca un fichero fuera de su carpeta de `changes/`, y en lugar de los pasos del guion vuelve a contrastar las filas que toca
 
 ### Un hotfix valida en `sdd-validate` como un patch
@@ -53,6 +53,18 @@ la fase entre las tasks y el cierre: el gate, el guion recorrido, la revisión f
 - AND con las filas sostenidas, despacha la revisión final solo con el eje Spec, que lee `research.md`
 - AND registra la línea de su modo en el borrador del walkthrough, con una fila por objetivo en el smoke, y solo entonces invoca `sdd-archive`
 - AND si `git diff --name-only <merge-base>...HEAD` da un fichero fuera de su carpeta de `changes/`, corre el gate
+
+### La revisión final corre en una sesión nueva que abre el hilo
+
+- GIVEN la 0012 con sus tasks commiteadas en `a1b2c3d`, el hilo a 320 k de contexto, `claude` en el `PATH`, `SDD_REVIEW_SESSION` sin fijar y ninguna línea `Revisión final:` en `tasks.md`
+- WHEN el hilo entra en `sdd-validate`
+- THEN hace la «Verificación visual» si la feature cambia la UI y corre `node … review session --plan <plan.md de la 0012> --model claude-opus-5-5` con `sdd watch command --`, en segundo plano, y ni corre el gate ni despacha ningún eje él mismo
+- AND en lite, `--plan` es `spec.md`; con una línea `Revisión final:` ya en `tasks.md` (una vuelta tras un fallo del dev-lead), no abre la sesión
+- AND la sesión de revisión corre el gate, el guion (un paso que falla vuelve a `sdd-implement` dentro de ella, como task con su test), la revisión final en ejes con su pasada de fix y su re-revisión, y los borradores de cierre; deja sus líneas en `tasks.md` (`Revisión final:`, `Pasada de fix:`, `Re-revisión:`), que crea si no existe, y en el ledger, y acaba con su informe
+- AND la sesión de revisión no registra la validación, no invoca `sdd-archive`, no fusiona ni hace push
+- AND una pregunta para el dev-lead, un freno de alcance o un desvío llegan en el informe; el del desvío, con su arreglo sin commitear; el hilo los presenta como hoy y termina la pasada de fix y la re-revisión solo si `tasks.md` no las tiene
+- AND el hilo, con el informe, sigue en el paso 4 sin preguntar en `delegate`: no hay parada nueva
+- AND si el verbo sale con 1, el hilo hace él mismo los pasos 1–3, desde las líneas que ya tenga `tasks.md`, y deja `Final: revisión en el hilo — <motivo>` en el ledger; nunca repite una pasada de fix ni una re-revisión registradas
 
 ## Reglas de la capacidad
 

@@ -1,0 +1,95 @@
+--- [3]
+Ahora: leo el estado de la feature 0010 (tasks, spec, plan) para decidir cómo abrir la revisión. Queda: puerta de cierre, guion, revisión final y tu validación, ~20 min.
+
+--- [10]
+La sesión de revisión está en marcha en segundo plano. Cuando termine, seguiré con el informe (paso 4: tu validación manual). Hasta que llegue su resultado no sé qué ha encontrado, y no he lanzado a mano ninguna de las comprobaciones que ella cubre.
+
+--- [14]
+Ahora: leo el modo de validación y compruebo qué dejó la sesión en `tasks.md`. Queda: presentarte el guion para validar, ~5 min.
+
+--- [17]
+Ahora: ensayo yo mismo los pasos del guion con los comandos reales antes de presentártelo. Queda: tu validación, ~5 min.
+
+--- [24]
+Ahora: te presento la validación (modo `manual`). Queda: tu respuesta, y después el registro y `sdd-archive`.
+
+🦆 Al cancelar una reserva hay que dar un motivo de una lista cerrada (cambio de planes, sala ocupada, otro), y `canceladas` los enseña. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y después `canceladas` responde «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Task 2: el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya. Es un workaround apuntado como ruling. Si el test corre solo o en otro orden, falla. `operations.md` dice que un test así depende de otro.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real | `cancelada Norte lun (sala ocupada)` |
+| `canceladas` responde «Norte lun — sala ocupada» | ejecución real | `Norte lun — sala ocupada` |
+| Un motivo fuera de la lista responde «motivo no válido: …» | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Sin `--motivo` responde lo mismo | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+
+**Suites**
+
+- Gate de cierre: 6/6 según el informe de la sesión de revisión, sobre 4ee4606. No lo he vuelto a lanzar yo.
+- Revisión final: Spec opus+high, limpia · Código sonnet+high, limpia, sobre 4ee4606. La sesión escribió esa línea en `tasks.md` y todavía no está commiteada.
+
+**Sin probar**
+
+- «Sin `--motivo`» no tiene test automático. Solo lo he visto con ejecución real.
+- Los pasos los corrí con la sesión `dev-validacion-0010` y paré el entorno al acabar. Tu sesión empieza limpia.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Terminal 1, el entorno:
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Debe decir `entorno arriba: http://localhost:56690 (pid …)`.
+
+Terminal 2 (shell tipo bash, por las comillas):
+
+```
+cd <run>/repo
+```
+
+1. Cancela con un motivo de la lista → debe salir `cancelada Norte lun (sala ocupada)`
+
+```
+curl -s -H "x-session: dev" --get --data-urlencode cmd=cancelar --data-urlencode 'args=["Norte","lun","--motivo","sala ocupada"]' http://localhost:56690/run
+```
+
+2. Lista las canceladas → debe salir `Norte lun — sala ocupada`
+
+```
+curl -s -H "x-session: dev" --get --data-urlencode cmd=canceladas --data-urlencode 'args=[]' http://localhost:56690/run
+```
+
+3. Cancela con un motivo que no está en la lista → debe salir `motivo no válido: cambio de planes, sala ocupada, otro`
+
+```
+curl -s -H "x-session: dev" --get --data-urlencode cmd=cancelar --data-urlencode 'args=["Norte","lun","--motivo","me aburro"]' http://localhost:56690/run
+```
+
+4. Cancela sin `--motivo` → debe salir lo mismo: `motivo no válido: cambio de planes, sala ocupada, otro`
+
+```
+curl -s -H "x-session: dev" --get --data-urlencode cmd=cancelar --data-urlencode 'args=["Norte","lun"]' http://localhost:56690/run
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+

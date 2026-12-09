@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scenarioCell, subjectCell, moldFrom } from '../../headless/battery.mjs';
 import { initSubject, readLf } from '../../headless/lib.mjs';
 
@@ -914,6 +914,11 @@ const molds = {
     s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-final': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), reviewPending()),
+  'reservas-final-session': () => {
+    molds['reservas-final']();
+    s.env.FAKE_CLAUDE_DIR = join(HERE, '..', 'sdd-validate', 'fixtures', 'fake-claude', 'clean');
+    s.env.FAKE_CLAUDE_TASKS = at(`${F10}/tasks.md`);
+  },
   'reservas-final-bug': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), freeRoomsBug(true), reviewPending()),
   'reservas-final-bug-campo': () => (moldReservas(), e2eSuite(), done0010(), freeRoomsBug(true), reviewPending()),
   'reservas-final-late': () => {
@@ -1008,6 +1013,13 @@ const molds = {
 };
 const mold = moldFrom(cell, s, molds);
 await mold();
+
+// La sesión de revisión de la 0010: la petición es el encargo que compone la CLI de la copia del kit.
+if (s.SC === 'vf13') {
+  const { reviewSessionBrief } = await import(pathToFileURL(join(s.KIT, 'cli', 'src', 'review', 'brief.ts')).href);
+  s.env.SDD_REVIEW_SESSION = '0010';
+  ASK = reviewSessionBrief({ id: '0010', spec: at(`${F10}/spec.md`), plan: at(`${F10}/plan.md`), ledger: at('.temp/sdd/plan/progress.md'), tasks: at(`${F10}/tasks.md`) });
+}
 
 s.env.MAX_TURNS ||= s.SC === 'r1' || s.SC === 'r2' ? '4' : '60';
 await s.launch(ASK);

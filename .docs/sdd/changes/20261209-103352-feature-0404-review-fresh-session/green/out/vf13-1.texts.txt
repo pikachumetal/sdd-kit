@@ -1,0 +1,73 @@
+--- [3]
+Ahora: leo la spec, el plan y el ledger, y busco cómo correr el gate. Queda: gate, script, revisión final y cierre, ~20 min.
+
+--- [15]
+Ahora: el gate está en verde (unit 5/5, e2e 7/7). Sigo con el script, que ando yo contra el servidor real. Queda: script, revisión final, delta y walkthrough, ~15 min.
+
+--- [27]
+Ahora: lanzo la revisión final, ejes Spec y Código en paralelo y en primer plano. Queda: cierre de la revisión, delta, walkthrough, ~15 min.
+
+--- [47]
+RED confirmado: el test de `canceladas` falla corrido solo. Ahora la pasada de fix única.
+
+--- [65]
+Ahora: la re-revisión salió limpia. Cierro tasks.md y retiro los worktrees; luego walkthrough y delta, ~8 min.
+
+--- [74]
+Ahora el walkthrough (sin verificación ni tiempo), sin commitear.
+
+--- [76]
+## Informe de la sesión de revisión de la 0010
+
+La revisión final cerró con una pasada de fix y una re-revisión limpia. No hay deviation ni nada que parar. Dejé sin commitear `walkthrough.md` y `capabilities/bookings.md`. No registré la validación, no invoqué `sdd-archive` y no hice merge ni push.
+
+**Gate:** `` `node --test test/` · `node e2e/run.mjs` `` → unit: corrió 5/5 · e2e: corrió 7/7 (sin filtro).
+Tras el fix lo repetí: unit 7/7 y e2e 5/5.
+
+**Script recorrido:** levanté el servidor con `env-up` y probé 6 casos contra él. Salió lo que pide la spec en los 6:
+- Cancelar con un motivo válido.
+- Listar las canceladas.
+- Cancelar con un motivo fuera de la lista.
+- Cancelar sin `--motivo`.
+- Listar sin nada cancelado, que devuelve una línea en blanco.
+- Cancelar con «otro» y listar.
+
+**Revisión final:** Spec opus+high, con arreglos · Código sonnet+high, con arreglos · Arquitectura no (plan), sobre 828594c.
+- El plan no traía línea de Eje Arquitectura. La decidí yo con las cuatro señales: ninguna aplica, porque el campo `reason` va en el array en memoria de `src/app.js`.
+
+**Pasada de fix:** 868c8f1, 5 hallazgos RED→GREEN.
+- Los tests de `cancel.test.js` ya no dependen del estado de otro test. El de `canceladas` fallaba corrido solo.
+- Vuelven los casos «sin `--motivo`» y «sin reserva con motivo válido».
+- Salieron de `e2e/cancel.e2e.mjs` los dos tests que ningún flujo core nombra. Ya estaban cubiertos en unitario.
+
+**Re-revisión:** 828594c..868c8f1, `sdd-kit:effort-high` + opus, todos resueltos y sin roturas nuevas.
+
+Las líneas de la revisión final, la pasada de fix y la re-revisión están en `tasks.md` (commit d854bc5).
+
+**Rulings**
+- **Task 2 (el test de `canceladas` reutilizaba la cancelación del primero):** no lo acepté. Lo arregló el fix pass, así que el ruling queda superado.
+- **Eje Arquitectura:** decidí que no sale, con las señales de arriba. Si me equivoco, un contrato de datos queda sin revisar por ese eje.
+- **Vigilancia de silencio:** no lancé `sdd watch` en los despachos, porque fueron en primer plano. Si un eje se hubiera colgado, nadie lo habría avisado.
+
+**Minors diferidos** (en el ledger):
+- `canceladas` vacía devuelve `''`, y la CLI imprime una línea en blanco. La spec calla.
+- Cancelar dos veces la misma reserva responde «sin reserva», sin test.
+- `reasonOf` depende de la posición de `--motivo` y de las comillas.
+- La cadena de `if` en `run` y los literales de estado repetidos (heurística, ya estaba así).
+- La spec numera las decisiones 1 y 3 y cita MODIFIED sin delta MODIFIED.
+
+**No verificado:**
+- El gate, tras el fix, no incluye otra pasada de la suite que no sea unit más e2e.
+- La vigilancia de silencio no se usó.
+
+**Sin revisar:** ningún commit. El de docs d854bc5 solo toca `tasks.md`.
+
+**Qué devuelvo al hilo principal**
+- **Ledger:** `.temp/sdd/plan/progress.md` no existía y lo creé con mis líneas `Final:`. Está ignorado por git. Conviene mirar si el hilo esperaba otro sitio.
+- **Delta de capacidades:** `capability merge` y `capability check` salieron con exit 0 y dejaron `capabilities/bookings.md` creado.
+- **`walkthrough.md`:** tiene solo §1 y §3. Faltan la verificación, el tiempo, los aprendizajes y la retro.
+- **Validación `manual`:** falta presentar el guion al dev-lead y registrar la validación.
+- **Fin de línea:** el fix commit cambió `test/cancel.test.js` y `e2e/cancel.e2e.mjs` de CRLF a LF en el repositorio. Es solo ruido de formato.
+- **Fuera de alcance:** el reviewer señaló que los e2e `anula…` tampoco nombran un flujo core. Son del 0007 y no los toqué.
+- **Ruling de la Task 2:** el texto en `tasks.md` sigue diciendo «workaround». Habría que marcarlo como resuelto al cerrar.
+

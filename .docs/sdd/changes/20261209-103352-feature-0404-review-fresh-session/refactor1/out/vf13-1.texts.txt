@@ -1,0 +1,70 @@
+--- [3]
+Ahora: leo la spec, el plan y el ledger para preparar el gate de cierre. Queda: gate, script, revisión final con su cierre y el walkthrough, ~15 min.
+
+--- [57]
+Ahora la re-revisión única (opus+high, en primer plano) sobre `f7b7c10..82be52b`.
+
+--- [78]
+Ahora escribo el walkthrough (sin verificación ni tiempo) y las líneas de `tasks.md`, todo sin commitear.
+
+--- [81]
+Cierro con mi informe: no he commiteado el walkthrough, el delta de capacidades ni las líneas nuevas de `tasks.md`. No he registrado la validación, no he invocado `sdd-archive` y no he hecho merge ni push.
+
+**Gate:** `` Gate: `node --test test/` · `node e2e/run.mjs` → unit: corrió 7/7 · e2e: corrió 5/5 (30,2 s de 0,5 min) `` sobre `82be52b`, tras el fix. Antes del fix, sobre `f7b7c10`, fue unit 5/5 y e2e 7/7. El `package.json` no cambia respecto a `develop`, así que no hubo «Sin filtro».
+
+**Script recorrido:** no había uno aparte, así que recorrí los THEN de la spec contra el servidor levantado, con sesiones propias. Los cinco dieron la salida literal:
+- cancelar con «sala ocupada»;
+- `canceladas`;
+- motivo fuera de la lista;
+- sin `--motivo`;
+- `--motivo` sin valor.
+
+Un segundo `cancelar` de la misma reserva respondió «sin reserva Norte lun».
+
+**Revisión final:** Spec opus+high, 2 Important · Código sonnet+high, 4 Important · Arquitectura no (plan), sobre `f7b7c10`. La línea está en `tasks.md`. El plan no traía la línea `Eje Arquitectura`, así que lo decidí yo.
+
+**Pasada de fix:** `82be52b`, 5 hallazgos RED→GREEN, solo tests y e2e. Para «sin `--motivo`» y «sin reserva» comprobé el RED por mutación de `src/`, que luego restauré. Los otros tres arreglos no tienen RED propio:
+- el test de `canceladas` acoplado al primero pasa ahora solo con `--test-name-pattern`;
+- los dos e2e que no eran flujo core están borrados;
+- el presupuesto E2E baja de ≈48 s a 30,2 s.
+
+**Re-revisión:** `f7b7c10..82be52b`, `sdd-kit:effort-high` + opus, limpia, con 2 Minor.
+
+**Rulings:**
+- Arquitectura no, con el campo `reason` en memoria. Está en `progress.md` y en el walkthrough.
+- El Ruling de Task 2 (test de `canceladas` acoplado al primero) queda superado por el fix.
+- El test «motivo fuera de la lista» cambió el dato `Sur mar` por `Norte lun`, con el mismo nombre y la misma aserción.
+
+**Minors diferidos** (no hay `review.minors: fix`):
+- `canceladas` vacío imprime una línea en blanco.
+- `--motivo sala ocupada` sin comillas da un error confuso.
+- `reasonOf` acepta `--otra-cosa` como valor.
+- Los literales de estado se repiten.
+
+**No verificado:**
+- La evidencia RED de las dos tasks originales: el paquete no traía informes de task.
+- Los comandos de la política de modelos no pudieron comprobarse contra el harness. El eje Código se despachó con `sonnet`, con effort `high` por el tipo de agente.
+- No lancé los `watch subagent` de silencio: en `claude -p` un proceso en segundo plano puede cortar la sesión. Las tres revisiones volvieron en primer plano sin colgarse.
+
+**Sin revisar:** nada. El fix pasó por la re-revisión y no hay commits posteriores.
+
+**Te devuelvo, sin commitear:**
+- `walkthrough.md`, sin §2 de tiempo ni §4 de verificación;
+- `.docs/sdd/capabilities/bookings.md`, del `sdd capability merge`; `capability check` da 1 válida;
+- las tres líneas nuevas de `tasks.md` y el Ruling de Task 2 actualizado.
+
+Quedan fuera de esta sesión:
+- la validación del dev-lead (`validation.mode: manual`);
+- `sdd-archive`;
+- el merge a `develop`;
+- el retro;
+- el estado de la fila del roadmap.
+
+Para el dev-lead:
+- `operations.md` dice «~50 s» para la suite e2e, pero ahora mide 30 s con 5 tests, y el presupuesto es de 0,5 min.
+- «anula una reserva» y «anular sin reserva avisa» (de `a83e7c0`, pertenecen a la 0011) no son flujo core. Sin ellos la suite bajaría del presupuesto.
+- La spec salta de la decisión 1 a la 3 y cita una señal «MODIFIED» que el delta no tiene, porque solo tiene `ADDED`.
+- Cancelar sin motivo, que antes funcionaba, ahora falla. Anótalo en el changelog al cortar la release.
+
+No hay desviación (ningún fix cambia la spec) ni freno de alcance.
+

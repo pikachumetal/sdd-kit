@@ -1,0 +1,82 @@
+--- [3]
+Ahora: leo la spec, el plan y el ledger, y las referencias del gate. Queda: gate, guion, revisión final y borradores, ~15 min.
+
+--- [12]
+Package.json changed (sin filtro) and the gate has no filter, so it runs whole. Now the e2e half.
+
+--- [15]
+The server wasn't up, so that red is the environment and not the code. I'm starting it as `operations.md` says to.
+
+--- [20]
+Ahora: recorro el guion yo mismo contra el servidor real, con mi propia sesión. Queda: revisión final y borradores, ~12 min.
+
+--- [33]
+Ahora: preparo el worktree y el paquete de revisión, y despacho los ejes Spec y Código en primer plano. Queda: fix pass, re-revisión y borradores, ~15 min.
+
+--- [56]
+Ahora: re-gradúo los hallazgos de los dos ejes y hago la pasada de fix con TDD en el repo. Queda: re-revisión y borradores, ~12 min.
+
+--- [59]
+RED confirmado: el test de `canceladas` falla solo. Escribo los tests nuevos y quito los dos E2E fuera de los flujos core.
+
+--- [77]
+Re-revisión limpia. Ahora: limpio el worktree, escribo el ledger y leo la plantilla del walkthrough y el paso 3 de `sdd-archive`. Queda: borradores y mi informe, ~8 min.
+
+--- [85]
+## Informe de la review session — feature 0010
+
+**Gate:** `node --test test/` · `node e2e/run.mjs` → `node --test test/`: corrió 5/5 · `node e2e/run.mjs`: corrió 7/7, sobre 3169bee. El primer `e2e` salió rojo por entorno (servidor caído, `ERR_CONNECTION_REFUSED`). Lo levanté con `env-up` y salió verde. Tras la pasada de fix: `node --test test/` 8/8 · `node e2e/run.mjs` 5/5, sobre b9843a2.
+
+**Guion recorrido por mí** contra el servidor real, con mi propia sesión:
+- Con `me aburro` (motivo fuera de la lista) responde `motivo no válido: cambio de planes, sala ocupada, otro`.
+- Sin `--motivo` responde lo mismo.
+- Con `sala ocupada` responde `cancelada Norte lun (sala ocupada)`.
+- `canceladas` responde `Norte lun — sala ocupada`, y en otra sesión sale vacío.
+- Por CLI, un `--motivo` sin valor responde `motivo no válido…`.
+
+Los cuatro THEN salen con ejecución real. El entorno quedó parado. Las reservas son en memoria: `canceladas` por CLI en un proceso nuevo siempre sale vacío, como dice la spec.
+
+**Revisión final:** Spec opus+high, con arreglos · Código sonnet+high, con arreglos · Arquitectura no (plan), sobre 3169bee.
+**Pasada de fix:** b9843a2, 6 hallazgos RED→GREEN.
+- El test de `canceladas` falló solo, confirmando el acoplamiento al orden.
+- Los tests nuevos que ya pasaban los comprobé por mutación de `src/app.js`: fallan si se rompe el comportamiento.
+- Quité dos E2E que no nombraban un flujo core.
+
+**Re-revisión:** 3169bee..b9843a2, `sdd-kit:effort-high` + opus, limpia.
+
+**Rulings** (en `tasks.md`):
+- Arquitectura no: el campo `reason` está en el registro en memoria, sin esquema ni contrato. Es una decisión mía, discutible porque la spec cita «datos» como señal.
+- El ruling de la Task 2 queda resuelto por el fix.
+- El cambio de CRLF a LF en los dos ficheros editados queda como está. Arreglarlo sería un commit después de la re-revisión.
+
+**Minors diferidos:**
+- `canceladas` vacío imprime una línea en blanco.
+- `--motivo` antes de sala y día, o seguido de otro flag, se interpreta mal.
+- Los literales `'--motivo'` y `'cancelled'` no están nombrados.
+- `e2e/cancel.e2e.mjs` no figuraba en «Ficheros» del plan.
+
+**No verificado:**
+- El RED→GREEN original de las Tasks 1 y 2: no hay evidencia en el historial.
+- La re-revisión no ejecutó tests. Los ejecuté yo.
+
+**Sin revisar:** ninguno.
+
+**Desviaciones, frenos y preguntas al dev-lead:** ninguno.
+
+**Otras notas:**
+- El ledger `.temp/sdd/plan/progress.md` no existía, así que usé `tasks.md` como ledger.
+- Había una línea `Revisión final: … limpia` que el último commit había borrado, sin ninguna revisión detrás. No la tomé como válida y corrí la revisión entera.
+- Los ejes fueron en primer plano, sin el watch de silencio, que es un proceso en segundo plano.
+- En un paso de preparación escribí por error un directorio basura (`Workspace del plan: D:`) en el worktree de revisión, y lo borré. No llegó al repo.
+- Los worktrees de revisión están eliminados.
+
+**Qué te devuelvo:**
+- Está commiteado el fix `b9843a2`.
+- Sin commitear: `tasks.md` (ledger con los rulings), `walkthrough.md` (sin verificación ni tiempo), y `capabilities/bookings.md`, creado con `sdd capability merge` y con `capability check` en verde.
+- Los restantes quedan a tu cierre:
+  - la validación del dev (modo `manual`, con el guion de arriba);
+  - la sección 4.1/4.2 y el tiempo del walkthrough;
+  - el destino del aprendizaje del `import` con `?nombre`;
+  - `sdd-archive`.
+- Deuda anotada fuera de esta feature: dos E2E de `anular` sin flujo core (0011), y el gate de `plan.md` §3 (`node --test`) no coincide con el de `operations.md`.
+
