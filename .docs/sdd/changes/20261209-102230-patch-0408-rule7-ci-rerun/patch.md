@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-09
 branch: patch/0408-rule7-ci-rerun
-commit: <hash>
+commit: ce9e42882
 ---
 
 # Patch 0408 — la regla 7 relanza el CI de la rama cuando su rojo «No se repite»
@@ -44,10 +44,14 @@ Lo que da por existente, comprobado: la regla 7 de `CLAUDE.md` con la frase de l
 
 ## 4. Verificación
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` (46 s, sobre `ce9e42882`) → cli:test: corrió 2867/2882 (15 omitidos) · cli:typecheck: corrió · kit:test-headless: saltada (`--affected`: la rama no toca sus `inputs`)
+
 | # | Caso | Resultado |
 | --- | --- | --- |
 | 1 | La regla 7 nombra la excepción del rojo que «No se repite» y remite a la orden de «CI de la base» | ✅ `git diff -- CLAUDE.md`: «leído con la orden de «CI de la base»» y «o un rojo que el contraste de «A red suite» de `sdd-archive` da como «No se repite», que se relanzan una vez»; las tres referencias existen con ese nombre (`operations.md:13`, `merge-recipe.md:14` y `:23`) |
-| 2 | `gh run list --workflow ci.yml --branch patch/0408-rule7-ci-rerun -L 1 --json conclusion,headSha` devuelve el run del commit de cierre | |
+| 2 | `gh run list --workflow ci.yml --branch patch/0408-rule7-ci-rerun -L 1 --json conclusion,headSha` devuelve el run del commit de cierre | ejecución real tras el primer push del commit de cierre (regla 7); el resultado va en el mensaje final, porque el commit no puede citar su propio run |
+
+Validación en campo: 2026-12-09 · fila 1: ejecución real, leída en el diff con sus tres referencias · gate de cierre en verde · fila 2: la comprueba el CI de esta rama tras el push del cierre · no probado: un CI de rama rojo que «No se repite» de verdad, que lo prueba la próxima rama que lo tenga.
 
 Revisor (`sonnet`, effort medium), cuatro hallazgos:
 
@@ -60,3 +64,6 @@ Revisor (`sonnet`, effort medium), cuatro hallazgos:
 
 - Estimación: 0,25 h + 0,08 h del gate de cierre (tope de 5 min, `operations.md`)
 - Inicio: 2026-12-09T10:22Z
+- Esfuerzo real: 0,08 h — reloj de la sesión 0,08 h desde 2026-12-09T10:22Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −76 % (0,08 h frente a 0,33 h). La fila y la petición traían el texto de la regla escrito: no hubo que diseñarlo; sin esperas ni huecos. No cuenta la espera del CI de la rama tras el cierre (~8 min, `operations.md`).
+- Coste de sujetos: no aplica
