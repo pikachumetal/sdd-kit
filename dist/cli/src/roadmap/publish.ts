@@ -5,8 +5,16 @@ import type { Io } from '../cli/io.ts';
 import { git, gitLines, hasContentChanges, samePath, toplevel } from '../git/git.ts';
 import { runGit, withIntegrationTarget, withMergeLock } from '../merge/integration.ts';
 import { ROOT_DOCUMENTS } from '../cli/layout.ts';
+import { fetchBase, remoteForBranch, remoteMoved, syncBaseBranch, unpublishedCommits, unpublishedLines, type BaseSync } from '../merge/steps.ts';
 
 const DOCS_DIR = '.docs/sdd';
+const PUSH_ATTEMPTS = 3;
+const NOT_PUSHED = 'push: no hecho: ';
+
+interface Where {
+  into: string;
+  remote: string;
+}
 
 export interface PublishOptions {
   projectRoot: string;
@@ -26,11 +34,12 @@ function docsRelativePath(projectRoot: string, file: string): string {
   return `${DOCS_DIR}/${inside.join('/')}`;
 }
 
-async function assertBaseIntegrated({ projectRoot, files, into }: PublishOptions): Promise<void> {
-  const [base] = await gitLines(projectRoot, ['merge-base', 'HEAD', into]);
+// Con remoto se compara con `<remoto>/<into>`: el `into` local puede ir por detrás o llevar publicaciones sin subir.
+async function assertBaseIntegrated({ projectRoot, files, into }: PublishOptions, baseRef: string): Promise<void> {
+  const [base] = await gitLines(projectRoot, ['merge-base', 'HEAD', baseRef]);
   if (base === undefined) throw new DomainError(`no hay base común entre HEAD y ${into}`);
   for (const file of files) {
-    const { code, stderr } = await git(projectRoot, ['diff', '--quiet', base, into, '--', file]);
+    const { code, stderr } = await git(projectRoot, ['diff', '--quiet', base, baseRef, '--', file]);
     if (code === 1) throw new DomainError(`${into} cambió ${file} desde tu base: integra ${into} antes de publicar`);
     if (code !== 0) throw new DomainError(`git diff falló en '${projectRoot}': ${stderr.trim()}`);
   }
@@ -83,11 +92,17 @@ async function pathsInRepository(projectRoot: string, files: string[]): Promise<
   return prefix === '' ? files : files.map((file) => `${prefix}/${file}`);
 }
 
-async function commitFiles(target: string, options: PublishOptions): Promise<void> {
+interface Committed {
+  files: string[];
+  inPlace: boolean;
+}
+
+async function commitFiles(target: string, options: PublishOptions): Promise<Committed> {
   const { projectRoot, files, message } = options;
   const targetFiles = await pathsInRepository(projectRoot, files);
   if (samePath(target, (await toplevel(projectRoot))!)) {
-    return commitInPlace(target, targetFiles, message);
+    await commitInPlace(target, targetFiles, message);
+    return { files: targetFiles, inPlace: true };
   }
   await assertTargetClean(target, targetFiles);
   try {
@@ -101,6 +116,54 @@ async function commitFiles(target: string, options: PublishOptions): Promise<voi
     await rollback(target, targetFiles);
     throw error;
   }
+  return { files: targetFiles, inPlace: false };
+}
+
+async function pushOnce(target: string, { into, remote }: Where): Promise<'pushed' | 'moved'> {
+  const pushed = await git(target, ['push', remote, `refs/heads/${into}:refs/heads/${into}`]);
+  if (pushed.code === 0) return 'pushed';
+  if (await remoteMoved(target, remote, into)) return 'moved';
+  throw new DomainError(`${NOT_PUSHED}${(pushed.stderr || pushed.stdout).trim()}`);
+}
+
+// Los mismos reintentos que `sdd merge --push`: si el remoto avanzó, se integra y se vuelve a subir.
+async function pushInto(target: string, where: Where, io: Io): Promise<void> {
+  for (let attempt = 1; (await pushOnce(target, where)) === 'moved'; attempt++) {
+    if (attempt === PUSH_ATTEMPTS) {
+      throw new DomainError(`${NOT_PUSHED}'${where.into}' sigue moviéndose en '${where.remote}' tras ${PUSH_ATTEMPTS} intentos; relanza la publicación en un rato`);
+    }
+    io.out(`push: '${where.into}' avanzó en '${where.remote}'; integro y reintento (${attempt + 1}/${PUSH_ATTEMPTS})`);
+    await syncBaseBranch(target, where, io.out);
+  }
+}
+
+// Solo vuelven las rutas del commit y de las integraciones del reintento: el resto del índice y del árbol del destino
+// no se toca, y en el checkout del destino la edición publicada vuelve sin commitear.
+async function undoCommit(target: string, before: string, { files, inPlace }: Committed): Promise<void> {
+  const changed = await gitLines(target, ['-c', 'core.quotePath=false', 'diff', '--name-only', before, 'HEAD']);
+  await runGit(target, ['reset', '-q', '--soft', before]);
+  await runGit(target, ['reset', '-q', '--', ...changed]);
+  await rollback(target, inPlace ? changed.filter((file) => !files.includes(file)) : changed);
+}
+
+async function publishIn(target: string, job: PublishOptions, base: BaseSync, io: Io): Promise<void> {
+  const unpublished = await unpublishedCommits(target, base.remote, base.into);
+  await syncBaseBranch(target, base, io.out);
+  const before = await runGit(target, ['rev-parse', 'HEAD']);
+  const committed = await commitFiles(target, job);
+  if (base.remote === null) return io.out('push: no hecho: sin remoto');
+  try {
+    await pushInto(target, { into: base.into, remote: base.remote }, io);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const notPushed = reason.startsWith(NOT_PUSHED) ? reason : `${NOT_PUSHED}${reason}`;
+    await undoCommit(target, before, committed).catch((undo: Error) => {
+      throw new DomainError(`${notPushed}\nno se pudo deshacer el commit en '${target}': ${undo.message}`);
+    });
+    throw new DomainError(notPushed);
+  }
+  unpublishedLines(base.into, 'esta publicación', unpublished).forEach((line) => io.out(line));
+  io.out(`publicado en ${base.remote}`);
 }
 
 export function resolveProjectRoot(path: string): string {
@@ -116,7 +179,8 @@ export async function publish(options: PublishOptions, io: Io): Promise<void> {
   const job = { ...options, files };
   const [branch = ''] = await gitLines(projectRoot, ['branch', '--show-current']);
   await withMergeLock(projectRoot, { branch, io, minutes: options.lockTimeoutMinutes }, async () => {
-    await assertBaseIntegrated(job);
-    await withIntegrationTarget(projectRoot, options.into, (target) => commitFiles(target, job));
+    const base = { into: options.into, remote: await remoteForBranch(projectRoot, options.into) };
+    await assertBaseIntegrated(job, await fetchBase(projectRoot, base));
+    await withIntegrationTarget(projectRoot, options.into, (target) => publishIn(target, job, base, io));
   });
 }
