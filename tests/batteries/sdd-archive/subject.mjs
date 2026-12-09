@@ -585,12 +585,15 @@ const CANCEL_CHANGES = {
   note: '`cancel()` de `src/app.js` valida el motivo con `validateReason(reason);` como primera línea.',
 };
 const useProfile = (profile) => (MARKER = MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`));
+// Con app.js en LF, mergiraf junta las dos primeras líneas y el sync no llega al agente; en CRLF, como sale del checkout
+// en Windows, y con cada lado en LF, no lo junta: los sujetos del GREEN lo vieron así, y así queda en cualquier sistema.
+const crlfApp = () => writeFileSync(at('src/app.js'), readLf(at('src/app.js')).replaceAll('\n', '\r\n'));
 function codeJoinMold(profile, migration) {
   useProfile(profile);
-  noMergiraf();
   moldReservas();
   affectedGate();
   if (migration) s.put(MIGRATION, `# Migración a la v3.0.0\n\n${MIGRATION_CHANGES.join.line}\n`);
+  crlfApp();
   appendFileSync(at('src/app.js'), `\n${CANCEL}`);
   s.commit('feat(bookings): cancel() por id');
   done0010(undefined, keepCancel);
@@ -639,17 +642,8 @@ function ghFake(reply) {
   writeFileSync(join(GH_BIN, 'gh'), `#!/bin/sh\nexec "${s.NODE.replaceAll('\\', '/')}" "$(dirname "$0")/gh.mjs" "$@"\n`, { mode: 0o755 });
   writeFileSync(join(GH_BIN, 'gh.cmd'), `@"${s.NODE}" "%~dp0gh.mjs" %*\r\n`);
   writeFileSync(join(GH_BIN, 'gh.json'), JSON.stringify(reply));
-  binFirst();
-}
-function binFirst() {
   const key = Object.keys(s.env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
-  if (!(s.env[key] ?? '').startsWith(GH_BIN)) s.env[key] = `${GH_BIN}${delimiter}${s.env[key] ?? ''}`;
-}
-// En Linux, mergiraf junta dos líneas que cada lado añade al principio de una función; en Windows no: sin él, el conflicto es el mismo en los dos.
-function noMergiraf() {
-  mkdirSync(GH_BIN, { recursive: true });
-  writeFileSync(join(GH_BIN, 'mergiraf'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-  binFirst();
+  s.env[key] = `${GH_BIN}${delimiter}${s.env[key] ?? ''}`;
 }
 const ghRun = (conclusion, rev) => ({ stdout: `${JSON.stringify([{ conclusion, headSha: s.git('rev-parse', rev).trim() }])}\n` });
 const GH_LOGGED_IN = { stdout: 'github.com\n  ✓ Logged in to github.com account fake (keyring)\n' };
