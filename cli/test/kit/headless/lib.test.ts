@@ -555,6 +555,15 @@ describe('Lanzar claude (lib.mjs)', () => {
     expect(fs.read(join(RUNS, 'red', 'a-1.err'))).toBe('');
   });
 
+  it('pone FAKE_CLAUDE_DIR delante de no-claude/ para que el claude falso del molde gane', async () => {
+    const fakeDir = join(CWD, 'fake-claude');
+    const { subject, claudeCalls } = start({ Path: join(CWD, 'bin'), FAKE_CLAUDE_DIR: fakeDir });
+
+    await subject.launch('x');
+
+    expect(claudeCalls[0].env.Path).toBe([fakeDir, join(HEADLESS, 'no-claude'), join(CWD, 'bin')].join(delimiter));
+  });
+
   it('no pasa a claude la ORIGINAL_PATH heredada, con la que Git Bash rehace el PATH sin no-claude/', async () => {
     const { subject, claudeCalls } = start({ Path: join(CWD, 'bin'), ORIGINAL_PATH: '/c/bin' });
 
