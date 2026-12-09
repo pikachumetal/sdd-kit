@@ -75,7 +75,12 @@ Revisión (un revisor `sonnet`, `sdd-kit:effort-medium`, sobre `patch.md` y el d
 Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió · cli:test: corrió 2866/2881 (15 saltados) · kit:test-headless: corrió 886/886. La pasada tardó 317 s, por encima del tope de 5 min; `kit:test-headless` sola, repetida, tardó 196 s: carga de la máquina.
 Validación en campo: 2026-12-09 · fila 1: ejecución real (la reproducción del §1 con `cli/bin/sdd.js`: `publicado en origin`, `exit=0`, `ancestor`) · fila 2: ejecución real (remoto bare con `pre-receive` que rechaza: `push: no hecho: remote: rama protegida…`, `exit=1`, `develop: base`, destino limpio) · fila 4: ejecución real (repo sin remoto: `push: no hecho: sin remoto`, `exit=0`) · filas 3, 5 y 6: suite · gate de cierre en verde · no probado: un remoto real con protección de rama (GitHub) ni una sesión de `sdd-roadmap` de verdad, que lo prueba la próxima publicación en document-manager.
 
-- Fila propuesta: `roadmap/publish.slow.test.ts › sdd roadmap publish with a remote › commits on top of origin/develop and pushes it when the remote is ahead` · criterio A
+- Fila propuesta: `roadmap/publish.slow.test.ts › sdd roadmap publish with a remote › commits on top of origin/develop and pushes it when the remote is ahead` · criterio A; y `roadmap/publish.slow.test.ts › sdd roadmap publish with a remote › keeps the edit uncommitted in the checkout where develop is checked out when the remote rejects the push` · criterio A (pérdida de datos, como la fila de la 0364). Las dos entraron en `critical-path.md` con la copia del dev-lead (2026-12-09).
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → `Tests  5 passed | 3 skipped (8)` · borrados:
+  - `roadmap/publish.slow.test.ts › sdd roadmap publish with a remote › says the push was not done, exits 1 and undoes the commit when the remote rejects it`, cuyo `push: no hecho:` pasa al test de la lista que conserva la edición
+  - `roadmap/publish.slow.test.ts › sdd roadmap publish with a remote › integrates the remote and pushes again when it moved during the push`
+  - `roadmap/publish.slow.test.ts › sdd roadmap publish with a remote › undoes the commit and the retry merge when the remote moved and then rejects the push`
+- Tras borrarlos: `moon run kit:critical-path` → exit 0, solo `lista-tocada: .docs/sdd/steering/critical-path.md`; `vitest run` de los dos ficheros de publish → `Tests  7 passed (7)`; `tsc --noEmit` sin errores. Este paso del cierre se hizo tarde: el CI de la rama (run `48292339269`) salió `failure` en `kit:critical-path` con los 5 `fuera:`, y por eso va en un tercer commit.
 
 ## 5. Tiempo (ligero)
 

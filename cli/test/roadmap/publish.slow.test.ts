@@ -66,13 +66,13 @@ function addOrigin(repo: Repo): string {
   return origin;
 }
 
-function advanceOrigin(origin: string, branch = 'develop'): void {
+function advanceOrigin(origin: string): void {
   const other = join(dirname(origin), 'otro');
   git(dirname(origin), 'clone', '-q', '-b', 'develop', origin, other);
   write(other, 'otro.txt', 'x\n');
   git(other, 'add', '-A');
   git(other, 'commit', '-q', '-m', 'otro avanza');
-  git(other, 'push', '-q', 'origin', `HEAD:refs/heads/${branch}`);
+  git(other, 'push', '-q', 'origin', 'develop');
 }
 
 // Sin el bit de ejecución, git ignora el hook en Linux y macOS.
@@ -80,9 +80,6 @@ function preReceive(origin: string, script: string): void {
   write(origin, 'hooks/pre-receive', `#!/bin/sh\n${script}`);
   chmodSync(join(origin, 'hooks/pre-receive'), 0o755);
 }
-
-// El primer push encuentra el remoto movido: el hook avanza develop a la rama side y rechaza.
-const MOVE_ONCE = 'if [ ! -f moved ]; then touch moved; unset GIT_QUARANTINE_PATH; git update-ref refs/heads/develop refs/heads/side; exit 1; fi\n';
 
 describe('sdd roadmap publish with a remote', () => {
   it('commits on top of origin/develop and pushes it when the remote is ahead', async () => {
@@ -98,43 +95,6 @@ describe('sdd roadmap publish with a remote', () => {
     expect(spawnSync('git', ['merge-base', '--is-ancestor', 'origin/develop', 'develop'], { cwd: repo.top, env: cleanEnv }).status).toBe(0);
   });
 
-  it('says the push was not done, exits 1 and undoes the commit when the remote rejects it', async () => {
-    const repo = newRepo();
-    const origin = addOrigin(repo);
-    preReceive(origin, 'echo "rama protegida" >&2\nexit 1\n');
-    const result = await publish(repo.session, '--message', message, roadmap);
-    expect(result.code).toBe(1);
-    expect(result.err).toContain('push: no hecho: ');
-    expect(result.err).toContain('rama protegida');
-    expect(lastCommit(repo.main).subject).toBe('base');
-    expect(git(repo.main, 'status', '--porcelain')).toBe('');
-  });
-
-  it('integrates the remote and pushes again when it moved during the push', async () => {
-    const repo = newRepo();
-    const origin = addOrigin(repo);
-    advanceOrigin(origin, 'side');
-    preReceive(origin, MOVE_ONCE);
-    const result = await publish(repo.session, '--message', message, roadmap);
-    expect(result.code).toBe(0);
-    expect(result.out).toContain("push: 'develop' avanzó en 'origin'; integro y reintento (2/3)");
-    git(repo.top, 'fetch', '-q', 'origin');
-    expect(git(repo.top, 'log', '--format=%s', 'origin/develop')).toContain('otro avanza');
-    expect(git(repo.top, 'log', '--format=%s', 'origin/develop')).toContain(message);
-  });
-
-  it('undoes the commit and the retry merge when the remote moved and then rejects the push', async () => {
-    const repo = newRepo();
-    const origin = addOrigin(repo);
-    advanceOrigin(origin, 'side');
-    preReceive(origin, `${MOVE_ONCE}exit 1\n`);
-    const result = await publish(repo.session, '--message', message, roadmap);
-    expect(result.code).toBe(1);
-    expect(result.err).toContain('push: no hecho: ');
-    expect(lastCommit(repo.main).subject).toBe('base');
-    expect(git(repo.main, 'status', '--porcelain')).toBe('');
-  });
-
   it('keeps the edit uncommitted in the checkout where develop is checked out when the remote rejects the push', async () => {
     const repo = newRepo();
     const origin = addOrigin(repo);
@@ -144,6 +104,7 @@ describe('sdd roadmap publish with a remote', () => {
     git(repo.main, 'add', '.docs/sdd/notas.md');
     const result = await publish(repo.main, '--message', message, roadmap);
     expect(result.code).toBe(1);
+    expect(result.err).toContain('push: no hecho: ');
     expect(lastCommit(repo.main).subject).toBe('base');
     expect(git(repo.main, 'status', '--porcelain').split('\n').map((line) => line.trim())).toEqual(['A  .docs/sdd/notas.md', 'M .docs/sdd/roadmap.md']);
   });
