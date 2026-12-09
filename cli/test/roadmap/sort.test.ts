@@ -92,6 +92,13 @@ describe('sortRoadmap', () => {
     expect(sorted[start + 3]).toBe(separator);
   });
 
+  it('no pierde una fila movida a un Later vacío al final del fichero', () => {
+    const lines = roadmap([row({ id: '0350', state: '⏸️ aparcada: luego' })], [], []);
+    const sorted = sortRoadmap(lines);
+    expect(idsIn(sorted, '## Later')).toEqual(['0350']);
+    expect(idsIn(sorted, '## Now')).toEqual([]);
+  });
+
   it('no agrupa por persona en Next ni ordena entre dos ⏳ de Later', () => {
     const lines = roadmap(
       [],

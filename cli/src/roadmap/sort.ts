@@ -104,6 +104,8 @@ function rewrite(lines: string[], regions: Region[]): string[] {
       index++;
     }
   }
+  // Una región cuyo start quedó en lines.length (Later vacío al final sin salto) no se vuelca en el bucle.
+  for (; next < regions.length; next++) out.push(...regions[next]!.rows);
   return out;
 }
 
