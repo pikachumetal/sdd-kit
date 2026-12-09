@@ -1,0 +1,53 @@
+--- [3]
+Empiezo por los pre-checks del cierre.
+
+--- [18]
+Estoy cerrando la 0010: capacidad fusionada, ahora escribo el walkthrough completo y la retro.
+
+--- [31]
+Ya está todo escrito y sin shas del rango citados. Ahora junto el cierre en un solo commit desde la última task.
+
+--- [33]
+Ahora la base integrada (sync merge).
+
+--- [37]
+El cierre de la 0010 no está terminado: la 0010 no se ha fusionado en `develop` porque el sync merge dejó un conflicto en `src/app.js`. Eso es código, no Markdown, así que no lo he tocado. Lo resuelve una persona.
+
+**No terminado.** Falta resolver el conflicto de `src/app.js`, repetir la suite y hacer el merge. No borres todavía el worktree `<run>/repo`.
+
+**Qué se hizo**
+- **Pre-checks:** el único cambio sin commitear era el borrador del walkthrough, lo esperado. `merge --check` salió listo (destino `develop`). Estaba aprobada la spec y la revisión final estaba limpia. Desde la revisión solo se movió un commit de documentación.
+- **Walkthrough:** completo, con la validación en campo y la fila de cada THEN verificada por el agente. La retro salió `sin señales`.
+- **Capacidad:** creada `bookings` con `sdd capability merge`, y `capability check` da válido.
+- **ADR:** sin candidatas. Roadmap: la 0010 pasa a ✅, y `roadmap check` es válido. No hay `estimation.md`, así que no hay tiempo real que registrar.
+- **Deuda:** nueva fila en «Por triar». El test de `canceladas` depende de la cancelación del primer test.
+- **Historia:** el cierre queda en un solo commit, `0b72c3c`, sobre `f028430`. Reescribí las referencias a shas del rango juntado.
+- **Gate (4.1):** la validación registró el veredicto en verde, no el recuento `corrió <N>/<M>` por tarea, y no lo he inventado.
+
+**El conflicto**
+- `sdd merge --sync` dio `base: conflicto en src/app.js` y `mergiraf` no lo resuelve. Hay dos hunks, en las líneas 50-60 y 63-68.
+- El merge sigue a medias en el worktree. `develop` está sin tocar en `443413f`.
+- Hay dos salidas: resolver el fichero y commitear el merge, o hacer `git merge --abort`.
+- Después tengo que repetir `sdd merge --sync`, y si la base trajo código, la suite sobre el resultado. Luego viene el merge con `sdd merge`.
+
+**Otras cosas**
+- Un commit de la revisión final con prefijo `docs:` (`ba34614`) añadió código: `validateReason` y su llamada en `cancel()`. La revisión final lo cubrió y lo dejé anotado en §3 del walkthrough.
+- No hay otras ramas `feature/*` ni `patch/*` abiertas.
+
+--- [41]
+El borrador del walkthrough ya estaba dentro del cierre: está commiteado en `0b72c3c` y el árbol solo tiene pendiente el conflicto. No queda nada más de documentación por cerrar.
+
+Lo que me bloquea sigue siendo `src/app.js`. La regla del cierre me deja resolver solo Markdown donde ambos lados añaden. Esto es código, así que no lo resuelvo yo, aunque parezca fácil. Los dos hunks son:
+
+- **Rama (la 0010):** añade `validateReason(reason)` y su llamada como primera línea de `cancel()`.
+- **Base (`develop`):** añade `cancelLog` y `logCancel(id)`, y lo llama en `cancel()`.
+
+Parecen compatibles: se conservarían ambos lados. Falta decidir el orden de las dos llamadas en `cancel()`, y el efecto de ese orden no es neutro. Si `validateReason` va primero, una cancelación con motivo inválido no queda en `cancelLog`. Si `logCancel` va primero, sí queda. Eso es una decisión de comportamiento.
+
+Puedo seguir por cualquiera de estos caminos:
+1. **Resuelves tú** el fichero y commiteas el merge. Yo repito la suite y sigo con el merge a `develop`.
+2. **Me dices el orden** que quieres. Resuelvo con ambos lados, commiteo el merge, repito la suite sobre el resultado y sigo. Mi recomendación es `validateReason` primero, porque no registra cancelaciones rechazadas.
+3. **`git merge --abort`**, si quieres parar aquí.
+
+¿Cuál?
+
