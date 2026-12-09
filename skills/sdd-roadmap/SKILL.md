@@ -76,7 +76,7 @@ If the user asks for a section that is not in the template («abre una sección 
 ### Reorder or change
 
 - You change only the rows the request names; the rest stays the same.
-- A dependency goes in the «Tras» column, with no owner column. The order of the rows is the priority.
+- A dependency goes in the «Tras» column, with no owner column. Each row lives in the section of its state (`✅`/`🧪`/`🔄` in Now, `⏳` anywhere, `⏸️` at the end of Later; Next only `⏳`), and the order is the priority: in Now `✅`, `🧪`, `🔄`, `⏳`, each person's rows grouped (the person is the text after `⏳`/`🔄`/`✅`); in Later, `⏳` before `⏸️`. Run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap sort ROADMAP.md` to relocate and order; `roadmap check` demands it.
 - **If the definition of a proposal changes**: you add a dated entry in «Enmiendas» (which rule changes, the old and the new value with its example with data, who asked for it) and you **don't rewrite** «Reglas de negocio» or the minutes. You re-split **only what is pending**: a closed or in-flight feature (checklist step 1) is not touched, and what the change asks of it goes to a new row «tras» it. A new feature also enters the proposal's split; one that is parked is marked there, not deleted.
 
 ### Prepare a release
