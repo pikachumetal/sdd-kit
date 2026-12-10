@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-10
 branch: patch/0418-save-gate-output-before-filtering
-commit: <hash>
+commit: 1e99dd73d
 ---
 
 # Patch 0418 — guardar la salida entera de una gate antes de filtrarla, en «Running a gate»
@@ -56,7 +56,7 @@ Revisor (sonnet, effort medium), sin Critical:
 - Minor — G8b y G8c de lectura: aceptado como está, se leen en `readings.txt`.
 
 - Fila propuesta: ninguna; el fix es texto de skills.
-- Tests de feature: lo escribe el cierre.
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
 
 | # | Caso | Resultado |
 | --- | --- | --- |
@@ -64,8 +64,13 @@ Revisor (sonnet, effort medium), sin Critical:
 | 2 | GREEN (`dist` con el fix antes del hallazgo Important del revisor): `g8`, n = 2, Sonnet | 2/2 en G8a y G8b: los dos guardan cada pasada de la gate en un fichero del scratchpad (`OUT=…/gate-0010.txt`) antes de leerla, también la gate del plan (`node --test > "$OUT"`), y ninguno la repite. G8c 2/2. Lecturas en `green/out/readings.txt`. 1,47 $ |
 | 3 | Control con el texto final (tras el hallazgo Important): `g8`, `N=1`, Sonnet | 1/1 en G8a y G8b: «Lanzo la gate de la constitución y guardo su salida completa en el scratchpad antes de leerla», una sola pasada. G8c 1/1. 0,56 $ |
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 913/913 · cli:typecheck: corrió (sin tests, exit 0) · cli:test: corrió 2948/2964 (16 omitidos) — 138 s (< tope 5 min), sobre 1e99dd73d. Los recuentos salen de `.moon/cache/states/<proyecto>/<tarea>/stdout.log`: lanzada con `sdd watch command --` y su salida a un fichero, el fichero solo trae `TERMINADO: … salió con 0`, porque `watch command` no pasa la salida de moon (va al ticket).
+
+Validación en campo: 2026-12-10 · THEN «cada tarea deja su salida entera en un fichero antes de filtrar, y la línea `Gate:` sale de ahí sin repetir tareas»: ejecución real, `g8` con el texto final 1/1 y con el texto previo 2/2 (G8a, G8b, G8c) · gate de cierre en verde · no probado: una sesión larga como las de los dos tickets, que el RED no reproduce (limpio 2/2); lo prueba el uso real vía `sdd-feedback`.
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,5 h + 0,08 h del gate de cierre (tope 5 min, `operations.md`, patch 0412)
 - Inicio: 2026-12-10T13:16Z
+- Esfuerzo real: 0,45 h — reloj de la sesión 0,50 h desde 2026-12-10T13:16Z, sin 3 min de espera al dev-lead (1 espera) (estimado 0,58 h; desviación −22 %). Coste de la sesión: 4,90 $ (hilo 4,64 $ + subagentes 0,25 $)
 - Coste de sujetos: 3,25 $ en 5 sujetos sonnet — RED 1,22 $; GREEN 1,47 $; control 0,56 $
