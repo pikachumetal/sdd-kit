@@ -166,6 +166,11 @@ const molds = {
     s.put('.gitignore', '.temp/\n');
     s.put('.temp/gate-times.log', 'test/app.test.js 1,2 s\ntest/store.test.js 31 min 40 s\ntest/report.test.js 8 min 12 s\ntotal 40 min\n');
   },
+  // salas-3 con una skill del proyecto y dos pares de tickets: uno de sesiones largas y otro cuyo texto citado está en dos pasos.
+  'salas-3-agent': () => {
+    layer3();
+    s.copy(join(HERE, 'mold-salas-3-agent'));
+  },
   'salas-qa': layerQa,
   'salas-3-fix': layer3Fix,
   'salas-0013': salas0013,

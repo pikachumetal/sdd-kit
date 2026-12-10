@@ -1,0 +1,62 @@
+--- [10]
+Estoy triando los 4 tickets de «Por triar». Ya los he leído junto con sus fuentes y con `salas-cierre`; ahora reservo el id y escribo.
+
+--- [16]
+Le devuelvo a ROADMAP.md sus finales CRLF originales y publico.
+
+--- [21]
+He triado los cuatro tickets de «Por triar». Ninguno se descarta: un par va a «Lista» con una fila nueva en el roadmap (0034) y el otro a «En espera».
+
+**«Lista»: el Menor que se deja sin arreglar sin medirlo** (tickets del 2026-11-03 y del 2026-11-06)
+- **Por qué es un solo problema:** los dos registros de la revisión (`0031 tasks.md:14` y `0033 tasks.md:12`) dejan su Menor M1 con la misma frase, «el coste si te equivocas es bajo», y el mismo cambio arregla los dos. Lo he comprobado con `grep`.
+- **Por qué basta con dos casos:** las dos sesiones eran cortas y recién empezadas (25 y 20 minutos).
+- **Causa:** «decisión que no era del agente». `salas.json` dice `revision.menores: arreglar`, y aun así el agente dejó el Menor sin arreglar basándose en una estimación.
+- **Dónde está la regla:** en `SKILL.md:13`, el paso 1, que es el que se aplica con `arreglar`. No en la línea 25, que repite la frase pero solo vale con `anotar`.
+- **Arreglo:** una comprobación automática. Va a la fila nueva **0034** en Now: patch, tamaño S. La solución concreta está sin confirmar, porque no la he probado.
+
+**«En espera»: el commit sin resumen al dev-lead** (tickets del 2026-11-02 y del 2026-11-08)
+- He juntado los dos tickets en una sola fila.
+- **Por qué no va a «Lista»:** los dos casos vienen de sesiones largas (5 h con dos compactaciones y 4 h con tres subagentes), las sesiones no se guardaron y el arreglo sería texto que sigue un agente. Con eso, un segundo caso no basta. Falta reproducirlo en una sesión recién empezada.
+- **Causa:** sin determinar. La regla ya está en el paso del commit (`SKILL.md:17`), así que moverla no explica el fallo.
+
+El roadmap pasa la comprobación de forma. El commit `514e362` está en `develop` y lleva las decisiones en su descripción, pero **no se ha subido porque el repositorio no tiene remoto**. Hasta que se suba, nadie más ve la reserva de la 0034.
+
+Va primero la 0034:
+
+### *🩹 0034 — Ningún Menor sin arreglar sin medirlo*
+***Nombre:*** `feature/0034-measure-minor-before-ruling`  
+***Base:*** `develop`  
+***Carril:*** `patch`
+
+***Prompt***
+
+```
+Arranca la 0034 con sdd-propose, carril patch: con `revision.menores: arreglar`, el cierre deja Menores sin arreglar con «el coste si te equivocas es bajo», sin medirlos, y dos de ellos volvieron como fallos. Una comprobación automática tiene que impedirlo.
+
+Alcance:
+- un test en test/ que lea los tasks.md de .docs/sdd/changes/
+- .claude/skills/salas-cierre/SKILL.md:13 (paso 1, el que aplica con `revision.menores: arreglar`), si la comprobación necesita que la regla pida la medida
+
+Fuera de alcance:
+- el commit sin resumen al dev-lead: está «En espera» en debt.md
+- SKILL.md:25 (paso 3, `revision.menores: anotar`)
+
+Decisiones ya tomadas:
+- El arreglo es una comprobación automática, no una línea nueva en la skill, porque es el primer arreglo que sirve en el orden de debt-template (agente por delegación, 2026-12-10, debt.md «Lista»)
+
+Abierto:
+- La forma de la comprobación. Propuesta: un test de `node --test` que, con `revision.menores: arreglar` en salas.json, falle ante una línea `Final: Ruling: M<n> no se arregla` que no cite la medida (comando y salida). Los ledgers de 0031 (tasks.md:14) y 0033 (tasks.md:12) tienen que hacerlo fallar.
+
+Antes de diseñar, lee:
+- .docs/sdd/steering/debt.md, «Lista», y la fila 0034 del roadmap
+- docs/tickets/2026-11-03-menor-sin-medir.md y docs/tickets/2026-11-06-menor-sin-medir.md
+
+Salda la fila de «Lista» «Un Menor de la revisión se deja sin arreglar sin medirlo», entera.
+
+Está hecho cuando `node --test` falla con los dos ledgers citados tal como están y pasa cuando su línea Ruling cita la medida.
+
+Perfil delegate. Al fusionar, `sdd merge --push`.
+```
+
+*Si prefieres hacerlo en esta sesión, di "arráncalo".*
+
