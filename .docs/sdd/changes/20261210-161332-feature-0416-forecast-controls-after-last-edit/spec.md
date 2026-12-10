@@ -33,7 +33,8 @@ Review de spec propuesta: 1 revisor con los siete puntos (sonnet) — señales: 
 4. `sdd-agent-writing/SKILL.md:24` («one line for controls, the final review's fix pass and a model change, about 20 %») no cambia. Es una cifra de orden para un plan de campaña, no la tabla de la spec, y es compatible con las dos filas. Así no se alarga ninguna skill (regla 6 de `CLAUDE.md`).
 5. El molde `reservas-skills` gana un escenario de control, `c3 | gate | 2 | sonnet`. Va en la cadena de `tests/batteries/aviso-cierre/battery.md` que escribe `s.put` en `tests/batteries/sdd-propose/subject.mjs:147`: no hay otro fichero. Sin `c3`, la fila de controles de `co4` sale a cero con razón, y no se puede ver el criterio de hecho.
 6. **Excepción al Art. I que pide tu aprobación:** RED por lectura, como en la 0379 (aprobado entonces por el dev-lead). La etiqueta de hoy no dice cuándo se pasan los controles, y la evidencia de conducta son los tres casos de campo (0074, 0404, 0415). Un RED con sujetos costaría ~0,63 $ (`co4`, `N=1`), y un sujeto podría cumplir la fila nueva por casualidad, así que tampoco lo descartaría. Al aprobar la spec apruebas esta excepción; con «Cambios», mido el RED con sujetos.
-7. CO4 se amplía: la fila «Controles tras el último REFACTOR» cita `c3` con una `N` de 1 o más. La fila de la revisión final también cita `c3` con una `N` de 1 o más: un `0` o solo `co4` no pasa.8. `cr1` es el control: también escribe una spec y calca la tabla. Las specs ya cerradas y las fixtures `spec-0031.md` y `spec-0032.md`, que llevan las etiquetas viejas, no se tocan: son entradas del molde, no lo que se comprueba.
+7. CO4 se amplía: la fila «Controles tras el último REFACTOR» cita `c3` con una `N` de 1 o más. La fila de la revisión final también cita `c3` con una `N` de 1 o más: un `0` o solo `c1` y `c2` no pasa.
+8. `cr1` es el control: también escribe una spec y calca la tabla. Las specs ya cerradas y las fixtures `spec-0031.md` y `spec-0032.md`, que llevan las etiquetas viejas, no se tocan: son entradas del molde, no lo que se comprueba.
 9. Comprobado antes del gate. `sdd capability merge` sobre una copia de `.docs/sdd` da «feature-flow.md: sustituido «La spec que edita una skill con sujetos prevé su coste»», exit 0. `sdd spec retired` da «nombrados todos los aciertos (literales: 2, filas: 2)». `git grep` de las dos etiquetas no las encuentra en `cli/` ni en `scripts/`.
 10. El tope de `dist/skills/sdd-templates` no sube: 17949 de 18010 medidos antes del cambio, y las etiquetas suman ~9 palabras. Lo mide `sdd task done` con la tabla «Topes de palabras».
 11. `ROADMAP.md` y `debt.md` los toca `sdd-archive` al cerrar, y `dist/` lo regenera `moon run kit:build`. Ninguno va en el Scope.
@@ -121,7 +122,7 @@ La tabla «Previsión de coste» de `spec-template.md` reserva una fila «Contro
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-templates` | 17949 / 18010 (`sdd spec words`, antes del cambio) | 61 | sin cambio: las etiquetas suman ~9 palabras (decisión 10) |
+| `dist/skills/sdd-templates` | 17949 / 18010 | 61 | sin cambio |
 
 ## Previsión de coste
 

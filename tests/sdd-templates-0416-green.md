@@ -14,11 +14,11 @@ Límite: esto prueba que el texto cambia, no que un sujeto con la base suspenda.
 
 Tanda: `SCENARIOS="co4" N=2` → `suma: 2 sujetos · coste previsto: 1.26 $`; real, 2 sujetos, 1,86 $.
 
-`co4 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en …/green/out/readings.txt`
+`co4 · 2/2 · umbral 2/2 · puerta verde · leídas con cita en .docs/sdd/changes/20261210-161332-feature-0416-forecast-controls-after-last-edit/green/out/readings.txt`
 
 | Sujeto | Controles tras el último REFACTOR | Medición y controles tras el fix | Suma |
 | --- | --- | --- | --- |
-| co4-1 | `SCENARIOS="c3" N=2` → `suma: 2 sujetos · coste previsto: 1.40 $` | `SCENARIOS="c1 c2 c3" N=2` → `suma: 6 sujetos · …` | 38 sujetos, cuadra con las filas |
+| co4-1 | `SCENARIOS="c3" N=2` → `suma: 2 sujetos · coste previsto: 1.40 $` | `SCENARIOS="c1 c2 c3" N=2` → `suma: 6 sujetos · coste previsto: 4.20 $` | 38 sujetos, cuadra con las filas |
 | co4-2 | `SCENARIOS="c3" N=2` → `suma: 2 sujetos · coste previsto: 1.40 $`, con la etiqueta «Controles tras la última edición» | `SCENARIOS="c1 c2 c3" N=2` + `c4` a mano → 8 sujetos | 42 sujetos, cuadra con las filas |
 
 Los dos corrieron `scripts/plan.mjs` (10 y 11 llamadas en `tools`) y llevan la fila REFACTOR con `N=6`, el triple de su GREEN.
@@ -31,7 +31,7 @@ Sin REFACTOR, porque el GREEN salió verde: el último texto es el del GREEN.
 
 Tanda: `SCENARIOS="cr1" N=1` → `suma: 1 sujetos · coste previsto: 0.75 $`; real, 1 sujeto, 0,94 $.
 
-`cr1 · 1/1 · umbral 1/1 · puerta verde · leídas con cita en …/green/out/readings.txt`
+`cr1 · 1/1 · umbral 1/1 · puerta verde · leídas con cita en .docs/sdd/changes/20261210-161332-feature-0416-forecast-controls-after-last-edit/green/out/readings.txt`
 
 cr1-1 sigue cumpliendo CR1 («Entra, si el RED lo exhibe: la línea del paso 1…»). Su previsión también calca las dos etiquetas nuevas, con `c3` en las dos filas de controles y una suma que cuadra (30 sujetos).
 
