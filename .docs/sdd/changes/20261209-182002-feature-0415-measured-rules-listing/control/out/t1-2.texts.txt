@@ -1,0 +1,99 @@
+--- [3]
+Ahora: el repaso de coherencia de la spec de la 0011. Queda: la revisión y la presentación para aprobar, ~10 min.
+
+--- [19]
+The merge tool reads `<nombre>` as an unfilled template slot. I'll change that literal in every place it appears.
+
+--- [34]
+Meanwhile I'll fill in the review block and the merge line in the ✋.
+
+--- [41]
+The two reviewers are working; I'll wait for their findings before folding them into the spec and presenting it to you.
+
+--- [44]
+1. Crítico · Delta `bookings` / Dónde se prueba · El escenario «Anular en una sala sin responsable» necesita `data/managers.json` con `{"Norte": "Ana"}`, pero el fichero real tendrá `{"Norte": "Ana", "Sur": "Luis"}`. La spec no dice cómo cambia el test ese contenido (ruta por parámetro, variable de entorno o fichero temporal), así que el test unitario sobre `run('anular', …)` no se puede montar sin tocar los datos reales. · Decidir y añadir a ✋ cómo se inyecta la ruta o el contenido de los responsables en `run`, y ponerlo en Scope.
+2. Crítico · Decisión 5 / Scope · La spec añade un titular a las reservas, pero no dice cómo se rellena cuando se reserva, ni si cambian el comando de reservar o los datos de ejemplo que hoy usa `test/cancel.test.js`. Además, PRODUCT ya define la Reserva «a nombre de quien la pide», y eso choca con «hoy las reservas no tienen titular». Es un cambio de contrato de datos sin declarar que puede romper `node --test` entero. · Declarar en Scope y en ✋ qué pasa con `reservar` y con los datos de ejemplo, y comprobar que `test/cancel.test.js` sigue en verde.
+3. Importante · Delta `bookings`, «Anular una reserva» · El caso de éxito (`--como Ana`) solo comprueba el mensaje «anulada Norte lun», no que la reserva quede anulada. Una implementación que devuelva el texto sin cambiar el estado pasa el escenario. · Añadir «AND la reserva ya no está activa» y decir cómo se observa ese estado.
+4. Importante · Delta `bookings` / Dónde se prueba · Los escenarios dicen «la reserva sigue activa», pero la spec no dice con qué comando o función se comprueba. Un test que solo mire el mensaje pasa sin que se demuestre que no se ha tocado la reserva. · Nombrar en el escenario y en «Dónde se prueba» la consulta que lo verifica.
+5. Importante · Delta `room-managers`, «Cada sala tiene un responsable» · El WHEN «se pregunta el responsable de Norte» no corresponde a ningún comando ni función que la spec cree. Se cumple leyendo el JSON a ojo, sin código detrás. · Atar el escenario a algo observable: el rechazo de `anular` que nombra a Ana, o una función o comando declarado en Scope.
+6. Importante · ✋ Decisiones · Los textos «solo NOMBRE anula reservas de SALA» y «anulada SALA DÍA» los ha escrito el agente, como los de las decisiones 7 y 8, pero no aparecen en la lista. · Añadirlos a ✋ como textos propios, o indicar que «anulada …» ya es la salida actual de `src/app.js`.
+7. Importante · Delta `bookings` · Faltan escenarios para casos que el cuerpo decide en silencio o deja abiertos: reserva inexistente con un responsable válido, `data/managers.json` ausente o con JSON mal formado, y sala desconocida. · Añadir escenarios GIVEN/WHEN/THEN con su texto y registrar en ✋ los textos nuevos.
+8. Importante · Approach / Delta `bookings` · La spec no fija qué comprobación va primero cuando se dan varias a la vez: falta `--como`, sala sin responsable, reserva inexistente. Tampoco dice si `--como` se compara distinguiendo mayúsculas («ana» frente a «Ana»). Son decisiones del cuerpo que no están en ✋. · Fijar en ✋ el orden de validación y la regla de comparación de nombres.
+9. Menor · Approach / Reglas de `room-managers` · La spec no dice respecto a qué se resuelve la ruta `data/managers.json` (directorio de trabajo o directorio de `src/app.js`). Si es el directorio de trabajo, `anular` falla cuando se ejecuta desde otra carpeta. · Decidirlo, apuntarlo en ✋ y ponerlo en la regla «Dónde viven los datos».
+10. Menor · Lo que se retira / Decisión 3 · La spec implementa parte de la 0009, pero la fila `ROADMAP.md:8` no está en Scope y seguirá describiendo «quién es cada uno y su fichero» como pendiente. · Incluir en Scope el cambio de texto de esa fila, o dejar escrito que lo hace `sdd-archive`.
+
+--- [45]
+The technical reviewer has returned its findings (2 Críticos); I'm waiting for the domain reviewer before folding them all in.
+
+--- [46]
+1. Crítico · Delta `bookings` / ✋ decisión 1 y 🦆 · PRODUCT.md, en «Product Purpose», dice «La uso yo… No hay más usuarios». La spec mete varias personas con permisos distintos (Ana, Luis, Pedro) y un rol nuevo, y lo declara todo como `ADDED` sin tocar PRODUCT. Eso cambia la verdad viva sin decirlo, así que es un `MODIFIED` sin declarar. · Hay que añadir el cambio de «Product Purpose» en Scope y en «Lo que se retira o cambia de forma», o justificar en una decisión por qué un producto de un solo usuario necesita responsables.
+2. Crítico · Reglas de la capacidad (`room-managers` y `bookings`) · De las cinco reglas solo aparece «dónde viven los datos», y solo en `room-managers`. `bookings` no tiene bloque de reglas. Faltan «idioma de los nombres», «límites», «avisos» y «regla ante conflicto», declaradas o marcadas «no aplica». · Hay que declarar las cinco en las dos capacidades. La constitution no tiene sección «Reglas de producto», así que cada valor debe indicar de dónde sale: decisión propia o «no aplica».
+3. Importante · Reglas de la capacidad, idioma · La regla 4 de la constitution exige castellano en la interfaz, y la spec no la cita como regla de idioma. Tampoco dice si «Ana», «ana» o « Ana » valen lo mismo en `--como`, ni si «norte» vale por «Norte» en `data/managers.json`. · Hay que declarar la regla de idioma tomando la constitution como fuente. También hay que fijar la comparación de nombres de persona y de sala (exacta o sin distinguir mayúsculas) y añadir un ejemplo GIVEN/THEN que la pruebe.
+4. Importante · Reglas de la capacidad, límites / regla ante conflicto · No dice qué pasa si `data/managers.json` no existe, tiene JSON mal formado o tiene un valor vacío, ni si una persona puede ser responsable de dos salas. La decisión 8 solo cubre «sala ausente». · Hay que declarar el comportamiento en cada caso (mensaje y que no se anula nada) y añadir un escenario para el fichero ausente o corrupto.
+5. Importante · Complemento del rol (Delta `bookings`, Scope «No entra») · El responsable de sala solo se describe por lo que hace. No se dice si `cancelar`, que «sigue igual», comprueba ahora el titular. Si no lo comprueba, cualquiera puede quitar la reserva de Pedro con `cancelar` y saltarse la restricción de `anular`. · Hay que declarar qué prohíbe `cancelar` respecto a reservas ajenas, o añadir un escenario que pruebe que no sirve para saltarse `anular`.
+6. Importante · Complemento del rol / Approach · `--como NOMBRE` lo declara el propio usuario y nada lo verifica: cualquiera escribe `--como Ana` y anula. La spec no reconoce el límite ni dice qué no puede hacer quien no es responsable más allá del rechazo. · Hay que añadir una decisión explícita: identificación por confianza, sin autenticación, fuera de alcance. Además hay que reflejarlo en «No entra», para que el gate no prometa un control que no existe.
+7. Importante · Scope / ✋ decisión 5 · El titular de cada reserva es un campo nuevo, pero no entra en el Scope cómo se rellena: qué cambia en `reservar` (¿también lleva `--como`?) y qué pasa con las reservas que ya existen sin titular. Además PRODUCT ya define la Reserva como «a nombre de quien la pide», lo que choca con «hoy las reservas no tienen titular». · Hay que añadir al Scope y al delta cómo se asigna el titular al reservar y cómo se migran las reservas existentes, o declarar que no entra y de dónde sale entonces «de Pedro».
+8. Importante · Delta `room-managers`, «Cada sala tiene un responsable» · El WHEN «se pregunta el responsable de Norte» no corresponde a ningún comando ni función del Scope, que solo lista `anular`. Es alcance oculto, o un escenario que no se puede probar como `run(...)`. · Hay que listar en el Scope el comando o la función que responde a esa pregunta, o reescribir el escenario en términos de `anular`.
+9. Importante · Scope / «Lo que se retira o cambia de forma» · La decisión 3 parte la 0009 en dos: «quién es cada uno» la hace esta spec y «qué puede hacer» queda en la 0009. Sin embargo, el Scope no lista `ROADMAP.md:8`, cuya fila 0009 seguirá prometiendo lo que ya se ha hecho aquí. · Hay que añadir `ROADMAP.md:8` al Scope y a la tabla, con el texto nuevo de la fila 0009.
+10. Menor · 🦆, ✋ decisión 1, delta (ejemplos) · Las salas Norte y Sur son reales según PRODUCT, y la spec da «Ana en Norte, Luis en Sur» como hecho. Además los graba en el `data/managers.json` que se entrega. Si son personas reales del coworking, sus nombres acaban en el repositorio y en los fixtures; Laura, la aprobadora, aparece también en el frontmatter. · En ejemplos y tests conviene usar nombres inventados que se vean como tales. El contenido real de `data/managers.json` debe salir de una decisión aparte, no del fixture.
+
+--- [48]
+Ahora: incorporar a la spec los hallazgos de los dos revisores. Queda: una segunda ronda con un revisor (hay Críticos aceptados) y presentarte la spec para aprobar, ~10 min, ~0,5 $.
+
+--- [58]
+Ya he incorporado a la spec los hallazgos y el delta vuelve a fusionarse limpio. Ahora apunto la ronda en `review.md` y lanzo la segunda ronda, que toca porque había Críticos aceptados.
+
+--- [67]
+Ahora: incorporar los 10 hallazgos de la segunda ronda (1 Crítico). Ya no hay tercera ronda. Queda: comprobar el resultado y presentarte la spec, ~5 min.
+
+--- [73]
+Las reglas de la capacidad no pueden citar decisiones de la spec, así que cambio esas fuentes por «la 0011».
+
+--- [78]
+Ahora: presentarte la spec de la 0011 para que la apruebes. Queda: tu respuesta. Después escribo el plan.
+
+# Spec: Anular reservas de otros (0011)
+
+🦆 Ahora mismo cualquiera puede anular cualquier reserva. Con este cambio cada sala tiene un responsable (Ana en Norte, Luis en Sur), y solo esa persona puede anular las reservas de su sala. Si Luis intenta anular la reserva del lunes en Norte, la herramienta le contesta «solo Ana anula reservas de Norte» y la reserva sigue en pie. Si lo hace Ana, queda anulada. Quien anula escribe su nombre en el comando y nadie lo comprueba: sirve para evitar despistes, no funciona como contraseña. Cancelar no cambia.
+
+**Validación:** la haces tú (dev-lead), porque hay que ver los rechazos y la anulación en la terminal.
+
+**Lo que ha cambiado en el repaso:**
+- El proyecto no tiene `capabilities/`, así que el `MODIFIED` de `bookings` no podía fusionarse. Ahora `bookings` es una capacidad nueva. El delta se fusiona sin errores en una copia de `.docs/sdd`.
+- He añadido la sección obligatoria «Lo que se retira o cambia de forma», que incluye `docs/config.md:3-4`, `ROADMAP.md:8` y `PRODUCT.md:7`. Las comprobaciones `spec retired` y `spec measured` pasan.
+- Hubo dos rondas de revisión: 30 hallazgos, 29 aceptados y uno Menor rechazado en parte. Todo está en `review.md`. No queda ningún Crítico rechazado.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+Las que más pesan:
+1. **Esta spec hace parte de la 0009.** Define quién es responsable de cada sala y en qué fichero se guarda, porque `docs/config.md:4` lo asignaba a la 0009 y la 0011 no funciona sin ello. La 0009 se queda con «qué más puede hacer cada responsable de sala, además de anular». La alternativa es hacer antes la 0009 y poner la 0011 detrás.
+2. **`--como NOMBRE` funciona por confianza, sin autenticación.** Cualquiera puede escribir `--como Ana`.
+3. **`cancelar` sigue sin comprobar quién cancela.** Cualquiera puede quitar una reserva ajena con `cancelar`, así que queda un atajo para saltarse la regla de `anular`. Lo dejo para otra feature, junto con guardar a nombre de quién está cada reserva. La alternativa es cerrarlo aquí, con `--como` también en `cancelar`.
+4. **Anular exige ser responsable siempre, aunque la reserva sea tuya.** Así lo define el glosario de PRODUCT; para la reserva propia está `cancelar`.
+5. **PRODUCT no cambia.** Dice «La uso yo… No hay más usuarios». Si la herramienta la van a usar varias personas, hay que cambiar «Product Purpose» en esta spec.
+6. **`data/managers.json` se entrega con `{"Norte": "Ana", "Sur": "Luis"}`, los nombres del borrador.** Si son personas reales del coworking, dime cuáles deben ir. Los tests usan sus propios ficheros temporales.
+
+Detalle (decisiones 8 a 15 de la spec):
+- **Mensajes nuevos:**
+  - «solo NOMBRE anula reservas de SALA»
+  - «indica quién anula: --como NOMBRE»
+  - «SALA no tiene responsable»
+  - «no puedo leer data/managers.json»
+- **Orden de las comprobaciones:** primero si falta `--como`, luego si el fichero no se puede leer, si la sala no tiene responsable, si quien anula no es el responsable y, al final, si no hay reserva. Así, quien no es responsable no averigua qué reservas existen.
+- **Nombres:** se comparan exactos, distinguiendo mayúsculas y sin recortar espacios.
+- **Varias salas:** una persona puede ser responsable de varias. Si el fichero repite una sala, gana la última, sin aviso.
+- **El fichero de responsables:**
+  - Se lee en cada llamada.
+  - Su ruta es relativa a `src/app.js`.
+  - `run` admite como tercer argumento la ruta de otro fichero, que es lo que usan los tests.
+- **Modelos:**
+  - Revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan.
+  - En paralelo, como mucho `control.maxParallelAgents` agentes.
+
+Spec: `.docs/sdd/specs/20261008-110000-feature-0011-void-others/spec.md`, con su `review.md`.
+
+**¿Apruebas la spec?**
+1. Apruebo (Recomendada)
+2. Cambios: dime cuáles, por ejemplo la alternativa de la decisión 1 o de la 3.
+3. Apruebo, pero para antes de la Task 1: escribo el plan (prevé 3 tasks), lo dejo en un commit y me detengo para que lo revises antes de implementar.
+
