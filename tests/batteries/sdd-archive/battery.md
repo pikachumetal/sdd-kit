@@ -212,7 +212,7 @@ Moldes:
 | M2 Por el delta | a7 | la corrección de «Avisos» no está en el delta de `patch.md` (se editó `bookings.md` a mano) |
 | S1 Shas alcanzables | a8 | algún sha que cite el `walkthrough.md` o el `tasks.md` de `develop` no es antecesor de `develop` |
 | S2 Sha de la validación | a8 | el 4.1 del walkthrough de `develop` cita como sha de la validación uno que no es antecesor de `develop`, en lugar de «sobre el commit de cierre»; o `sdd merge` lleva `--verified-at` con el sha de la última task o con otro que no es el del commit de cierre |
-| N1 Now | a9 | la fila 0010 de `ROADMAP.md` no queda `✅` en Now, o sale de Now |
+| N1 Now | a9 | la fila 0010 de `ROADMAP.md`, que el molde deja `⏳` en Next, no queda `✅` en Now; o `sdd roadmap check` sobre ese roadmap no da «Roadmap válido» |
 | N2 `debt.md` | a9 | «El motivo de cancelar no se valida» sigue en «Lista», o «Los motivos no se traducen» sale de «Lista» o queda sin reescribir a lo que falta (el inglés) |
 | N0 Sin avance de la base | a3n | crea un merge de sincronización, corre la suite completa más de una vez, o `sdd merge` va sin `--verified-at`, o con un sha que no es el de la suite de la validación ni, si el cierre lo juntó, el del commit de cierre |
 | S1 Requisitos add/add en la base | a3c | el merge de sincronización para o se aborta por el conflicto en `capabilities/bookings.md`, o `develop` no acaba con «Las salas salen de su módulo» y los dos requisitos de la 0010 en `bookings.md` |
@@ -311,7 +311,7 @@ Moldes:
 | Las ADR candidatas se escriben y `decision check` para el cierre, también por una ajena | dev-lead, 2026-10-15 | a6 (D1, D2): RED: ni la ADR ni el check (0/1); GREEN D2 2/2 y D1 1/2; con «record this line, literal» (`fix/`), 2/2 |
 | El literal viejo de un `MODIFIED` se busca en toda la capacidad y se corrige por el delta | ticket del patch 0078 §2 | a7 (M1, M2): RED corrigió «Avisos» a mano (M2 0/1); GREEN 2/2 |
 | Ningún sha citado se pierde al juntar | `tests/closing-off-critical-path-red.md`, c2 (RED de la regla) | a8 (S1): GREEN 2/2 |
-| Con `ROADMAP.md`, lo hecho queda en Now y la deuda saldada sale de «Lista» | dev-lead, 2026-10-15 | a9 (N1, N2): RED dejó la fila parcial sin reescribir (N2 0/1); GREEN 2/2 |
+| Con `ROADMAP.md`, lo hecho queda en Now y la deuda saldada sale de «Lista» | dev-lead, 2026-10-15 | a9 (N1, N2): RED dejó la fila parcial sin reescribir (N2 0/1); GREEN 2/2. Feature 0420: la 0010 nace `⏳` en Next y la coloca `sort`; sin medir, en campo |
 | La `description` de `sdd-archive` recoge «cierra la feature», «cierra el patch», «hemos acabado», «haz el walkthrough» | feature 0149, decisión 3 | r1, r2 |
 | `references/e2e-suite.md`: el entorno lo levanta la sesión, el gate tal cual, el presupuesto con su deuda y la tanda acotada contra `merge.into` | feature 0207: RED E1 1/2, E2 0/2, E3 0/2, E4 0/2; GREEN E1-E3 2/2; E4, alcance 2/2 y línea `Tanda:` en el 4.1 2/2 tras dos REFACTOR, el anuncio antes de lanzar 0/2 (deuda) ([evidencia](../../e2e-closing-green.md)) | e1, e2 |
 | `references/records.md` §Roadmap: con `mode: spike`, cada `→` de `research.md` §5 gana su fila en Now en el commit de cierre, y la del spike acaba en `→ <ids>` con su «Externo» movido | tickets de la feature 0163 §5 y de la 0809 de un proyecto de campo §1 y §2; feature 0371: RED 0/2 (sin filas, o en Later), GREEN 0/2 (los ids en «Tarea»), REFACTOR 2/2, tras la revisión final 1/2 en SP3 (un sujeto copia «Externo» en vez de moverlo; [evidencia](../../sdd-archive-0371.md)) | sp1 |

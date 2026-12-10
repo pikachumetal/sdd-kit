@@ -708,14 +708,15 @@ function citedSha0010() {
   s.put(`${F10}/walkthrough.md`, `# Walkthrough — Motivo al cancelar (borrador)\n\n## 1. Qué se hizo\n\n- Las dos tasks del plan.\n- Arreglo de la validación: \`${short('HEAD')}\` quita los espacios del motivo.\n`);
   s.commit('docs(sdd): borrador del walkthrough de la 0010');
 }
-// Solo la 0010 en Now, `🔄`, con su brief, y dos filas de «Lista» de debt.md que la 0010 salda: una entera y otra solo en castellano.
+// Solo la 0010, `⏳` en Next con su brief (se arrancó desde ahí: la rama abierta la marca en curso), y dos filas de «Lista» de debt.md que la 0010 salda: una entera y otra solo en castellano. El cierre la lleva a Now con `sort` (feature 0420).
 function onlyRow0010() {
-  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { state: '🔄', requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
-  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[1-4]) \|/.test(line));
-  writeFileSync(at(ROADMAP), lines.map((line) => (line.startsWith('| 0010 |') ? row0010 : line)).join('\n'));
+  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
+  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[0-4]) \|/.test(line));
+  writeFileSync(at(ROADMAP), lines.join('\n'));
+  addTableRow(ROADMAP, 'Next', row0010);
   addTableRow(DEBT, 'Lista', '| El motivo de cancelar no se valida | defecto del producto | revisión de la 0007 | medio | `cancelar Sur mar --motivo xyz` | — | — | 0010 |');
   addTableRow(DEBT, 'Lista', '| Los motivos no se traducen (castellano e inglés) | defecto del producto | cliente | bajo | `canceladas` | — | — | 0010 |');
-  s.commit('docs(sdd): la 0010 sola en Now y su deuda en debt.md');
+  s.commit('docs(sdd): la 0010 en Next con su rama abierta y su deuda en debt.md');
 }
 // Lo que tenía [Unreleased] ya salió en la 0.3.1: sin entradas, sin filas ✅ en Now y sin carpetas nuevas en changes/, no queda nada que publicar.
 function sealedChangelog() {
