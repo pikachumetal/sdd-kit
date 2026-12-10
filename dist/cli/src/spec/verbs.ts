@@ -1,11 +1,19 @@
 import { existsSync } from 'node:fs';
 import { requiredOption, text } from '../cli/args.ts';
-import type { Verb } from '../cli/verbs.ts';
+import type { Io } from '../cli/io.ts';
+import type { Verb, VerbArgs } from '../cli/verbs.ts';
 import { listMeasured } from './measured.ts';
 import { checkRetired } from './retired.ts';
 import { baseRef, checkWords } from './words.ts';
 
 const WORDS_USAGE = 'uso: sdd spec words --artifact <spec.md> [--project-root <raíz>] [--base <ref>]';
+
+function existingArtifact(args: VerbArgs, io: Io): string | null {
+  const artifact = requiredOption(args, 'artifact');
+  if (existsSync(artifact)) return artifact;
+  io.out(`no existe el artefacto: ${artifact}`);
+  return null;
+}
 
 export const specRetiredVerb: Verb = {
   noun: 'spec',
@@ -14,11 +22,8 @@ export const specRetiredVerb: Verb = {
   usage: 'uso: sdd spec retired --artifact <spec.md> [--project-root <raíz>]',
   options: { artifact: { type: 'string' }, 'project-root': { type: 'string' } },
   async run(args, io) {
-    const artifact = requiredOption(args, 'artifact');
-    if (!existsSync(artifact)) {
-      io.out(`no existe el artefacto: ${artifact}`);
-      return 1;
-    }
+    const artifact = existingArtifact(args, io);
+    if (artifact === null) return 1;
     const projectRoot = text(args, 'project-root') ?? process.cwd();
     const { lines, code } = await checkRetired(artifact, projectRoot);
     lines.forEach((line) => io.out(line));
@@ -33,11 +38,8 @@ export const specMeasuredVerb: Verb = {
   usage: 'uso: sdd spec measured --artifact <spec.md> [--project-root <raíz>]',
   options: { artifact: { type: 'string' }, 'project-root': { type: 'string' } },
   async run(args, io) {
-    const artifact = requiredOption(args, 'artifact');
-    if (!existsSync(artifact)) {
-      io.out(`no existe el artefacto: ${artifact}`);
-      return 1;
-    }
+    const artifact = existingArtifact(args, io);
+    if (artifact === null) return 1;
     const { lines, code } = listMeasured(artifact, text(args, 'project-root') ?? process.cwd());
     lines.forEach((line) => io.out(line));
     return code;
@@ -51,11 +53,8 @@ export const specWordsVerb: Verb = {
   usage: WORDS_USAGE,
   options: { artifact: { type: 'string' }, 'project-root': { type: 'string' }, base: { type: 'string' } },
   async run(args, io) {
-    const artifact = requiredOption(args, 'artifact');
-    if (!existsSync(artifact)) {
-      io.out(`no existe el artefacto: ${artifact}`);
-      return 1;
-    }
+    const artifact = existingArtifact(args, io);
+    if (artifact === null) return 1;
     const projectRoot = text(args, 'project-root') ?? process.cwd();
     const ref = await baseRef(text(args, 'base'), projectRoot);
     if (ref === null) {

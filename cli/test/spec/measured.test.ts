@@ -93,6 +93,38 @@ describe('measuredCandidates', () => {
   it('returns null without the section', () => {
     expect(measuredCandidates(['# Spec', '', '## Scope', '- Entra: x'], BATTERIES_0404)).toBeNull();
   });
+
+  describe('a touched skill named in a row', () => {
+    const touchesValidate = spec('| frase «x y z w» | `skills/sdd-validate/SKILL.md:40` | Scope |');
+    const verify = (...rows: string[]) => [battery('sdd-verify', ...rows)];
+
+    it('lists a row whose Regla names the skill', () => {
+      const result = measuredCandidates(touchesValidate, verify('| Confirma antes de los ejes de sdd-validate | feature 0185 | mp1 |'));
+      expect(result?.lines).toEqual(['sdd-verify · mp1 · «Confirma antes de los ejes de sdd-validate»']);
+    });
+
+    it('does not match the skill inside a longer name', () => {
+      const result = measuredCandidates(touchesValidate, verify('| Confirma antes de sdd-validate-x | feature 0185 | mp1 |'));
+      expect(result?.lines).toEqual(['sin reglas medidas candidatas']);
+    });
+
+    it('does not match the skill in the prose of Origen', () => {
+      const result = measuredCandidates(touchesValidate, verify('| Confirma antes de los ejes | ticket de sdd-validate | mp1 |'));
+      expect(result?.lines).toEqual(['sin reglas medidas candidatas']);
+    });
+  });
+
+  it('skips a provenance table without Origen or Escenarios', () => {
+    const sources = { skill: 'sdd-validate', lines: ['## Procedencia de las reglas', '', '| Regla | Fuente | Fallo o motivo |', '| --- | --- | --- |', '| Texto | fuente | motivo |'] };
+    expect(measuredCandidates(spec(ROW_0404), [sources])?.lines).toEqual(['sin reglas medidas candidatas']);
+  });
+
+  it('reads a spec and a battery with CRLF line ends', () => {
+    const crlf = (lines: string[]) => lines.join('\r\n').split('\n');
+    const [verify] = BATTERIES_0404;
+    const result = measuredCandidates(crlf(spec(ROW_0404)), [{ skill: verify.skill, lines: crlf(verify.lines) }]);
+    expect(result?.lines).toEqual(['sdd-verify · mp1 · «Política de modelos: confirma antes de los ejes de sdd-validate»']);
+  });
 });
 
 describe('measuredCandidates with Scope lines', () => {
@@ -135,6 +167,19 @@ describe('measuredCandidates with Scope lines', () => {
     expect(result?.lines.join('\n')).toContain('co9');
   });
 
+  it('reads only what a Scope Entra line quotes, and no dot as a skill', () => {
+    const result = measuredCandidates(withScope('- Entra: `.` y cli/src/x.ts sin comillas'), [battery('sdd-other', '| Una regla . suelta | `x.ts` | d1 |')], () => true);
+    expect(result?.lines).toEqual(['sin reglas medidas candidatas']);
+  });
+
+  it('joins a Scope Entra line wrapped onto the next line', () => {
+    const lines = withScope('- Entra: una frase en', '  `sdd-validate` y nada más');
+    expect(measuredCandidates(lines, [VALIDATE], (name) => name === 'sdd-validate')?.lines).toEqual([
+      'sdd-validate · va1 · «Cierra con el gate»',
+      'sdd-validate · va2 · «Presenta el guion»',
+    ]);
+  });
+
   it('writes no candidates with a Scope that names nothing measured', () => {
     expect(measuredCandidates(withScope('- Entra: un verbo nuevo'), [CO9, VALIDATE])).toEqual({ lines: ['sin reglas medidas candidatas'], code: 0 });
   });
@@ -154,6 +199,15 @@ describe('sdd spec measured', () => {
   it('lists the candidates from the batteries of the project root', async () => {
     const outcome = await runSdd(['spec', 'measured', '--artifact', specPath, '--project-root', root]);
     expect(outcome).toMatchObject({ code: 0, lines: ['sdd-verify · mp1 · «Política de modelos: confirma antes de los ejes de sdd-validate»'] });
+  });
+
+  it('takes a Scope Entra name as a skill only when its folder exists in the project root', async () => {
+    const scoped = join(root, 'scoped.md');
+    writeFileSync(scoped, ['# Spec', '', '## Scope', '', '- Entra: `sdd-validate`', '', ...spec(PLACEHOLDER)].join('\n'));
+    const listing = () => runSdd(['spec', 'measured', '--artifact', scoped, '--project-root', root]);
+    expect(await listing()).toMatchObject({ code: 0, lines: ['sin reglas medidas candidatas'] });
+    mkdirSync(join(root, 'skills/sdd-validate'), { recursive: true });
+    expect(await listing()).toMatchObject({ code: 0, lines: ['sdd-verify · mp1 · «Política de modelos: confirma antes de los ejes de sdd-validate»'] });
   });
 
   it('exits 1 without the section', async () => {

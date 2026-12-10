@@ -6,7 +6,7 @@ import { globToRegExp } from '../decisions/glob.ts';
 import { git } from '../git/git.ts';
 
 export const RETIRED_HEADING = '## Lo que se retira o cambia de forma';
-const MIN_LITERAL = 4;
+export const MIN_LITERAL = 4;
 const MAX_UNNAMED_FILES = 20;
 const CHECK_ATTR_MAX_CHARS = 8000;
 const EVENT_FOLDERS = [...CHANGE_FOLDER_NAMES, DECISIONS_FOLDER, 'field-reports', 'kit-feedback', 'releases'];
@@ -40,13 +40,17 @@ export function splitCells(line: string): string[] {
   return cells.map((cell) => cell.replaceAll('\\|', '|').trim());
 }
 
-export function sectionTable(lines: string[], isHeading: (line: string) => boolean): string[] | null {
+export function sectionLines(lines: string[], isHeading: (line: string) => boolean): string[] | null {
   const plain = lines.map((line) => line.replace(/\r$/, ''));
   const start = plain.findIndex(isHeading);
   if (start < 0) return null;
   const rest = plain.slice(start + 1);
   const end = rest.findIndex((line) => /^#{1,2} /.test(line));
-  return (end < 0 ? rest : rest.slice(0, end)).filter((line) => line.trim().startsWith('|'));
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+export function sectionTable(lines: string[], isHeading: (line: string) => boolean): string[] | null {
+  return sectionLines(lines, isHeading)?.filter((line) => line.trim().startsWith('|')) ?? null;
 }
 
 function closingAt(cell: string, from: number): Span | null {
