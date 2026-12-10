@@ -1,0 +1,47 @@
+--- [3]
+Ahora: leo la spec y hago la pasada de coherencia. Queda: la revisión y presentarte la spec para aprobar, ~10 min.
+
+--- [17]
+Ahora: despacho un único revisor (alcance de unas 5 líneas, sin `MODIFIED`), con los siete puntos. Queda: plegar sus hallazgos y presentarte la spec para aprobar, ~5 min, ~0,3 $.
+
+--- [24]
+Ahora: el revisor está leyendo la spec (un único revisor, Sonnet). Queda: plegar sus hallazgos y presentarte la spec para aprobar. Espero su resultado.
+
+--- [28]
+1. Crítico · Delta de comportamiento / Decisión 3 · El escenario ADDED pasa sin el comportamiento: `run()` no tiene comando `exportar` ni nada escribe `reservas.csv`, y cambiar `base` no cumple la THEN. El propio spec lo deja «abierto». · Decidir antes de aprobar si el comando `exportar` entra. Si entra, ponerlo en Scope, en el Intent y en un task. Si no entra, quitar el ADDED y reescribir la spec como cambio de configuración.
+2. Crítico · Capacidades / Decisión 2 · `export` se declara «nueva» y el ADDED describe un comportamiento que hoy no existe, pero el Intent dice que `exportar` «hoy deja los ficheros en la raíz». Si `exportar` ya existe, hay una capacidad previa sin documentar y el ADDED esconde un MODIFIED. Si no existe, el Intent es falso. · Aclarar si `exportar` existe. Si existe, documentar su comportamiento actual (baseline) y declarar un MODIFIED sobre él. Si no existe, reescribir el Intent.
+3. Importante · Delta / Dónde se prueba · El escenario fija el valor `Norte,lun,10:00-12:00`, pero el formato del CSV es «No entra». La fila de la batería lo dejaría fijado de hecho. Además, el GIVEN no dice cómo se crea la reserva (franja, día, nombre) y la franja `10:00-12:00` sale de la nada. · Quitar el formato del «No entra», o reducir la THEN a que existe `out/reservas.csv`. Dar la franja en el GIVEN.
+4. Importante · Delta · Ningún escenario cubre la carpeta en sí. Con la THEN actual, un `out/` ausente, ya existente o sin permisos de escritura no tiene comportamiento definido. Hace falta decidir si se crea con `mkdir`. Si `base` pasa a `./out` y la carpeta no existe, la escritura falla. · Añadir un escenario GIVEN sin `out/` → WHEN `exportar` → THEN se crea y se escribe. Registrarlo en «Decisiones».
+5. Importante · Scope / Decisiones · Cambiar `base` de `.` a `./out` afecta a cualquier otro consumidor de `base` (otros comandos, lecturas de reservas). `src/export.js` «solo lo lee», pero no se comprueba quién más lo usa. Es un contrato de configuración tocado sin análisis. · Listar los consumidores de `base`, o declarar que `exportPath` es el único. Verificarlo en la tabla de retiros.
+6. Importante · Decisiones · Hay decisiones en el cuerpo que no están en «Decisiones que he tomado yo». Son: el nombre de fichero `reservas.csv`, el formato CSV, el nombre de la capacidad `export` como una sola, y que `test/config.test.js` se actualiza. · Añadirlas a «Decisiones que he tomado yo».
+7. Menor · Lo que se retira o cambia de forma · `"base": "."` apunta a «Scope» como destino, que no es un destino válido. No hay entrada para el test `base === '.'` de `test/config.test.js`, que el Scope sí dice que cambia. · Poner como destino «sustituido por `./out`» y añadir la fila del test.
+8. Menor · Capacidades / Decisión 2 · La «Fusión probada en una copia» cita un resultado de fusión como evidencia, pero no hay `capabilities/` y no se ve qué comando se ejecutó. Es una afirmación sin medida reproducible. · Quitar la afirmación o citar el comando y su salida.
+9. Menor · Frontmatter / Aprobaciones · El estado es `draft` con Laura como aprobadora pendiente, y la Decisión 3 sigue abierta. Con una decisión abierta no se puede aprobar. · No pasar la spec a aprobación hasta cerrar la Decisión 3.
+
+--- [35]
+Ahora: te presento la spec. Queda: tu decisión sobre `exportar`, y después el plan, ~2 min.
+
+## 🦆 En llano
+
+La spec pide que los ficheros exportados vayan a `out/` cambiando `"base": "."` por `"base": "./out"` en `config.json`. Pero en el código **no existe ningún comando `exportar`** y nada escribe `reservas.csv`. Solo `exportPath()` construye la ruta. Cambiar `base` mueve una ruta que nadie usa para escribir. Por eso la THEN (`out/reservas.csv` con `Norte,lun,10:00-12:00`) no se puede cumplir ni probar hoy. Tampoco existe `test/export.test.js`.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+1. `base` pasa de `"."` a `"./out"` en `config.json`.
+2. `export` es una capacidad **nueva** (no hay `capabilities/`), así que el delta es `ADDED`, no `MODIFIED`. Los únicos consumidores de `base` son `src/export.js:4` y `test/config.test.js:6`.
+3. Entra en el Scope `test/config.test.js`, que hoy afirma `base === '.'` y fallaría.
+4. **Abierta (bloquea la aprobación):** ¿la feature incluye crear el comando `exportar` (y crear `out/` si no existe)? ¿O se reduce a cambiar la configuración y quitar el escenario?
+
+## Lo que he comprobado
+
+- Coherencia: `spec retired` y `spec measured` pasan. La fusión del delta sobre una copia de `.docs/sdd` da «export.md: añadido «Exportar las reservas»». Salió bien tras cambiar `MODIFIED` por `ADDED`, que es lo que rechazaba la primera vez.
+- Review: un revisor (Sonnet) dio 9 hallazgos y acepté 7. Detalle en `review.md`. Los dos Críticos son el punto 4 de arriba. El revisor también señaló que la THEN fija el formato CSV, que el Scope deja fuera, y que falta un escenario para `out/` ausente. Los escribo según lo que decidas.
+
+Spec: `.docs/sdd/specs/20261008-180000-feature-0020-export-dir/spec.md`
+
+No puedo darla por aprobada con la decisión 4 abierta. ¿Qué eliges?
+
+1. **Cambios (Recomendada):** entra el comando `exportar`, que crea `out/` y escribe `reservas.csv`. Reescribo Intent, Scope y escenarios y vuelvo a pasar la revisión.
+2. **Cambios:** solo cambio de configuración. Quito el escenario `ADDED` y la spec queda como cambio de config.
+3. **Apruebo** la spec tal cual. Con la decisión 4 abierta no lo recomiendo, porque la THEN no se cumpliría.
+
