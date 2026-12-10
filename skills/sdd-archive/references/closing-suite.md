@@ -1,6 +1,6 @@
 # The suite of the close
 
-Steps 2 and 6 of `sdd-archive`; the gate itself runs in `sdd-validate`. With E2E fields in `operations.md` §Testing («Flujos core», «Entorno de la suite»…), first read [e2e-suite.md](e2e-suite.md): every pass that counts follows its steps. Every run saves its whole output to a file in the session's scratchpad before any `tail`, `grep` or `Select-String`: a red is read from that file.
+Steps 2 and 6 of `sdd-archive`; the gate itself runs in `sdd-validate`. With E2E fields in `operations.md` §Testing («Flujos core», «Entorno de la suite»…), first read [e2e-suite.md](e2e-suite.md): every pass that counts follows its steps.
 
 ## Before the close
 
