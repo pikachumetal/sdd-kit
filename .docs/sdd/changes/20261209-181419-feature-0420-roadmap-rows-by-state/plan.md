@@ -256,6 +256,18 @@ Origen: desviación de la revisión final (R6 dejó sin tocar a9 y wn3, que el S
 
 **Verificación**: `node dist/cli/bin/sdd.js roadmap check --project-root tests/batteries/sdd-roadmap/mold-salas-3-nofamily` → `Roadmap válido`; `node --check tests/batteries/sdd-archive/subject.mjs` → sin salida.
 
+### Task 6 — El molde `salas3-current` de `sdd-upgrade` en la última migración (fix del cierre)
+
+Origen: la suite tras el merge de sincronización dio rojo en `cli/test/kit/headless/molds.test.ts` («el molde salas3-current de sdd-upgrade (r1) no queda por debajo de la última migración»: `expected '3.0.6' to be '3.1.0'`). La migración nueva `v3.1.0` (R7) sube la última migración y el molde se queda por detrás; con el marcador por debajo, el hook de inicio avisa de migrar y el sujeto de `r1` lo atendería en vez de su petición.
+
+**Tras**: Task 5. **Modelo**: sesión.
+
+**Tests RED**: el test de arriba, ya rojo.
+
+**Ficheros**: `tests/batteries/sdd-upgrade/subject.mjs` (`salas3-current`: `"version": "3.1.0"`), `tests/batteries/sdd-upgrade/battery.md` (la descripción del molde dice la versión).
+
+**Verificación**: `pnpm -C cli exec vitest run test/kit/headless/molds.test.ts -t "salas3-current"` → `1 passed`.
+
 ## Estimación y esfuerzo
 
 - Tipo: infra/tooling
