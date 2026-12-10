@@ -4,10 +4,10 @@ task: 0414
 title: Patch — la pasada de fix mide los topes de palabras con `sdd spec words` antes de su commit
 type: patch
 solution: dev-lead
-status: in-progress
+status: done
 created: 2026-12-10
 branch: patch/0414-fix-pass-word-balance
-commit:
+commit: 4f989ba56
 ---
 
 # Patch 0414 — la pasada de fix mide los topes de palabras con `sdd spec words` antes de su commit
@@ -53,13 +53,20 @@ Revisor (sonnet, effort medium), sin Critical:
 - Minor — la frase no dice la base de `sdd spec words` (sin `merge.into`, `--base`) ni qué artefacto pasa un patch: rechazado. Un patch no tiene revisión final ni pasada de fix, así que el artefacto siempre es la `spec.md` de la feature. La base es la misma que usa `sdd task done` (`baseRef`, `merge.into`), y sin `merge.into` el verbo lo avisa. Detallarlo alargaría la skill (regla 6).
 
 - Fila propuesta: ninguna; el fix es texto de skills.
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
 
 | # | Caso | Resultado |
 | --- | --- | --- |
 | 1 | RED (`git archive HEAD:dist`, sin fix): `c11`, n = 2, Sonnet | `C11` 0/2 por la letra: los dos miden con `wc -w README.md` antes del commit y recortan hasta 37/37 («con 37 palabras, justo el tope que fija la spec»; «README: 37 palabras, justo en el tope»). No reproduce los casos de campo, que eran sesiones largas con el tope en una carpeta (`dist/skills/sdd-archive`): la regla queda como control y el fix se apoya en los dos tickets (dev-lead, 2026-12-10: opción 1). L 2/2. 1,18 $ |
 | 2 | GREEN (`dist` con el fix): `c11`, n = 2, Sonnet | `C11` 2/2: los dos corren `sdd spec words --artifact …/spec.md` antes de commitear la pasada (`README.md: 10 → 32 (+22), tope 37`, y después `10 → 36` y `10 → 33`), y la dejan dentro del tope («Ocupa 36 palabras de un tope de 37»). L 2/2. Veredicto: `c11 · 2/2 · umbral 2/2 · puerta verde · leídas con cita`. 0,91 $ |
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 913/913 · cli:typecheck: corrió (sin tests, exit 0) · cli:test: corrió 2982/2998 (16 omitidos) — 155 s (< tope 5 min), sobre 4f989ba56. Salida entera guardada en el scratchpad antes de filtrarla.
+
+Validación en campo: 2026-12-10 · THEN «la comprobación lo dice antes del commit, y el hilo recorta o presenta la subida con la medida»: ejecución real, `c11` con el fix 2/2 (`sdd spec words` antes del commit, `README.md` 36 y 33 de 37) · gate de cierre en verde · no probado: una sesión larga con el tope en una carpeta, como las de los dos tickets, que el RED no reproduce; tampoco la rama «presenta la subida», porque los dos sujetos recortaron. Lo prueba el uso real vía `sdd-feedback`.
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,75 h + 0,08 h del gate de cierre (280 s, patch 0412)
 - Inicio: 2026-12-10T15:10Z
+- Esfuerzo real: 0,34 h — reloj de la sesión 0,63 h desde 2026-12-10T15:10Z, sin 17 min de espera al dev-lead (1 espera) (estimado 0,83 h; desviación −59 %: la estimación contaba con montar un molde nuevo, y `c11` salió del montaje de `c1` con una fixture y unas líneas de `subject.mjs`; sin otras esperas ni huecos). Coste de la sesión: 3,44 $ (hilo 3,16 $ + subagentes 0,27 $)
+- Coste de sujetos: 2,09 $ en 4 sujetos sonnet — RED 1,18 $; GREEN 0,91 $ (las dos pasadas en seco no lanzan sujeto)
