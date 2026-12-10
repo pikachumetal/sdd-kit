@@ -3,6 +3,9 @@ import { configDefaults, defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     globalSetup: ['./test/temp-setup.ts'],
+    // Con otras ramas corriendo su gate, los tests que lanzan git o node pasan de los 5 s por omisión
+    // (rulings.test.ts e interviewer-transcript.test.ts, hasta 5,3 s; patch 0400). Los que tardan más llevan el suyo, medido.
+    testTimeout: 20_000,
     // molds.test.ts construye un molde por clase a la vez: con las 5 por omisión pasaba de un minuto.
     maxConcurrency: 12,
     // Los tests de test/kit/headless/ que lanzan procesos solo corren dentro de kit:test-headless, que fija

@@ -25,7 +25,7 @@ Casi todo lo del kit acaba en `PRODUCT.md`, `ROADMAP.md` y `CHANGELOG.md`, en la
 
 ## 2. Planificar: el roadmap es la entrada
 
-`ROADMAP.md` es el índice del proyecto: lo leen todas las skills, y cada fila es el enunciado de una feature o un patch. Tiene tres secciones, Now (lo que se hace ya), Next (lo que viene, ya con su brief) y Later (lo que aún no está decidido). La deuda técnica no va ahí, sino en `.docs/sdd/steering/debt.md`. Todo lo que no vas a hacer ahora mismo entra por `sdd-roadmap`. La señal está en el verbo que usas: «apunta», «organízalo», «planifica», «no lo arranques» es planificar; «añade», «hazme», «arréglalo» es hacer.
+`ROADMAP.md` es el índice del proyecto: lo leen todas las skills, y cada fila es el enunciado de una feature o un patch. Tiene tres secciones, Now (lo que se hace ya), Next (lo que viene, ya con su brief) y Later (lo que aún no está decidido). Cada fila vive en la sección de su estado: lo empezado, diferido o acabado, en Now; lo pausado, al final de Later; en Next, solo lo pendiente. `sdd roadmap sort` las coloca y la comprobación del roadmap lo exige. La deuda técnica no va ahí, sino en `.docs/sdd/steering/debt.md`. Todo lo que no vas a hacer ahora mismo entra por `sdd-roadmap`. La señal está en el verbo que usas: «apunta», «organízalo», «planifica», «no lo arranques» es planificar; «añade», «hazme», «arréglalo» es hacer.
 
 `sdd-roadmap` reconoce sola qué le traes:
 
@@ -156,7 +156,7 @@ Mientras espera a un subagente o a un comando largo, el agente vigila que no se 
 
 ### Validar de verdad
 
-Al acabar las tasks, el agente corre el gate de cierre y recorre él mismo el guion de pruebas, antes que tú (en la skill `sdd-validate`); lo que falle vuelve a una task con su test. Con las dos cosas en verde, lanza la revisión final en segundo plano, sobre ese commit. Va por ejes, cada uno con su informe y su modelo: Spec (opus), Código (sonnet) y Arquitectura (opus), este solo si el plan la marca. Mientras tanto escribe los borradores del cierre. La validación te llega cuando la revisión vuelve. Si deja una decisión que es tuya (de producto o de alcance), te la pregunta antes, sola, en su propio turno. Después para lo que haya arrancado y te presenta el trabajo, siempre con la misma forma: qué hay y «Me salí del plan en…», con las decisiones que tomó durante la ejecución. Luego vienen:
+Al acabar las tasks, el agente abre una sesión nueva de revisión (en la skill `sdd-validate`), más barata que seguir en la de la implementación: corre el gate de cierre, recorre el guion de pruebas antes que tú y lanza la revisión final; lo que falle vuelve a una task con su test. La revisión va por ejes, cada uno con su informe y su modelo: Spec (opus), Código (sonnet) y Arquitectura (opus), este solo si el plan la marca. Mientras tanto escribe los borradores del cierre. La validación te llega cuando la revisión vuelve. Si deja una decisión que es tuya (de producto o de alcance), te la pregunta antes, sola, en su propio turno. Después para lo que haya arrancado y te presenta el trabajo, siempre con la misma forma: qué hay y «Me salí del plan en…», con las decisiones que tomó durante la ejecución. Luego vienen:
 
 - El smoke, que es lo que ya hizo él: una fila por escenario de la spec, con su evidencia: `suite` (lo cubre un test), `ejecución real` (lo probó en la aplicación) o `no probado`. Lo que se ve en una pantalla, una respuesta o un fichero solo cuenta como verificado con `ejecución real`.
 - Las suites, con su recuento, y lo que no pudo probar. Si alguna task cambió lo que se ve, van también las capturas y, si el proyecto declara un detector en `## Frontend` de `operations.md`, su salida en escritorio y en móvil; sin detector, el agente te avisa de que la composición no está medida.
@@ -268,4 +268,4 @@ En ningún caso el agente rehace el merge a mano con `git merge`, `git pull` o `
 
 ---
 
-*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.0.6, diciembre de 2026.*
+*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.1.0, diciembre de 2026.*

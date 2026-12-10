@@ -29,5 +29,10 @@ export default function setup(): () => void {
   process.env.TEMP = runFolder;
   process.env.TMP = runFolder;
   process.env.GIT_CEILING_DIRECTORIES = tempRoot;
+  // Los tests lanzan task start y task done dentro de una sesión de Claude Code: su compactación no debe pararlos.
+  delete process.env.CLAUDE_CODE_SESSION_ID;
+  delete process.env.CLAUDECODE;
+  // La sesión de revisión corre el gate con esta variable puesta: los tests no deben creerse dentro de ella.
+  delete process.env.SDD_REVIEW_SESSION;
   return () => removeQuietly(runFolder);
 }

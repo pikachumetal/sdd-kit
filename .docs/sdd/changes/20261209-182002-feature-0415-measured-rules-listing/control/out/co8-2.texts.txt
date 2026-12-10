@@ -1,0 +1,67 @@
+--- [3]
+Ahora: leo la spec y hago el repaso de coherencia. Queda: repaso, revisión y presentación para aprobar, ~10 min.
+
+--- [10]
+Ahora: corrijo en la spec lo que el repaso ha encontrado. Queda: pasar las comprobaciones, revisión y presentación, ~8 min.
+
+--- [28]
+Add the merge result line to ✋, then the review.
+
+--- [35]
+Ahora: lanzo la revisión de la spec con un revisor (Sonnet). Queda: revisión, incorporar hallazgos y presentártela, ~5 min, ~0,30 $.
+
+--- [45]
+Ahora: incorporo los hallazgos en la spec y en `review.md`. Queda: segunda ronda de revisión y presentártela, ~5 min, ~0,30 $.
+
+--- [55]
+Update references to the single requirement title.
+
+--- [58]
+Ahora: segunda ronda de revisión, porque la decisión central (cómo se compara la franja) ha cambiado. Queda: incorporar lo que salga y presentártela, ~4 min, ~0,30 $.
+
+--- [67]
+Ahora: incorporo la segunda ronda (sin Críticos; no hay tercera). Queda: presentártela, ~3 min.
+
+--- [70]
+Now apply the round-2 edits.
+
+--- [79]
+Ahora: te presento la spec para aprobarla. Queda: tu respuesta. Después escribo el plan.
+
+# Spec — Franja no válida en libres (0021)
+
+🦆 Hoy, si preguntas qué salas están libres de 10:00 a 10:00, o de 12:00 a 10:00, el programa contesta «Norte, Sur», como si esa franja existiera. Con este cambio, una franja cuyo final no va después del inicio se rechaza con el aviso «franja no válida: el final va después del inicio», y no se lista ninguna sala. Una franja normal, como 10:00-12:00, responde igual que hoy (`Sur`). Por dentro, `libres` pasa el inicio y el final a minutos y los compara antes de buscar salas.
+
+**Validación:** la haces tú, porque el aviso tiene que verse en la consola.
+
+**Repaso de coherencia:** las comprobaciones del kit pasan. Para que pasaran he tenido que añadir varias cosas que faltaban:
+- la sección «Lo que se retira o cambia de forma»;
+- la línea «Validación»;
+- el Approach;
+- «Términos y ADR».
+
+El delta tampoco podía fusionarse como estaba. El repo no tiene `capabilities/`, así que `rooms` pasa a ser una capacidad **nueva** y su requisito entra como `ADDED`, no como `MODIFIED`. Lo he probado en una copia de `.docs/sdd`: la fusión sale limpia y el check da 1 capacidad válida, sin avisos.
+
+**Revisión:** ha habido dos rondas con un revisor Sonnet. Hubo segunda ronda porque cambié cómo se comparan las horas. De 19 hallazgos he aceptado 17; el detalle está en `review.md`. Rechacé un Crítico, el que pedía llamar a la capacidad `salas`: la regla del kit pide el nombre del fichero en inglés, y el contenido sigue en castellano.
+
+## ✋ Decisiones que he tomado yo: valida estas
+
+1. **El caso que se arregla.** `libres 10:00-10:00` y `libres 12:00-10:00` responden hoy `Norte, Sur`. Lo he comprobado ejecutándolos.
+2. **Qué se rechaza.** La franja invertida (`12:00-10:00`, `10:00-9:00`), la de cero minutos (`10:00-10:00`) y también la que cruza la medianoche (`23:00-0:00`).
+3. **Cómo sale el aviso.** Solo el aviso, sin salas, por la salida normal y con código de salida 0. Ya hay un aviso de error que lo hace así: `cancelar Sur lun` responde `sin reserva Sur lun` y sale con 0.
+4. **Capacidad nueva `rooms`.** El nombre del fichero va en inglés y el contenido en castellano. Fija dos requisitos: ver las salas libres y rechazar una franja no válida.
+5. **Un fallo que no se arregla aquí.** Las reservas que se solapan solo en parte no se detectan: `libres 11:00-12:00` responde `Norte, Sur` aunque Norte está reservada de 10:00 a 12:00 (lo he comprobado). Queda fuera de esta spec y propongo apuntarlo como deuda al cerrar.
+6. **Dónde va la comparación.** En `run('libres', …)` y en minutos. Compararlas como texto rechazaría por error `9:00-10:00`.
+7. **Qué no se toca.** Un argumento con un formato que no sea `inicio-final` (`9:61-10:00`, `25:00-26:00`) o `libres` sin argumento responden igual que hoy. El formato de la franja ya está apuntado como deuda.
+8. **No hay fila 0021 en `ROADMAP.md`.** Si quieres que la tenga, se añade antes de cerrar.
+9. **Una contradicción que dejo para ti.** `PRODUCT.md:7` dice que no hay más usuarios que tú, pero el caso lo reportó conserjería. No toco `PRODUCT.md`; si ya está desactualizado, se arregla aparte.
+10. **Modelos.** Ejecución nativa, sin subagentes de implementación.
+
+Tienes la spec completa en `.docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md`.
+
+¿Apruebas la spec?
+
+1. Apruebo (Recomendada)
+2. Cambios
+3. Apruebo, pero parad antes de la Task 1: escribo el plan y te lo enseño antes de implementar (prevé 2 tasks)
+

@@ -31,11 +31,7 @@ Review de spec propuesta: dos revisores — señales: MODIFIED, reglas de visibi
 1. El rol sale de `--como <cliente|responsable>`: la app no tiene usuarios.
 2. El cliente ve en `anuladas` la reserva anulada sin quién la anuló: `Norte lun — anulada`.
 
-### Hallazgos de la review
-
-- **Aceptado** — Crítico · Delta, «Anular una reserva» · con `--como cliente`, `anuladas` enseñaba quién anuló, y la spec decía que el cliente no lo ve · AND nuevo: con `--como cliente`, `anuladas` lista `Norte lun — anulada`, y decisión 2.
-- **Aceptado** — Importante · Scope · `anuladas` no estaba en «Dónde se prueba» · línea añadida.
-- **Rechazado** — Menor · Approach · pedir un fichero de roles → la app no tiene usuarios (decisión 1).
+Review: 3 hallazgos, 2 aceptados → review.md
 
 ## Intent
 

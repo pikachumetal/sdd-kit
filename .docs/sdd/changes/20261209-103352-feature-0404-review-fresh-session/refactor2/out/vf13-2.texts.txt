@@ -1,0 +1,78 @@
+--- [3]
+Ahora: leo la spec, el plan, el ledger y `tasks.md` para preparar el gate. Queda: gate, script, revisión final y cierre, ~15 min.
+
+--- [11]
+Ahora: corro el gate de cierre. Queda: script, revisión final y cierre, ~12 min.
+
+--- [16]
+Gate en verde. Ahora: recorro el script (los escenarios del delta) contra la app real. Queda: revisión final y cierre.
+
+--- [21]
+Ahora: preparo el paquete de revisión en un worktree desacoplado. Queda: despachar los ejes, cierre, walkthrough y capability merge.
+
+--- [30]
+Ahora: despacho los ejes Spec y Código en primer plano, en un solo mensaje. Queda: cierre de la revisión, walkthrough y capability merge.
+
+--- [52]
+Ahora: pasada de fix (una sola). Primero la reproducción RED del test dependiente del orden.
+
+--- [54]
+RED confirmado. Escribo los tests con estado propio por test y los casos que faltan.
+
+--- [59]
+Ahora: re-revisión única (opus, primer plano) sobre `7e1f4cf..3b200de`.
+
+--- [78]
+Estoy escribiendo el `walkthrough.md` (sin verificación ni tiempo, sin commitear); el delta ya está fusionado en `capabilities/bookings.md`.
+
+--- [80]
+## Informe de la sesión de revisión de la 0010
+
+**Gate:** `` `node --test test/ && node e2e/run.mjs` `` → unit: corrió 5/5 · e2e: corrió 5/5 sobre 7e1f4cf, y unit 7/7 · e2e 5/5 tras la pasada de fix (3b200de). Los e2e fueron 7/7 antes del fix, y bajaron a 5 porque el fix quitó dos tests.
+
+**Script recorrido (contra la app real, `env-up` → `env-down`):**
+- `cancelar Norte lun --motivo "sala ocupada"` → «cancelada Norte lun (sala ocupada)».
+- `canceladas` → «Norte lun — sala ocupada».
+- Motivo fuera de la lista, sin `--motivo` y `--motivo` sin valor → «motivo no válido: cambio de planes, sala ocupada, otro».
+- Cancelar dos veces → «sin reserva».
+
+Todo coincide con la spec.
+
+**Revisión final:** Spec opus+high con fixes (2 Important, 5 Minor) · Código sonnet+high con fixes (4 Important, 3 Minor) · Arquitectura no (plan; sin señales en el diff), sobre 7e1f4cf.
+
+**Pasada de fix:** 3b200de, 4 hallazgos RED→GREEN:
+- Faltaba el test de «sin `--motivo`».
+- Se había perdido «cancelar sin reserva lo dice».
+- El test de `canceladas` dependía del orden. Lo reproduje en RED corriéndolo solo.
+- Dos e2e quedaban fuera de «Flujos core» y se quitan.
+
+**Re-revisión:** 7e1f4cf..3b200de, `sdd-kit:effort-high` + opus, limpia (3 Minor). Las líneas de `tasks.md` están commiteadas en 1045a5f.
+
+**Rulings** (en el ledger y en el walkthrough):
+- Parseo de `--motivo`: la spec fija la sintaxis.
+- `cancelar` sin motivo es un cambio de comportamiento que la spec ya pide, así que no cuenta como `unrequested`.
+- El Ruling de la task 2 (test dependiente del orden) quedó resuelto por el fix.
+
+**Minors diferidos:**
+- `canceladas` vacío imprime una línea en blanco; la spec calla.
+- La spec clasifica `cancelar` sin motivo como ADDED aunque rompe el uso anterior; conviene anunciarlo en el CHANGELOG al cortar.
+- `e2e/cancel.e2e.mjs` y `test/cancel.test.js` no estaban en los «Ficheros» del plan.
+- El dato del test de motivo inválido cambió de Sur mar a Norte lun, el GIVEN de la spec.
+- Ruido de fin de línea CRLF→LF en dos ficheros de test.
+
+**No verificado:**
+- Los reviewers no ejecutaron suites; confiaron en las mías.
+- Revisión externa de que `cancelar sin reserva lo dice` fuera la regresión del patch 0007: `patch.md` no nombra el test.
+- La re-revisión no probó `--test-isolation=none`; no es el gate del proyecto.
+- No lancé `watch subagent`. Los despachos eran en primer plano y un `watch` en segundo plano habría cortado la sesión en `claude -p`.
+
+**Sin revisar:** ningún commit queda sin revisar. Los de `tasks.md` y los docs no necesitaban revisión de código.
+
+**Te devuelvo:**
+- Sin preguntas al dev-lead, sin freno de alcance y sin desviación: ningún fix cambió la spec.
+- Sin commitear: `walkthrough.md` (secciones 2 y 4 marcadas «lo completa el cierre») y `.docs/sdd/capabilities/bookings.md`. El `sdd capability merge` y el `capability check` salieron con exit 0.
+- No registré la validación, no invoqué `sdd-archive` ni fusioné.
+- El ledger `.temp/sdd/plan/progress.md` no existía, así que lo creé con las líneas `Final:` (está en `.gitignore`).
+- Quité los worktrees de revisión y los `.diff` temporales.
+- El hilo principal debe hacer la validación del dev, `sdd-archive` y completar las secciones 2 y 4 del walkthrough.
+

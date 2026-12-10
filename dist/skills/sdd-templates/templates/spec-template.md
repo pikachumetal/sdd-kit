@@ -41,7 +41,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 > **`§Frontend`**: si la feature cambia lo que se ve y `operations.md` no tiene `§Frontend` —o le falta el Acceso y la app pide login—, este bloque lleva la propuesta de `§Frontend` con sus campos rellenos: impeccable como detector, Playwright y el acceso visible en el código (`frontend-verification.md` de `sdd-implement`); con la spec aprobada, se escribe en `operations.md`. Con `Detector: ninguno` ya escrito, no se vuelve a proponer.
 >
-> Una línea por decisión tomada sin el usuario: es lo único que el dev-lead necesita leer para aprobar. **Exhaustiva**: cada valor de la spec sale de la entrevista, del roadmap o de ti, y los tuyos están todos aquí —un texto de respuesta o de aviso, un tope, un orden, un nombre de comando que nadie dijo—, aunque también aparezcan en un THEN. Un texto va con su literal: «importe no válido: usa dos decimales», no «avisa del formato». El **bloque que abre** este apartado es la propuesta de review: nivel, señales contadas, qué comprobaría cada lente en esta spec y la opción mínima con lo que deja sin cubrir (modos full y lite; forma exacta en `sdd-spec-review`). Si hubo review, cierra el bloque con `### Hallazgos de la review` (aceptado → cambio, rechazado → motivo).
+> Una línea por decisión tomada sin el usuario: es lo único que el dev-lead necesita leer para aprobar. **Exhaustiva**: cada valor de la spec sale de la entrevista, del roadmap o de ti, y los tuyos están todos aquí —un texto de respuesta o de aviso, un tope, un orden, un nombre de comando que nadie dijo—, aunque también aparezcan en un THEN. Un texto va con su literal: «importe no válido: usa dos decimales», no «avisa del formato». El **bloque que abre** este apartado es la propuesta de review: nivel, señales contadas, qué comprobaría cada lente en esta spec y la opción mínima con lo que deja sin cubrir (modos full y lite; forma exacta en `sdd-spec-review`). Si hubo review, sus hallazgos van a `review.md` y aquí, solo `Review: <n> hallazgos, <m> aceptados → review.md` y cada Crítico rechazado con su motivo.
 
 1. <decisión> — <por qué>
 - Política de modelos (solo en `delegate`): <revisores de la spec con modelo, o ninguno> · <ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan> · <otros despachos en paralelo: sujetos, por tandas> · en paralelo hasta `control.maxParallelAgents` — al aprobar la spec, esta línea es la confirmación de paralelizar que pidan las instrucciones del usuario; lo que no nombra se confirma aparte
@@ -83,7 +83,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Reglas medidas que se mueven *(si la spec reescribe, recorta o mueve texto de una skill cuya batería tiene «Procedencia de las reglas», o renombra, retira o fusiona una skill)*
 
-> Si se cumple, es obligatoria y no se borra con los bloques de ayuda (Art. IX: quitar una frase sin sustituirla exige un A/B). Una fila por fila de «Procedencia de las reglas» cuya regla está en el texto que cambia; al renombrar, retirar o fusionar, una por paso, red flag y racionalización (Art. I), con Procedencia `sin medir` si no tienen fila.
+> Si se cumple, es obligatoria y no se borra con los bloques de ayuda (Art. IX: quitar una frase sin sustituirla exige un A/B). Una por regla que se mueve (candidatas: `spec measured`); al renombrar, retirar o fusionar, una por paso, red flag y racionalización (Art. I), con Procedencia `sin medir` si no tienen fila.
 >
 > - **Regla**: su texto literal de hoy entre «», sin el número de lista. Un `|` dentro va como `\|`.
 > - **Origen** y **Destino**: rutas desde la raíz del repo, entre backticks.
@@ -159,7 +159,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Topes de palabras *(solo si el proyecto pone topes a lo que la spec edita: un test limita en palabras un fichero que edita, como `cli/test/kit/word-budget.test.ts`)*
 
-> Si se cumple, es obligatoria y no se borra con los bloques de ayuda: una fila por fichero con tope que la spec edita, también si la edición lo acorta; un margen dicho en una decisión o en «Dónde se prueba» no es la tabla. Corre `node <raíz del plugin>/cli/bin/sdd.js spec words --artifact <spec.md>` con lo previsto escrito y construido (un worktree, o la rama antes del commit). El tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y lo aprueba el dev-lead en el gate. El de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más ese margen. Lo que se recorte para caber es una edición de skill: si quita una instrucción, lleva su RED.
+> Si se cumple, es obligatoria y no se borra con los bloques de ayuda: una fila por fichero con tope que la spec edita, también si la edición lo acorta; un margen dicho en una decisión o en «Dónde se prueba» no es la tabla. `sdd task done` mide cada fila que cambia la rama y no registra la task si incumple o sigue `sin medir`. El tope propuesto es lo medido más lo previsto más un 2 % (mínimo 20 palabras) para la pasada de fix, y lo aprueba el dev-lead en el gate. El de una skill que funde otras parte de la suma medida de las fuentes, menos lo común, más ese margen. Lo que se recorte para caber es una edición de skill: si quita una instrucción, lleva su RED.
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |

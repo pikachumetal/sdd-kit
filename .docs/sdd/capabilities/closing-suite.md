@@ -51,7 +51,7 @@ La suite del cierre: cuándo y sobre qué árbol corre, lo que repite tras un ro
 - AND el merge final lleva `--verified-at <sha del merge de sincronización>`
 - AND si la 0080 solo hubiera cambiado `.docs/sdd/roadmap.md`, no corre nada y el merge lleva `--verified-at a1b2c3d`
 - AND con un gate sin filtro de base (`node --test`), corre el gate entero (E2E incluidos si el proyecto los declara) si la base trae cambios fuera de `.docs/` que no sean `*.md`
-- AND con conflicto en `roadmap.md`, `changelog.md` o un add/add de dos requisitos al final de una capacidad, `--sync` lo resuelve y el cierre sigue; con `base: conflicto en src/slots.js`, el cierre queda «No terminado» para una persona
+- AND con conflicto en `roadmap.md`, `changelog.md` o un add/add de dos requisitos al final de una capacidad, `--sync` lo resuelve y el cierre sigue; con `base: conflicto en src/slots.js`, en `pair` el cierre queda «No terminado» para una persona, y en `delegate` o `unattended`, si el agente lo resuelve, el gate corre sin `--affected`, con `` Gate: `moon run app:test api:test launcher:test` → api:test: corrió 212/212 (sin filtro: conflicto resuelto por el agente) · app:test: corrió 87/87 (sin filtro: conflicto resuelto por el agente) · launcher:test: corrió 9/9 (sin filtro: conflicto resuelto por el agente) `` y `--verified-at` del sha sobre el que corrió
 - AND si la 0080 trae también el `package.json` raíz, que no es input de ninguna de las tres tareas, y `pnpm-lock.yaml`, input de `launcher:test`, los dos en «Sin filtro», el gate no corre entero: cuentan como cualquier otro fichero de la base, así que corre `api:test` y la línea lleva las mismas saltadas, `launcher:test: saltada (solo la toca la base)` incluida, sin `(sin filtro: cambia el build)`
 - AND si todas las tareas salen saltadas y no hay suite unitaria en «Suites», no corre nada y el merge lleva `--verified-at a1b2c3d`, el sha de la gate de cierre
 - AND con una suite unitaria en «Suites», corre entera sobre el merge de sincronización si la base trae cambios fuera de `.docs/` que no sean `*.md`
@@ -83,14 +83,16 @@ La suite del cierre: cuándo y sobre qué árbol corre, lo que repite tras un ro
 ### Con camino crítico, el cierre pasa una vez los tests de feature, pregunta las filas propuestas y borra lo que añadió la rama
 
 - GIVEN `operations.md` con «Camino crítico: `node scripts/critical-path.mjs` · cubre `e2e`, `unit`», `e2e` de nivel E2E y `unit` de nivel unitario en «Suites», y «Tests de feature: `node scripts/critical-path.mjs --extras --run`»
+- AND `critical-path.md` con dos filas
 - AND una rama que añadió `e2e/export-pdf.spec.ts`, `e2e/share-pdf.spec.ts` y un test nuevo `exporta en A4` dentro de `e2e/print.spec.ts`, que ya tenía otros, y modificó `e2e/login.spec.ts`, que ya estaba en la base fuera de la lista; la spec propone fila para `share-pdf.spec.ts › comparte el PDF`
 - WHEN el agente cierra la feature
 - THEN en el cierre, antes de la suite, corre «Tests de feature» una vez y guarda su salida, y después el check
-- AND pregunta sola «¿Pegas en `critical-path.md` la fila `<fila>`? Si no, el cierre borra `e2e/share-pdf.spec.ts › comparte el PDF`.», y sin respuesta no borra ese test
+- AND escribe `critical-path.proposed.md` en el scratchpad: el `critical-path.md` actual, con sus dos filas intactas, y la fila propuesta añadida a su tabla, sin quitar ni cambiar nada, y pregunta sola «¿Copias `<ruta>` encima con `! cp "<ruta>" .docs/sdd/steering/critical-path.md`? Si no, el cierre borra `e2e/share-pdf.spec.ts › comparte el PDF`.», y sin respuesta no borra ese test
+- AND tras un «sí», corre el check otra vez antes de borrar, y si ese test sigue `fuera:` repite la pregunta
 - AND «Tests de feature» pasa los tres tests añadidos y no `e2e/login.spec.ts`
 - AND borra `e2e/export-pdf.spec.ts` y, de `e2e/print.spec.ts`, solo `exporta en A4`; no borra `e2e/login.spec.ts` ni ningún test de `unit`; el borrado va en el commit de cierre, y el 4.1 del walkthrough lista lo borrado con el resultado de esa pasada
 - AND la suite del cierre corre sobre el árbol ya borrado, con el check en la gate, y un código distinto de 0 es rojo; es el árbol del cierre, distinto del que validó el gate de cierre del final de las tasks
-- AND la sesión no escribe en `critical-path.md`
+- AND la sesión no escribe ni copia `critical-path.md`; la copia que hace la persona va en el commit de cierre
 - AND con «Camino crítico» y `critical-path.md` ausente o sin filas, o con una línea `sin-base:` antes del borrado, para sin borrar nada y lo dice
 - AND en un patch con el mismo proyecto, igual, con la fila propuesta de `patch.md` §4 y el borrado en su commit de cierre
 

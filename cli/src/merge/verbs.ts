@@ -1,5 +1,6 @@
 import { UsageError, lockTimeoutOption, text } from '../cli/args.ts';
 import type { Verb } from '../cli/verbs.ts';
+import { REVIEW_SESSION_ENV } from '../review/env.ts';
 import { mergeBranch } from './run.ts';
 import { syncBranch } from './sync.ts';
 
@@ -20,6 +21,10 @@ export const mergeVerb: Verb = {
     'lock-timeout': { type: 'string' },
   },
   async run(args, io) {
+    if (process.env[REVIEW_SESSION_ENV] !== undefined) {
+      io.err('sdd merge: estás en la sesión de revisión; el cierre es del hilo');
+      return 1;
+    }
     // Sin opciones fusionaría la rama actual: quien la llama así busca la ayuda.
     if (Object.keys(args.values).length === 0) throw new UsageError('sdd merge necesita al menos una opción; para fusionar el worktree actual, --project-root .');
     const options = {

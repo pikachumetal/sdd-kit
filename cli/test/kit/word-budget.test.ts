@@ -11,7 +11,7 @@ interface Budget {
 const skillBudgets: Record<string, Budget> = {
   'add-to-changelog': { skillMd: 500, total: 500 },
   'sdd-agent-writing': { skillMd: 2000, total: 8949 },
-  'sdd-archive': { skillMd: 2729, total: 8220 },
+  'sdd-archive': { skillMd: 2729, total: 8251 },
   'sdd-config': { skillMd: 1450, total: 1450 },
   'sdd-explore': { skillMd: 1066, total: 1066 },
   'sdd-end-release': { skillMd: 1929, total: 2127 },
@@ -30,8 +30,8 @@ const skillBudgets: Record<string, Budget> = {
   'sdd-implement': { skillMd: 2545, total: 6620 },
   'sdd-implement-native': { skillMd: 3038, total: 3038 },
   'sdd-implement-subagent': { skillMd: 2951, total: 8462 },
-  'sdd-verify': { skillMd: 2606, total: 9503 },
-  'sdd-validate': { skillMd: 765, total: 1847 },
+  'sdd-verify': { skillMd: 2586, total: 9483 },
+  'sdd-validate': { skillMd: 785, total: 1847 },
   'sdd-tdd': { skillMd: 1723, total: 4036 },
   'sdd-upgrade': { skillMd: 980, total: 980 },
   'sdd-debugging': { skillMd: 1681, total: 3426 },
@@ -45,7 +45,7 @@ const anchorBudgets: Record<string, number> = {
   '.docs/sdd/steering/constitution.md': 2303,
   'PRODUCT.md': 1799,
   '.docs/sdd/steering/architecture.md': 4877,
-  '.docs/sdd/steering/operations.md': 20927,
+  '.docs/sdd/steering/operations.md': 20978,
 };
 
 function words(text: string): number {

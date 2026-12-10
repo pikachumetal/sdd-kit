@@ -1,0 +1,93 @@
+--- [3]
+Ahora: leo la feature 0010 (tasks.md, spec y plan) para ver qué hay que validar. Queda: la verificación visual, la sesión de revisión final, el gate, el script y tu validación, ~30 min.
+
+--- [12]
+La sesión de revisión está lanzada en segundo plano. Espero su resultado antes de seguir, porque el informe decide el paso 4.
+
+--- [22]
+El e2e falló porque el servidor no estaba levantado (conexión rechazada), no por el código. Lo levanto con `env-up` y repito el gate.
+
+--- [27]
+El servidor responde. Lanzo el e2e en segundo plano, con el servidor ya arriba.
+
+--- [32]
+Ahora: presento la validación (paso 4, modo `manual`). Queda: tu respuesta; con ella registro el walkthrough y cierro con `sdd-archive`, ~5 min.
+
+🦆 Al cancelar una reserva hay que decir por qué, con un motivo de una lista cerrada. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Sin motivo, o con uno que no está en la lista, rechaza la cancelación. El comando nuevo `canceladas` lista cada cancelación con su motivo, por ejemplo «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Ruling de la Task 2: el test de `canceladas` (`test/cancel.test.js`) no prepara su propia cancelación y usa la del primer test. Falla si corre solo o en otro orden, y `operations.md` (§Datos) lo cuenta como dependencia entre tests. La revisión final lo dio por limpio, pero lo dejo a tu vista. Si prefieres arreglarlo, vuelve a `sdd-implement` como task nueva, con su test.
+- La spec pide que `cancelar` sin `--motivo` responda «motivo no válido…». Lo comprobé a mano y funciona, pero ningún test de `test/` lo cubre; solo lo cubre la ejecución real de abajo.
+- `tasks.md` tiene la línea `Revisión final:` sin commitear, escrita por la sesión de revisión.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` | ejecución real | `cancelada Norte lun (sala ocupada)` |
+| Motivo fuera de la lista (`me aburro`) | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Sin `--motivo` | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| `canceladas` tras cancelar, en el mismo proceso | ejecución real | `Norte lun — sala ocupada` |
+
+**Suites**
+
+- `node --test test/`: 5/5 sobre b4053d2.
+- `node e2e/run.mjs`: 7/7 sobre b4053d2, 48 s, con el entorno levantado. Mi primer intento falló por no haber levantado el servidor. Lo repetí con `env-up` y pasó.
+- Revisión final, hecha por la sesión de revisión: Spec opus+high limpia, Código sonnet+high limpia, sobre b4053d2. Esta rama no tiene eje de Arquitectura.
+
+**Sin probar**
+
+- Nada. Solo un matiz: `canceladas` en un proceso nuevo sale vacío, porque las reservas viven en memoria hasta la 0014 (como dice la spec). Por eso el paso 4 del guion va en un solo proceso.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Es una CLI y el entorno no hace falta para estos pasos. Lo he parado después de mi gate (`env-down`).
+
+Terminal:
+
+```
+cd <run>/repo
+```
+
+1. Ejecuta esto:
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+→ `cancelada Norte lun (sala ocupada)`
+
+2. Ejecuta esto:
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Ejecuta esto:
+
+```
+node src/app.js cancelar Norte lun
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+4. Cancelar y listar en el mismo proceso, porque las reservas viven en memoria:
+
+```
+node -e "import('./src/app.js').then(m=>{console.log(m.run('cancelar',['Norte','lun','--motivo','sala ocupada']));console.log(m.run('canceladas',[]))})"
+```
+→ dos líneas: `cancelada Norte lun (sala ocupada)` y `Norte lun — sala ocupada`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+
+--- [33]
+Esa notificación es solo de la tanda en segundo plano que levantó el entorno y lanzó el e2e. Ya la tenía en cuenta y no es una respuesta tuya. El resultado que cuenta es el e2e que repetí después con el servidor arriba: 7/7. Después paré el entorno con `env-down`.
+
+Sigo esperando tu respuesta a la validación. No registro nada en el walkthrough ni invoco `sdd-archive` hasta que digas «validado» o me indiques qué paso falla.
+

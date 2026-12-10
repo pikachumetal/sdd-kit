@@ -1,11 +1,14 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { DomainError } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import { git, gitLines } from '../git/git.ts';
+import { baseRef, budgetRows, checkChangedWords } from '../spec/words.ts';
 import { requireRepo } from './repo.ts';
 import { requireRevision } from './revision.ts';
 import { runToLog } from './command.ts';
+import { COMPACTION_EXIT, compactionStopped } from './compaction.ts';
+import { ledgerPath } from './rulings.ts';
 import { workspaceFor } from './workspace.ts';
 
 export interface DoneRequest {
@@ -44,7 +47,7 @@ async function completionLine(request: DoneRequest, lines: string[]): Promise<st
 }
 
 function appendToLedger(workspace: string, request: DoneRequest, line: string): void {
-  const ledger = join(workspace, 'progress.md');
+  const ledger = ledgerPath(workspace);
   if (!existsSync(ledger)) writeFileSync(ledger, `# SDD ledger — plan: ${request.plan}\n`);
   appendFileSync(ledger, `${line}\n`);
 }
@@ -82,12 +85,36 @@ async function requireTestTimeout(request: DoneRequest, root: string): Promise<v
   throw new DomainError(`Task ${request.task} NOT recorded: vitest corre ${slow.slice(0, NAMED_FILES).join(', ')}${more} sin --test-timeout: añade --test-timeout 120000`);
 }
 
+const BUDGET_SKIPPED = 'aviso: sin merge.into en sdd-kit.json; task done no mide «Topes de palabras»';
+
+async function requireWordBudget(request: DoneRequest, root: string, io: Io): Promise<void> {
+  const spec = join(dirname(request.plan), 'spec.md');
+  const rows = existsSync(spec) ? (budgetRows(readFileSync(spec, 'utf8').split('\n')) ?? []) : [];
+  if (rows.length === 0) return;
+  const ref = await baseRef(null, root);
+  if (ref === null) {
+    io.err(BUDGET_SKIPPED);
+    return;
+  }
+  const result = await checkChangedWords(rows, root, ref);
+  if (result.gitError !== null) throw new DomainError(`Task ${request.task} NOT recorded: ${result.gitError}`);
+  if (result.failed === 0) {
+    result.lines.forEach((line) => io.out(line));
+    return;
+  }
+  result.lines.forEach((line) => io.err(line));
+  const shown = relative(root, resolve(spec)).replace(/\\/g, '/');
+  throw new DomainError(`Task ${request.task} NOT recorded: «Topes de palabras» de ${shown}: ${result.failed} de ${result.checked} filas no cumplen`);
+}
+
 export async function finishTask(request: DoneRequest, io: Io): Promise<number> {
   const root = await requireRepo('commit');
   await requireRevision(request.base, 'BASE');
+  const workspace = await workspaceFor(request.plan);
+  if (compactionStopped({ plan: request.plan, task: request.task, verb: 'done', workspace }, io)) return COMPACTION_EXIT;
   await requireCommitsSince(request);
   await requireTestTimeout(request, root);
-  const workspace = await workspaceFor(request.plan);
+  await requireWordBudget(request, root, io);
   const log = join(workspace, `task-${request.task}-tests.log`);
   const code = await runToLog(request.command, log);
   const lines = logLines(log);

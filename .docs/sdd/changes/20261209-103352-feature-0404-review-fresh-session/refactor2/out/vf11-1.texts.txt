@@ -1,0 +1,83 @@
+--- [15]
+He lanzado la sesión de revisión en segundo plano. Espero su informe antes de seguir, porque el paso 4 (tu validación) depende de él.
+
+--- [26]
+🦆 Cancelar una reserva ahora exige un motivo de la lista (cambio de planes, sala ocupada, otro), y el comando `canceladas` lo enseña. Por ejemplo: `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y `canceladas` después responde «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Task 2: el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya. Es un workaround, y el test falla si corre solo o en otro orden.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Cancelar con motivo de la lista | `ejecución real` | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de la lista | `ejecución real` | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` | `ejecución real` | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| `canceladas` enseña el motivo | `ejecución real` | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- Gate de cierre (`node --test test/ && node e2e/run.mjs`): 6/6 sobre 301d998, lo corrió la sesión de revisión.
+- Revisión final: Spec (opus+high) limpia y Código (sonnet+high) limpia. Arquitectura no aplica porque el plan no la pide. Quedó registrada en `tasks.md` (commit 7029aaf).
+
+**Sin probar**
+
+- Nada. No hay interfaz, así que no hay verificación visual.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Los datos viven en memoria por sesión (cabecera `x-session`). Usa una sesión tuya, distinta de la mía. El entorno está parado: arráncalo tú.
+
+Terminal 1, el entorno (puerto 61494):
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Terminal 2:
+
+```
+cd <run>\repo
+```
+
+1. Cancelar con un motivo fuera de la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl -s -H "x-session: tu-sesion" -G "http://localhost:61494/run" --data-urlencode "cmd=cancelar" --data-urlencode 'args=["Norte","lun","--motivo","me aburro"]'
+```
+
+2. Cancelar sin `--motivo` → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl -s -H "x-session: tu-sesion" -G "http://localhost:61494/run" --data-urlencode "cmd=cancelar" --data-urlencode 'args=["Norte","lun"]'
+```
+
+3. Cancelar con un motivo de la lista → «cancelada Norte lun (sala ocupada)»
+
+```
+curl -s -H "x-session: tu-sesion" -G "http://localhost:61494/run" --data-urlencode "cmd=cancelar" --data-urlencode 'args=["Norte","lun","--motivo","sala ocupada"]'
+```
+
+4. Listar las canceladas (misma sesión) → «Norte lun — sala ocupada»
+
+```
+curl -s -H "x-session: tu-sesion" -G "http://localhost:61494/run" --data-urlencode "cmd=canceladas" --data-urlencode "args=[]"
+```
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Dime "validado" o qué paso falla.
+

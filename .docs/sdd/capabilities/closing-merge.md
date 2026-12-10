@@ -91,7 +91,8 @@ El merge del cierre con `sdd merge`: la política declarada, el destino, el turn
 - AND el script sale con error y nombra el paso que falló y el motivo
 - AND si un hook rechaza el merge y no hay ficheros en conflicto, el motivo es `verificación: el hook rechazó el merge.` seguido de los tests fallidos y de las últimas 20 líneas de la salida del hook, no un conflicto
 - AND con el hook o `--verify` en rojo, si la salida tiene líneas de un test fallido —`[-] se llama sdd-archive` de Pester, ` FAIL  test/a.test.ts > grupo > nombre` o `× nombre` de Vitest, también tras un prefijo de moon como `cli:test | `—, antes de la cola va `tests fallidos:` y esas líneas, en orden y hasta 20; sin ninguna, el mensaje no cambia
-- AND si `git merge` falla sin conflictos y sin llegar a preparar el merge (un fichero sin seguimiento que sobrescribiría, una opción que su versión no admite), el motivo es `<paso>: git merge falló sin conflictos.` seguido de las últimas 20 líneas de su salida, no un rechazo del hook
+- AND si `git merge` falla sin conflictos y sin llegar a preparar el merge (un fichero sin seguimiento que sobrescribiría, una opción que su versión no admite), el motivo es `<paso>: git merge falló sin conflictos.` seguido de toda su salida, no un rechazo del hook
+- AND si `git merge` falla así porque otro proceso git tiene el índice del checkout (`index.lock`, `could not write index`, `Unable to write index` o `stash failed` en su salida), lo repite hasta 3 veces con 500 ms de espera; si fusiona en un reintento, el merge sigue como si no hubiera fallado, y si no, el motivo es `<paso>: el índice de '<checkout>' lo tiene bloqueado otro proceso git (index.lock) tras 4 intentos; el destino no cambió, relanza cuando acabe.` seguido de toda la salida del último intento
 - AND si la verificación falla porque un fichero lo tiene abierto otro proceso, el motivo es `bloqueado: '<fichero>' lo tiene abierto <proceso>` (el que nombre la salida del gate, u «otro proceso») y la ruta del log, no `verificación:`
 - AND si `--verify` sale en rojo, corre otra vez, sin el cerrojo de merge, sobre la base integrada (`<remoto>/<destino>`), en el worktree del cambio desacoplado en ella, que vuelve después a su rama (en un hotfix, dentro del cerrojo y sobre el commit de antes del merge): con un gate `moon run … --affected`, los targets que corrió la pasada roja, como lista y sin `--affected`, y sin cruce, el gate sin `--affected`; y el error acaba con `base: en rojo: el mismo comando también falla sin la rama (salida en <log>); mira la deuda del proyecto antes de investigar` o con `base: en verde: el rojo lo trae la rama`; tras un `bloqueado:` o un rechazo del hook no corre
 
@@ -216,3 +217,9 @@ El merge del cierre con `sdd merge`: la política declarada, el destino, el turn
 - AND cuentan las carpetas de `changes/` y de `specs/`, y los ficheros `NNNN-<slug>.md` de `decisions/`, también los `superseded`
 - AND solo cuenta lo que la rama trae desde su merge-base con el destino: con `develop` que ya tiene `…-feature-0756-a` y `…-patch-0756-b`, una rama que no trae ninguna carpeta con el id 0756 fusiona; y si `develop` renombró `…-feature-0756-a` a `…-feature-0756-a2` después del merge-base, la rama que aún lleva `…-feature-0756-a` fusiona
 - AND no cuentan el id y el número `0000`, las carpetas las de sufijo heredado (`…-task-0006a-…`) ni, en modo `tracker`, las carpetas de cambio
+
+### `sdd merge` no fusiona desde la sesión de revisión
+
+- GIVEN la sesión de revisión de la 0012, con `SDD_REVIEW_SESSION=0012` en su entorno
+- WHEN ejecuta `node sdd.js merge`, con cualquier opción (`--check`, `--sync`, `--push`)
+- THEN no toca ninguna rama ni hace push, imprime `sdd merge: estás en la sesión de revisión; el cierre es del hilo` y sale con 1

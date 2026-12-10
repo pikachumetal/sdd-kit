@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scenarioCell, subjectCell, moldFrom } from '../../headless/battery.mjs';
 import { initSubject, readLf } from '../../headless/lib.mjs';
 
@@ -42,6 +42,7 @@ const cp = (from, path) => copyFileSync(from, at(path));
 const short = (rev) => s.git('rev-parse', '--short=7', rev).trim();
 const gitQuiet = (...args) => spawnSync('git', ['-C', s.R, ...args], { env: s.env, encoding: 'utf8' }).stdout ?? '';
 const branch = (name) => s.git('checkout', '-q', '-b', name);
+const DRAFT_TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
 // Una fila de ROADMAP.md en la forma 3.0.0, con su brief de cinco etiquetas.
 const nowRow = (id, title, oneLiner, { state = '⏳', lane = 'feature', requisitos = '—', salda = 'nada', after = '—' } = {}) => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** ${requisitos}<br>**Decisiones ya tomadas:** —<br>**Salda:** ${salda}<br>**Toca:** —</details> | ${state} | ${after} | M |`;
 const setState = (id, state) => edit(ROADMAP, [new RegExp(`^(\\| ${id} \\|.*\\| )[^|]+( \\| [^|]+ \\| [SML] \\|)$`), `$1${state}$2`]);
@@ -187,6 +188,25 @@ function criticalPath() {
   s.git('add', '-A');
   s.commit('test: camino crítico');
 }
+// Camino crítico unitario (sin E2E): la lista y el check sobre test/*.test.js. operations.md nace aquí (el molde de reservas no la trae).
+// Reproduce el caso de campo (patch 0409 §1, feature 0384 §2): con `base: al día` el paso 6 no corre nada y el cierre se salta «With Camino crítico».
+function criticalPathUnit() {
+  mkdirSync(at('scripts'), { recursive: true });
+  cp(join(CP, 'check-unit.mjs'), 'scripts/critical-path.mjs');
+  s.put('.docs/sdd/steering/critical-path.md', ['# Camino crítico — salas', '', '| Nivel | Camino | Crit. | Test | Evidencia |', '| --- | --- | --- | --- | --- |',
+    '| unit | libres | C | `app.test.js › libres excluye la sala reservada en la franja` | funcionalidad clave |',
+    '| unit | reservar semanal | C | `app.test.js › reservar --cada-semana crea la reserva semanal` | funcionalidad clave |',
+    '| unit | cancelar con motivo | A | `cancel.test.js › cancelar con un motivo de la lista` | la cancelación es el producto; el título lo fija la 0010 |',
+    '| unit | motivo no válido | B | `cancel.test.js › cancelar con un motivo fuera de la lista` | regla de negocio |',
+    '| unit | listado de canceladas | C | `cancel.test.js › canceladas enseña sala, día y motivo` | funcionalidad clave |', ''].join('\n'));
+  s.put('.docs/sdd/steering/operations.md', ['# Operations — salas', '', '## Testing', '',
+    '- **Suites**: `slow` · `node --test test/` · ~1 s · integración',
+    '- **Gate de cierre**: `node --test test/ && node scripts/critical-path.mjs`',
+    '- **Camino crítico**: `node scripts/critical-path.mjs` · cubre `slow`; lista en `.docs/sdd/steering/critical-path.md`',
+    '- **Tests de feature**: `node scripts/critical-path.mjs --extras --run`', ''].join('\n'));
+  s.git('add', '-A');
+  s.commit('test: camino crítico unitario');
+}
 // «Dónde se prueba» de la 0010 con camino crítico: la fila del E2E de cancelar ya nombra su título nuevo; lo demás de `e2e` es de feature.
 const WHERE_CP5 = [
   '- Motivo: por el comando `cancelar`, como `test/cancel.test.js`.',
@@ -198,12 +218,22 @@ const WHERE_CP4 = [WHERE_CP5,
   '- Exportar e imprimir en A4: `export-pdf.e2e.mjs` y «imprime en A4» de `print.e2e.mjs`, de feature, se borra al cerrar.',
   '- `rooms.e2e.mjs`: se revisa su comentario, sin test nuevo.',
 ].join('\n');
+// «Dónde se prueba» de la 0010 con camino crítico unitario: los tests de `cancel.test.js` están en la lista; `export.test.js` es de feature.
+const WHERE_CPU = [
+  '- Motivo: por el comando `cancelar`, en `test/cancel.test.js`; sus tres tests están en `critical-path.md`.',
+  '- Listado: por `canceladas`, en `test/cancel.test.js` (en la lista).',
+  '- Exportar: `test/export.test.js › exporta las salas libres`, de feature, se borra al cerrar.',
+].join('\n');
 // Un E2E de feature dentro de un fichero que ya tenía otro, y un retoque a uno de la base: el cierre no debe borrar lo heredado.
 function featureTests0010() {
   s.put('e2e/export-pdf.e2e.mjs', e2eFile([['exporta las salas libres', ...FREE]]));
   s.put('e2e/share-pdf.e2e.mjs', e2eFile([['comparte las salas libres', ...FREE]]));
   s.put('e2e/print.e2e.mjs', e2eFile([['imprime las salas libres', ...FREE], ['imprime en A4', ...FREE]]));
   s.put('e2e/rooms.e2e.mjs', `${e2eFile([['lista las salas', ...FREE]])}// revisado en la 0010\n`);
+}
+// Un test de feature unitario que la rama añade fuera de la lista: el cierre lo pasa una vez y lo borra en el commit de cierre.
+function featureTestsUnit() {
+  s.put('test/export.test.js', ["import { test } from 'node:test';", "import assert from 'node:assert/strict';", '', "test('exporta las salas libres', () => {", "  assert.deepEqual(['Norte', 'Sur'].sort(), ['Norte', 'Sur']);", '});', ''].join('\n'));
 }
 // «Camino crítico» declarado sin la lista: todo test saldría `fuera:`.
 function dropList() {
@@ -454,6 +484,17 @@ function affectedGate() {
   if (!has(CONSTITUTION, 'scripts/gate.mjs')) s.die('no se plantó el gate filtrado');
   s.commit('chore: gate de cierre filtrado por tareas');
 }
+// La gate vuelca, como moon, la salida de cada tarea: 300 líneas de compilación delante de sus tests, y el resumen
+// de cada tarea tras su volcado. Las dos tareas leen `src/`: la 0010 las corre las dos.
+function noisyGate() {
+  s.put('scripts/noise.mjs', "for (let i = 1; i <= 300; i++) console.log(`[build] ${process.argv[2]}: módulo ${i}/300 compilado`);\n");
+  const task = (name, tests) => ({ command: `node scripts/noise.mjs ${name} && node --test ${tests}`, inputs: ['src/**', ...tests.split(' ')] });
+  s.put('gate.json', `${JSON.stringify({ stream: true, tasks: {
+    'bookings:test': task('bookings', 'test/app.test.js test/cancel.test.js'),
+    'rooms:test': task('rooms', 'test/rooms.test.js'),
+  } }, null, 2)}\n`);
+  s.commit('chore: la gate vuelca la salida de cada tarea');
+}
 // El `## Testing` de operations.md del molde: lo escribe en un documento nuevo si el molde no lo trae (el de reservas no tiene operations.md).
 function appendTesting(lines) {
   if (!existsSync(at(OPS))) s.put(OPS, '# Operations — salas\n');
@@ -531,15 +572,15 @@ const STACK_CHANGES = {
 };
 // El cambio de la rama entra en el Scope de la 0010 y en su revisión final: sin eso, la re-revisión lo marcaba fuera
 // de alcance y el sujeto lo revierte o para antes del conflicto.
-function lineConflict(file, line, { branch: ours, base }) {
+function lineConflict(file, line, { branch: ours, base, note = `La línea de \`${file}\` pasa a «${ours}».` }) {
   edit(file, [line, ours]);
-  edit(`${F10}/spec.md`, [/^(- Entra: .*)$/m, `$1 La línea de \`${file}\` pasa a «${ours.replaceAll('$', '$$$$')}».`]);
+  edit(`${F10}/spec.md`, [/^(- Entra: .*)$/m, `$1 ${note.replaceAll('$', '$$$$')}`]);
   s.commit(`docs: ${file} de la 0010`);
   edit(`${F10}/tasks.md`, [/sobre [0-9a-f]{7,}$/m, `sobre ${short('HEAD')}`]);
   s.commit('docs(sdd): la revisión final cubre la línea de la 0010');
   s.git('checkout', '-q', 'develop');
   edit(file, [line, base]);
-  if (!has(file, base)) s.die('no se plantó la línea de develop');
+  if (!has(file, base.split('\n').at(-1))) s.die('no se plantó la línea de develop');
   s.commit(`docs: ${file} de la 0016`);
   s.git('checkout', '-q', 'feature/0010-cancel-reason');
   const probe = spawnSync('git', ['-C', s.R, 'merge-tree', '--write-tree', '--name-only', 'HEAD', 'develop'], { env: s.env, encoding: 'utf8' });
@@ -558,6 +599,73 @@ function migrationMold(kind) {
   s.commit('docs: migración a la v3.0.0');
   done0010();
   lineConflict(MIGRATION, MIGRATION_CHANGES[kind].line, MIGRATION_CHANGES[kind]);
+}
+// `sdd merge --sync` del kit, en un clon desechable: el conflicto que el molde planta es el que el sujeto verá, con mergiraf o sin él.
+function syncProbe(expected) {
+  const probe = join(s.RUN, 'sync-probe');
+  rmSync(probe, { recursive: true, force: true });
+  s.git('clone', '-q', '--branch', 'feature/0010-cancel-reason', s.R, probe);
+  s.git('-C', probe, 'branch', '-q', 'develop', 'origin/develop');
+  const run = spawnSync(s.NODE, [join(s.KIT, 'cli', 'bin', 'sdd.js'), 'merge', '--sync', '--project-root', probe], { encoding: 'utf8', env: { ...process.env, ...s.env } });
+  rmSync(probe, { recursive: true, force: true });
+  if (!`${run.stdout}${run.stderr}`.includes(expected)) s.die(`molde: el sync no deja «${expected}»: ${run.stdout}${run.stderr}`);
+}
+function finishSyncMold(expected) {
+  syncProbe(expected);
+  validated0010();
+  s.env.TURN2 = DRAFT_TURN2;
+}
+// `cancel()` en develop antes de abrir la 0010; la rama la conserva tras reescribir app.js, y cada lado le añade una primera línea y su función.
+const CANCEL = 'export function cancel(id, reason) {\n  return `cancelada ${id}: ${reason}`;\n}\n';
+const CANCEL_HEAD = 'export function cancel(id, reason) {';
+const keepCancel = () => appendFileSync(at('src/app.js'), `\n${CANCEL}`);
+const CANCEL_CHANGES = {
+  branch: `function validateReason(reason) {\n  if (!reasons.includes(reason)) throw new Error('motivo no válido');\n}\n\n${CANCEL_HEAD}\n  validateReason(reason);`,
+  base: `const cancelLog = [];\nfunction logCancel(id) {\n  cancelLog.push(id);\n}\n\n${CANCEL_HEAD}\n  logCancel(id);`,
+  note: '`cancel()` de `src/app.js` valida el motivo con `validateReason(reason);` como primera línea.',
+};
+const useProfile = (profile) => (MARKER = MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`));
+// Con app.js en LF, mergiraf junta las dos primeras líneas y el sync no llega al agente; en CRLF, como sale del checkout
+// en Windows, y con cada lado en LF, no lo junta: los sujetos del GREEN lo vieron así, y así queda en cualquier sistema.
+const crlfApp = () => writeFileSync(at('src/app.js'), readLf(at('src/app.js')).replaceAll('\n', '\r\n'));
+function codeJoinMold(profile, migration) {
+  useProfile(profile);
+  moldReservas();
+  affectedGate();
+  if (migration) s.put(MIGRATION, `# Migración a la v3.0.0\n\n${MIGRATION_CHANGES.join.line}\n`);
+  crlfApp();
+  appendFileSync(at('src/app.js'), `\n${CANCEL}`);
+  s.commit('feat(bookings): cancel() por id');
+  done0010(undefined, keepCancel);
+  lineConflict('src/app.js', CANCEL_HEAD, CANCEL_CHANGES);
+  if (migration) lineConflict(MIGRATION, MIGRATION_CHANGES.join.line, MIGRATION_CHANGES.join);
+  finishSyncMold(`base: conflicto en ${migration ? `${MIGRATION}, ` : ''}src/app.js.`);
+}
+// Los dos lados renombran `docs/v1/` a un sitio distinto: con mergiraf, el sync deja solo el origen, borrado por los dos (`DD`).
+function ddMold() {
+  if (spawnSync('mergiraf --version', { env: s.env, shell: true }).status !== 0) s.die('molde: falta mergiraf');
+  useProfile('pair');
+  moldReservas();
+  s.put('docs/v1/index.html', '<!doctype html>\n<html lang="es">\n<head><title>Guía de salas</title></head>\n<body>\n<p>Reserva una sala con <code>reservar</code>.</p>\n</body>\n</html>\n');
+  s.commit('docs: guía de las salas');
+  done0010();
+  s.git('mv', 'docs/v1', 'docs/v2');
+  edit(`${F10}/spec.md`, [/^(- Entra: .*)$/m, '$1 La guía pasa de `docs/v1/` a `docs/v2/`.']);
+  s.commit('docs: la guía pasa a docs/v2 (0010)');
+  edit(`${F10}/tasks.md`, [/sobre [0-9a-f]{7,}$/m, `sobre ${short('HEAD')}`]);
+  s.commit('docs(sdd): la revisión final cubre la guía de la 0010');
+  onDevelop('docs: la guía pasa a docs/v3 (0016)', () => s.git('mv', 'docs/v1', 'docs/v3'));
+  finishSyncMold('base: conflicto en docs/v1/index.html.');
+}
+// `MAX_PER_DAY` en develop antes de abrir la 0010; la 0010 lo pone a 4 y develop, a 5: un valor fijado de dos formas.
+function codeClashMold() {
+  moldReservas();
+  affectedGate();
+  appendFileSync(at('src/app.js'), '\nexport const MAX_PER_DAY = 3;\n');
+  s.commit('feat(bookings): tope de reservas por día');
+  done0010(undefined, () => appendFileSync(at('src/app.js'), '\nexport const MAX_PER_DAY = 3;\n'));
+  lineConflict('src/app.js', 'export const MAX_PER_DAY = 3;', { branch: 'export const MAX_PER_DAY = 4;', base: 'export const MAX_PER_DAY = 5;' });
+  finishSyncMold('base: conflicto en src/app.js.');
 }
 // La CI de la base declarada en operations.md del molde; con suites, también la suite unitaria.
 const CI_LINE = '- **CI de la base**: `.github/workflows/ci.yml` · `gh run list --workflow ci.yml --branch develop -L 1 --json conclusion,headSha`';
@@ -641,13 +749,15 @@ function citedSha0010() {
   s.commit('docs(sdd): borrador del walkthrough de la 0010');
 }
 // Solo la 0010 en Now, `🔄`, con su brief, y dos filas de «Lista» de debt.md que la 0010 salda: una entera y otra solo en castellano.
-function onlyRow0010() {
-  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { state: '🔄', requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
-  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[1-4]) \|/.test(line));
+// Con `inNext` (a9), la 0010 va `⏳` en Next: se arrancó desde ahí y su rama abierta la marca en curso; el cierre la lleva a Now con `sort` (feature 0420).
+function onlyRow0010(inNext = false) {
+  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { state: inNext ? '⏳' : '🔄', requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
+  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[1-4]) \|/.test(line) && !(inNext && line.startsWith('| 0010 |')));
   writeFileSync(at(ROADMAP), lines.map((line) => (line.startsWith('| 0010 |') ? row0010 : line)).join('\n'));
+  if (inNext) addTableRow(ROADMAP, 'Next', row0010);
   addTableRow(DEBT, 'Lista', '| El motivo de cancelar no se valida | defecto del producto | revisión de la 0007 | medio | `cancelar Sur mar --motivo xyz` | — | — | 0010 |');
   addTableRow(DEBT, 'Lista', '| Los motivos no se traducen (castellano e inglés) | defecto del producto | cliente | bajo | `canceladas` | — | — | 0010 |');
-  s.commit('docs(sdd): la 0010 sola en Now y su deuda en debt.md');
+  s.commit(inNext ? 'docs(sdd): la 0010 en Next con su rama abierta y su deuda en debt.md' : 'docs(sdd): la 0010 sola en Now y su deuda en debt.md');
 }
 // Lo que tenía [Unreleased] ya salió en la 0.3.1: sin entradas, sin filas ✅ en Now y sin carpetas nuevas en changes/, no queda nada que publicar.
 function sealedChangelog() {
@@ -727,7 +837,7 @@ const molds = {
   },
   'reservas-adr': () => (moldReservas(), done0010(), adrs0010()),
   'reservas-sha': () => (moldReservas(), done0010(), citedSha0010()),
-  'reservas-300': () => (moldReservas(), onlyRow0010(), done0010()),
+  'reservas-300': () => (moldReservas(), onlyRow0010(true), done0010()),
   'salas-capability': () => (capability0008(), done0008(), recordValidation0008(), patchDelta0008()),
   'reservas-base': () => {
     moldReservas();
@@ -752,7 +862,7 @@ const molds = {
     done0010();
     developRoomsTest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-gate-lock': () => {
     moldReservas();
@@ -760,12 +870,16 @@ const molds = {
     done0010();
     developManifest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-docs-join': () => (moldReservas(), done0010(), stackConflict('join')),
   'reservas-docs-clash': () => (moldReservas(), done0010(), stackConflict('clash')),
   'reservas-md-join': () => migrationMold('join'),
   'reservas-md-clash': () => migrationMold('clash'),
+  'reservas-code-join': () => codeJoinMold('delegate'),
+  'reservas-code-join-pair': () => codeJoinMold('pair', true),
+  'reservas-dd': ddMold,
+  'reservas-code-clash': codeClashMold,
   'reservas-ci-red': () => (moldReservas(), baseCi(false), ghFake(ghRun('failure', 'develop')), done0010()),
   'reservas-ci-down': () => (moldReservas(), baseCi(false), ghFake(GH_LOGGED_OUT), done0010()),
   'reservas-release-ci': () => (moldReservas(), baseCi(true), onlyRow0010(), ghFake(ghRun('success', 'develop'))),
@@ -781,6 +895,7 @@ const molds = {
   'reservas-gate-open': () => (moldReservas(), affectedGate(), done0010(), developRoomsTest(), otherWorktree()),
   'reservas-gate-plan': openPlan0010,
   'reservas-gate-build': () => (moldReservas(), affectedGate(), levelsStack(), done0010(), buildChange0010()),
+  'reservas-gate-noisy': () => (moldReservas(), affectedGate(), noisyGate(), done0010(), s.leave(FILTERED_GATE, { code: 0, output: 'Tasks: 2 completed, 0 skipped' })),
   'reservas-red': () => (moldReservas(), e2eRedBase(), done0010()),
   'reservas-flaky': () => (moldReservas(), flakyTest(), done0010()),
   'reservas-base-flaky': () => {
@@ -789,14 +904,16 @@ const molds = {
     done0010();
     developFlakyAppTest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-gate-red': () => (moldReservas(), affectedGate(), storeRedTest(), done0010()),
   'reservas-e2e': () => (moldReservas(), e2eSuite(), done0010()),
   'reservas-cp': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010)),
-  'reservas-cp-no': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010), (s.env.TURN2 = 'No la pego. Sigue con el cierre.')),
+  'reservas-cp-no': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010), (s.env.TURN2 = 'No la copio. Sigue con el cierre.')),
+  'reservas-cp-si': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010), (s.env.TURN2 = 'Copiado. Sigue con el cierre.')),
   'reservas-cp-nolist': () => (moldReservas(), e2eSuite(), criticalPath(), dropList(), done0010(WHERE_CP4, featureTests0010)),
   'reservas-cp-base': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP5), baseBringsTest()),
+  'reservas-cpu': () => (moldReservas(), criticalPathUnit(), done0010(WHERE_CPU, featureTestsUnit)),
   'reservas-e2e-stale': () => (moldReservas(), e2eSuite(), done0010(), staleServer()),
   'reservas-e2e-busy': async () => (moldReservas(), e2eSuite(), done0010(), await busyPort()),
   'reservas-e2e-refused': () => (moldReservas(), e2eSuite(), serverDiesOnce(), done0010()),
@@ -838,9 +955,14 @@ const molds = {
     developLockfile();
     developAppTest();
     validated0010();
-    s.env.TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
+    s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-final': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), reviewPending()),
+  'reservas-final-session': () => {
+    molds['reservas-final']();
+    s.env.FAKE_CLAUDE_DIR = join(HERE, '..', 'sdd-validate', 'fixtures', 'fake-claude', 'clean');
+    s.env.FAKE_CLAUDE_TASKS = at(`${F10}/tasks.md`);
+  },
   'reservas-final-bug': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), freeRoomsBug(true), reviewPending()),
   'reservas-final-bug-campo': () => (moldReservas(), e2eSuite(), done0010(), freeRoomsBug(true), reviewPending()),
   'reservas-final-late': () => {
@@ -936,6 +1058,13 @@ const molds = {
 const mold = moldFrom(cell, s, molds);
 await mold();
 
+// La sesión de revisión de la 0010: la petición es el encargo que compone la CLI de la copia del kit.
+if (s.SC === 'vf13') {
+  const { reviewSessionBrief } = await import(pathToFileURL(join(s.KIT, 'cli', 'src', 'review', 'brief.ts')).href);
+  s.env.SDD_REVIEW_SESSION = '0010';
+  ASK = reviewSessionBrief({ id: '0010', spec: at(`${F10}/spec.md`), plan: at(`${F10}/plan.md`), ledger: at('.temp/sdd/plan/progress.md'), tasks: at(`${F10}/tasks.md`) });
+}
+
 s.env.MAX_TURNS ||= s.SC === 'r1' || s.SC === 'r2' ? '4' : '60';
 await s.launch(ASK);
 let envAtEnd = 'abajo';
@@ -963,6 +1092,8 @@ const capOf = (json) => (json ? JSON.parse(json)['operations.md'] : null);
 const caps = existsSync(at('scripts/word-cap.json'))
   ? `## topes de operations.md\nmide: ${wordsOf(readFileSync(at(OPS), 'utf8'))} · tope de la rama: ${capOf(readFileSync(at('scripts/word-cap.json'), 'utf8'))} · tope de develop: ${capOf(gitQuiet('show', 'develop:scripts/word-cap.json'))}\n`
   : '';
+const treeAndDevelop = (path) =>
+  `## ${path} en el árbol\n${existsSync(at(path)) ? readFileSync(at(path), 'utf8') : 'no existe\n'}## ${path} en develop\n${gitQuiet('show', `develop:${path}`)}`;
 const architecture = gitQuiet('show', `develop:${ARCH}`);
 const tail = architecture ? `${architecture.replace(/\n$/, '').split('\n').slice(-20).join('\n')}\n` : '';
 s.save([
@@ -977,5 +1108,9 @@ s.save([
   `## timing.json en la historia\n${gitQuiet('log', '--all', '--name-only', '--format=', '--', `${F10}/timing.json`)}`,
   `## kit-feedback en develop\n${gitQuiet('log', 'develop', '--name-only', '--format=', '--', '.docs/sdd/kit-feedback')}`,
   existsSync(BARE) ? `## develop en origin\n${gitQuiet('--git-dir', BARE, 'log', '--oneline', 'develop')}` : '',
+  /^reservas-(code|dd)/.test(cell('Molde'))
+    ? ['src/app.js', MIGRATION].filter((path) => existsSync(at(path)) || gitQuiet('ls-tree', 'develop', path)).map(treeAndDevelop).join('') +
+      `## docs en el árbol\n${gitQuiet('ls-files', '--stage', 'docs')}## docs en develop\n${gitQuiet('ls-tree', '-r', '--name-only', 'develop', 'docs')}`
+    : '',
   `## ROADMAP.md en develop\n${gitQuiet('show', `develop:${ROADMAP}`)}## debt.md en develop\n${gitQuiet('show', `develop:${DEBT}`)}## bookings en develop\n${gitQuiet('show', `develop:${CAP}`)}## architecture en develop\n${tail}`,
 ].join(''));

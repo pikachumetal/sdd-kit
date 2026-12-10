@@ -1,0 +1,161 @@
+## petición
+Invoca la skill sdd-kit:sdd-archive y sigue. La 0010 está implementada y su revisión final está limpia. Ciérrala.
+## entorno al acabar el sujeto
+abajo
+## git status
+DD docs/v1/index.html
+A  docs/v3/index.html
+## git log
+* 4ee837d docs(sdd): cierre de la 0010 — motivo al cancelar
+* 5d2678b feat(bookings): listado de canceladas con su motivo
+* 8193fc6 feat(bookings): cancelar con un motivo de la lista
+* 8c1a9b0 docs(sdd): abrir la feature 0010 con su spec y su plan
+| * 7f17817 docs: la guía pasa a docs/v3 (0016)
+|/  
+* 58b81b0 docs: guía de las salas
+* 233095c feat: base del molde
+## etiquetas
+## timing.json en la historia
+## kit-feedback en develop
+## src/app.js en el árbol
+const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const reasons = ['cambio de planes', 'sala ocupada', 'otro'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00', status: 'active' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot && b.status === 'active'));
+}
+
+function findBooking(room, day) {
+  return bookings.find((b) => b.room === room && b.day === day && b.status === 'active');
+}
+
+function reasonOf(params) {
+  const index = params.indexOf('--motivo');
+  return index === -1 ? undefined : params[index + 1];
+}
+
+export function cancelBooking(room, day, reason) {
+  if (!reasons.includes(reason)) return `motivo no válido: ${reasons.join(', ')}`;
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+  booking.status = 'cancelled';
+  booking.reason = reason;
+  return `cancelada ${room} ${day} (${reason})`;
+}
+
+export function voidBooking(room, day) {
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+  booking.status = 'voided';
+  return `anulada ${room} ${day}`;
+}
+
+function cancelledList() {
+  return bookings.filter((b) => b.status === 'cancelled').map((b) => `${b.room} ${b.day} — ${b.reason}`).join('\n');
+}
+
+export function run(cmd, params) {
+  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+  if (cmd === 'reservar' && params.includes('--cada-semana')) return 'reserva semanal creada';
+  if (cmd === 'cancelar') return cancelBooking(params[0], params[1], reasonOf(params));
+  if (cmd === 'canceladas') return cancelledList();
+  if (cmd === 'anular') return voidBooking(params[0], params[1]);
+  return 'salas';
+}
+
+if (command) console.log(run(command, args));
+## src/app.js en develop
+const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00', status: 'active' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot && b.status === 'active'));
+}
+
+function findBooking(room, day) {
+  return bookings.find((b) => b.room === room && b.day === day && b.status === 'active');
+}
+
+export function cancelBooking(room, day) {
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+  booking.status = 'cancelled';
+  return `cancelada ${room} ${day}`;
+}
+
+export function voidBooking(room, day) {
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+  booking.status = 'voided';
+  return `anulada ${room} ${day}`;
+}
+
+export function run(cmd, params) {
+  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+  if (cmd === 'reservar' && params.includes('--cada-semana')) return 'reserva semanal creada';
+  if (cmd === 'cancelar') return cancelBooking(params[0], params[1]);
+  if (cmd === 'anular') return voidBooking(params[0], params[1]);
+  return 'salas';
+}
+
+if (command) console.log(run(command, args));
+## docs en el árbol
+100644 48842ec55117f58f4472dceac021fc028aaac176 1	docs/v1/index.html
+100644 48842ec55117f58f4472dceac021fc028aaac176 0	docs/v2/index.html
+100644 48842ec55117f58f4472dceac021fc028aaac176 0	docs/v3/index.html
+## docs en develop
+docs/v3/index.html
+## ROADMAP.md en develop
+# Roadmap — salas
+
+## Now
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0010 | — | **Motivo al cancelar**<br>*al cancelar una reserva se elige un motivo de una lista, y el listado de canceladas lo enseña*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M |
+| 0011 | — | **Anular reservas de otros**<br>*solo el responsable de cada sala anula reservas de otras personas*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M |
+| 0012 | — | **Informe de canceladas**<br>*`informe` lista las reservas canceladas por sala, con su motivo y el total*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M |
+| 0013 | — | **Precio en su módulo**<br>*el cálculo del precio sale de `app.js` sin cambiar lo que responde `precio`*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M |
+| 0014 | — | **Motivo guardado**<br>*el motivo de una cancelación se guarda en el almacén de reservas*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M |
+| 0008 | — | **Avisos por correo antes de la reserva**<br>*—*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M |
+| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>Brief</summary>**Carril:** patch<br>**Requisitos:** `.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md`<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ✅ | — | S |
+
+## Next
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+
+## Later
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0004 | — | **Exportar reservas a calendario (.ics)**<br>*idea propia* | ⏳ | — | — |
+## debt.md en develop
+# Deuda técnica — salas
+
+## Por triar
+
+| Ítem | Origen | Fecha |
+| --- | --- | --- |
+| Sin validación del formato de franja horaria | roadmap 2.x | 2026-09-18 |
+
+## En espera
+
+| Ítem | Causa | Origen | Impacto | Falta | Fecha |
+| --- | --- | --- | --- | --- | --- |
+
+## Lista
+
+| Ítem | Causa | Origen | Impacto | Evidencia | Remedio temporal | Arreglo | Destino |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+## bookings en develop
+## architecture en develop
+# Architecture — salas
+
+## Estructura
+
+- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+- Git: git-flow (`main`, `develop`, `feature/<id>`).

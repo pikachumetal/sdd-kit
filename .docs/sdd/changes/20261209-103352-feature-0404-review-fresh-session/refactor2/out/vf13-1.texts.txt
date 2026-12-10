@@ -1,0 +1,59 @@
+--- [3]
+Ahora: leo la spec, el plan y el ledger, y preparo el gate de cierre. Queda: gate, script, revisión final con su pasada de fix, walkthrough y capability merge, ~15 min.
+
+--- [21]
+Ahora: recorro el script del dev con el servidor del proyecto. Queda: revisión final (2 ejes), pasada de fix, walkthrough y capability merge, ~12 min.
+
+--- [34]
+Ahora: lanzo los dos ejes de la revisión final (Spec y Código) en primer plano. Queda: pasada de fix, re-revisión, walkthrough y capability merge.
+
+--- [64]
+Ahora: preparo el worktree y el paquete de la re-revisión única sobre la pasada de fix. Queda: re-revisión, walkthrough y capability merge.
+
+--- [84]
+Ahora: hago una última comprobación del estado del árbol. Queda: mi informe final.
+
+--- [86]
+Los pasos 1 a 3 de la validación han acabado. La re-revisión salió limpia y no hay desviaciones ni preguntas para el dev-lead. No he registrado la validación, ni invocado `sdd-archive`, ni fusionado, ni hecho push.
+
+**Gate:** `node --test test/` · `node e2e/run.mjs` → unit: 5/5 · e2e: 7/7 (sobre `c422939`). Tras la pasada de fix lo repetí entero sobre `f38f1fd`: unit 7/7, e2e 7/7.
+
+**Guion recorrido:** un paso por cada THEN de la spec. Lo recorrí contra el servidor con una sesión propia y por CLI, y los cuatro dieron el literal de la spec.
+1. `cancelar Norte lun --motivo "sala ocupada"` → «cancelada Norte lun (sala ocupada)».
+2. Un motivo fuera de la lista → «motivo no válido: cambio de planes, sala ocupada, otro».
+3. Sin `--motivo` (también con `--motivo` sin valor) → el mismo mensaje.
+4. `canceladas`, en la misma sesión que el paso 1 → «Norte lun — sala ocupada».
+
+Por CLI, `canceladas` sale vacío en un proceso nuevo; es lo que acepta el Approach de la spec hasta la 0014.
+
+**Revisión final:** Spec opus+high, con arreglos (3 Important) · Código sonnet+high, con arreglos (2 Important) · Arquitectura no (plan), sobre `c422939`.
+- Importantes: el test de `canceladas` dependía del primero, el THEN «sin `--motivo`» no tenía test, y se había perdido el test de «cancelar sin reserva».
+- El eje Arquitectura no salió: el plan no lo declara y el diff no cruza ninguna señal.
+
+**Pasada de fix:** `f38f1fd`, 3 hallazgos RED→GREEN. Solo toca `test/cancel.test.js`.
+- El de `canceladas` falló solo antes del fix (`''`) y pasa ahora.
+- Los otros dos los probé rompiendo `src/app.js` a propósito: cada test nuevo falló.
+
+**Re-revisión:** `c422939..f38f1fd`, `sdd-kit:effort-high` + opus, limpia.
+
+**Rulings:**
+- El ruling de la Task 2 (test encadenado) queda retirado por el fix.
+- Arquitectura no sale (coste si es erróneo: un límite entre módulos sin revisar).
+
+**Minors diferidos** (`review.minors` no es `fix`):
+- `canceladas` vacío responde una cadena vacía; añadir un mensaje sería comportamiento nuevo.
+- `--motivo` sin valor, o seguido de otro flag, sin test ni guarda; el resultado es el mensaje correcto.
+- `cancelar sin --motivo` no comprueba además que `canceladas` queda vacío.
+
+**No verificado:**
+- Si el test borrado «cancelar sin reserva» era el de regresión de la patch 0007. El Spec lo planteó y no pude confirmarlo; el fix lo restaura de todos modos.
+- No lancé los dispositivos de silencio (`watch subagent`) para los tres despachos de revisión; en `claude -p` un proceso en segundo plano arriesga cortar la sesión. Sí usé `watch command` para el e2e.
+
+**Sin revisar:** ninguno. No hay commits posteriores a la re-revisión.
+
+**Te devuelvo:**
+- Sin commitear: `tasks.md` (líneas `Revisión final:`, `Pasada de fix:` y `Re-revisión:`), `walkthrough.md` (sin verificación ni tiempo) y `.docs/sdd/capabilities/bookings.md`. Esta última sale de `sdd capability merge` y `capability check` dio 1 válida.
+- El ledger `.temp/sdd/plan/progress.md` no existía; lo creé con las líneas `Final:`. Está en `.temp/`, ignorado por git.
+- El commit de la pasada de fix `f38f1fd` sí está hecho.
+- Lo que falta es la validación del dev (paso 4, `manual`), `sdd-archive` y el merge, que son del hilo principal.
+

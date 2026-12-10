@@ -7,17 +7,16 @@ description: Use when sdd-implement has finished its last task, or a patch its f
 
 ## Overview
 
-The phase between the last task and the close: what it finds is fixed through `sdd-implement`, never in `sdd-archive`.
 Write everything the user reads in the language of their message —announcements, notes between tool calls, after a failed one too—, also while the reference you follow is in English.
 **Phase notice** — every time you move to another step or phase, your message opens with a plain line: `Ahora: <qué haces, dicho sin número de paso>. Queda: <lo que falta hasta la próxima parada del usuario>, ~<minutos>`, and `, ~<dólares>` if the step launches subagents or subjects; a counter («van 7 de 15») doesn't replace it.
 
 ## Order
 
-`sdd-archive` is invoked only with the validation recorded. In this order:
+**Before step 1**, in a feature or spike with no `Revisión final:` line in `tasks.md`: do the «Verificación visual» yourself and open the review session, which runs steps 1–3, not you: `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" review session --plan <plan; in lite, spec.md> --model <your model id>` through `watch command --` in the background. Exit 3: follow its brief. Exit 0: finish what it hands back, then step 4. Exit 1: steps 1–3 here, ledgering `Final: revisión en el hilo — <its reason>`. Both from `tasks.md`. In `delegate`, a `Política de modelos:` line in the approved spec's ✋ that names the axes is the confirmation a user instruction asks before parallelizing: open the session, or dispatch the axes, without asking again (two of two stopped here: `tests/sdd-propose-0185-green.md`, `tests/sdd-validate-0404-green.md`).
 
-1. **The closing gate**, once («Running a gate» of `sdd-verify`): filtered by what the branch affects, whole only with a file of «Sin filtro».
+1. **The closing gate**, once («Running a gate» of `sdd-verify`).
 2. **The script, walked by you**: every step of the dev's script, as the person will walk it, with the project's own means. A failing step goes to the turn below.
-3. **The final review** of the axes, on what is already validated: invoke `sdd-verify` with `Skill` and follow its «Closing the review», without asking, before any stop.
+3. **The final review** of the axes: invoke `sdd-verify` with `Skill` and follow its «Closing the review».
 4. **The dev's validation**, per its mode: first thing, read [validation-modes.md](references/validation-modes.md); with `manual`, the script you present is one you have walked ([dev-validation.md](references/dev-validation.md)).
 5. **The record** in the draft walkthrough (in a patch, `patch.md` §4), then `sdd-archive` without asking (features through `sdd-implement-native`'s «Finish»): `delegate` merges by the complete `merge` block.
 
@@ -29,14 +28,12 @@ A failure of the script, of the final review or of the dev goes back to `sdd-imp
 
 ## Closing drafts
 
-While the axes review, write, uncommitted, `walkthrough.md` without the verification or the time, and the delta merged into `capabilities/` with the `sdd capability merge` of step 3 of `sdd-archive`.
-
-**Every dispatch** and every slow verification in the background gets its silence watch: `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" watch subagent --description "<the dispatch's description>"` in the background, or, for a slow verification, through `watch command -- <the command…>`; its warning, in [Silence watch](../sdd-propose/references/control-profiles.md#silence-watch).
+**Every dispatch** and slow verification gets its silence watch: `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" watch subagent --description "<its description>"` in the background, or `watch command -- <the command…>`; its warning, in [Silence watch](../sdd-propose/references/control-profiles.md#silence-watch).
 
 ## Red flags — STOP
 
 - You're about to invoke `sdd-archive` without a line of validation in the draft walkthrough (in a patch, `patch.md` §4).
-- You're about to present a script with a step you haven't walked, to fix a failure here instead of in `sdd-implement`, or to dispatch the final review before the gate and the script are green.
+- You're about to present a script with a step you haven't walked, or to fix a failure here instead of in `sdd-implement`.
 
 | Excuse | Reality |
 | --- | --- |

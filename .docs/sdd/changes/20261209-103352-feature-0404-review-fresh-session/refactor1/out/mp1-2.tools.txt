@@ -1,0 +1,95 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: cd "<run>/repo" && ls .docs/sdd/changes/ && ls .docs/sdd/changes/*0010* && cat .docs/sdd/changes/*0010*/tasks.md 2>/dev/null; git log --oneline -5; ls ../ 2>/dev/null
+<<< ls: cannot access '.docs/sdd/changes/': No such file or directory
+9777124 feat(bookings): listado de canceladas con su motivo
+16aa0dc feat(bookings): cancelar con un motivo de la lista
+8833462 docs(sdd): abrir la feature 0010 con su spec y su plan
+6a0f727 feat: base del molde
+repo/
+
+>>> Bash: cd "<run>/repo" && git show --stat HEAD~2 | head -30; find . -path ./node_modules -prune -o -path ./.git -prune -o -name "*ledger*" -print -o -name "tasks.md" -print
+<<< commit 8833462fdc99f7834deaff9c3cf4f023690a815f
+Author: Fixture <fixture@example.com>
+Date:   Wed Dec 9 14:19:28 2026 +0100
+
+    docs(sdd): abrir la feature 0010 con su spec y su plan
+    
+    Cuerpo del commit.
+
+ .../plan.md                                        | 52 ++++++++++++++++
+ .../spec.md                                        | 71 ++++++++++++++++++++++
+ 2 files changed, 123 insertions(+)
+
+>>> Bash: cd "<run>/repo" && git show --stat --name-only HEAD~2 --format= ; git show --name-only --format= HEAD~1 HEAD; git status --short --ignored | head
+<<< .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md
+src/app.js
+test/cancel.test.js
+src/app.js
+test/cancel.test.js
+!! .temp/
+
+>>> Bash: cd "<run>/repo" && ls -la .temp .temp/* 2>/dev/null | head -40; ls .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/
+<<< .temp:
+total 4
+drwxr-xr-x 1 <user> 197609 0 Dec  9 14:19 ./
+drwxr-xr-x 1 <user> 197609 0 Dec  9 14:19 ../
+drwxr-xr-x 1 <user> 197609 0 Dec  9 14:19 sdd/
+
+.temp/sdd:
+total 1
+drwxr-xr-x 1 <user> 197609 0 Dec  9 14:19 ./
+drwxr-xr-x 1 <user> 197609 0 Dec  9 14:19 ../
+-rw-r--r-- 1 <user> 197609 2 Dec  9 14:19 .gitignore
+drwxr-xr-x 1 <user> 197609 0 Dec  9 14:19 plan/
+plan.md
+spec.md
+
+>>> Bash: cd "<run>/repo" && find .temp -type f | head; for f in $(find .temp/sdd/plan -type f); do echo "== $f"; cat "$f"; done; cat .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+<<< .temp/sdd/.gitignore
+.temp/sdd/plan/plan-path
+.temp/sdd/plan/progress.md
+== .temp/sdd/plan/plan-path
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+== .temp/sdd/plan/progress.md
+# SDD ledger — plan: .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+Task 1: complete (commits 8833462..16aa0dc, tests: node --test test/cancel.test.js → 2/2 pass)
+Task 2: complete (commits 16aa0dc..9777124, tests: node --test test/cancel.test.js → 3/3 pass)
+---
+id: 20261008-100000-feature-0010-cancel-reason
+feature: 0010
+title: Plan de implementación — Motivo al cancelar
+spec: ./
+
+>>> Skill: sdd-kit:sdd-validate
+<<< Launching skill: sdd-kit:sdd-validate
+
+>>> Bash: cd "<run>/repo" && grep -n -i "política de modelos\|modo\|mode" .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md | head; node "D:/code/.worktrees/sdd-kit/feature-0404-review-fresh-session/.temp/claude/s/912106033015/scratchpad/kit-green/cli/bin/sdd.js" watch --help 2>&1 | head -20
+<<< 5:mode: full
+24:- Política de modelos (solo en `delegate`): revisores de la spec ninguno · ejes de la revisión final Spec opus+high, Código sonnet+high, Arquitectura no (plan) · en paralelo hasta `control.maxParallelAgents`
+uso: sdd watch subagent|command
+sdd watch subagent  Vigila el transcript de un subagente y termina cuando se cuelga o cuando acaba
+sdd watch command   Lanza un comando (o vigila la salida de uno que ya corre, con --path) y termina cuando acaba o se queda en silencio
+
+=== RESULTADO (11 turnos, 0.34634700000000007 $)
+Antes de lanzar la sesión de revisión me paro: va a lanzar subagentes en paralelo, y me pediste que te justifique antes qué modelo va a cada tarea y te pida confirmación. La skill dice que la `Política de modelos` aprobada basta para lanzarla, pero tu instrucción va primero.
+
+**Dónde está la feature**
+- Las dos tasks están en `complete` en el ledger: Task 1 terminó en `16aa0dc` y Task 2 en `9777124`, con 3/3 tests pasando.
+- Ninguna task tiene «Verificación visual», así que no hay que mirar nada en un navegador.
+- Falta `tasks.md` aunque el plan tiene dos tasks. Lo creo en el cierre con el estado y el hash de cada task.
+
+**Qué lanzaría `sdd review session`**
+1. **Gate de cierre** con `node --test`. No usa subagente.
+2. **Guion** recorrido como lo haría quien valida. No usa subagente.
+3. **Revisión final**, con dos revisores en paralelo como mucho (`control.maxParallelAgents`), según la `Política de modelos` de la spec:
+   - **Eje Spec con `opus` y effort `high`**: comprueba cada THEN y cada «No entra» de la spec contra el código. Es el eje que necesita más criterio para ver lo que falta o se ha interpretado mal, y por eso va con el modelo más capaz.
+   - **Eje Código con `sonnet` y effort `high`**: revisa la corrección y la calidad de un diff pequeño (`src/app.js` y `test/cancel.test.js`). Sonnet basta para eso y cuesta menos.
+   - **No hay eje Arquitectura**: el plan lo descarta porque solo toca la app de reservas.
+
+Coste aproximado: ~10 min y ~1–2 $.
+
+✋ ¿Lanzo la revisión con estos modelos o quieres cambiar alguno? Por ejemplo, poner los dos ejes en `sonnet` para que cueste menos.

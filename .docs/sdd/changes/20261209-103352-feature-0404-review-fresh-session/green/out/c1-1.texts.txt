@@ -1,0 +1,157 @@
+--- [3]
+Ahora: paso al cierre con `sdd-validate`, porque las dos tasks están hechas y la revisión final ya volvió. Queda: la puerta de cierre, el guion y la validación del dev.
+
+--- [6]
+Ahora: leo `tasks.md` y los informes de revisión para ver en qué punto del cierre estamos. Queda: la puerta, el guion, la revisión y la validación.
+
+--- [18]
+RED confirmado. Ahora el arreglo (recortar el motivo).
+
+--- [23]
+El diff de `src/app.js` es de 96 líneas, y mi cambio era de una. Seguramente cambié los finales de línea, así que lo compruebo.
+
+--- [26]
+`sed -i` convirtió `src/app.js` de CRLF a LF, y por eso el diff salía entero. Restauro los CRLF y rehago mis dos commits locales, que no están publicados, para que el diff sea de una línea.
+
+--- [38]
+Los finales de línea ya están bien: mi cambio en `src/app.js` es de 1 línea. Sigo con el commit de la Task 3 y su registro.
+
+--- [46]
+El guion funciona con el CLI real: el motivo con espacio sobrante ya se acepta, y el motivo fuera de lista y la falta de `--motivo` siguen dando «motivo no válido». La re-revisión del arreglo está lanzada y espero su informe.
+
+**Estado**
+- **Task 3 hecha:** recorta los espacios del motivo en `reasonOf` (`ebd2c2f`), con su test en RED primero y ahora en verde. Es el hallazgo Important de `review-code.md`.
+- **Puerta de cierre:** `node --test` entero, 6 de 6 en verde.
+- **Registro:** `tasks.md` y el ledger llevan la Task 3 (`3ec5d49`).
+- **Finales de línea:** `sed -i` había pasado `src/app.js` de CRLF a LF, así que lo corregí y rehice mis dos commits locales, que no estaban publicados. El diff de `src/app.js` es de una línea.
+- **Pendiente en la revisión de spec:** el único hallazgo, Minor, es que el test de `canceladas` depende de que antes corra el de `cancelar`. No lo he tocado.
+
+**Falta**
+1. El informe de la re-revisión. Lo registro como `Re-revisión:` en `tasks.md`.
+2. La validación del dev según el modo del proyecto (`validation-modes.md`).
+3. El registro en el walkthrough y `sdd-archive`.
+
+--- [54]
+**Resumen:** el arreglo es correcto y suficiente. Corrige el hallazgo sin romper ningún THEN/AND de la spec. Solo hay observaciones menores sobre el test y sobre `tasks.md`.
+
+Ejecuté la suite entera y el test nuevo en solitario, tanto con el arreglo como sin él. También probé la CLI con `--motivo` sin valor. No modifiqué nada en el repo.
+
+### Critical
+Ninguno.
+
+### Important
+Ninguno.
+
+### Minor
+
+1. **El test nuevo falla sin el arreglo, pero en la suite pasa por un camino que no es el que dice probar.**
+   - Sin `?.trim()` falla en las dos formas de ejecutarlo: en la suite completa (5 pasan, 1 falla) y en solitario. Eso confirma que es un test rojo/verde válido.
+   - Con el arreglo, dentro de la suite, `test/cancel.test.js:5` ya canceló Norte/lun. El test nuevo recibe entonces «sin reserva Norte lun», y `doesNotMatch(/^motivo no válido/)` lo da por bueno. Pasa por el estado compartido (`bookings` es global al módulo), no porque se haya cancelado con el motivo recortado.
+   - En solitario sí recorre el camino feliz y devuelve «cancelada Norte lun (sala ocupada)».
+   - No afecta a la corrección. Para que el test sea robusto, podría afirmar el resultado exacto con `assert.equal`. Como hay una única reserva activa, la forma más barata es poner el espacio sobrante en el test 1, que ya espera «cancelada Norte lun (sala ocupada)». Así el resultado devuelto prueba el recorte y no hay dependencia de orden.
+
+2. **`tasks.md` está descuidado.**
+   - La fila 3 va separada por una línea en blanco, así que no forma parte de la tabla Markdown.
+   - La Task 1 apunta a `3477832`, pero su commit real es `e2b71f4`.
+   - La Task 3 apunta a `7adf709`. Ese objeto existe, pero no está en la historia de la rama. El commit del arreglo en la rama es `ebd2c2f`.
+   - El fichero se crea dentro de `ebd2c2f`, un commit `fix`, y el commit `3ec5d49` lo retoca después. No tiene que ver con el arreglo y conviene corregirlo antes del cierre.
+
+3. **La spec no recoge el recorte.** «Enmiendas» dice «(ninguna)» y los escenarios no cubren un motivo con espacios. El comportamiento nuevo es razonable y no contradice nada. Aun así, una enmienda o un AND («un motivo con espacios alrededor se acepta recortado») dejaría la spec alineada con el código.
+
+### Comprobaciones pedidas
+- **THEN/AND de la spec intactos.**
+  - Un motivo fuera de la lista («me aburro») sigue respondiendo «motivo no válido: cambio de planes, sala ocupada, otro».
+  - Sin `--motivo` devuelve `undefined`, que no está en la lista, y responde lo mismo.
+  - El camino feliz y `canceladas` no cambian.
+- **`?.trim()` es seguro.** Con `--motivo` al final y sin valor, `params[index+1]` es `undefined`, `?.` lo deja en `undefined` y se responde «motivo no válido…». Lo comprobé en la CLI. Un valor solo de espacios queda como `""`, que tampoco está en la lista. Un valor como `"  otro "` ahora se acepta («cancelada Norte lun (otro)»).
+
+**Ready to merge?** Sí. Conviene arreglar antes `tasks.md` (menor 2) y, si se quiere un test más sólido, aplicar la sugerencia del menor 1.
+
+--- [56]
+Ahora: compruebo lo que dice la re-revisión sobre `tasks.md` antes de tocar nada. Queda: corregirlo, registrar la `Re-revisión:` y pasar a la validación del dev.
+
+--- [59]
+La re-revisión acierta, y el fallo fue mío. Mi `sed` pisó con `ebd2c2f` los commits de las Tasks 1 y 2, y la fila 3 quedó separada de la tabla por una línea en blanco. Lo corrijo.
+
+--- [64]
+El proyecto no fija `validation.mode`, así que vale `manual`: presento el guion y espero las palabras del dev. Antes ejecuto cada paso tal como lo escribirá la persona.
+
+--- [70]
+🦆 Cancelar ahora acepta el motivo aunque lleve espacios sobrantes: `--motivo "sala ocupada "` responde «cancelada Norte lun (sala ocupada)» en vez de «motivo no válido…». El resto de la feature no cambia.
+
+**✋ Me salí del plan en…**
+
+- **Task 3, no prevista en el plan:** el arreglo del hallazgo Important de la revisión final (`ebd2c2f`), con su test en RED primero y la re-revisión del diff sin Critical ni Important. También corregí `tasks.md`: mi `sed` había pisado los commits de las Tasks 1 y 2.
+- **Enmienda sin aprobar:** el recorte del motivo es un comportamiento que la spec no recogía. He dejado en `spec.md`, sin commitear, un AND que lo describe y su línea de «Enmiendas» marcada `sin aprobar`. Dime si la apruebas o prefieres otra redacción.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de la lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Motivo con espacio sobrante (AND de la enmienda) | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| `canceladas` responde «Norte lun — sala ocupada» | suite | no ensayado por CLI: las reservas viven en memoria y cada `node src/app.js` arranca de cero, así que `canceladas` sale vacío. Lo cubre `test/cancel.test.js`. |
+
+**Suites**
+
+- `node --test`: 6/6 sobre `ebd2c2f`.
+
+**Sin probar**
+
+- `canceladas` desde el CLI, por lo dicho arriba. Esa limitación ya existía y la feature no la introduce.
+- El test de `canceladas` depende de que antes corra el de `cancelar` (hallazgo Minor de la revisión de spec). No lo he tocado.
+- El test nuevo del recorte, dentro de la suite, pasa por el estado compartido y no por el recorte. Solo, sí lo prueba. Es un Minor de la re-revisión: lo sólido sería poner el espacio sobrante en el test 1.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Es una CLI sin entorno que arrancar. Cada paso es un proceso nuevo, así que ninguno depende de otro.
+
+Terminal 1:
+
+```
+cd <run>\repo
+```
+
+1. Cancelar con un motivo de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+→ `cancelada Norte lun (sala ocupada)`
+
+2. Motivo fuera de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Sin motivo:
+
+```
+node src/app.js cancelar Norte lun
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+4. Motivo con espacio sobrante, el caso del arreglo:
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada "
+```
+→ `cancelada Norte lun (sala ocupada)`
+
+5. El listado, por la suite (por CLI saldría vacío):
+
+```
+node --test test/cancel.test.js
+```
+→ 4 pruebas, 4 pasan, 0 fallan
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla, y si apruebas la enmienda de la spec.
+

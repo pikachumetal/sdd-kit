@@ -3,6 +3,7 @@ import type { Verb, VerbArgs } from '../cli/verbs.ts';
 import { wrapLine } from '../cli/wrap.ts';
 import { git } from '../git/git.ts';
 import { isTaskId, writeBrief } from './brief.ts';
+import { COMPACTION_EXIT, compactionStopped } from './compaction.ts';
 import { finishTask } from './done.ts';
 import { writePackage } from './package.ts';
 import { DIRECTORY_OPTION, enterDirectory, requireRepo } from './repo.ts';
@@ -58,6 +59,7 @@ export const taskStartVerb: Verb = {
     const [plan, id] = exactly(args, 2, usage);
     const task = taskId(id, usage);
     await requireRepo('commit');
+    if (compactionStopped({ plan, task, verb: 'start', workspace: await workspaceFor(plan) }, io)) return COMPACTION_EXIT;
     const { path, warnings } = await writeBrief({ plan, task });
     warnings.forEach((warning) => io.err(warning));
     io.out(`brief: ${path}`);
@@ -120,8 +122,11 @@ export const ledgerRulingsVerb: Verb = {
   options: { json: { type: 'boolean' } },
   positionals: ['PLAN_FILE'],
   async run(args, io) {
-    const workspace = await existingWorkspace(positional(args, 0, 'sdd ledger rulings PLAN_FILE [--json]'));
-    const rulings = workspace === null ? [] : listRulings(workspace);
+    const plan = positional(args, 0, 'sdd ledger rulings PLAN_FILE [--json]');
+    const workspace = await existingWorkspace(plan);
+    // Sin workspace no hay ledger que leer: `Sin rulings` haría pasar un ledger con rulings por vacío (0393).
+    if (workspace === null) throw new Error(`no hay workspace para el plan ${plan}: pasa el plan.md con el que se abrió el workspace`);
+    const rulings = listRulings(workspace);
     if (args.values.json) io.json(rulings);
     else if (rulings.length === 0) io.out('Sin rulings');
     else rulings.flatMap((line) => wrapLine(line)).forEach((line) => io.out(line));

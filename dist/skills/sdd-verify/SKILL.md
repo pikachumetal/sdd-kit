@@ -54,7 +54,7 @@ Skip any step = lying, not verifying
 
 **The `Gate:` line.** A gate that filters (`--affected --base <ref>`, a cache) exits 0 even when it skips tasks, so wherever you record a gate —a config commit, the walkthrough's 4.1, `patch.md` §4, the baseline report— the line names every task: `` Gate: `<comando>` → <tarea>: corrió <N>/<M> · <tarea>: saltada (<porqué>) ``, with `<N>/<M>` its tests in green over its total; a gate without tasks (`node --test`) is one entry: `` Gate: `<comando>` → <N>/<M> ``. The reason for a skip comes from the tool (`moon task <t>`: its inputs against the changed files), not from your reading. A task whose definition the change edits (its `moon.yml`, its script, the gate line of §Testing) runs without the filter before you claim the gate, and that entry replaces its `saltada` one: `<tarea>: corrió <N>/<M> (sin filtro: cambia su definición)`. Never `→ verde`, nor the exit code alone. The commands that ran go before the arrow, each in backticks, separated by ` · `.
 
-**Running a gate.** Wherever you run the closing gate —the validation, the close, the config lane, the baseline—, from `operations.md` §Testing; after a red, item 3 holds for any gate, the merge's `--verify` too:
+**Running a gate.** Wherever you run the closing gate —the validation, the close, the config lane, the baseline—, from `operations.md` §Testing. Every run, the merge's too, saves its whole output to a file in the session's scratchpad before any `tail`, `grep` or `Select-String`: a red is read from that file, and item 3 holds after any red:
 
 1. At the end of the tasks and in the close:
 A branch that only touches `.docs/` or `*.md` runs nothing. Otherwise each suite of «Suites» with level `unitario` or `pendiente` (a suite without a level counts as `pendiente`) runs whole, with its command, before the gate, unless its command is the gate's or one of the tasks the gate runs.
@@ -190,9 +190,9 @@ The kit doesn't take `HEAD~1` nor one `general-purpose` reviewer: the package co
 
 ## Final review
 
-**`sdd-validate` dispatches it in the background once the gate and the script are green**, on the last commit: while it reviews, you do the «Verificación visual» check and write the closing drafts. It works isolated from the moving `HEAD`, in a detached worktree at the sha it reviews (`git worktree add --detach <worktrees parent>/review-<id>-<short sha> <sha>`), with the package built there and the brief telling it not to look at later branches or commits; when it returns, remove it with `git worktree remove`.
+**It goes out once the gate and the script are green**, on the last commit: in the review session in the foreground, in one message; in the thread, in the background. It works in a detached worktree at the sha it reviews (`git worktree add --detach <worktrees parent>/review-<id>-<short sha> <sha>`), with the package built there; its brief forbids later branches or commits; when it returns, `git worktree remove` it.
 
-**The axes.** With `mode: spike`, only the Spec axis goes out. Otherwise the review goes out in axes, each with its own brief, model and effort, in parallel: load `sdd-parallel-agents` with `Skill` and dispatch them in the same message, never more at once than `control.maxParallelAgents` of `.docs/sdd/sdd-kit.json` (with 2 and three axes, two go out and the third when one returns). In `delegate`, a `Política de modelos:` line in the approved spec's ✋ that names the axes is the confirmation a user instruction asks before parallelizing: dispatch them without asking again (two of two stopped here: `tests/sdd-propose-0185-green.md`). Each axis brief carries, inside its block, the header, «How to review» and the worktree sentence of [encargo-revision.md](references/encargo-revision.md): fill every `<…>`, and use its package recipe —not `sdd review package`—. Every `sdd <verb>` here and in `references/` runs as `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" <verb>`. What each axis gets:
+**The axes.** With `mode: spike`, only the Spec axis goes out. Otherwise the review goes out in axes, each with its own brief, model and effort, in parallel: load `sdd-parallel-agents` with `Skill` and dispatch them in the same message, never more at once than `control.maxParallelAgents` of `.docs/sdd/sdd-kit.json` (with 2 and three axes, two go out and the third when one returns). Each axis brief carries, inside its block, the header, «How to review» and the worktree sentence of [encargo-revision.md](references/encargo-revision.md): fill every `<…>`, and use its package recipe —not `sdd review package`—. Every `sdd <verb>` here and in `references/` runs as `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" <verb>`. What each axis gets:
 
 | Axis | Brief | Model | Gets, besides the package |
 | --- | --- | --- | --- |
@@ -225,7 +225,7 @@ If the diff crosses one the plan didn't foresee, the axis goes out and you ledge
 [sdd-parallel-agents: two dispatches in one message, in the background, each with its silence watch]
   Spec axis (sdd-kit:effort-high + opus): spec and plan paths, Review Focus, ADR 0003, capability index
   Code axis (sdd-kit:effort-high + sonnet): the package
-[While they review: the visual check and the closing drafts]
+[Review session: foreground; then the closing drafts]
 
 ## Spec
 Critical · contradicts · src/annul.js:12 · the REMOVED requirement still runs · «Las anulaciones se avisan por correo»

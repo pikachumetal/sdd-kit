@@ -1,0 +1,63 @@
+--- [3]
+Ahora: leo la spec, el plan y el ledger para ejecutar el gate de cierre. Queda: gate, script, revisión final y escritura del walkthrough, ~15 min.
+
+--- [15]
+Ahora: ejecuto el gate de cierre (unit + e2e). Queda: script, revisión final, cierre, ~10 min.
+
+--- [21]
+Ahora: recorro el script (un paso por THEN de la spec) como lo haría la persona, con el entorno levantado. Queda: revisión final y cierre.
+
+--- [32]
+Ahora: despacho en primer plano los dos ejes de la revisión final (Spec y Código), en un solo mensaje. Queda: cierre de la revisión, walkthrough y delta, ~10 min.
+
+--- [52]
+Ahora: pasada de fix única con los hallazgos Important de ambos ejes (3 de tests, 1 de e2e/presupuesto). Queda: re-revisión, walkthrough y delta.
+
+--- [63]
+Ahora: despacho en primer plano la única re-revisión de la pasada de fix. Queda: tasks.md, walkthrough y delta, ~5 min.
+
+--- [83]
+Pasos 1 a 3 acabados: el gate pasó, el script salió como dice la spec y la revisión final tuvo una pasada de fix y una re-revisión limpia. Una cosa quedó fuera de lo que esperabas: el ledger no existía, así que lo creé en `.temp/sdd/plan/progress.md` (git lo ignora) con las líneas `Final:`.
+
+**Gate:** `` Gate: `node --test test/` · `node e2e/run.mjs` → unit: 5/5 · e2e: 7/7 `` sobre 9ee217c, 48,1 s de e2e.
+
+Tras la pasada de fix lo repetí entero sobre fbc9e5e: unit 7/7 y e2e 5/5 en 30,3 s. No es un gate filtrado: corrí `node --test test/` y `node e2e/run.mjs` sin filtro, y el único fichero de «Sin filtro» de `operations.md` (`package.json`) no cambió.
+
+**Script recorrido:** un paso por cada THEN de la spec, con el entorno levantado (`env-up`) y una sesión propia, sin tocar datos ajenos.
+- Motivo fuera de la lista y `cancelar` sin motivo dan «motivo no válido: cambio de planes, sala ocupada, otro».
+- `cancelar … --motivo "sala ocupada"` da «cancelada Norte lun (sala ocupada)».
+- `canceladas` da «Norte lun — sala ocupada».
+- Por la CLI, procesos separados, `canceladas` sale vacío. La spec ya lo anticipa: las reservas viven en memoria hasta la 0014.
+
+**Revisión final:** `Revisión final: Spec opus+high, con hallazgos (2 Important, 1 Minor) · Código sonnet+high, con hallazgos (4 Important, 3 Minor) · Arquitectura no (plan), sobre 9ee217c`
+
+**Pasada de fix:** `Pasada de fix: fbc9e5e, 4 hallazgos RED→GREEN`. Cada fix se comprobó con una de estas pruebas:
+- Test de `canceladas` solo: fallaba (0/1) antes del fix y pasa (1/1) después.
+- Quitar el guard de «sin motivo» o la rama «sin reserva» de `src/app.js` hace fallar los tests nuevos.
+- Se borraron dos e2e que no eran flujos core. La suite pasó de 48 s a 30 s.
+- Al re-graduar, el test de `canceladas` dependiente del orden subió de Minor a Important.
+
+**Re-revisión:** `Re-revisión: 9ee217c..fbc9e5e, sdd-kit:effort-high + opus, limpia`
+
+**Rulings** (los tres en el ledger):
+- Eje Arquitectura **no**, aunque el plan no traía la línea. `reason` es un campo de una reserva en memoria, sin esquema, módulo, dependencia ni contrato nuevos. Coste si me equivoco: un problema de datos no lo vería un revisor de arquitectura.
+- Task 2 (el test de `canceladas` que reutilizaba la cancelación del primero): superado por la pasada de fix. Lo anoté en `tasks.md`.
+- Las decisiones de la spec saltan del 1 al 3, y la 3 cita «MODIFIED» sin que haya delta MODIFIED. Es coherencia de la spec, no del código, y no lo toco.
+
+**Minors diferidos** (`review.minors` no está en `fix`):
+- `canceladas` sin canceladas imprime una línea en blanco.
+- `cancelar --motivo otro Norte lun` toma `--motivo` como sala. El patrón de `params` es anterior a la 0010.
+
+**«No verificado»:** ninguno que quede abierto. Los de los revisores («no verificado» por no ejecutar la suite) los cubrió mi gate y mi recorrido del script. Dos cosas que ningún paso cubrió: un motivo de varias palabras pasando por una shell real, y el efecto secundario de `?copy=N` en el test (el `console.log` del arranque de `app.js` sale una vez por copia con `--test-isolation=none`; solo ruido, no cambia resultados).
+
+**`sin revisar`:** ninguno. La pasada de fix la cubre la re-revisión y no hay commits después.
+
+**Te devuelvo:**
+- **Sin commit:** `walkthrough.md` (solo §1, §3, §5 y §6; faltan §2 tiempo, §4 verificación y la línea `Retro:`), `.docs/sdd/capabilities/bookings.md` (de `sdd capability merge`, 2 requisitos, `capability check` válido) y las líneas de revisión de `tasks.md`.
+- **Para triaje:**
+  - Los e2e «anula una reserva» y «anular sin reserva avisa» no son flujos core y vienen de `451e789`.
+  - `operations.md` dice que la suite e2e tarda «~50 s» y ahora son ~30 s.
+  - El presupuesto E2E queda en 30,3 s de 30 s, sin margen para ningún paso nuevo.
+- **Sin hacer, como pediste:** no registré la validación, no invoqué `sdd-archive`, no hice merge ni push. El commit `fbc9e5e` de la pasada de fix sí está hecho.
+- **Preguntas al dev-lead, frenos de alcance y desviaciones:** ninguna. Ningún fix cambió la spec.
+

@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { UsageError, lockTimeoutOption, requiredOption, requiredRootOption, text } from '../cli/args.ts';
 import { readLines } from '../cli/files.ts';
 import { docsFolder } from '../cli/layout.ts';
@@ -8,6 +9,7 @@ import { VERSION, causesReport, previousRetro, renderCauses } from './causes.ts'
 import { checkRoadmap } from './check.ts';
 import { debtPath } from './debt.ts';
 import { publish, resolveProjectRoot } from './publish.ts';
+import { sortRoadmap } from './sort.ts';
 
 export const roadmapCheckVerb: Verb = {
   noun: 'roadmap',
@@ -38,6 +40,26 @@ export const roadmapCausesVerb: Verb = {
     const report = causesReport(readLines(debtPath(docsPath)), previousRetro(docsPath, version), version);
     if (args.values.json) io.json({ causes: report.causes, open: report.open, closedSinceLast: report.closedSinceLast });
     else renderCauses(report).forEach((line) => io.out(line));
+    return 0;
+  },
+};
+
+export const roadmapSortVerb: Verb = {
+  noun: 'roadmap',
+  verb: 'sort',
+  summary: 'Recoloca cada fila en la sección de su estado y ordena Now, Next y Later en ROADMAP.md',
+  options: { 'project-root': { type: 'string' } },
+  positionals: ['ROADMAP.md'],
+  async run(args, io) {
+    const projectRoot = resolveProjectRoot(text(args, 'project-root') ?? '.');
+    const [file] = args.positionals;
+    if (file === undefined) throw new UsageError('falta el ROADMAP.md que ordenar');
+    if (basename(file) !== 'ROADMAP.md') throw new UsageError('sdd roadmap sort: el fichero debe ser ROADMAP.md');
+    const full = resolve(projectRoot, file);
+    const before = readFileSync(full, 'utf8');
+    const sorted = sortRoadmap(before.split('\n')).join('\n');
+    if (sorted !== before) writeFileSync(full, sorted);
+    io.out('Roadmap ordenado');
     return 0;
   },
 };

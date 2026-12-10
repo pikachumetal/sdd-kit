@@ -177,7 +177,7 @@ La forma del roadmap —las secciones, tablas y estados de la plantilla, que com
 
 - GIVEN un proyecto con `ROADMAP.md` en la raíz, la fila 0081 en Now con `🔄`, y en «Lista» de `.docs/sdd/steering/debt.md` la fila «El recordatorio sale dos veces» con «Destino» `0081` y la fila «Los recordatorios no respetan la zona horaria» con «Destino» `0081`, que la 0081 salda solo en parte
 - WHEN `sdd-archive` cierra la 0081 validada
-- THEN la fila 0081 se queda en Now con `✅` (o `🧪 validación diferida a <disparador>`) y no se mueve de sección
+- THEN la fila 0081 queda en Now con `✅` (o `🧪 validación diferida a <disparador>`), en el sitio que le da `sdd roadmap sort` dentro del orden de Now
 - AND «El recordatorio sale dos veces» sale de «Lista»
 - AND «Los recordatorios no respetan la zona horaria» se queda en «Lista» con «Ítem» reescrito a lo que falta
 - AND `sdd roadmap check` pasa tras el cierre
@@ -241,10 +241,46 @@ La forma del roadmap —las secciones, tablas y estados de la plantilla, que com
 - AND en `ROADMAP.md`, una fila de Now o Next con `✅`, `🧪 validación diferida a…` o `⏸️ aparcada: …`, una sin `**Toca:**` y una de Later no avisan
 - AND con `ROADMAP.md` y `.docs/sdd/roadmap.md` a la vez, solo se comparan las filas de `ROADMAP.md`
 
+### Cada fila vive en la sección de su estado
+
+- GIVEN un `ROADMAP.md` con una fila `| 0101 | — | **…** | ✅ | — | S |` y una fila `| 0103 | — | **…** | 🔄 Ana | — | S |` en `## Next`, y una fila `| 0102 | — | **…** | ⏸️ aparcada: a la espera | — | — |` en `## Now`
+- WHEN se ejecuta `sdd roadmap check --path .docs/sdd`
+- THEN escribe `ROADMAP.md: línea <n>: la 0101 está ✅: va en Now`, `ROADMAP.md: línea <n>: la 0103 está 🔄: va en Now` y `ROADMAP.md: línea <n>: la 0102 está ⏸️ aparcada: va en Later`, y sale con 1
+- AND una fila `🧪 validación diferida a …` en Next o Later da el fallo «va en Now» (si está en Next) o el fallo vigente «estado … no admitido en «Later»» (si está en Later); una `⏳` en cualquiera de las tres secciones no da este fallo
+- AND una `🔄`, `🧪` o `✅` en Later sigue dando **solo** el fallo vigente «estado «<estado>» no admitido en «Later»: ⏳, ⏸️ aparcada: …», no el de «va en Now»: el mensaje de «va en Now» se limita a Next
+
+### Now se ordena por estado y por persona, y Later ordena ⏳ antes de ⏸️
+
+- GIVEN un `ROADMAP.md` cuyo `## Now` lleva, en este orden, `| 0201 | … | ⏳ |`, `| 0202 | … | 🔄 Ana |`, `| 0203 | … | ✅ |` y `| 0204 | … | 🔄 Ana |`
+- WHEN se ejecuta `sdd roadmap check`
+- THEN escribe, una sola vez, en la línea de la primera fila de `Now` cuya posición difiere de la salida de `sort` (aquí la 0201, que debería ir la última), `ROADMAP.md: línea <n>: Now no está ordenada: el orden es ✅, 🧪, 🔄, ⏳ y, dentro de cada estado, las filas de cada persona juntas`, y sale con 1
+- AND un `Now` con una `🔄` sin persona por encima de una `🔄 Ana`, o con `🔄 Ana`, `🔄 Bea`, `🔄 Ana` (dos personas intercaladas), da ese mismo fallo; `🔄 Ana`, `🔄 Ana`, `🔄 Bea` no lo da
+- AND un `## Later` con una fila `⏸️ aparcada: …` por encima de una `⏳` da `ROADMAP.md: línea <n>: Later no está ordenada: ⏳ antes de ⏸️` y sale con 1
+- AND `Next` no da fallo de orden aunque lleve `⏳ Ana` antes de una `⏳` sin persona, ni `Later` por el orden entre dos `⏳` o entre dos `⏸️`: solo se agrupa por persona en `Now`
+- AND el check de orden no cuenta las filas que ya dan el fallo de sección: una `✅` en Next no genera además un fallo de orden de Now
+- AND un `Now` ya en orden ✅, 🧪, 🔄, ⏳ con las filas de cada persona contiguas, y un `Later` con las ⏳ antes de las ⏸️, no dan fallo; lo que `sort` deja es siempre válido para `check`
+
+### `sdd roadmap sort` recoloca y ordena
+
+- GIVEN un `ROADMAP.md` con una fila `✅` en `## Next`, una fila `🔄 Ana` por debajo de una fila `⏳` en `## Now`, y otras filas `🔄 Ana` y una `✅` nativa en `Now`
+- WHEN se ejecuta `sdd roadmap sort ROADMAP.md --project-root <raíz>`
+- THEN la fila `✅` que venía de `Next` queda en `Now` detrás de la `✅` nativa (desempate: nativas primero, luego las recolocadas en orden Now→Next→Later), la fila `🔄 Ana` queda junto a las demás `🔄 Ana` y por encima de la `⏳`, y el orden relativo de las filas de un mismo estado y persona no cambia
+- AND `sdd roadmap check` da error antes de `sort` y escribe `Roadmap válido` después
+- AND una segunda ejecución de `sdd roadmap sort` sobre el resultado no cambia el fichero (idempotente), y el resto del fichero (cabecera, `Perfil de control:`, cabeceras de tabla, CRLF, línea final) no cambia
+- AND con una fila de una sección abierta cuyo estado no empieza por ninguno de los cinco prefijos, `sort` escribe `sdd roadmap sort: estado no reconocido en la línea <n>: corre sdd roadmap check` y sale con ≠ 0 sin reescribir; lo mismo (abortar sin reescribir, remitiendo a `check`) si falta `## Now`, `## Next` o `## Later`, si una cabecera de tabla no es la literal, o si una fila tiene un número de celdas distinto del de la cabecera; con un positional que no es `ROADMAP.md` por su basename, o con el roadmap 2.x, sale con ≠ 0 y lo dice
+
+### `roadmap publish` ordena `ROADMAP.md` antes de commitear
+
+- GIVEN una publicación `sdd roadmap publish ROADMAP.md … --project-root <raíz>` cuyo `ROADMAP.md` tiene una fila `✅` en `Next`
+- WHEN se ejecuta la publicación
+- THEN antes del commit `sort` reescribe `ROADMAP.md` en el árbol de trabajo (la `✅` pasa a `Now`), el commit publicado contiene ese contenido ordenado, el árbol de trabajo queda igual que el commit, y `sdd roadmap check` sobre él da `Roadmap válido`
+- AND un `roadmap publish` cuyos ficheros no incluyen `ROADMAP.md` (por basename) no ordena nada
+- AND si el `ROADMAP.md` tiene un estado no reconocido y `sort` aborta, `roadmap publish` falla con el mensaje de `sort` y no commitea
+
 ## Reglas de la capacidad
 
-- **Dónde viven los datos**: el roadmap 3.0.0, en `ROADMAP.md` de la raíz, con la forma de `now-next-later-template.md`; la deuda, en `.docs/sdd/steering/debt.md`, con la de `debt-template.md`, cuya ayuda define las causas y los tipos de arreglo que `sdd roadmap check` admite; el roadmap 2.x, en `.docs/sdd/roadmap.md`, con la de `roadmap-template.md`, cuyo bloque de ayuda de «Deuda técnica» guarda el formato de cierre que citan los cierres y el de «Release N», la cabecera de su tabla. Qué va en cada sección, en los bloques de ayuda de cada plantilla; lo comprueba `sdd roadmap check`.
-- **Idioma de los nombres**: las secciones de `ROADMAP.md`, `Now`, `Next` y `Later`, en inglés, como las nombra la propuesta 0131; sus columnas, las secciones de `debt.md`, los estados `saldada` y `parcial`, la etiqueta `validaciones pendientes:` y los mensajes del validador, en castellano, como el resto del roadmap.
-- **Límites**: cada roadmap solo lleva las secciones de su plantilla y solo tablas, salvo «Releases cerradas» en la 2.x; `debt.md`, sus tres secciones y solo tablas. Una fila saldada y una fila de «Patches» del roadmap 2.x duran hasta el corte de la release siguiente. Una fila de «En espera» caduca con dos releases (versiones `X.Y.0` del changelog) posteriores a su fecha, y lo descartado o caducado sale de `debt.md`. Later solo lleva filas `⏳` o `⏸️`. La única línea de texto de `ROADMAP.md` es `Perfil de control: <perfil>`, bajo `## Now`.
-- **Avisos**: una línea por fallo del validador, con la regla incumplida. Son avisos, sin fallo: el prefijo de cierre fuera de forma (2.x), la fila de «En espera» que caduca, el roadmap que no se lee cuando están los dos, el id repetido en la columna de id de dos filas, la fila 2.x que apunta a una tarea ya ✅ y dos filas abiertas (`⏳` o `🔄`) que tocan la misma ruta, o una dentro de la carpeta de la otra, sin que una llegue a la otra por una cadena de «tras» (o «antes de», en la 2.x). Los cierres de feature y de patch y `sdd-roadmap` resumen en su mensaje final los fallos que no escribieron; `sdd-end-release` no cierra con ninguno.
-- **Regla ante conflicto**: el fichero decide las reglas: `ROADMAP.md`, las de la 3.0.0; `.docs/sdd/roadmap.md`, las de la 2.x. Con los dos a la vez, `roadmap check` lee `ROADMAP.md` y avisa del otro; `id next` lee los dos (`feature-ids`). Una fila lleva un solo prefijo de cierre; un cierre posterior lo sustituye. Una feature que está en una release cerrada no tiene fila en una sección abierta: manda la release cerrada.
+- **Dónde viven los datos**: el roadmap 3.0.0, en `ROADMAP.md` de la raíz, con la forma de `now-next-later-template.md`; la deuda, en `.docs/sdd/steering/debt.md`, con la de `debt-template.md`, cuya ayuda define las causas y los tipos de arreglo que `sdd roadmap check` admite; el roadmap 2.x, en `.docs/sdd/roadmap.md`, con la de `roadmap-template.md`, cuyo bloque de ayuda de «Deuda técnica» guarda el formato de cierre que citan los cierres y el de «Release N», la cabecera de su tabla. La **persona** de una fila de `ROADMAP.md`, cuando la hay, vive en la celda «Estado», tras el prefijo de emoji simple (⏳/🔄/✅). Qué va en cada sección, en los bloques de ayuda de cada plantilla; lo comprueba `sdd roadmap check`.
+- **Idioma de los nombres**: las secciones de `ROADMAP.md`, `Now`, `Next` y `Later`, en inglés, como las nombra la propuesta 0131; sus columnas, las secciones de `debt.md`, los estados `saldada` y `parcial`, la etiqueta `validaciones pendientes:` y los mensajes del validador, en castellano, como el resto del roadmap. La persona de una fila es un nombre propio, escrito tal cual una sola vez; `sort` y `check` lo comparan literal, sin normalizar.
+- **Límites**: cada roadmap solo lleva las secciones de su plantilla y solo tablas, salvo «Releases cerradas» en la 2.x; `debt.md`, sus tres secciones y solo tablas. Una fila saldada y una fila de «Patches» del roadmap 2.x duran hasta el corte de la release siguiente. Una fila de «En espera» caduca con dos releases (versiones `X.Y.0` del changelog) posteriores a su fecha, y lo descartado o caducado sale de `debt.md`. En `ROADMAP.md` (3.0.0), `Now` lleva las filas `✅`, `🧪`, `🔄` y `⏳`; `Next`, solo `⏳`; `Later`, solo `⏳` y `⏸️`. `Now` se ordena ✅, 🧪, 🔄, ⏳ y, dentro de cada estado, las filas de cada persona (el texto tras el prefijo de ⏳/🔄/✅) contiguas, en orden de primera aparición, las sin persona al final; `Later`, las `⏳` antes de las `⏸️`. Dentro de cada grupo de estado y persona, la prioridad sigue siendo el orden de las filas. La única línea de texto de `ROADMAP.md` es `Perfil de control: <perfil>`, bajo `## Now`.
+- **Avisos**: una línea por fallo del validador, con la regla incumplida. En `ROADMAP.md`, son fallos nuevos: una fila `🔄`, `🧪` o `✅` en Next (da «va en Now»), una `⏸️` en Now o Next (da «va en Later»), `Now` en un orden distinto del canónico y `Later` con una `⏸️` por encima de una `⏳`. Son avisos, sin fallo: el prefijo de cierre fuera de forma (2.x), la fila de «En espera» que caduca, el roadmap que no se lee cuando están los dos, el id repetido en la columna de id de dos filas, la fila 2.x que apunta a una tarea ya ✅ y dos filas abiertas (`⏳` o `🔄`) que tocan la misma ruta, o una dentro de la carpeta de la otra, sin que una llegue a la otra por una cadena de «tras» (o «antes de», en la 2.x). Los cierres de feature y de patch y `sdd-roadmap` resumen en su mensaje final los fallos que no escribieron; `sdd-end-release` no cierra con ninguno.
+- **Regla ante conflicto**: el fichero decide las reglas: `ROADMAP.md`, las de la 3.0.0; `.docs/sdd/roadmap.md`, las de la 2.x. `sdd roadmap sort` solo actúa sobre `ROADMAP.md` (por basename); ante un estado que no reconoce, aborta y remite a `sdd roadmap check` en vez de recolocar a ciegas. Con los dos a la vez, `roadmap check` lee `ROADMAP.md` y avisa del otro; `id next` lee los dos (`feature-ids`). Una fila lleva un solo prefijo de cierre; un cierre posterior lo sustituye. Una feature que está en una release cerrada no tiene fila en una sección abierta: manda la release cerrada.

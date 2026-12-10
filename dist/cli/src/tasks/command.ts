@@ -67,7 +67,7 @@ export interface Started {
 }
 
 // En POSIX el comando va en su propio grupo de procesos para poder pararlo con sus hijos; en Windows, taskkill /T.
-function stopTree(pid: number | undefined): void {
+export function stopTree(pid: number | undefined): void {
   if (pid === undefined) return;
   try {
     if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });

@@ -24,11 +24,13 @@ La review adversarial de la spec antes del gate: cuántos revisores, con qué mo
 
 - GIVEN un nivel de review decidido por la rúbrica
 - WHEN el agente despacha el revisor con la spec, la constitution, `PRODUCT.md` y las capacidades tocadas
-- THEN cada hallazgo aparece en «Decisiones a validar» como aceptado (con el cambio en la spec) o rechazado con motivo, antes de pedir la aprobación, salvo un Crítico (Art. IX) de una regla sin fila en «Reglas medidas que se mueven», que aparece aceptado con la fila añadida
+- THEN cada hallazgo aparece en `review.md` de la carpeta del cambio, bajo el `## Ronda <n>` de su ronda, como aceptado (con el cambio en la spec) o rechazado con motivo, antes de pedir la aprobación, salvo un Crítico (Art. IX) de una regla sin fila en «Reglas medidas que se mueven», que aparece aceptado con la fila añadida
+- AND el ✋ de la spec lleva una línea `Review:` con el recuento de hallazgos y de aceptados, en total o ronda a ronda, que acaba en `→ review.md`, y una línea por Crítico rechazado con su motivo: con 7 hallazgos, 5 aceptados y un Crítico rechazado, dos líneas y ninguna `### Hallazgos de la review`
 - AND si la regla de ese Crítico no tiene fila en «Procedencia de las reglas», la fila se añade igual, con Procedencia `sin medir`
 - AND con dos revisores cada lente recibe puntos disjuntos y el encargo le prohíbe reportar lo que pertenece al punto de la otra
 - AND con un revisor la lente única recibe todos los puntos
 - AND si se aceptó un Crítico o se reescribió la decisión central —la que fija el enfoque elegido, en el mensaje de los enfoques o en el ✋, o, sin enfoques, la que el Intent pone como condición de éxito—, un revisor nuevo con los siete puntos, en Sonnet, relee la spec corregida una sola vez, en full y en lite, y sus hallazgos se incorporan igual; después, el gate
+- AND el revisor nuevo lee también `review.md`, y su ronda se añade como `## Ronda 2` sin tocar la `## Ronda 1`
 - AND sin un Crítico aceptado ni la decisión central reescrita, no hay segunda ronda; y un Crítico de la segunda ronda va al gate aceptado o rechazado con motivo, salvo el Crítico (Art. IX) de una regla sin fila, que va aceptado con la fila añadida, sin tercera ronda
 
 ### La review mira los ejemplos de la spec contra la constitution
@@ -47,7 +49,7 @@ La review adversarial de la spec antes del gate: cuántos revisores, con qué mo
 
 - GIVEN una feature cerrada
 - WHEN se escribe el bloque de tiempo del walkthrough
-- THEN lleva la línea «Review de spec: no | 1 revisor (lente) | 2 revisores · hallazgos N, aceptados M»
+- THEN lleva la línea «Review de spec: no | 1 revisor (lente) | 2 revisores · hallazgos N, aceptados M → review.md»
 
 ### El revisor de spec se despacha con su effort
 

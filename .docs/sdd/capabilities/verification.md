@@ -23,8 +23,8 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 ### La revisión final sale en ejes, en paralelo
 
 - GIVEN un plan con `Ejecución: native`, todas sus tasks completas en el ledger, `Eje Arquitectura: no — solo texto de skills` y el commit `a1b2c3d` de su última task
-- WHEN el hilo despacha la revisión final
-- THEN con `sdd-parallel-agents` y en segundo plano salen dos revisores sobre `a1b2c3d`: el eje Spec con `sdd-kit:effort-high` + `opus` y el eje Código con `sdd-kit:effort-high` + `sonnet`, cada uno con su vigía de silencio
+- WHEN la sesión de revisión despacha la revisión final
+- THEN con `sdd-parallel-agents` y en primer plano, en un mensaje, salen dos revisores sobre `a1b2c3d`: el eje Spec con `sdd-kit:effort-high` + `opus` y el eje Código con `sdd-kit:effort-high` + `sonnet`; en el hilo, como respaldo, salen en segundo plano, cada uno con su vigía de silencio
 - AND el encargo de cada eje lleva la cabecera de `encargo-revision.md` («Code constraints»), su sección «How to review» y el encargo de su eje de `sdd-verify`
 - AND el eje Spec recibe además las rutas de `spec.md` y `plan.md`, la sección `## Review Focus` del plan literal, la lista de ADR `accepted` de `sdd decision index --files <ficheros del diff>`, la salida de `sdd capability index` y el puntero a las líneas `Ruling:` y `minor (deferred)` del ledger; el eje Código, el paquete, «Flujos core», «Retries» y «Timeouts» de `operations.md` §Testing, literales, o `sin E2E declarados`, y la salida de `sdd review comments` en el worktree del revisor; el eje Arquitectura, el paquete y `architecture.md`
 - AND con «Camino crítico» en `operations.md`, el eje Código recibe esa línea literal en lugar de «Flujos core», junto a «Retries» y «Timeouts»
@@ -85,22 +85,22 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 ### La revisión se cierra una vez
 
 - GIVEN la revisión final sobre `a1b2c3d`, con 1 Important del eje Código y 1 Minor del eje Spec
-- WHEN el hilo la procesa, con cualquier método
+- WHEN la sesión de revisión la procesa, con cualquier método (en el respaldo, el hilo)
 - THEN el Important entra en una sola pasada de fix (en Native, el hilo con TDD; en SDD, un subagente con todos los hallazgos de todos los ejes), y el Minor, sin `review.minors` en `sdd-kit.json` o con `defer`, va al ledger como `Final: minor (deferred): <una línea>`
 - AND con `"review": {"minors": "fix"}` en `sdd-kit.json`, el Minor entra en esa misma pasada sin preguntar, y el ledger lo apunta como `Final: fixed <hallazgo> — <test> RED→GREEN, suite <N>/<N>` (si ningún test lo reproduce, `Final: fixed <hallazgo> — suite <N>/<N>`), nunca como `minor (deferred)`
-- AND justo antes de presentar la validación (con `validation.mode: field`, antes de pasar al cierre), despacha una sola re-revisión con `sdd-kit:effort-high` + `opus`, con la cabecera de `encargo-revision.md` y `re-review-prompt.md`, los hallazgos abiertos de todos los ejes y el «What to Check» de los ejes que salieron, sobre el paquete `sdd review package <plan> a1b2c3d HEAD`; apunta `Re-revisión: a1b2c3d..<head>, sdd-kit:effort-high + opus, <veredicto>`
+- AND justo antes de presentar la validación (con `validation.mode: field`, antes de pasar al cierre), despacha una sola re-revisión con `sdd-kit:effort-high` + `opus`, en primer plano en la sesión de revisión, con la cabecera de `encargo-revision.md` y `re-review-prompt.md`, los hallazgos abiertos de todos los ejes y el «What to Check» de los ejes que salieron, sobre el paquete `sdd review package <plan> a1b2c3d HEAD`; apunta `Re-revisión: a1b2c3d..<head>, sdd-kit:effort-high + opus, <veredicto>`
 - AND en SDD la fix wave no lleva otra re-revisión: es esta
-- AND un Important que la re-revisión deja abierto en código que ya vio la revisión final, el hilo lo adjudica con `Final: Ruling:` y llega a ✋ en la presentación y en el walkthrough, sin otra pasada de fix ni otra re-revisión; uno que mete la propia pasada de fix no se adjudica («Un Important que mete la pasada de fix no se adjudica»)
+- AND un Important que la re-revisión deja abierto en código que ya vio la revisión final, quien la procesa (la sesión de revisión, o el hilo en el respaldo) lo adjudica con `Final: Ruling:` y llega a ✋ en la presentación y en el walkthrough, sin otra pasada de fix ni otra re-revisión; uno que mete la propia pasada de fix no se adjudica («Un Important que mete la pasada de fix no se adjudica»)
 - AND si desde `a1b2c3d` solo hay commits que se revisan en el hilo, no despacha re-revisión
 - AND tras la pasada de fix corren el gate de cierre con `--base <sha del último verde>` y los pasos del guion que toca el arreglo, como en cualquier vuelta de la validación
 
 ### Un Critical que deja la re-revisión no se adjudica
 
 - GIVEN un proyecto con `validation.mode: field` y una re-revisión que vuelve con 1 Critical abierto: «`cancelar` sin `--motivo` borra la reserva»
-- WHEN el hilo procesa la re-revisión
+- WHEN la sesión de revisión procesa la re-revisión (en el respaldo, el hilo)
 - THEN no lo adjudica con un ruling: escribe el test que lo reproduce, lo ve fallar, lo arregla, corre la suite y lleva a ✋ `sin revisar: <sha> — arregla el Critical «cancelar sin --motivo borra la reserva»`
 - AND no despacha otra re-revisión
-- AND si arreglarlo cambia la spec, para como un desvío (en `unattended`, la opción más conservadora y aparca si bloquea)
+- AND si arreglarlo cambia la spec, la sesión de revisión lo devuelve en su informe y el hilo para como un desvío (en `unattended`, la opción más conservadora y aparca si bloquea)
 
 ### Una re-revisión nunca abre otra
 
@@ -233,11 +233,20 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 
 - GIVEN una feature Native con una task que cambia la UI, cuyo commit `a1b2c3d` acaba de hacerse y cuya «Verificación visual» ya se hizo
 - WHEN el hilo acaba la última task
-- THEN corre el gate de cierre y recorre el guion de pruebas, y con los dos en verde sobre `a1b2c3d` despacha los ejes en segundo plano sobre ese sha
-- AND mientras los ejes trabajan, el hilo escribe los borradores de cierre: `walkthrough.md` sin la verificación ni el tiempo, el delta fusionado en `capabilities/` y la entrada del changelog, todos sin commitear
+- THEN la sesión de revisión corre el gate de cierre y recorre el guion de pruebas, y con los dos en verde sobre `a1b2c3d` despacha los ejes sobre ese sha, en primer plano; en el hilo, como respaldo, en segundo plano
+- AND tras el cierre de la revisión, la sesión de revisión escribe los borradores de cierre: `walkthrough.md` sin la verificación ni el tiempo, el delta fusionado en `capabilities/` y la entrada del changelog, todos sin commitear; en el respaldo los escribe `sdd-archive`
 - AND la validación se presenta cuando el cierre de la revisión ha terminado (la pasada de fix y la re-revisión, si las hay), con lo residual en ✋, no antes
-- AND en los dos métodos, Native y SDD, los ejes los despacha `sdd-validate` con `sdd-verify`, con el gate y el guion en verde
+- AND en los dos métodos, Native y SDD, los ejes los despacha `sdd-verify` en la sesión de revisión que abre `sdd-validate`, con el gate y el guion en verde
 - AND un arreglo del guion que cambia el código después de `a1b2c3d` da otro sha: los ejes salen sobre el último
+
+### Un arreglo de la pasada de fix que cambia la spec es un desvío
+
+- GIVEN `"review": {"minors": "fix"}`, Native, un THEN aprobado que fija `Norte lun — sala ocupada` y un Minor de la revisión final que pide `Norte lun - sala ocupada`
+- WHEN la sesión de revisión hace la pasada de fix (en el respaldo, el hilo)
+- THEN no commitea ese arreglo: la sesión de revisión lo devuelve en su informe, con lo que falta de la pasada de fix y de la re-revisión; el hilo escribe la enmienda en `spec.md`, despacha su revisor y para con 🦆 y ✋, y tras la respuesta termina lo que falta según las líneas de `tasks.md`
+- AND un arreglo que aplica literal una decisión registrada con el dev-lead no para: su línea de «Enmiendas» va marcada `sin aprobar`, se commitea con la pasada y se nombra en ✋
+- AND en SDD vale igual para el arreglo de la fix wave
+- AND en `unattended`, la opción más conservadora, y aparca si bloquea
 
 ## Reglas de la capacidad
 

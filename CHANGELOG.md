@@ -4,6 +4,37 @@ Formato: [Keep a Changelog 1.1.0](https://keepachangelog.com/). Changelog técni
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-10
+
+smoke: pendiente
+
+### Added
+
+- **Feature 0404** — La revisión final arranca en una sesión nueva con `sdd review session`, que corre su gate, sus ejes, la pasada de fix y la re-revisión. → [ref](.docs/sdd/changes/20261209-103352-feature-0404-review-fresh-session/)
+- **Feature 0415** — `sdd spec measured` lista las reglas medidas que la spec toca o deja de leer en su punto, y el repaso de coherencia les da fila o descarte en «Reglas medidas que se mueven». → [ref](.docs/sdd/changes/20261209-182002-feature-0415-measured-rules-listing/)
+- **Feature 0420** — Cada fila del roadmap vive en la sección de su estado y en un orden fijo: `sdd roadmap sort` la recoloca y `roadmap check` lo exige. → [ref](.docs/sdd/changes/20261209-181419-feature-0420-roadmap-rows-by-state/)
+- **Feature 0398** — Spike sobre en qué se van los dólares del hilo en la revisión, con las filas 0404 a 0407 en el roadmap. → [ref](.docs/sdd/changes/20261203-192853-feature-0398-review-cost-spike/)
+
+### Changed
+
+- **Feature 0383** — La spec y el plan que revisa la persona son más cortos. → [ref](.docs/sdd/changes/20261203-142716-feature-0383-spec-plan-size-and-cost/)
+- **Feature 0391** — `sdd task done` corre `sdd spec words` sobre la rama y no registra la task si el saldo de palabras no cumple. → [ref](.docs/sdd/changes/20261203-164008-feature-0391-task-done-word-balance/)
+- **Feature 0344** — La regla de la compactación en Native viaja en el ledger, donde se relee. → [ref](.docs/sdd/changes/20261203-101331-feature-0344-compaction-rule-in-ledger/)
+- **Feature 0395** — «Hallazgos de la review» sale de la spec y pasa al walkthrough. → [ref](.docs/sdd/changes/20261204-121800-feature-0395-review-findings-to-walkthrough/)
+- **Feature 0386** — La lista del camino crítico llega a la persona como fichero completo, y el check falla con una fila repetida. → [ref](.docs/sdd/changes/20261203-134201-feature-0386-critical-path-file-and-duplicates/)
+- **Feature 0388** — «Si el arreglo cambia la spec, es un desvío» pasa al párrafo de la pasada de fix de la revisión final. → [ref](.docs/sdd/changes/20261203-144313-feature-0388-fix-pass-spec-deviation/)
+- **Feature 0392** — `battery.mjs verdict` solo da por leída una fila en prosa con la cita literal del sujeto que la cumple. → [ref](.docs/sdd/changes/20261203-144116-feature-0392-verdict-prose-row-quote/)
+- **Feature 0410** — En `delegate`, un conflicto de código del sync del cierre lo resuelve el agente, lo revisa otro y pasa la gate entera. → [ref](.docs/sdd/changes/20261209-111036-feature-0410-delegate-resolves-sync-conflicts/)
+- **Patch 0408** — La regla 7 de `CLAUDE.md` relanza el CI de la rama cuando su rojo «No se repite» en el contraste de «A red suite». → [ref](.docs/sdd/changes/20261209-102230-patch-0408-rule7-ci-rerun/)
+- **Patch 0412** — El cierre llega a «With Camino crítico» antes del commit de cierre, no desde la suite del sync. → [ref](.docs/sdd/changes/20261209-171644-patch-0412-critical-path-before-closing-commit/)
+- **Patch 0418** — «Guarda la salida entera antes de filtrarla» pasa a «Running a gate» de `sdd-verify`, donde corre todo gate. → [ref](.docs/sdd/changes/20261210-131608-patch-0418-save-gate-output-before-filtering/)
+
+### Fixed
+
+- **Patch 0393** — `sdd ledger rulings` falla con un fichero que no es un plan con workspace, en vez de decir `Sin rulings`. → [ref](.docs/sdd/changes/20261203-134343-patch-0393-ledger-rulings-no-workspace/)
+- **Patch 0394** — `sdd merge` reintenta cuando `git merge` muere con `stash failed` por un `index.lock` ajeno, y si no, enseña la salida entera. → [ref](.docs/sdd/changes/20261203-152956-patch-0394-merge-retry-index-lock/)
+- **Patch 0400** — El gate de cierre no sale rojo por carga: los tests de `cli:test` que recorren `skills/` o lanzan git, y `kit:test-headless`, no agotan su tope con otras ramas corriendo. → [ref](.docs/sdd/changes/20261203-201857-patch-0400-gate-load-timeouts/)
+- **Patch 0409** — `sdd roadmap publish` parte de `origin/<integración>` y sube el commit, o dice que no lo subió. → [ref](.docs/sdd/changes/20261209-110902-patch-0409-roadmap-publish-push/)
 ## [3.0.6] - 2026-12-01
 
 smoke: pendiente
