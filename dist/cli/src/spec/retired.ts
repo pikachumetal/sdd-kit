@@ -76,7 +76,7 @@ function quotedSpans(cell: string, stopAtArrow: boolean): Span[] {
 const LINE_TAIL = /(:\d+([,-]\d+)*)+$/;
 const looksLikePath = (word: string) => word.includes('/') || /\.[A-Za-z0-9]+$/.test(word);
 
-function fileTokens(cell: string): string[] {
+export function fileTokens(cell: string): string[] {
   const spans = quotedSpans(cell, false).filter((span) => cell[span.start] === '`');
   const outside = spans.reduceRight((text, span) => text.slice(0, span.start) + ' ' + text.slice(span.end), cell);
   const words = outside.split(/[\s;,()]+/).filter((word) => !word.startsWith(':')).map((word) => word.replace(LINE_TAIL, '')).filter(looksLikePath);

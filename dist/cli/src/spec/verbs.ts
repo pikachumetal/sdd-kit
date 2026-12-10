@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { requiredOption, text } from '../cli/args.ts';
 import type { Verb } from '../cli/verbs.ts';
+import { listMeasured } from './measured.ts';
 import { checkRetired } from './retired.ts';
 import { baseRef, checkWords } from './words.ts';
 
@@ -20,6 +21,24 @@ export const specRetiredVerb: Verb = {
     }
     const projectRoot = text(args, 'project-root') ?? process.cwd();
     const { lines, code } = await checkRetired(artifact, projectRoot);
+    lines.forEach((line) => io.out(line));
+    return code;
+  },
+};
+
+export const specMeasuredVerb: Verb = {
+  noun: 'spec',
+  verb: 'measured',
+  summary: 'Lista las reglas medidas candidatas que toca una spec',
+  usage: 'uso: sdd spec measured --artifact <spec.md> [--project-root <raíz>]',
+  options: { artifact: { type: 'string' }, 'project-root': { type: 'string' } },
+  async run(args, io) {
+    const artifact = requiredOption(args, 'artifact');
+    if (!existsSync(artifact)) {
+      io.out(`no existe el artefacto: ${artifact}`);
+      return 1;
+    }
+    const { lines, code } = listMeasured(artifact, text(args, 'project-root') ?? process.cwd());
     lines.forEach((line) => io.out(line));
     return code;
   },

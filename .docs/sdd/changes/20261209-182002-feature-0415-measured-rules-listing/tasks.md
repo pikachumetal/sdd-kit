@@ -18,7 +18,7 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | El verbo `sdd spec measured` | pending | — | |
+| 1 | El verbo `sdd spec measured` | done | — | sobre la propia spec no lista `co9`: desvío abierto (ver ✋) |
 | 2 | La plantilla, el repaso de coherencia y el catálogo | pending | — | |
 
 ## Verificación por task
