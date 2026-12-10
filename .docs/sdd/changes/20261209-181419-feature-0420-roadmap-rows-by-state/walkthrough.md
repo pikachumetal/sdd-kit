@@ -67,6 +67,10 @@ created: 2026-12-09
 ### 4.1 Builds
 
 - Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` (sesión de revisión, 238 s) → kit:test-headless: corrió, 1 rojo por carga de la máquina, verde aislado · cli:typecheck: corrió, exit 0 · cli:test: corrió 2934/2951, 1 rojo por carga, verde aislado · sobre 5f3e4a065. Tras los fixes, el pre-commit de 41b8b71f7 corrió `cli:typecheck` y `cli:test` enteras: 2948 passed, 16 skipped; `kit:roadmap` «Roadmap válido».
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → 3 passed, 5 skipped · borrados:
+  - roadmap/publish.slow.test.ts › sdd roadmap publish ordena ROADMAP.md › ordena ROADMAP.md antes de commitear, dejando commit y árbol iguales
+  - roadmap/publish.slow.test.ts › sdd roadmap publish ordena ROADMAP.md › no ordena nada cuando los ficheros publicados no incluyen ROADMAP.md
+  - roadmap/publish.slow.test.ts › sdd roadmap publish ordena ROADMAP.md › falla sin commitear si sort aborta por un estado no reconocido
 
 ### 4.2 Smoke / tests
 
