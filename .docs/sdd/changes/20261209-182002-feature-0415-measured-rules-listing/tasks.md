@@ -20,7 +20,7 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 | --- | --- | --- | --- | --- |
 | 1 | El verbo `sdd spec measured` | done | f4e9b53 | afectada por enmienda 2026-12-10 → Task 3 |
 | 2 | La plantilla, el repaso de coherencia y el catálogo | done | — | saldo conjunto −1 (sdd-spec-approval +7, sdd-templates −8); controles tras la Task 3 |
-| 3 | enmienda 2026-12-10: la señal suma las líneas `- Entra:` del Scope | pending | — | |
+| 3 | enmienda 2026-12-10: la señal suma las líneas `- Entra:` del Scope | done | — | sobre la spec lista `co9` (measured-output.txt) |
 
 ## Verificación por task
 

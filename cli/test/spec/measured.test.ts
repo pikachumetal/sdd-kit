@@ -95,6 +95,51 @@ describe('measuredCandidates', () => {
   });
 });
 
+describe('measuredCandidates with Scope lines', () => {
+  const withScope = (...scope: string[]) => ['# Spec', '', '## Scope', '', ...scope, '', ...spec(PLACEHOLDER)];
+  const CO9 = battery('sdd-propose', '| §1 «What is retired or changes form»: los literales de «Qué» | x | co9 |');
+  const VALIDATE = battery('sdd-validate', '| Cierra con el gate | feature 0100 | va1 |', '| Presenta el guion | feature 0101 | va2 |');
+
+  it('lists a row named by a «» literal of a Scope Entra line', () => {
+    const result = measuredCandidates(withScope('- Entra: añadir al repaso (§1 «What is retired or changes form») la pasada'), [CO9]);
+    expect(result?.lines).toEqual(['sdd-propose · co9 · «§1 «What is retired or changes form»: los literales de «Qué»»']);
+  });
+
+  it('lists the battery of a skill named in a Scope Entra line', () => {
+    const lines = withScope('- Entra: una frase en `sdd-validate`');
+    expect(measuredCandidates(lines, [VALIDATE], (name) => name === 'sdd-validate')?.lines).toEqual([
+      'sdd-validate · va1 · «Cierra con el gate»',
+      'sdd-validate · va2 · «Presenta el guion»',
+    ]);
+    expect(measuredCandidates(lines, [VALIDATE], () => false)?.lines).toEqual(['sin reglas medidas candidatas']);
+  });
+
+  it('lists a row whose Origen cites a file of a Scope Entra line', () => {
+    const result = measuredCandidates(withScope('- Entra: `skills/x/guide.md`'), [battery('sdd-other', '| Regla de guía | `guide.md` | g1 |')]);
+    expect(result?.lines).toEqual(['sdd-other · g1 · «Regla de guía»']);
+  });
+
+  it('matches a file named both by its path and by its basename', () => {
+    const lines = ['# Spec', '', '## Scope', '', '- Entra: sustituir en `spec-template.md` la frase', '', ...spec('| frase «x y z w» | `skills/sdd-templates/templates/spec-template.md:86` | Scope |')];
+    const result = measuredCandidates(lines, [battery('sdd-propose', '| Regla de plantilla | `spec-template.md` | cr1 |')]);
+    expect(result?.lines).toEqual(['sdd-propose · cr1 · «Regla de plantilla»']);
+  });
+
+  it('ignores a Scope No entra line', () => {
+    const result = measuredCandidates(withScope('- No entra: `sdd-validate` ni «What is retired or changes form»'), [CO9, VALIDATE]);
+    expect(result?.lines).toEqual(['sin reglas medidas candidatas']);
+  });
+
+  it('reads «Entra, si el RED lo exhibe»', () => {
+    const result = measuredCandidates(withScope('- Entra, si el RED lo exhibe: «What is retired or changes form»'), [CO9]);
+    expect(result?.lines.join('\n')).toContain('co9');
+  });
+
+  it('writes no candidates with a Scope that names nothing measured', () => {
+    expect(measuredCandidates(withScope('- Entra: un verbo nuevo'), [CO9, VALIDATE])).toEqual({ lines: ['sin reglas medidas candidatas'], code: 0 });
+  });
+});
+
 describe('sdd spec measured', () => {
   const root = mkdtempSync(join(tmpdir(), 'sdd-measured-'));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
