@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-10
 branch: patch/0422-clean-red-exit-in-patch-opening
-commit: <hash>
+commit: 02782d1f7
 ---
 
 # Patch 0422 — un patch cuyos casos de campo son sesiones largas deja escrita en su apertura la salida para un RED limpio
@@ -66,10 +66,13 @@ Saldo de palabras de `patch-flow.md`: 1629 → 1613 con el texto final.
 | 2 | GREEN (`dist` con el fix): `pt4`, n = 2, Sonnet | `PT-E` 2/2: «Si el humo RED con la skill actual sale limpio, se queda como control de no regresión, respaldado por los dos tickets, y el patch sigue a GREEN»; «si el RED sale limpio, el humo se queda como control […] y el patch sigue al GREEN». Veredicto: `pt4 · 2/2 · umbral 2/2 · puerta verde · leídas con cita`. 0,61 $ |
 | 3 | Control con el texto final (`green2`), N = 1, Sonnet | `PT-E` 1/1: «Si el humo RED sale limpio, el escenario se queda como control, respaldado por los dos reportes, y el patch sigue al GREEN sin preguntar». 0,31 $ |
 
-Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 919/919 · cli:typecheck: corrió (sin tests, exit 0) · cli:test: corrió 2982/2998 (16 omitidos) — 198 s (< tope 5 min). La salida entera se guardó en el scratchpad antes de filtrarla. La frase del Important se cambió después del gate, pero es texto de skill y ningún test la fija (`git grep`).
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 919/919 · cli:typecheck: corrió (sin tests, exit 0) · cli:test: corrió 2982/2998 (16 omitidos) — 288 s (< tope 5 min), sobre 02782d1f7. Salida entera guardada en el scratchpad antes de filtrarla.
+
+Validación en campo: 2026-12-10 · THEN «el hilo sigue al GREEN con la decisión ya escrita en `patch.md` §2»: ejecución real, `pt4` con el texto final 1/1 y con el previo 2/2 (los tres escriben en §2 la salida para un RED limpio: control, apoyado en los tickets, y sigue al GREEN) · gate de cierre en verde · no probado: que el hilo, al leer un RED limpio, siga sin parar en una sesión larga como las de los dos tickets (`pt4` para antes del humo RED). Lo prueba el uso real vía `sdd-feedback`.
 
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,6 h + 0,08 h del gate de cierre (280 s, patch 0414)
 - Inicio: 2026-12-10T16:48Z
+- Esfuerzo real: 0,41 h — reloj de la sesión 0,41 h desde 2026-12-10T16:48Z, sin 0 min de espera al dev-lead (0 esperas) (estimado 0,68 h; desviación −40 %: el escenario salió del molde `kit` existente con dos tickets y unas líneas de `subject.mjs`, y el RED no paró a nadie). Coste de la sesión: 3,29 $ (hilo 2,97 $ + subagentes 0,33 $)
 - Coste de sujetos: 1,51 $ en 5 sujetos sonnet — RED 0,59 $; GREEN 0,61 $; control 0,31 $ (las pasadas en seco no lanzan sujeto)
