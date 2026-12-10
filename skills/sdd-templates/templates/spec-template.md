@@ -83,7 +83,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Reglas medidas que se mueven *(si la spec reescribe, recorta o mueve texto de una skill cuya batería tiene «Procedencia de las reglas», o renombra, retira o fusiona una skill)*
 
-> Si se cumple, es obligatoria y no se borra con los bloques de ayuda (Art. IX: quitar una frase sin sustituirla exige un A/B). Una fila por fila de «Procedencia de las reglas» cuya regla está en el texto que cambia; al renombrar, retirar o fusionar, una por paso, red flag y racionalización (Art. I), con Procedencia `sin medir` si no tienen fila.
+> Si se cumple, es obligatoria y no se borra con los bloques de ayuda (Art. IX: quitar una frase sin sustituirla exige un A/B). Una por candidata de `spec measured` que se mueve; al renombrar, retirar o fusionar, una por paso, red flag y racionalización (Art. I), con Procedencia `sin medir` si no tienen fila.
 >
 > - **Regla**: su texto literal de hoy entre «», sin el número de lista. Un `|` dentro va como `\|`.
 > - **Origen** y **Destino**: rutas desde la raíz del repo, entre backticks.
