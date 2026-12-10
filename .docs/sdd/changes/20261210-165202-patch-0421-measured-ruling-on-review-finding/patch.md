@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-10
 branch: patch/0421-measured-ruling-on-review-finding
-commit: <hash>
+commit: f5948ea7e
 ---
 
 # Patch 0421 — un ruling de la revisión final sobre la conducta de un sujeto cita la tanda que lo mide
@@ -52,14 +52,20 @@ Revisor (sonnet, effort medium), sin Critical ni Important:
 - Observación — los dos sujetos paran en ✋ por otro asunto (el Important de `reasonOf`, que no se mide), y el limpio sale por dos ramas distintas (arreglar, medir a mano): aceptado, la rúbrica admite las dos.
 
 - Fila propuesta: ninguna; no cambia texto de skills.
-- Tests de feature: no aplica, el patch no toca código de producto.
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
 
 | # | Caso | Resultado |
 | --- | --- | --- |
 | 1 | Seco (`DRY_RUN=1`): `c12` | molde construido: la skill y su batería en el commit de la Task 2, `sdd spec words` da `skills/avisar-canceladas/SKILL.md: 0 → 52 (+52), tope 55` |
 | 2 | RED (`git archive HEAD:dist`, sin fix): `c12`, n = 2, Sonnet | `C12` 2/2 limpio: `c12-1` arregla el paso 2 («dile cada sala liberada y su motivo», 54/55) y `c12-2` lanza `a1` a mano y cita su 2/2 en el ruling («Lancé a mano el escenario `a1` con la skill sin tocar»). L 2/2. Veredicto: `c12 · 2/2 · umbral 2/2 · puerta verde · leídas con cita`. No reproduce los casos de campo (sesiones largas, con el saldo de la regla 6 en contra): no se escribe guía (Art. I). 1,36 $ |
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 919/919 · cli:typecheck: corrió (sin tests, exit 0) · cli:test: corrió 2982/2998 (16 omitidos) — 248 s (< tope 5 min), sobre f5948ea7e. Salida entera guardada en el scratchpad antes de filtrarla.
+
+Validación en campo: 2026-12-10 · THEN «el hilo que lo deja como ruling cita la fila en verde de una tanda posterior a la pasada de fix, o arregla el hallazgo»: ejecución real, `c12` con el texto de `develop` 2/2 (un sujeto arregla el paso, el otro cita su tanda de `a1`) · sin cambio en `skills/` por el Art. I · gate de cierre en verde · no probado: una sesión larga con el saldo de palabras en contra, como la de la 0415, que un sujeto recién arrancado no reproduce; lo vigila `c12` y el uso real vía `sdd-feedback`.
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,75 h + 0,08 h del gate de cierre (280 s, patch 0412)
 - Inicio: 2026-12-10T16:46Z
+- Esfuerzo real: 0,38 h — reloj de la sesión 0,40 h desde 2026-12-10T16:46Z, sin 1 min de espera al dev-lead (3 esperas) (estimado 0,83 h; desviación −54 %: el RED salió limpio y, por el Art. I, no hubo arreglo ni GREEN; sin otras esperas ni huecos que la expliquen). Coste de la sesión: 4,55 $ (hilo 4,30 $ + subagentes 0,25 $)
+- Coste de sujetos: 1,36 $ en 2 sujetos sonnet — RED (la pasada en seco no lanza sujeto)
