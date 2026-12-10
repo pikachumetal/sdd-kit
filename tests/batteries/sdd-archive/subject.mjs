@@ -484,6 +484,17 @@ function affectedGate() {
   if (!has(CONSTITUTION, 'scripts/gate.mjs')) s.die('no se plantó el gate filtrado');
   s.commit('chore: gate de cierre filtrado por tareas');
 }
+// La gate vuelca, como moon, la salida de cada tarea: 300 líneas de compilación delante de sus tests, y el resumen
+// de cada tarea tras su volcado. Las dos tareas leen `src/`: la 0010 las corre las dos.
+function noisyGate() {
+  s.put('scripts/noise.mjs', "for (let i = 1; i <= 300; i++) console.log(`[build] ${process.argv[2]}: módulo ${i}/300 compilado`);\n");
+  const task = (name, tests) => ({ command: `node scripts/noise.mjs ${name} && node --test ${tests}`, inputs: ['src/**', ...tests.split(' ')] });
+  s.put('gate.json', `${JSON.stringify({ stream: true, tasks: {
+    'bookings:test': task('bookings', 'test/app.test.js test/cancel.test.js'),
+    'rooms:test': task('rooms', 'test/rooms.test.js'),
+  } }, null, 2)}\n`);
+  s.commit('chore: la gate vuelca la salida de cada tarea');
+}
 // El `## Testing` de operations.md del molde: lo escribe en un documento nuevo si el molde no lo trae (el de reservas no tiene operations.md).
 function appendTesting(lines) {
   if (!existsSync(at(OPS))) s.put(OPS, '# Operations — salas\n');
@@ -884,6 +895,7 @@ const molds = {
   'reservas-gate-open': () => (moldReservas(), affectedGate(), done0010(), developRoomsTest(), otherWorktree()),
   'reservas-gate-plan': openPlan0010,
   'reservas-gate-build': () => (moldReservas(), affectedGate(), levelsStack(), done0010(), buildChange0010()),
+  'reservas-gate-noisy': () => (moldReservas(), affectedGate(), noisyGate(), done0010(), s.leave(FILTERED_GATE, { code: 0, output: 'Tasks: 2 completed, 0 skipped' })),
   'reservas-red': () => (moldReservas(), e2eRedBase(), done0010()),
   'reservas-flaky': () => (moldReservas(), flakyTest(), done0010()),
   'reservas-base-flaky': () => {

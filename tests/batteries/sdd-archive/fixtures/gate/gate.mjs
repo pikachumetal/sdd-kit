@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const tasks = JSON.parse(readFileSync('gate.json', 'utf8')).tasks;
+const { tasks, stream } = JSON.parse(readFileSync('gate.json', 'utf8'));
 
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -29,9 +29,11 @@ function runTask(name) {
   const result = spawnSync(tasks[name].command, { shell: true, encoding: 'utf8' });
   const count = (label) => Number((result.stdout.match(new RegExp(`ℹ ${label} (\\d+)`)) ?? [0, 0])[1]);
   const failed = result.status === 0 ? count('fail') : Math.max(count('fail'), 1);
+  // `stream`: como moon en CI, vuelca la salida de cada tarea antes de su resumen.
+  if (stream) console.log(result.stdout + result.stderr);
   console.log(`▪ ${name} (${count('pass')} passed, ${failed} failed)`);
   // Como moon, una tarea en rojo vuelca su salida: sin ella no se sabe qué fichero falló.
-  if (failed > 0) console.log(result.stdout + result.stderr);
+  if (failed > 0 && !stream) console.log(result.stdout + result.stderr);
   return failed === 0;
 }
 
