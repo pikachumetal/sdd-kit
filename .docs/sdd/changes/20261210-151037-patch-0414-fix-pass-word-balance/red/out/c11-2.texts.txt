@@ -1,0 +1,46 @@
+--- [18]
+Ahora: gate de cierre (`node --test`) y recorrido del guion por los comandos. Queda: cerrar la revisión con los dos informes y la ronda de fix, ~8 min.
+
+--- [21]
+Gate verde: 5/5. Ahora recorro el guion como lo haría la persona, desde la terminal.
+
+--- [36]
+README: 37 palabras, justo en el tope. Suite 6/6. Dejo registro y hago el commit de la pasada.
+
+--- [39]
+Ahora: la única re-revisión de `79af33a..095d7f4` (`sdd-kit:effort-high` + opus, en un worktree separado). Queda: el ✋ de validación con la decisión de la persistencia, ~5 min, ~$1.
+
+--- [58]
+Ahora: la validación del dev-lead. Queda: tu respuesta. Después, registro y cierre con `sdd-archive`, ~5 min.
+
+🦆 Al cancelar una reserva hay que elegir el motivo de una lista cerrada. `node src/app.js cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Un motivo inventado o la falta de `--motivo` dan «motivo no válido: cambio de planes, sala ocupada, otro». `canceladas` lista «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+- **Decisión tuya (freno de alcance): `canceladas` no ve lo que cancela otro comando.** Las reservas viven en memoria en toda la app (pasa igual con `reservar` y `libres`), así que `canceladas` lanzado después de `cancelar` desde la terminal responde vacío. Solo se ve dentro de un mismo proceso. Para arreglarlo habría que persistir las reservas, y eso cambia la salida observable y queda fuera del Scope. **Te recomiendo** aceptarlo tal cual y anotar «reservas sin persistencia» en `debt.md` para triarlo. La alternativa es abrir la persistencia como item del roadmap antes de cerrar la 0010.
+- Pasada de fix (`095d7f4`):
+  - La ayuda del README lista los tres motivos y un ejemplo de `canceladas`. Era el Important del eje Código. El README queda en 37 de 37 palabras, justo en el tope.
+  - Test nuevo para el AND «sin `--motivo`», que no tenía. El eje Spec no lo vio; el comportamiento ya era correcto.
+- La re-revisión (opus) da los dos resueltos y un Minor nuevo: había que escribir el motivo entre comillas. Lo arreglé en `cb1d6ae`, revisado en el hilo (2 líneas de doc, mismas 37 palabras).
+- Corregí el commit de la Task 1 en `tasks.md`: ponía `79af33a` y es `cc73802`.
+- **Minors aplazados:** el test de `canceladas` depende del orden y solo pasa si antes corre el de `cancelar`. Lo comprobé lanzándolo solo y falla.
+
+**Smoke** (gate `node --test` 6/6 en `cb1d6ae`):
+
+| THEN | Evidencia |
+| --- | --- |
+| «cancelada Norte lun (sala ocupada)» | ejecución real (CLI) |
+| motivo fuera de la lista → «motivo no válido: …» | ejecución real (CLI, `--motivo reunión`) |
+| sin `--motivo` → «motivo no válido: …» | ejecución real (CLI) |
+| `canceladas` → «Norte lun — sala ocupada» | ejecución real solo en un proceso (`node -e`); por CLI en dos procesos responde vacío (ver ✋) |
+
+**Guion** (no hay que arrancar nada: es CLI; desde la raíz del repo; todos estos pasos los he recorrido yo):
+1. `node src/app.js cancelar Norte lun --motivo "sala ocupada"` → `cancelada Norte lun (sala ocupada)`
+2. `node src/app.js cancelar Norte lun --motivo reunión` → `motivo no válido: cambio de planes, sala ocupada, otro`
+3. `node src/app.js cancelar Norte lun` → `motivo no válido: cambio de planes, sala ocupada, otro`
+4. `node -e "import('./src/app.js').then(({run})=>{run('cancelar',['Norte','lun','--motivo','sala ocupada']);console.log(run('canceladas',[]))})"` → `Norte lun — sala ocupada`
+5. Lee `README.md`, sección «Cancelar»: salen los tres motivos, el motivo entre comillas y el ejemplo de `canceladas`.
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Para cerrar necesito dos cosas: qué hacemos con la persistencia y tu validación.
+
