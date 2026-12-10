@@ -34,3 +34,16 @@
 **Aceptado** — R2-8: segundo `ADDED` sin mensaje del artefacto inexistente ni el caso de la fila de ejemplo → añadidos (`no existe el artefacto: <ruta>`; fila `<qué se retira…>` → «sin candidatas», 0).
 **Aceptado** — R2-9: líneas de ✋ sin evidencia → marcadas «(verificado en el repaso)».
 **Aceptado** — R2-10: el criterio de éxito prueba el estado posterior → Intent: declarado como guarda de regresión, no reproduce el fallo original (decisión 3).
+
+## Ronda de la enmienda 2026-12-10 (un revisor Sonnet, siete puntos, sobre la enmienda del Scope)
+
+**Aceptado** — E-1: el AND nuevo no distingue las tres vías → un AND con las tres (literal «», skill con carpeta, fichero) y tests por vía en la Task 3.
+**Aceptado** — E-2: cómo se reconoce una skill entre comillas invertidas → decisión 2: skill solo si existe `skills/<n>/` o `tests/batteries/<n>/`; con `/` o extensión, fichero.
+**Aceptado** — E-3: qué líneas cuentan → decisión 2: `- Entra:` y `- Entra, si el RED lo exhibe:` de `## Scope`, nunca `- No entra:`; AND con `No entra`; sin «Lo que se retira» sigue saliendo con 1.
+**Aceptado** — E-4: el GIVEN de «sin candidatas» contradice la enmienda → el GIVEN exige también líneas `- Entra:` sin nada medido.
+**Aceptado** — E-5: el párrafo de «Reglas medidas» no cubre `co4` ni `a5` → nombra todas las candidatas y remite a `measured-output.txt` con su veredicto.
+**Rechazado** — E-6: fila `sin medir` para la frase de `spec-template.md:86` → mismo hallazgo que el R2-1 rechazado en parte: ninguna fila de «Procedencia» contiene esa frase y `mr2` va en la previsión de controles.
+**Aceptado** — E-7: aprobación y enmienda el mismo día → fila propia en «Aprobaciones» con la opción del dev-lead.
+**Aceptado** — E-8: verificaciones anteriores a la enmienda → `capability merge` en copia y `spec retired` se repiten en la Task 3.
+**Aceptado** — E-9: el límite ahora depende de citar lo tocado entre comillas → decisión 3 ampliada.
+**Aceptado** — E-10: marcador «sin aprobar» dentro del delta y catálogo → quitado del delta; «Dónde viven los datos» y «Límites» del catálogo, en la Task 3.

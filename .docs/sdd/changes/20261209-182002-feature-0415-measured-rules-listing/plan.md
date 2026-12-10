@@ -185,6 +185,28 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - [ ] **Step 6: Verificación** — los comandos de «Verificación»; la lenta, en segundo plano.
 - [ ] **Step 7: Commit de la task** — `feat(skills): el repaso de coherencia corre spec measured`.
 
+### Task 3 — enmienda 2026-12-10: la señal suma las líneas `- Entra:` del Scope
+
+**Tras**: Task 2
+**Modelo**: la sesión (Native); gama media basta: Sonnet, effort medium.
+**Tests RED**: hilo principal · nuevos casos en `cli/test/spec/measured.test.ts`, escritos antes del código.
+
+**Superficies**: tooling, docs (capacidad)
+**Verificación**: desde `cli/`, `pnpm exec vitest run test/spec/measured.test.ts test/spec/retired.test.ts test/cli.test.ts` → `Tests  <n> passed (<n>)`; `node cli/bin/sdd.js spec measured --artifact <spec.md>` lista una línea `sdd-propose · co9; co7, co8 y t1 de control · «§1 «What is retired or changes form» …»`.
+
+**Interfaces**:
+- Consume: `measuredCandidates(specLines: string[], batteries: Battery[])` y `listMeasured(specPath, projectRoot)` de `cli/src/spec/measured.ts` (Task 1); `sectionTable`, `fileTokens` de `retired.ts`.
+- Produce: `measuredCandidates(specLines: string[], batteries: Battery[], skillExists?: (name: string) => boolean)` — el tercer parámetro dice si existe `skills/<n>/` o `tests/batteries/<n>/`; por defecto, `name` es el `skill` de una batería dada. `listMeasured` le pasa la comprobación en disco.
+
+**Ficheros**: modificar `cli/src/spec/measured.ts`, `cli/test/spec/measured.test.ts`, `.docs/sdd/capabilities/cli.md`; crear `.docs/sdd/changes/20261209-182002-feature-0415-measured-rules-listing/measured-output.txt`.
+
+- [ ] **Step 1: Tests RED** — `lists a row named by a «» literal of a Scope Entra line` (Scope `- Entra: … (§1 «What is retired or changes form») …` y batería `sdd-propose` con `| §1 «What is retired or changes form»: … | x | co9 |` → sale `co9`); `lists the battery of a skill named in a Scope Entra line` (`` - Entra: … `sdd-validate` … `` con `skillExists` cierto para `sdd-validate` → salen `va1`, `va2`; con `skillExists` falso → no); `lists a row whose Origen cites a file of a Scope Entra line` (`` - Entra: `skills/x/guide.md` `` y `Origen` `` `guide.md` ``); `ignores a Scope No entra line`; `reads «Entra, si el RED lo exhibe»`; `writes no candidates` sigue verde con un Scope sin nada medido.
+- [ ] **Step 2: Comprobar RED**.
+- [ ] **Step 3: Implementación** — en `touchedBy`, sumar de `## Scope` las líneas que empiezan por `- Entra:` o `- Entra, si el RED lo exhibe:`: comillas invertidas con `/` o extensión → rutas; sin ellas → skill si `skillExists`; «» ≥ 4 → literales.
+- [ ] **Step 4: Evidencia y catálogo** — salida del verbo sobre la spec a `measured-output.txt`, con el veredicto de cada candidata (fila o descarte); `cli.md` «Reglas de la capacidad»: «Dónde viven los datos» (lee también las líneas `- Entra:` de `## Scope` y si existen `skills/<n>/` o `tests/batteries/<n>/`), «Límites» (una línea `- No entra:` no cuenta; un nombre sin `/` ni extensión es skill solo si existe su carpeta). Repetir `sdd capability merge` sobre una copia y `sdd spec retired` sobre la spec.
+- [ ] **Step 5: Verificación** — los comandos de «Verificación».
+- [ ] **Step 6: Commit** — `feat(cli): spec measured lee también las líneas Entra del Scope`.
+
 ---
 
 ## Estimación y esfuerzo
