@@ -244,6 +244,18 @@ Ninguna.
 
 ---
 
+### Task 5 — Escenarios a9 y wn3 con el orden nuevo (fix de la validación)
+
+Origen: desviación de la revisión final (R6 dejó sin tocar a9 y wn3, que el Scope y la decisión 12 meten); el dev-lead eligió, el 2026-12-10, «a»: editarlas en rama y dejar la medida A/B en campo.
+
+**Tras**: Task 4. **Modelo**: sesión.
+
+**Evidencia en rama**: el molde de wn3 da «Roadmap válido» con `roadmap check` y `roadmap sort` no lo cambia; `node --check` del sujeto de `sdd-archive`. La campaña A/B (sujetos) es validación en campo (`validation.mode: field`).
+
+**Ficheros**: `tests/batteries/sdd-archive/subject.mjs` (`onlyRow0010`: la 0010 nace `⏳` en Next, con su rama abierta, y el cierre la lleva a Now con `sort`), `tests/batteries/sdd-archive/battery.md` (N1 y procedencia de a9), `tests/batteries/sdd-roadmap/mold-salas-3-nofamily/ROADMAP.md` (la 0019 pasa a `⏳ Ana`), `tests/batteries/sdd-roadmap/battery.md` (fila wn3 y procedencia).
+
+**Verificación**: `node dist/cli/bin/sdd.js roadmap check --project-root tests/batteries/sdd-roadmap/mold-salas-3-nofamily` → `Roadmap válido`; `node --check tests/batteries/sdd-archive/subject.mjs` → sin salida.
+
 ## Estimación y esfuerzo
 
 - Tipo: infra/tooling
