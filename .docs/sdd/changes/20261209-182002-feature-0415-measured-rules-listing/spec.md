@@ -20,6 +20,7 @@ Validación: agente — es un verbo de CLI y una línea de guía de skill, medib
 ## Capacidades
 
 - Modificadas: `cli` — el nuevo verbo `sdd spec measured` (su salida, sus códigos de salida y el listado de verbos del help) y las entradas de catálogo que lo nombran
+- Modificadas: `feature-flow` — el repaso de coherencia corre `sdd spec measured` y deja una fila por regla medida que se mueve (enmienda de la revisión final)
 
 ## ✋ Decisiones que he tomado yo — valida estas
 
@@ -100,6 +101,7 @@ El cómo que fija el elegido:
 - El verbo sobre esta propia spec: lista `sdd-propose · co9 …` (y las candidatas que el repaso descarta); evidencia a producir en la implementación.
 - El help lista `measured`: el requisito «La CLI se ejecuta con Node y sin dependencias» de la capacidad `cli` (test de capacidades existente).
 - `sdd-spec-approval` nombra `sdd spec measured`: lo exige `docs-claims.test.ts`, que pasa solo si el verbo existe.
+- El repaso corre el verbo y deja la fila (`MODIFIED` de `feature-flow`, enmienda de la revisión final): los controles `mr2` de la batería de `sdd-propose` (2/2 en `control/verdict.md`, sobre `45a50bc`).
 
 ## Términos y ADR
 
@@ -137,6 +139,24 @@ El cómo que fija el elegido:
 - AND sin `--artifact` sale con 2; con un artefacto inexistente, escribe `no existe el artefacto: <ruta>` y sale con 1; `--path` se rechaza como en el resto de verbos
 - AND una fila de «Procedencia» cuya `Regla` solo contiene un literal tocado de menos de 4 caracteres no sale, y un nombre de skill tocada que aparece solo dentro de una ruta de evidencia de `Origen` (`tests/<n>-NNNN-green.md`) no la hace salir
 
+### Capacidad: `feature-flow`
+
+#### MODIFIED — La spec se repasa antes del gate
+
+- GIVEN una spec redactada en la que un mismo literal (una expresión, un fichero, un umbral) aparece en una decisión y en un escenario que se contradicen
+- WHEN el agente termina `spec.md` y entra en `sdd-spec-approval`, con o sin review de spec
+- THEN corrige la contradicción, o la señala, antes de pedir la aprobación
+- AND para cada `MODIFIED` busca en el código dónde se implementa lo que cambia y lista en el Scope cada fichero que lo implementa, o dice por qué queda fuera: con «Búsqueda por cliente» en `src/search.js` y en `src/phone.js` y un Scope que solo nombra el primero, el Scope pasa a nombrar los dos
+- AND lo que cambió aparece en «Decisiones que he tomado yo»
+- AND si la spec retira algo o cambia la forma o el sitio de un documento (un literal de plantilla incluido: una etiqueta, un encabezado, una línea fija), escribe en «Qué» de «Lo que se retira o cambia de forma» cada forma del literal —la cadena y su valor suelto, con el contexto que lo hace buscable— entre «» o comillas invertidas, ejecuta `sdd spec retired --artifact <spec.md>` hasta que pasa, dando a cada acierto que falla su fila o su fichero en «Dónde aparece», con su destino: el delta, el Scope o una decisión con su motivo; con `"base": "."` pasado a `"./out"` en `config.json`, el `toBe('.')` de `test/config.test.js` sale en esa sección, aunque no esté en `capabilities/`, en los documentos ni en `skills/`
+- AND ejecuta `sdd spec measured --artifact <spec.md>` y deja en «Reglas medidas que se mueven» una fila por cada regla medida que se mueve, la liste el verbo o no: con una spec que mueve un paso de `sdd-validate` y la fila `mp1` de la batería de `sdd-verify`, cuya regla nombra `sdd-validate`, el verbo lista `mp1` y la tabla lleva su fila con su destino
+- AND con la etiqueta `- Real:` pasada a `- Esfuerzo real:` en `patch-template.md` y dos requisitos de `estimation` que la nombran, los dos van al delta como `MODIFIED`
+- AND cada caso real que la spec cita (un `fichero:línea`, un sha) se pasa por el THEN que lo debe atrapar: con un THEN que solo rechaza importes negativos y un caso citado, `src/invoice.js:42`, que es un importe cero, el agente cambia el THEN o lo señala antes del gate
+- AND cada recuento de una comprobación que la spec fija se pasa por lo que da correrla, sobre el texto de hoy o sobre una copia con el cambio hecho, y si no se puede correr antes del gate va al ✋ como `sin medir`: con «lint da exactamente una línea» y un lint que, corrido sobre la copia con el texto movido, da tres, el agente corrige el recuento o lo señala antes del gate
+- AND al retirar algo con pasos numerados busca también esos pasos: con una skill retirada cuyo «paso 3» citan dos requisitos sin nombrarla, los dos salen en esa sección con su destino
+- AND la misma sección lleva cada id de fila que la spec implementa con los ficheros que la nombran («la define la 0009» en `docs/config.md` → Scope), o «nada: comprobado con `git grep -n 0009`», y no se borra con los bloques de ayuda
+- AND antes del gate ejecuta `sdd capability merge --path <copia> --artifact <spec.md>` sobre una copia de `.docs/sdd` fuera del repo, corrige en la spec lo que rechace y escribe la línea del resultado en «Decisiones que he tomado yo»; la `capabilities/` del repo no cambia
+
 ## Topes de palabras
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
@@ -160,6 +180,7 @@ Las dos las mide `cli/test/kit/word-budget.test.ts` en la suite; `sdd task done`
 ## Enmiendas
 
 - 2026-12-10 — la señal del verbo suma las líneas `- Entra:` del Scope (decisiones 2 y 3, Approach, dos AND del primer `ADDED`, el GIVEN del segundo, «Reglas medidas» y una línea del Scope): sobre esta spec, la Task 1 no listaba `co9`, que «Dónde se prueba» prometía. Revisada por un revisor Sonnet (10 hallazgos, 9 aceptados → review.md) y aprobada por el dev-lead («1 · Apruebo la enmienda»). Lo hace una Task 3 al final del plan; la Task 1 queda `afectada por enmienda 2026-12-10 → Task 3`.
+- 2026-12-10, revisión final — aprobada por el dev-lead («1 · Apruebo las dos y relanzas `mr2` ×2»): el eje Spec (opus+high, sobre `760c442`) vio que el repaso de coherencia gana la pasada de `sdd spec measured` y que el requisito «La spec se repasa antes del gate» de `feature-flow`, que enumera lo que corre ese repaso, no la recoge. La enmienda añade `feature-flow` a «Capacidades», su `MODIFIED` con un AND (la pasada y una fila por regla medida que se mueve, la liste el verbo o no, como pide la decisión 3) y su línea en «Dónde se prueba». No cambia código ni skills: el texto ya lo hacen §1 de `sdd-spec-approval` y la frase de `spec-template.md` de la pasada de fix (`aa587fd`).
 
 ## Aprobaciones
 
@@ -167,3 +188,4 @@ Las dos las mide `cli/test/kit/word-budget.test.ts` en la suite; `sdd task done`
 | --- | --- | --- |
 | Àngel Delgado | 2026-12-10 | aprobada (opción «1 · Apruebo») |
 | Àngel Delgado | 2026-12-10 | enmienda 2026-12-10 aprobada (opción «1 · Apruebo la enmienda») |
+| Àngel Delgado | 2026-12-10 | enmienda de la revisión final aprobada (opción «1 · Apruebo las dos y relanzas `mr2` ×2») |

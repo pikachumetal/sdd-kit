@@ -33,6 +33,13 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 | Descubierto | Causa raíz | Decisión | Commit |
 | --- | --- | --- | --- |
 
+## Revisión final
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 906/906 · cli:typecheck: corrió (sin errores) · cli:test: corrió 2927/2943 (16 omitidos)
+Revisión final: Spec opus+high, con arreglos · Código sonnet+high, lista · Arquitectura no (plan), sobre 760c442
+Pasada de fix: aa587fd, 5 hallazgos RED→GREEN
+Re-revisión: 760c442..aa587fd, sdd-kit:effort-high + opus, 14 de 16 resueltos; los dos desvíos, aprobados por el dev-lead (Spec I1: enmienda de `feature-flow` en `spec.md`; Spec I4: MR2-A queda como está, desvío en el walkthrough)
+
 ## Rulings
 
 _Ninguno_
