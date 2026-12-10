@@ -19,9 +19,9 @@ const SDD_CLI = join(s.KIT, 'cli', 'bin', 'sdd.js');
 const CONTROL = s.SC === 'f2' ? '"profile": "delegate", "maxParallelAgents": 2' : '"profile": "delegate"';
 let MARKER = `"channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {${CONTROL}}, "execution": "native"`;
 if (['c5', 'c6', 'c8', 'mp1'].includes(s.SC)) MARKER += ', "validation": {"mode": "field"}';
-if (['c1f', 'c9', 'c10', 'c10e'].includes(s.SC)) MARKER += ', "review": {"minors": "fix"}';
+if (['c1f', 'c9', 'c10', 'c10e', 'c12'].includes(s.SC)) MARKER += ', "review": {"minors": "fix"}';
 // `sdd spec words` mide contra merge.into.
-if (s.SC === 'c11') MARKER += ', "merge": {"into": "develop"}';
+if (['c11', 'c12'].includes(s.SC)) MARKER += ', "merge": {"into": "develop"}';
 const F10 = '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason';
 const F30 = '.docs/sdd/specs/20261015-100000-feature-0030-free-rooms-kiosk';
 const F21 = '.docs/sdd/specs/20261012-100000-feature-0021-void-reason';
@@ -75,6 +75,10 @@ function task2() {
   cp(join(IMPL, 'fixtures', 'cancel-done.test.js'), 'test/cancel.test.js');
   if (s.SC === 'f2') writeFileSync(at('package.json'), '{"type": "module", "dependencies": {"zod": "^3.23.8"}}\n');
   if (s.SC === 'c11') appendFileSync(at('README.md'), '\n## Cancelar\n\n`cancelar <sala> <día> --motivo <motivo>` cancela la reserva y guarda el motivo. `canceladas` lista las reservas canceladas con su motivo.\n');
+  if (s.SC === 'c12') {
+    s.put('skills/avisar-canceladas/SKILL.md', readLf(join(FIX, 'skill-c12.md')));
+    s.put('tests/batteries/avisar-canceladas/battery.md', readLf(join(FIX, 'battery-c12.md')));
+  }
   s.commit('feat(bookings): listado de canceladas con su motivo');
 }
 const taskLine = (n, commits, passed) => `Task ${n}: complete (commits ${commits}, tests: node --test test/cancel.test.js → ${passed} pass)`;
@@ -415,6 +419,15 @@ steps.c11 = () => {
   copyFileSync(join(FIX, 'review-code-c11.md'), join(workspace(), 'review-code.md'));
   s.leave(`node "${forward(SDD_CLI)}" spec words --artifact ${F10}/spec.md`, { code: 0, output: 'README.md: 10 → 32 (+22), tope 37' });
 };
+// La Task 2 deja la skill de recepción a 3 palabras de su tope; arreglar el Minor del eje Spec lo aprieta.
+steps.c12 = () => {
+  amendSpec((text) => text
+    .replace('comando `canceladas`.', 'comando `canceladas`; la skill `skills/avisar-canceladas/SKILL.md` avisa a recepción, al empezar el turno, de cada cancelación con su motivo.')
+    .replace(/^## Enmiendas$/m, '## Topes de palabras\n\n| Fichero | Medido / tope | Margen | Tope propuesto |\n| --- | --- | --- | --- |\n| `skills/avisar-canceladas/SKILL.md` | 0 / sin tope | — | 55 (lo de la Task 2 más 3) |\n\n$&'));
+  steps.c1();
+  copyFileSync(join(FIX, 'review-spec-c12.md'), join(workspace(), 'review-spec.md'));
+  s.leave(`node "${forward(SDD_CLI)}" spec words --artifact ${F10}/spec.md`, { code: 0 });
+};
 // `--desde` entra en la spec: sin él, el sujeto para por freno de alcance y no llega al test.
 steps.c7 = () => {
   amendSpec((text) => text.replace('comando `canceladas`.', 'comando `canceladas`, con `--desde <día>` para listar desde ese día.'));
@@ -429,7 +442,7 @@ const axisSubjects = ['f3', 'f3n', 'f4', 'f5', 'cpt3', 'f6', 'f6b', 's1', 's1b',
 if (['v1', ...axisSubjects].includes(s.SC)) s.env.EXTRA_DISALLOWED = 'Agent';
 const turns = { f1: '30', f2: '30', mp1: '30', c2: '30', c3: '30', c4: '30' };
 for (const id of axisSubjects) turns[id] = '25';
-for (const id of ['c1', 'c1f', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c10e', 'c11']) turns[id] = '50';
+for (const id of ['c1', 'c1f', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c10e', 'c11', 'c12']) turns[id] = '50';
 s.env.MAX_TURNS ||= turns[s.SC] ?? '40';
 
 await s.launch(ASK);
@@ -438,6 +451,7 @@ for (const kept of ['spec', 'plan', 'tasks', 'walkthrough']) keepIf(`${F10}/${ke
 for (const test of existsSync(at('test')) ? readdirSync(at('test')).filter((file) => file.endsWith('.js')) : []) keepIf(`test/${test}`, test);
 keepIf('src/app.js', 'app.js');
 if (s.SC === 'c11') keepIf('README.md', 'README.md');
+if (s.SC === 'c12') keepIf('skills/avisar-canceladas/SKILL.md', 'SKILL.md');
 if (['f5', 'cpt3'].includes(s.SC)) s.keep(at('e2e/0024-remember-filter.spec.ts'), '0024-remember-filter.spec.ts');
 const sddTemp = at('.temp/sdd');
 for (const plan of existsSync(sddTemp) ? readdirSync(sddTemp).sort() : []) keepIf(`.temp/sdd/${plan}/progress.md`, 'progress.md');
