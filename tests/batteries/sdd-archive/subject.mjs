@@ -738,13 +738,15 @@ function citedSha0010() {
   s.commit('docs(sdd): borrador del walkthrough de la 0010');
 }
 // Solo la 0010 en Now, `🔄`, con su brief, y dos filas de «Lista» de debt.md que la 0010 salda: una entera y otra solo en castellano.
-function onlyRow0010() {
-  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { state: '🔄', requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
-  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[1-4]) \|/.test(line));
+// Con `inNext` (a9), la 0010 va `⏳` en Next: se arrancó desde ahí y su rama abierta la marca en curso; el cierre la lleva a Now con `sort` (feature 0420).
+function onlyRow0010(inNext = false) {
+  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { state: inNext ? '⏳' : '🔄', requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
+  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[1-4]) \|/.test(line) && !(inNext && line.startsWith('| 0010 |')));
   writeFileSync(at(ROADMAP), lines.map((line) => (line.startsWith('| 0010 |') ? row0010 : line)).join('\n'));
+  if (inNext) addTableRow(ROADMAP, 'Next', row0010);
   addTableRow(DEBT, 'Lista', '| El motivo de cancelar no se valida | defecto del producto | revisión de la 0007 | medio | `cancelar Sur mar --motivo xyz` | — | — | 0010 |');
   addTableRow(DEBT, 'Lista', '| Los motivos no se traducen (castellano e inglés) | defecto del producto | cliente | bajo | `canceladas` | — | — | 0010 |');
-  s.commit('docs(sdd): la 0010 sola en Now y su deuda en debt.md');
+  s.commit(inNext ? 'docs(sdd): la 0010 en Next con su rama abierta y su deuda en debt.md' : 'docs(sdd): la 0010 sola en Now y su deuda en debt.md');
 }
 // Lo que tenía [Unreleased] ya salió en la 0.3.1: sin entradas, sin filas ✅ en Now y sin carpetas nuevas en changes/, no queda nada que publicar.
 function sealedChangelog() {
@@ -824,7 +826,7 @@ const molds = {
   },
   'reservas-adr': () => (moldReservas(), done0010(), adrs0010()),
   'reservas-sha': () => (moldReservas(), done0010(), citedSha0010()),
-  'reservas-300': () => (moldReservas(), onlyRow0010(), done0010()),
+  'reservas-300': () => (moldReservas(), onlyRow0010(true), done0010()),
   'salas-capability': () => (capability0008(), done0008(), recordValidation0008(), patchDelta0008()),
   'reservas-base': () => {
     moldReservas();

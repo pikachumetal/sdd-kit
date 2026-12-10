@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { brief, checkProject, header, laterRow, row, separator, templateLines, validRoadmap } from './project.ts';
+import { brief, checkProject, header, laterRow, lineOf, row, separator, templateLines, validRoadmap } from './project.ts';
 
 const stateHelp = '⏳, 🔄, ✅, 🧪 validación diferida a…, ⏸️ aparcada: …';
 const titleHelp = '«## Now» ni «## Now — <versión> · en preparación|comprometida»';
@@ -182,5 +182,100 @@ describe('sdd roadmap check: la plantilla de ROADMAP.md', () => {
     const result = await checkProject({ roadmap: templateLines('now-next-later-template.md') });
     expect(result.code).toBe(1);
     expect(result.lines.filter((line) => !line.includes('prosa en'))).toEqual([]);
+  });
+});
+
+function build({ now = [], next = [], later = [laterRow] }: { now?: string[]; next?: string[]; later?: string[] }): string[] {
+  return [
+    '# Roadmap — salas', '', '## Now — 1.5.0 · en preparación', '', 'Perfil de control: delegate', '',
+    header, separator, ...now, '',
+    '## Next', '', header, separator, ...next, '',
+    '## Later', '', header, separator, ...later,
+  ];
+}
+
+const orderMsg = 'Now no está ordenada: el orden es ✅, 🧪, 🔄, ⏳ y, dentro de cada estado, las filas de cada persona juntas';
+
+describe('sdd roadmap check: cada fila en la sección de su estado', () => {
+  it('flags ✅ and 🔄 in Next as «va en Now», and ⏸️ in Now as «va en Later»', async () => {
+    const done = row({ id: '0101', state: '✅' });
+    const started = row({ id: '0103', state: '🔄 Ana' });
+    const paused = row({ id: '0102', state: '⏸️ aparcada: a la espera' });
+    const roadmap = build({ now: [paused], next: [done, started] });
+    const result = await checkProject({ roadmap });
+    expect(result.lines).toEqual(
+      expect.arrayContaining([
+        `ROADMAP.md: línea ${lineOf(roadmap, done)}: la 0101 está ✅: va en Now`,
+        `ROADMAP.md: línea ${lineOf(roadmap, started)}: la 0103 está 🔄: va en Now`,
+        `ROADMAP.md: línea ${lineOf(roadmap, paused)}: la 0102 está ⏸️ aparcada: va en Later`,
+      ]),
+    );
+    expect(result.code).toBe(1);
+  });
+
+  it('keeps 🔄/🧪/✅ in Later with «no admitido», not «va en Now»', async () => {
+    const started = row({ id: '0205', state: '🔄 Ana' });
+    const roadmap = build({ now: [row({ id: '0201', state: '⏳' })], later: [started] });
+    const result = await checkProject({ roadmap });
+    expect(result.lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, started)}: estado «🔄 Ana» no admitido en «Later»: ⏳, ⏸️ aparcada: …`);
+    expect(result.lines.join('\n')).not.toContain('va en Now');
+  });
+
+  it('flags 🧪 in Next as «va en Now»', async () => {
+    const deferred = row({ id: '0206', state: '🧪 validación diferida a 2.0.0' });
+    const roadmap = build({ now: [row({ id: '0201', state: '⏳' })], next: [deferred] });
+    expect((await checkProject({ roadmap })).lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, deferred)}: la 0206 está 🧪: va en Now`);
+  });
+});
+
+describe('sdd roadmap check: orden de Now y Later', () => {
+  it('flags an unordered Now once, at the first row sort would move', async () => {
+    const pending = row({ id: '0201', state: '⏳' });
+    const roadmap = build({ now: [pending, row({ id: '0202', state: '🔄 Ana' }), row({ id: '0203', state: '✅' }), row({ id: '0204', state: '🔄 Ana' })] });
+    const result = await checkProject({ roadmap });
+    expect(result.lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, pending)}: ${orderMsg}`);
+    expect(result.lines.filter((line) => line.includes('Now no está ordenada'))).toHaveLength(1);
+    expect(result.code).toBe(1);
+  });
+
+  it('flags a 🔄 with no owner above a 🔄 owner, and two owners interleaved', async () => {
+    const noOwnerFirst = build({ now: [row({ id: '0210', state: '🔄' }), row({ id: '0211', state: '🔄 Ana' })] });
+    expect((await checkProject({ roadmap: noOwnerFirst })).lines.join('\n')).toContain('Now no está ordenada');
+    const interleaved = build({ now: [row({ id: '0212', state: '🔄 Ana' }), row({ id: '0213', state: '🔄 Bea' }), row({ id: '0214', state: '🔄 Ana' })] });
+    expect((await checkProject({ roadmap: interleaved })).lines.join('\n')).toContain('Now no está ordenada');
+    const grouped = build({ now: [row({ id: '0215', state: '🔄 Ana' }), row({ id: '0216', state: '🔄 Ana' }), row({ id: '0217', state: '🔄 Bea' })] });
+    expect((await checkProject({ roadmap: grouped })).lines.join('\n')).not.toContain('Now no está ordenada');
+  });
+
+  it('flags a Later with ⏸️ above ⏳', async () => {
+    const paused = row({ id: '0220', state: '⏸️ aparcada: a la espera' });
+    const roadmap = build({ now: [row({ id: '0201', state: '⏳' })], later: [paused, row({ id: '0221', state: '⏳' })] });
+    const result = await checkProject({ roadmap });
+    expect(result.lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, paused)}: Later no está ordenada: ⏳ antes de ⏸️`);
+    expect(result.code).toBe(1);
+  });
+
+  it('does not count rows out of their section in the Now order check', async () => {
+    const done = row({ id: '0230', state: '✅' });
+    const roadmap = build({ now: [row({ id: '0201', state: '⏳' })], next: [done] });
+    expect((await checkProject({ roadmap })).lines.join('\n')).not.toContain('Now no está ordenada');
+  });
+
+  it('does not order Next by owner', async () => {
+    const roadmap = build({ now: [row({ id: '0201', state: '⏳' })], next: [row({ id: '0240', state: '⏳ Ana' }), row({ id: '0241', state: '⏳' })] });
+    const result = await checkProject({ roadmap });
+    expect(result.code).toBe(0);
+    expect(result.lines.join('\n')).not.toContain('ordenada');
+  });
+
+  it('passes a Now and Later that are already ordered', async () => {
+    const roadmap = build({
+      now: [row({ id: '0250', state: '✅' }), row({ id: '0251', state: '🔄 Ana' }), row({ id: '0252', state: '🔄 Ana' }), row({ id: '0253', state: '🔄 Bea' }), row({ id: '0254', state: '⏳' })],
+      next: [row({ id: '0260', state: '⏳' })],
+      later: [row({ id: '0270', state: '⏳' }), row({ id: '0271', state: '⏸️ aparcada: a la espera' })],
+    });
+    const result = await checkProject({ roadmap });
+    expect(result.code).toBe(0);
+    expect(result.lines.join('\n')).not.toMatch(/ordenada|va en Now|va en Later/);
   });
 });

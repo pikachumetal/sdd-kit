@@ -71,12 +71,11 @@ If the user asks for a section that is not in the template («abre una sección 
 - Each new thing the client asks for is a row with a reserved id, pointing to the proposal (its path in `**Requisitos:**`).
 - What the client discards stays `⏸️ aparcada: descartada por <quién>, <fecha>`: it is not deleted.
 - The order the client asks for applies to the pending rows.
-- You don't open a release section that nobody asked for, nor add a version to the title of Now.
 
 ### Reorder or change
 
 - You change only the rows the request names; the rest stays the same.
-- A dependency goes in the «Tras» column, with no owner column. The order of the rows is the priority.
+- A dependency goes in the «Tras» column, with no owner column. Each row lives in the section and order of its state; `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap sort ROADMAP.md` relocates and orders it, and `roadmap check` names and demands that order.
 - **If the definition of a proposal changes**: you add a dated entry in «Enmiendas» (which rule changes, the old and the new value with its example with data, who asked for it) and you **don't rewrite** «Reglas de negocio» or the minutes. You re-split **only what is pending**: a closed or in-flight feature (checklist step 1) is not touched, and what the change asks of it goes to a new row «tras» it. A new feature also enters the proposal's split; one that is parked is marked there, not deleted.
 
 ### Prepare a release
