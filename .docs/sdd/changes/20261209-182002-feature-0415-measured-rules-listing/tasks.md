@@ -21,7 +21,7 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 | 1 | El verbo `sdd spec measured` | done | f4e9b53 | afectada por enmienda 2026-12-10 → Task 3 |
 | 2 | La plantilla, el repaso de coherencia y el catálogo | done | — | saldo conjunto −1 (sdd-spec-approval +7, sdd-templates −8); controles tras la Task 3 |
 | 3 | enmienda 2026-12-10: la señal suma las líneas `- Entra:` del Scope | done | — | sobre la spec lista `co9` (measured-output.txt) |
-| 4 | fallo de validación: §1 dice qué hacer con la salida de `spec measured` | in_progress | — | `mr2-2` de `control-fix` sin la fila; saldo conjunto −1 (sdd-spec-approval +7, sdd-templates −8) |
+| 4 | fallo de validación: §1 dice qué hacer con la salida de `spec measured` | done | 912ead1, 0fa0f17 | `mr2-2` de `control-fix` sin la fila; saldo conjunto −1 (sdd-spec-approval +7, sdd-templates −8) |
 
 ## Verificación por task
 
@@ -40,6 +40,7 @@ Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base devel
 Revisión final: Spec opus+high, con arreglos · Código sonnet+high, lista · Arquitectura no (plan), sobre 760c442
 Pasada de fix: aa587fd, 5 hallazgos RED→GREEN
 Re-revisión de la Task 4: 912ead1, sdd-kit:effort-high + sonnet, 3 hallazgos: 2 aceptados (arreglo sin revisar, ver ✋ del cierre), 1 sin cambio
+Gate tras la Task 4: `moon run kit:test-headless cli:typecheck cli:test --affected --base 760c442` → kit:test-headless 906/906 · cli:typecheck sin errores · cli:test 2936/2952, sobre 0fa0f17
 Re-revisión: 760c442..aa587fd, sdd-kit:effort-high + opus, 14 de 16 resueltos; los dos desvíos, aprobados por el dev-lead (Spec I1: enmienda de `feature-flow` en `spec.md`; Spec I4: MR2-A queda como está, desvío en el walkthrough)
 
 ## Rulings
@@ -102,6 +103,14 @@ Final: Ruling: re-revisión, sectionLines de retired.ts con el mismo nombre que 
   equivocado que tsc rechaza
 Final: Ruling: re-revisión, un sub-bullet sangrado bajo una línea Entra se pega a ella — se queda: lista de más, que es
   seguro (decisión 4); los Scope de la plantilla son planos — coste si es erróneo: una candidata de ruido
-Task 4: Ruling: sale «The reviewers read the spec after this pass, not instead of it.» de §1 para compensar la frase nueva — el Overview ya fija el orden (pasada, review, gate) y ninguna batería la mide — coste si es erróneo: un hilo que lanza la review antes de acabar el repaso
-Task 4: Ruling: re-revisión 912ead1 (sdd-kit:effort-high + sonnet), 2 hallazgos aceptados — la fila va por cada regla que se mueve, la liste el verbo o no (AND de feature-flow), en frase propia al final del párrafo para que «that table» no cambie de antecedente; sale también «Its message opens with the phase notice.» de §1, que el include phase-notice del Overview ya dice — coste si es erróneo: mr2 de control-fix2 midió la redacción de 912ead1, no esta; para el caso listado dicen lo mismo
-Task 4: Ruling: hallazgo 3 de la re-revisión (frase de los revisores quitada) — sin cambio: la regla sigue en el Overview, §2 y la tabla de racionalizaciones
+Task 4: Ruling: sale «The reviewers read the spec after this pass, not instead of it.» de §1 para compensar la frase
+  nueva — el Overview ya fija el orden (pasada, review, gate) y ninguna batería la mide — coste si es erróneo: un hilo
+  que lanza la review antes de acabar el repaso
+Task 4: Ruling: re-revisión 912ead1 (sdd-kit:effort-high + sonnet), 2 hallazgos aceptados — la fila va por cada regla
+  que se mueve, la liste el verbo o no (AND de feature-flow), en frase propia al final del párrafo para que «that table»
+  no cambie de antecedente; sale también «Its message opens with the phase notice.» de §1, que el include phase-notice
+  del Overview ya dice — coste si es erróneo: mr2 de control-fix2 midió la redacción de 912ead1, no esta; para el caso
+  listado dicen lo mismo
+Task 4: Ruling: hallazgo 3 de la re-revisión (frase de los revisores quitada) — sin cambio: la regla sigue en el
+  Overview, §2 y la tabla de racionalizaciones
+Task 4: Ruling: compactación — sigo con Native — queda 1 task

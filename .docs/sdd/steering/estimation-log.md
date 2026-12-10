@@ -368,28 +368,29 @@
 | 2026-12-09 | 0404 | infra/tooling | 2 | 4.29 | 2.15 | 94186k | 21297k | 51.26 | 47.89 | 20261209-103352-feature-0404-review-fresh-session |
 | 2026-12-09 | 0409 | patch | 1.5 | 0.35 | 0.23 | — | — | no aplica | — | 20261209-110902-patch-0409-roadmap-publish-push |
 | 2026-12-09 | 0410 | infra/tooling | 2.5 | 2.08 | 0.83 | 74565k | 8113k | 14.46 | 32.82 | 20261209-111036-feature-0410-delegate-resolves-sync-conflicts |
+| 2026-12-10 | 0415 | infra/tooling | 2 | 2.73 | 1.37 | 68871k | 6572k | 12.74 | sin precio | 20261209-182002-feature-0415-measured-rules-listing |
 
-**Factor de calibración** (ratio mediano real/estimado, 326 artefactos): **0.57** · media 0.72
+**Factor de calibración** (ratio mediano real/estimado, 327 artefactos): **0.57** · media 0.72
 
-- p25–p75: 0.37–0.89
-- p80: 0.96 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
+- p25–p75: 0.37–0.9
+- p80: 0.98 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 24 % · sobreestimadas: 66 % · infraestimadas: 10 %
-- Error absoluto (h): media 1.26 · mediana 0.78
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.93
+- Error absoluto (h): media 1.26 · mediana 0.77
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.94
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 125 | 38 % |
 | 0.5–0.8 | 102 | 31 % |
-| 0.8–1.25 | 67 | 21 % |
-| 1.25–2 | 21 | 6 % |
+| 0.8–1.25 | 67 | 20 % |
+| 1.25–2 | 22 | 7 % |
 | ≥2 | 11 | 3 % |
 
 | Tipo | n | Mediana | p25–p75 |
 | --- | --- | --- | --- |
 | chore | 1 | 0.67 | — |
 | docs | 128 | 0.6 | 0.43–0.83 |
-| infra/tooling | 106 | 0.53 | 0.37–0.89 |
+| infra/tooling | 107 | 0.53 | 0.37–0.9 |
 | migration | 1 | 0.66 | — |
 | patch | 88 | 0.56 | 0.28–1.2 |
 | skill | 1 | 2.6 | — |
@@ -419,7 +420,7 @@
 | 3.0.4 | 4 | 4.53 | 0.59 | 65.64 | 90.73 |
 | 3.0.5 | 9 | 13.46 | 0.93 | 140.12 | 178.5 |
 | 3.0.6 | 16 | 20.26 | 0.55 | 56.78 | 323.73 |
-| sin publicar | 15 | 20.82 | 0.88 | 88.21 | 223.45 |
+| sin publicar | 16 | 23.55 | 0.9 | 100.95 | 223.45 |
 
 > Ver `estimation.md`.
 
@@ -427,9 +428,9 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 88 | 25.03 | 11.6 | 591.86 | 0 | 13 % | sí | 97.3 | 36.64 | 0.36 |
-| implementación | 88 | 136.43 | 81.69 | 727.96 | 1.94 | 76 % | no | 188.6 | 218.12 | 1.12 |
-| revisión | 63 | 7.75 | 19.69 | 41.91 | 0.73 | 10 % | sí | 26.2 | 27.44 | 0.92 |
-| cierre | 82 | 1.55 | 2.33 | 22.87 | 0.31 | 1 % | sí | 28.5 | 3.88 | 0.13 |
+| apertura | 89 | 25.55 | 11.74 | 607.74 | 0 | 13 % | sí | 99.3 | 37.28 | 0.36 |
+| implementación | 89 | 136.62 | 82.22 | 728 | 1.94 | 76 % | no | 190.6 | 218.84 | 1.11 |
+| revisión | 64 | 8.06 | 20.7 | 44.48 | 0.76 | 10 % | sí | 26.7 | 28.75 | 0.95 |
+| cierre | 83 | 1.59 | 2.34 | 22.89 | 0.31 | 1 % | sí | 29 | 3.93 | 0.13 |
 
-Ceremonia: 43 % del trabajo (57 tareas, 31 fuera por una fase sin eventos).
+Ceremonia: 44 % del trabajo (58 tareas, 31 fuera por una fase sin eventos).
