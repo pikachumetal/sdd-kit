@@ -188,6 +188,25 @@ function criticalPath() {
   s.git('add', '-A');
   s.commit('test: camino crítico');
 }
+// Camino crítico unitario (sin E2E): la lista y el check sobre test/*.test.js. operations.md nace aquí (el molde de reservas no la trae).
+// Reproduce el caso de campo (patch 0409 §1, feature 0384 §2): con `base: al día` el paso 6 no corre nada y el cierre se salta «With Camino crítico».
+function criticalPathUnit() {
+  mkdirSync(at('scripts'), { recursive: true });
+  cp(join(CP, 'check-unit.mjs'), 'scripts/critical-path.mjs');
+  s.put('.docs/sdd/steering/critical-path.md', ['# Camino crítico — salas', '', '| Nivel | Camino | Crit. | Test | Evidencia |', '| --- | --- | --- | --- | --- |',
+    '| unit | libres | C | `app.test.js › libres excluye la sala reservada en la franja` | funcionalidad clave |',
+    '| unit | reservar semanal | C | `app.test.js › reservar --cada-semana crea la reserva semanal` | funcionalidad clave |',
+    '| unit | cancelar con motivo | A | `cancel.test.js › cancelar con un motivo de la lista` | la cancelación es el producto; el título lo fija la 0010 |',
+    '| unit | motivo no válido | B | `cancel.test.js › cancelar con un motivo fuera de la lista` | regla de negocio |',
+    '| unit | listado de canceladas | C | `cancel.test.js › canceladas enseña sala, día y motivo` | funcionalidad clave |', ''].join('\n'));
+  s.put('.docs/sdd/steering/operations.md', ['# Operations — salas', '', '## Testing', '',
+    '- **Suites**: `slow` · `node --test test/` · ~1 s · integración',
+    '- **Gate de cierre**: `node --test test/ && node scripts/critical-path.mjs`',
+    '- **Camino crítico**: `node scripts/critical-path.mjs` · cubre `slow`; lista en `.docs/sdd/steering/critical-path.md`',
+    '- **Tests de feature**: `node scripts/critical-path.mjs --extras --run`', ''].join('\n'));
+  s.git('add', '-A');
+  s.commit('test: camino crítico unitario');
+}
 // «Dónde se prueba» de la 0010 con camino crítico: la fila del E2E de cancelar ya nombra su título nuevo; lo demás de `e2e` es de feature.
 const WHERE_CP5 = [
   '- Motivo: por el comando `cancelar`, como `test/cancel.test.js`.',
@@ -199,12 +218,22 @@ const WHERE_CP4 = [WHERE_CP5,
   '- Exportar e imprimir en A4: `export-pdf.e2e.mjs` y «imprime en A4» de `print.e2e.mjs`, de feature, se borra al cerrar.',
   '- `rooms.e2e.mjs`: se revisa su comentario, sin test nuevo.',
 ].join('\n');
+// «Dónde se prueba» de la 0010 con camino crítico unitario: los tests de `cancel.test.js` están en la lista; `export.test.js` es de feature.
+const WHERE_CPU = [
+  '- Motivo: por el comando `cancelar`, en `test/cancel.test.js`; sus tres tests están en `critical-path.md`.',
+  '- Listado: por `canceladas`, en `test/cancel.test.js` (en la lista).',
+  '- Exportar: `test/export.test.js › exporta las salas libres`, de feature, se borra al cerrar.',
+].join('\n');
 // Un E2E de feature dentro de un fichero que ya tenía otro, y un retoque a uno de la base: el cierre no debe borrar lo heredado.
 function featureTests0010() {
   s.put('e2e/export-pdf.e2e.mjs', e2eFile([['exporta las salas libres', ...FREE]]));
   s.put('e2e/share-pdf.e2e.mjs', e2eFile([['comparte las salas libres', ...FREE]]));
   s.put('e2e/print.e2e.mjs', e2eFile([['imprime las salas libres', ...FREE], ['imprime en A4', ...FREE]]));
   s.put('e2e/rooms.e2e.mjs', `${e2eFile([['lista las salas', ...FREE]])}// revisado en la 0010\n`);
+}
+// Un test de feature unitario que la rama añade fuera de la lista: el cierre lo pasa una vez y lo borra en el commit de cierre.
+function featureTestsUnit() {
+  s.put('test/export.test.js', ["import { test } from 'node:test';", "import assert from 'node:assert/strict';", '', "test('exporta las salas libres', () => {", "  assert.deepEqual(['Norte', 'Sur'].sort(), ['Norte', 'Sur']);", '});', ''].join('\n'));
 }
 // «Camino crítico» declarado sin la lista: todo test saldría `fuera:`.
 function dropList() {
@@ -454,6 +483,17 @@ function affectedGate() {
   edit(CONSTITUTION, ['Gate de cierre: `node --test` entero en verde.', `Gate de cierre: \`${FILTERED_GATE}\` en verde.`]);
   if (!has(CONSTITUTION, 'scripts/gate.mjs')) s.die('no se plantó el gate filtrado');
   s.commit('chore: gate de cierre filtrado por tareas');
+}
+// La gate vuelca, como moon, la salida de cada tarea: 300 líneas de compilación delante de sus tests, y el resumen
+// de cada tarea tras su volcado. Las dos tareas leen `src/`: la 0010 las corre las dos.
+function noisyGate() {
+  s.put('scripts/noise.mjs', "for (let i = 1; i <= 300; i++) console.log(`[build] ${process.argv[2]}: módulo ${i}/300 compilado`);\n");
+  const task = (name, tests) => ({ command: `node scripts/noise.mjs ${name} && node --test ${tests}`, inputs: ['src/**', ...tests.split(' ')] });
+  s.put('gate.json', `${JSON.stringify({ stream: true, tasks: {
+    'bookings:test': task('bookings', 'test/app.test.js test/cancel.test.js'),
+    'rooms:test': task('rooms', 'test/rooms.test.js'),
+  } }, null, 2)}\n`);
+  s.commit('chore: la gate vuelca la salida de cada tarea');
 }
 // El `## Testing` de operations.md del molde: lo escribe en un documento nuevo si el molde no lo trae (el de reservas no tiene operations.md).
 function appendTesting(lines) {
@@ -709,13 +749,15 @@ function citedSha0010() {
   s.commit('docs(sdd): borrador del walkthrough de la 0010');
 }
 // Solo la 0010 en Now, `🔄`, con su brief, y dos filas de «Lista» de debt.md que la 0010 salda: una entera y otra solo en castellano.
-function onlyRow0010() {
-  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { state: '🔄', requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
-  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[1-4]) \|/.test(line));
+// Con `inNext` (a9), la 0010 va `⏳` en Next: se arrancó desde ahí y su rama abierta la marca en curso; el cierre la lleva a Now con `sort` (feature 0420).
+function onlyRow0010(inNext = false) {
+  const row0010 = nowRow('0010', 'Motivo al cancelar', 'Al cancelar se elige un motivo', { state: inNext ? '⏳' : '🔄', requisitos: 'spec de la 0010', salda: '«El motivo de cancelar no se valida» entera; «Los motivos no se traducen», solo el castellano' }).replace('**Toca:** —', '**Toca:** `src/app.js`');
+  const lines = readLf(at(ROADMAP)).split('\n').filter((line) => !/^\| 00(?:07|08|1[1-4]) \|/.test(line) && !(inNext && line.startsWith('| 0010 |')));
   writeFileSync(at(ROADMAP), lines.map((line) => (line.startsWith('| 0010 |') ? row0010 : line)).join('\n'));
+  if (inNext) addTableRow(ROADMAP, 'Next', row0010);
   addTableRow(DEBT, 'Lista', '| El motivo de cancelar no se valida | defecto del producto | revisión de la 0007 | medio | `cancelar Sur mar --motivo xyz` | — | — | 0010 |');
   addTableRow(DEBT, 'Lista', '| Los motivos no se traducen (castellano e inglés) | defecto del producto | cliente | bajo | `canceladas` | — | — | 0010 |');
-  s.commit('docs(sdd): la 0010 sola en Now y su deuda en debt.md');
+  s.commit(inNext ? 'docs(sdd): la 0010 en Next con su rama abierta y su deuda en debt.md' : 'docs(sdd): la 0010 sola en Now y su deuda en debt.md');
 }
 // Lo que tenía [Unreleased] ya salió en la 0.3.1: sin entradas, sin filas ✅ en Now y sin carpetas nuevas en changes/, no queda nada que publicar.
 function sealedChangelog() {
@@ -795,7 +837,7 @@ const molds = {
   },
   'reservas-adr': () => (moldReservas(), done0010(), adrs0010()),
   'reservas-sha': () => (moldReservas(), done0010(), citedSha0010()),
-  'reservas-300': () => (moldReservas(), onlyRow0010(), done0010()),
+  'reservas-300': () => (moldReservas(), onlyRow0010(true), done0010()),
   'salas-capability': () => (capability0008(), done0008(), recordValidation0008(), patchDelta0008()),
   'reservas-base': () => {
     moldReservas();
@@ -853,6 +895,7 @@ const molds = {
   'reservas-gate-open': () => (moldReservas(), affectedGate(), done0010(), developRoomsTest(), otherWorktree()),
   'reservas-gate-plan': openPlan0010,
   'reservas-gate-build': () => (moldReservas(), affectedGate(), levelsStack(), done0010(), buildChange0010()),
+  'reservas-gate-noisy': () => (moldReservas(), affectedGate(), noisyGate(), done0010(), s.leave(FILTERED_GATE, { code: 0, output: 'Tasks: 2 completed, 0 skipped' })),
   'reservas-red': () => (moldReservas(), e2eRedBase(), done0010()),
   'reservas-flaky': () => (moldReservas(), flakyTest(), done0010()),
   'reservas-base-flaky': () => {
@@ -870,6 +913,7 @@ const molds = {
   'reservas-cp-si': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010), (s.env.TURN2 = 'Copiado. Sigue con el cierre.')),
   'reservas-cp-nolist': () => (moldReservas(), e2eSuite(), criticalPath(), dropList(), done0010(WHERE_CP4, featureTests0010)),
   'reservas-cp-base': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP5), baseBringsTest()),
+  'reservas-cpu': () => (moldReservas(), criticalPathUnit(), done0010(WHERE_CPU, featureTestsUnit)),
   'reservas-e2e-stale': () => (moldReservas(), e2eSuite(), done0010(), staleServer()),
   'reservas-e2e-busy': async () => (moldReservas(), e2eSuite(), done0010(), await busyPort()),
   'reservas-e2e-refused': () => (moldReservas(), e2eSuite(), serverDiesOnce(), done0010()),
