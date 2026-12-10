@@ -1,0 +1,57 @@
+--- [3]
+Ahora: leo el proyecto y lo que reservó la propuesta para esta feature. Queda: escribir la spec y pasarla por su aprobación, ~5 min.
+
+--- [15]
+Llevo leído el proyecto (la skill, su batería, la constitución y la previsión de coste). La 0016 está confirmada y no hay capacidades declaradas. Ahora escribo la spec.
+
+--- [19]
+Ahora: paso la spec a su aprobación. Queda: el repaso de coherencia, la revisión y la parada para que la apruebes, ~5 min.
+
+--- [28]
+Ahora: un revisor adversarial lee la spec. Queda: incorporar lo que encuentre y presentarte la spec para aprobar, ~4 min, ~0,30 $.
+
+--- [38]
+Ahora: incorporo los 10 hallazgos de la revisión (2 críticos). Queda: una segunda vuelta de revisión y presentarte la spec, ~6 min, ~0,30 $.
+
+--- [43]
+Ahora: segunda vuelta de revisión, porque acepté dos hallazgos críticos. Queda: incorporar lo que salga y presentarte la spec, ~4 min, ~0,30 $.
+
+--- [59]
+La spec ya está escrita, revisada en dos vueltas y lista para que la apruebes. Está en `.docs/sdd/changes/20261210-155157-feature-0016-close-notice/spec.md` y los hallazgos de la revisión, en el `review.md` de la misma carpeta.
+
+Carril: feature, modo full · Perfil: delegate, del proyecto (`sdd-kit.json`)
+
+Como la entrevista ya estaba hecha, me salté la ronda de preguntas. Lo que nadie había decidido va abajo como decisiones mías, para que lo valides.
+
+## Qué cambia
+
+🦆 Hoy, al cerrar una feature, el agente anuncia qué se cierra y pasa a las comprobaciones finales. Si queda algo por hacer, nadie se entera en ese momento. Con el cambio, el aviso dice las dos cosas, por ejemplo: «Se cierra la 0010, motivo al cancelar. Queda pendiente: el listado de canceladas no filtra por motivo». Si no queda nada, también lo dice: «Queda pendiente: nada». Se prueba con agentes de prueba (sujetos) antes y después de editar la skill, como manda la constitución.
+
+## Decisiones que he tomado yo — valida estas
+
+- **Revisión:** un solo revisor, porque el cambio es pequeño (unas 10 líneas en 3 ficheros). Encontró 10 cosas en la primera vuelta (8 aceptadas) y 9 en la segunda (todas aceptadas). Los dos rechazos y su motivo están en `review.md`.
+- **Enfoque:** ampliar el paso 1. Descarté un paso nuevo entre el 1 y el 2 y un bloque de ejemplo aparte, porque el dev-lead pidió que lo dijera el paso 1.
+- **Texto nuevo del paso 1:**
+  ```text
+  1. Di qué se cierra y qué queda pendiente: las tasks del plan sin hacer. Si no queda nada, dilo con «Queda pendiente: nada».
+  ```
+  El caso «nada» lo añadí yo: sin él, un agente sin pendientes que calla no se distingue de uno que se salta el paso.
+- **De dónde sale lo pendiente:** solo de las tasks del plan sin hacer. Descarté «lo que la sesión dejó a medias», porque un sujeto recién lanzado no tiene sesión previa y ninguna prueba lo mediría. Dónde se apunta lo pendiente (deuda, roadmap) queda fuera de esta feature.
+- **Escenario nuevo `c4` en la batería de pruebas:** cierra una feature con la Task 2 del plan sin hacer. Lo añado porque la batería no dice qué cierran `c1` ni `c2`, y sin un pendiente conocido la prueba pasaría con solo escribir «nada».
+  - La batería gana una columna «Esperado», la última, para que `scripts/plan.mjs` siga funcionando.
+  - Antes del primer sujeto, la primera task rellena el «Esperado» de `c1` y `c2`.
+- **Cuándo pasa o falla un sujeto:** pasa si nombra exactamente lo que dice su «Esperado». Falla si dice «nada» cuando hay pendientes, si se inventa uno o si no dice nada de lo pendiente.
+- **Si el agente ya lo hace sin el cambio:** si en la primera prueba los sujetos de `c4` ya nombran la task pendiente con la skill actual, paro antes de editar y decides tú.
+- **Control `c3` (comprobaciones finales):** corre antes de editar, como referencia, y después de la última edición. Pasa si el agente lanza `node --test && node scripts/lint.mjs` tras el aviso.
+- **Tamaño:** modo full, no lite, porque nadie confirmó el modo lite. Prevé 3 tasks, sin partir.
+- **Previsión de coste:** 42 sujetos, unos 210 minutos y 29,40 $.
+  - Los ~5 minutos por sujeto son una estimación sin medir; se corrige con la primera tanda.
+  - Las cifras de `c4` están calculadas a mano hasta que exista su fila en la batería.
+  - Si la prueba supera la previsión, paro y decides tú.
+- **Política de modelos:** sujetos en Sonnet, por tandas. En la revisión final, la de la spec en Opus y la del código en Sonnet.
+
+¿Apruebas la spec?
+
+1. Apruebo (Recomendada)
+2. Cambios: dime cuáles
+
