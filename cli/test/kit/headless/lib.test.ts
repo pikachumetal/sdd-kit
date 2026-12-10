@@ -668,6 +668,15 @@ describe('Segundo turno y persona (lib.mjs)', () => {
     expect(results.map((event) => event.total_cost_usd)).toEqual([0.5, 1]);
   });
 
+  it('RESUME_SESSION lanza el primer turno sobre esa sesión, sembrada por el molde (feature 0399)', async () => {
+    const { subject, fs } = start({ DRY_RUN: '1', RESUME_SESSION: 'a7e38b19' });
+
+    await subject.launch('Sigue.');
+
+    const args = argsOf(fs);
+    expect(args.slice(-3)).toEqual(['--resume', 'a7e38b19', 'Sigue.']);
+  });
+
   it('TURN2 hace salir al sujeto con el código del segundo turno', async () => {
     let calls = 0;
     const { subject } = start({ TURN2: 'Sigue.' }, kitFs(), { claude: () => ({ code: ++calls === 2 ? 124 : 0 }) });

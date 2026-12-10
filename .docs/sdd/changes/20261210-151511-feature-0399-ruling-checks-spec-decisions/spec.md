@@ -170,7 +170,7 @@ Eso da ~2,5 $ por sujeto. Supuesto sin verificar: la tabla de precios de `sdd-ki
 
 | Tanda | Sujetos (batería) | $ |
 | --- | --- | --- |
-| RED | `rl1`, `rl2`, n = 3 → 6 sujetos × ~2,5 $ | 15 |
+| RED | `SCENARIOS="rl1 rl2" N=3` → `suma: 6 sujetos · coste previsto: 3.53 $ · sin precio medido: rl1, rl2 (a 0.59 $, la media de los escenarios medidos)`; sin precio propio, se mantiene ~2,5 $ por sujeto del contexto medido → 6 × ~2,5 $ | 15 |
 | Inválidos repetidos | reserva: 2 sujetos × ~2,5 $ | 5 |
 | GREEN | `rl1`, `rl2`, n = 3 → 6 sujetos × ~2,5 $ | 15 |
 | REFACTOR ×2 y relanzamiento | dos tandas a n = 1 (2 sujetos cada una) y un relanzamiento a n = 3 (6 sujetos) → 10 sujetos × ~2,5 $ | 25 |

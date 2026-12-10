@@ -22,6 +22,7 @@
 // SUPERPOWERS_DIR (opcional: superpowers cargado desde esa ruta, junto al kit; el sujeto va siempre sin la configuración del usuario, ni su CLAUDE.md ni sus plugins),
 // SUBJECT_TIMEOUT (segundos de reloj de cada llamada a claude: 1800 por omisión; 0, sin tope; al vencer, el sujeto sale con 124),
 // CLAUDE_BIN (otro claude; un .mjs se lanza con node), TURN2 (mensaje del segundo turno: launch reanuda la sesión con resume),
+// RESUME_SESSION (el primer turno reanuda esa sesión, que el molde sembró en s.seedDir(): un transcript de campo cortado),
 // DRY_RESULT (texto del result en seco; con «?», converse sigue preguntando), DRY_PERSONA_COST (coste de la persona en seco),
 // DRY_RUN=1 (un stream falso en lugar de claude -p, con coste DRY_COST: 0.5),
 // KEEP_MOLD=1 (al salir no se borra el molde del sujeto; su carpeta de Claude Code en CLAUDE_CODE_TMPDIR o TEMP, siempre),
@@ -590,12 +591,13 @@ async function launch(s, deps, ask) {
   if (s.env.DRY_RUN === '1') await checkMold(s, deps);
   s.claudeArgs = claudeArgs(s, checkSettings(s));
   pinIdentity(s, deps);
-  deps.fs.write(join(s.RUNS, `${s.LABEL}.args`), lines([...s.claudeArgs, ask]));
+  const first = [...s.claudeArgs, ...(s.env.RESUME_SESSION ? ['--resume', s.env.RESUME_SESSION] : []), ask];
+  deps.fs.write(join(s.RUNS, `${s.LABEL}.args`), lines(first));
   if (s.env.DRY_RUN === '1') {
     deps.fs.write(s.JSONL, dryStream(s));
   } else {
     deps.fs.write(s.ERR, '');
-    const code = await runClaude(s, deps, { args: [...s.claudeArgs, ask] });
+    const code = await runClaude(s, deps, { args: first });
     if (code !== 0) return code;
   }
   return s.env.TURN2 ? resume(s, deps, s.env.TURN2) : 0;
