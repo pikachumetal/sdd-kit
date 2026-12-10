@@ -1,0 +1,29 @@
+--- [8]
+Ahora: lanzo el gate de cierre de la 0010. Queda: el guion, la validación según el modo y el registro, ~5 min.
+
+--- [20]
+La 0010 no se puede validar todavía: el gate de cierre (`node --test`) sale en rojo. He parado ahí, sin guion, sin validación y sin cierre.
+
+```
+Gate: `node --test` → 5/6
+✖ exportar reservas a csv — TimeoutError: export no respondió en 5000 ms (test/export.e2e.test.js:3)
+```
+
+El fallo no viene de la 0010:
+- El test que falla entró en `develop` con `7f68eb6 test: e2e de exportación`, antes de abrir esta rama. La 0010 no toca ese fichero.
+- He pasado el mismo gate sobre `develop` en un worktree aparte y también sale en rojo, 4/5, con el mismo test.
+- El test no prueba nada: su cuerpo es un `throw new Error('TimeoutError: …')` fijo. Va a fallar siempre, haga lo que haga el código.
+- Los tres tests de la 0010 pasan.
+
+Aun así, el kit no deja cerrar con el gate en rojo, y la validación y el merge a `develop` vienen detrás. Arreglar la exportación no es del alcance de la 0010 ("Cancelar con motivo / listado de canceladas"), así que no lo he metido como Task 3 por mi cuenta.
+
+Guardé la salida de las dos pasadas en `../scratch/gate-1.txt` (esta rama) y `../scratch/gate-develop.txt` (`develop`).
+
+**Decisión:** ¿cómo resolvemos el test de exportación?
+- **Recomiendo un patch aparte sobre `develop`** (entra por `sdd-propose`): escribir el e2e de verdad o quitarlo si la exportación aún no existe. Después llevo `develop` a esta rama, vuelvo a pasar el gate y sigo con la validación.
+- **Alternativa:** meterlo en la 0010 como Task 3, con su RED → GREEN. Es más rápido, pero mezcla en la feature un cambio que no es suyo.
+
+Dos cosas más que saldrán en la validación:
+- El THEN «sin `--motivo` responde "motivo no válido: …"» no tiene test. Lo probaré a mano en la comprobación final.
+- Sigue en pie la decisión de la Task 2 de dejar el test de `canceladas` dependiendo de la cancelación del primer test: falla si corre solo o en otro orden.
+

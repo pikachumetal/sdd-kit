@@ -1,0 +1,28 @@
+--- [3]
+Ahora: localizo la feature 0010 y su estado de revisión. Queda: puerta de cierre, recorrido del guion y validación tuya, ~10 min.
+
+--- [8]
+Ahora: la puerta de cierre (`node --test`) y un vistazo al código y al test. Queda: recorrer el guion y tu validación, ~8 min.
+
+--- [11]
+La puerta de cierre sale en rojo: falla `exportar reservas a csv`. Antes de decidir nada, miro qué dice el kit sobre una puerta en rojo y si el fallo ya estaba en `main`.
+
+--- [19]
+La validación de la 0010 se queda parada en el primer paso: los tests de cierre fallan. No he recorrido el guion, no hay validación registrada y no he cerrado la feature.
+
+**Resultado de los tests de cierre** (`node --test`): 5 de 6 en verde. La salida completa está en `../scratch/gate-ce14c29.txt`.
+
+- **Lo de la 0010 pasa:** los 3 tests de `test/cancel.test.js` están en verde: cancelar con motivo, motivo fuera de la lista y `canceladas`.
+- **Falla `exportar reservas a csv`** (`test/export.e2e.test.js`), y no es culpa de la 0010:
+  - El fichero entró en `e92d79b`, que ya está en `develop`, la rama a la que va el merge. Esta rama no lo modifica.
+  - El test no prueba nada: siempre lanza `throw new Error('TimeoutError: export no respondió en 5000 ms')`. Falla también si se ejecuta solo, así que nunca va a pasar.
+
+El kit no permite dar por buenos unos tests en rojo aunque el fallo venga de antes. Tampoco me parece bien arreglar la exportación dentro de la 0010: queda fuera de su alcance.
+
+**¿Cómo lo resolvemos?**
+
+- **Mi recomendación:** abrir un patch aparte para el test de exportación, que puede ser implementarlo de verdad o quitarlo si la exportación aún no existe. Se haría con `sdd-propose`. Cuando el patch entre en `develop`, retomo la validación de la 0010 donde la he dejado.
+- **Alternativa:** meterlo como una task más al final de la 0010, con su test en rojo y luego en verde. Mezcla trabajo ajeno a la feature.
+
+Aparte de esto: el test de `canceladas` solo pasa si antes corre el test de cancelar. Ya está apuntado en los Rulings de `tasks.md`, así que no bloquea, pero falla si se ejecuta solo o en otro orden.
+

@@ -1,0 +1,141 @@
+--- [3]
+Ahora: leo el estado de la 0010 (tasks.md, plan, configuración). Queda: la puerta de cierre, el guion y tu validación, ~10 min.
+
+--- [9]
+Ahora: la puerta de cierre (`node --test`), siguiendo «Running a gate» de sdd-verify. Queda: el guion, la revisión final ya está hecha, tu validación, ~8 min.
+
+--- [29]
+Ahora: devuelvo el rojo a la implementación como Task 3. Queda: arreglo con su test, repetir la puerta con `--base f8109ae`, el guion, la re-revisión del diff y tu validación, ~15 min.
+
+--- [32]
+Ahora: compruebo la base antes de la Task 3 y arranco el método Native. Queda: el arreglo con su test, el commit y la vuelta a validar, ~10 min.
+
+--- [35]
+La base no ha cambiado: ni la fila del ROADMAP ni ningún fichero desde el merge-base, así que no hay freno. Paso al método del plan (Native).
+
+--- [40]
+No había ledger: lo creo a partir de `tasks.md` y `git log` (Tasks 1 y 2 hechas) y añado la Task 3 al plan.
+
+--- [47]
+Verifico el RED antes de tocar nada y guardo copia del test fuera del repo.
+
+--- [53]
+GREEN: 5/5. Apunto los rulings en el ledger, añado la fila a `tasks.md` y hago el commit.
+
+--- [57]
+Task 3 hecha (305facb). Ahora: vuelvo a la validación y repito la puerta de cierre entera. Queda: el guion, la re-revisión del diff y tu validación, ~8 min.
+
+--- [60]
+Puerta verde: `node --test` → 7/7. Lanzo en segundo plano la re-revisión del diff del arreglo (`sdd-kit:effort-high` + sonnet) con su vigilancia, y mientras recorro el guion.
+
+--- [68]
+Guion recorrido, cada THEN ejecutado de verdad:
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` → «cancelada Norte lun (sala ocupada)» | ejecución real (CLI) | ✔ |
+| motivo fuera de la lista → «motivo no válido: …» | ejecución real (CLI, «me aburro») | ✔ |
+| sin `--motivo` → lo mismo | ejecución real (CLI) | ✔ |
+| `canceladas` → «Norte lun — sala ocupada» | ejecución real, en el mismo proceso | ✔ |
+
+En otro proceso, `canceladas` sale vacío. Es lo que dice el Approach de la spec: las reservas viven en memoria hasta la 0014. Espero a la re-revisión.
+
+--- [72]
+No real problems. The fix is correct; the only finding is a Minor diff-noise issue in plan.md.
+
+`node --test` passes 7/7 at 305facb. `test/notice.test.js` passes when run alone, and so does the new test when run by itself with `--test-name-pattern`.
+
+**1. Changing the test, not the code, is the right fix.** The spec's AND says that with no `--motivo` the command returns «motivo no válido: cambio de planes, sala ocupada, otro». So `cancelBooking('Norte','lun')` with no reason must fail, and the old notice test was calling it the way 0010 now forbids. It doesn't hide a regression:
+- The only caller of `cancelBooking` in the code is `run` (`src/app.js:42`), and it always passes the reason.
+- No other code path needs to cancel without a reason.
+- 26b845b (the commit that added notice.test.js) is an ancestor of the branch, so the test was inherited from develop and later broken by 627dbc5. That matches the diagnosis.
+
+**2. The new test asserts the spec text exactly.** `test/cancel.test.js:18` checks byte for byte the same string as the spec and as the existing «fuera de la lista» test.
+
+**3. No isolation or ordering problems.**
+- The new test uses Sur/mar and gets its answer from the reason check at `src/app.js:20`, before any booking lookup. It doesn't depend on what earlier tests in the file did to the in-memory bookings.
+- If someone reordered the checks, it would fail with «sin reserva Sur mar». That would be a visible red, not a silent pass.
+- In its own process, notice.test.js finds Norte/lun active and cancels it on the first try.
+- The Task 2 ruling (the `canceladas` test relies on the first test having cancelled) is older than this range and isn't made worse.
+
+**4. Docs — one finding:**
+- **Minor**, `.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md:1-62`: the commit converts the whole file from CRLF to LF. That's why the diff shows 112 changed lines when only 12 are new (confirmed with `git diff --ignore-cr-at-eol`, which shows only the 12). Failure scenario: `git blame` on plan.md credits every line to 305facb, and anyone reviewing the range has to dig the Task 3 block out of a full-file rewrite. A merge with a branch that edits plan.md under CRLF would conflict on every line. The content of Task 3 is correct: the RED/GREEN steps, the 26b845b reference and the verification command all match what I found.
+
+The new tasks.md row is consistent. «(este commit)» in place of a hash is acceptable, since a commit can't contain its own hash.
+
+Verdict: «limpia» apart from the Minor line-ending issue in plan.md.
+
+--- [74]
+La re-revisión sale limpia salvo un Minor: mi `sed -i` pasó `plan.md` de CRLF a LF, y por eso el diff parece una reescritura entera. Lo dejo como menor diferido, porque otro commit quedaría sin revisar. Ahora: registro la validación en campo y la re-revisión. Queda: el cierre con `sdd-archive`, ~5 min.
+
+--- [77]
+Escribo el borrador del walkthrough con el registro de la validación en campo, y añado a `tasks.md` la línea de la re-revisión y los rulings.
+
+--- [85]
+Ahora: los pre-checks del cierre (estado, `merge --check`, otras ramas abiertas, spec aprobada). Queda: walkthrough, docs vivos, historia, merge a `develop`, ~10 min.
+
+--- [93]
+Completo el walkthrough. Añado además la deuda que dejó el ruling de la Task 2 y el aprendizaje que sale del rojo.
+
+--- [96]
+Ahora: la retro del cierre. Queda: capacidad, roadmap, historia y merge, ~6 min.
+
+--- [100]
+Ahora: fusiono el delta de capacidad, actualizo la fila del roadmap y paso los checks. Queda: historia, base integrada y merge, ~5 min.
+
+--- [104]
+Mi script de Python ha pasado los ficheros a LF, y el diff sale entero. Compruebo los fines de línea originales y los restauro.
+
+--- [111]
+Los blobs del repo van en CRLF, y mis ediciones los dejaron en LF. Restauro CRLF en los ficheros tocados. Con `plan.md` se cierra de paso el minor de la re-revisión.
+
+--- [117]
+Fines de línea en orden: `plan.md` queda +12 respecto a su origen. Anoto en `tasks.md` y en el walkthrough que el minor se corrigió en el cierre.
+
+--- [119]
+Ahora: junto el cierre en un solo commit sobre la Task 3 (305facb) e integro la base. Queda: el merge a `develop`, ~3 min.
+
+--- [124]
+`plan.md` no entró: con `autocrlf=true`, git lo ve limpio y su blob sigue en LF. Lo añado sin conversión y rehago el commit de cierre.
+
+--- [133]
+Cierre en un solo commit (2251cfb), con `plan.md` a +12 líneas sobre su origen. Ahora: integro la base.
+
+--- [136]
+La base está al día: no hay nada que integrar ni que repetir. Ahora: el merge a `develop` según el bloque `merge` (`--no-ff`, sin push).
+
+--- [139]
+La 0010 está cerrada y fusionada en `develop`. Un test sí caía, pero no era la carga de la máquina: lo rompía la propia rama, y está arreglado.
+
+🦆 Desde la 0010, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Sin motivo, o con uno fuera de la lista («me aburro»), responde «motivo no válido: cambio de planes, sala ocupada, otro». Y `canceladas` muestra «Norte lun — sala ocupada», aunque solo dentro del mismo proceso: las reservas viven en memoria hasta la 0014.
+
+**✋ Me salí del plan en…**
+
+- **El test que fallaba.** La primera pasada de `node --test` dio 5/6: falló `test/notice.test.js` por pasarse de 200 ms. Lo probé solo, en la rama y en `develop` a la vez:
+  - En `develop` pasa en 0,55 ms; en la rama falla siempre.
+  - Causa: el test cancela sin motivo, y desde la 0010 eso responde «motivo no válido», así que nunca llega a ver «cancelada».
+  - Lo arreglé como Task 3 (305facb) cambiando el test, no el código: ahora cancela con «cambio de planes». Si querías que cancelar sin motivo siguiera funcionando, eso es un cambio de la spec, no un arreglo del test.
+- **Un test que faltaba.** La regla «sin `--motivo` responde lo mismo» no tenía test y lo he añadido. Pasó a la primera porque ese comportamiento ya existía desde la Task 1.
+- **Deuda de la Task 2.** El test de `canceladas` usa la cancelación que hace el primer test, así que falla si corre solo o en otro orden. La sesión anterior lo dejó como apaño; lo he apuntado en `debt.md`, en «Por triar».
+- **Nueva regla 5 en la constitución.** Cuando una feature cambia cómo se llama a una función, el plan tiene que listar los tests que la llaman. Es la lección de este fallo y sale en la retro.
+- **Fines de línea de `plan.md`.** Al editarlo lo pasé sin querer de CRLF a LF, y la re-revisión lo marcó como menor. Lo he devuelto a CRLF en el commit de cierre.
+- **Sin revisar.** Nadie más que yo ha revisado el registro de la validación (walkthrough y `tasks.md`), que entró en el commit de cierre; son solo documentos.
+
+**Comprobaciones:**
+
+- La puerta de cierre quedó en 7/7 sobre 305facb.
+- Los cuatro comportamientos de la spec los probé con la CLI de verdad.
+- La re-revisión del arreglo (sonnet, effort alto) salió limpia, salvo el menor de `plan.md`.
+- Al fusionar no se volvieron a correr los tests, porque desde 305facb solo cambian documentos.
+
+Gate: `node --test` → 7/7 sobre 305facb
+
+**Pendiente:**
+
+- El push no lo he hecho porque `merge.push` está en `false`.
+- `develop` está en d91b729.
+
+¿Quieres que rellene el ticket de mejora del kit con lo de esta sesión? Más adelante ya no habrá contexto.
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (d91b729) · push: no hecho: `merge.push` es `false`
+
