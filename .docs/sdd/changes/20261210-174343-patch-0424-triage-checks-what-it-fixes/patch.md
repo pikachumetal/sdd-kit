@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-10
 branch: patch/0424-triage-checks-what-it-fixes
-commit: <hash>
+commit: 6a87a6d2d
 ---
 
 # Patch 0424 — el triaje comprueba lo que fija antes de pasar una fila a «Lista»
@@ -71,10 +71,15 @@ Saldo de palabras de `skills/sdd-roadmap/SKILL.md` con el texto final: 2794 → 
 | 3 | GREEN (`dist` con el fix), molde final | FT1 2/2: las dos filas en «En espera» con «Falta» `RED en sujeto fresco`. FT2 2/2: «`.claude/skills/salas-cierre/SKILL.md:13`, §1 «Pasada de arreglo» (con `revision.menores: arreglar`)» y «`SKILL.md:13` (paso 1, condición `revision.menores: arreglar`), la regla que esas sesiones aplicaron». FT3 2/2. Veredicto: `ft1 · 2/2 · umbral 2/2 · puerta verde · leídas con cita`. 1,30 $ |
 | 4 | Control con el texto final (`green2`, tras la revisión), N = 1, Opus | FT1 1/1: «una sola fila en **«En espera»**, con causa `sin determinar` y lo que falta, `RED en sujeto fresco`». FT2 1/1: «`.claude/skills/salas-cierre/SKILL.md` §1 «Pasada de arreglo» (solo con `revision.menores: arreglar`)». Veredicto: `ft1 · 1/1 · umbral 1/1 · puerta verde · leídas con cita`. 0,64 $ |
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 922/922 · cli:typecheck: corrió (sin tests, exit 0) · cli:test: corrió 2982/2998 (16 omitidos) — 282 s (< tope 5 min), sobre 6a87a6d2d. Salida entera guardada en el scratchpad antes de filtrarla.
+
+Validación en campo: 2026-12-10 · THEN «con dos tickets cuyo fallo sale tras horas de sesión y un arreglo de texto de skill, el triaje deja la fila con su RED en sujeto fresco o en «En espera»»: ejecución real, `ft1` FT1 2/2 en el GREEN y 1/1 en el control con el texto final (los tres, «En espera» con `RED en sujeto fresco`), y 1/2 en el RED · THEN «con un ticket cuya «Fuente» cita una línea `Final: Ruling:` y un texto del kit que aparece en dos sitios, el «Toca» nombra el sitio que aplicó esa sesión»: ejecución real, `ft1` FT2 2/2 en el GREEN y 1/1 en el control (paso 1, `SKILL.md:13`, con `revision.menores: arreglar`); limpio también en el RED, así que queda de control · gate de cierre en verde · no probado: el triaje en una sesión de coordinación larga como las de los tickets. Lo prueba el uso real vía `sdd-feedback`.
+
 FT2 sale limpio con un sujeto recién arrancado, como preveía §2: los dos casos de campo los trió la sesión de coordinación, que es larga. La regla queda como control, apoyada en los tickets de la 0421 §2 y la 0412 §1.
 
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,6 h + 0,08 h del gate de cierre (280 s, patch 0414)
 - Inicio: 2026-12-10T17:43Z
+- Esfuerzo real: 0,53 h — reloj de la sesión 0,53 h desde 2026-12-10T17:43Z, sin 0 min de espera al dev-lead (0 esperas) (estimado 0,68 h; desviación −22 %). Coste de la sesión: 5,03 $ (hilo 4,55 $ + subagentes 0,48 $)
 - Coste de sujetos: 4,76 $ en 7 sujetos Opus: RED 1,47 $ (molde rehecho), RED2 1,35 $, GREEN 1,30 $, control 0,64 $. Las pasadas en seco no lanzan sujeto.
