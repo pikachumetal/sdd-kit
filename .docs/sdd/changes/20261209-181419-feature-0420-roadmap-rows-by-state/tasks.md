@@ -9,6 +9,7 @@ Registro vivo. Estado y commit por task.
 | 3 — `roadmap publish` ordena antes de commitear | hecha | 954eb4457 |
 | 4 — Plantilla, skills y migración | hecha | 043af2b94, 9d5d4e4c9 |
 | 5 — Escenarios a9 y wn3 con el orden nuevo (fix de la validación) | hecha | 622cbbfb5, 3e634d9d5, 41b8b71f7 |
+| 6 — Molde `salas3-current` de `sdd-upgrade` en la última migración (fix del cierre) | hecha | 530c055df, a546a187b, ac4ef6426 |
 
 ## Revisión final
 
@@ -22,6 +23,11 @@ Re-revisión: 5f3e4a065..e3247708d, sdd-kit:effort-high + opus, All findings add
 - Minors del eje Código no arreglados (ruling, en pie): ciclo de módulos `sort.ts`↔`now-next-later.ts` (romperlo movería `HEADER`/`kindOf`, que importan 6 ficheros; acoplamiento intencional por la fuente única de orden, R1; funciona por import en tiempo de llamada); duplicación bajo el umbral de 3 del bloque read/sort/write entre `verbs.ts` y `publish.ts`; `sort` da `ENOENT` crudo ante una ruta mala (publish ya guarda su uso real); builder de roadmap repetido en 4 tests; nits de `SECTION_LABEL`/ternario; el test de la migración solo comprueba cadenas (el segundo test del fichero cubre el comportamiento). Coste si está mal: deuda de mantenimiento interna; sin efecto para quien usa la herramienta.
 
 Re-revisión (turno de fix, Task 5): 622cbbfb5..41b8b71f7, sdd-kit:effort-high + sonnet — 1 Important (`onlyRow0010` rompía los moldes de rc1, rc2 y rn1) arreglado en 41b8b71f7 y confirmado; 1 Minor (descripción de `reservas-300`) arreglado.
+Re-revisión (turno de fix, Task 6): 85f71ca22..a546a187b, sdd-kit:effort-high + sonnet — correcto; 1 Minor (literal de versión) arreglado en ac4ef6426, sin revisión propia.
+
+- Task 6: Ruling: el rojo de `molds.test.ts` (`salas3-current`) era de la rama, no de carga: la sesión de revisión lo dio por flaky; lo destapó la suite tras el merge de sincronización — coste si me equivoco: ninguno, el test pasa.
+- Task 6: Ruling: «Camino crítico» (patch 0412, llegado con la base) corrió tras el cierre y el merge de sincronización; el borrado de los tres tests `fuera:` va en 85f71ca22 — coste si me equivoco: el borrado no está en el commit de cierre.
+- Task 6: Ruling: ac4ef6426 aplica literal la propuesta del revisor (`putKitMarker`) sin revisión propia — coste si me equivoco: un fallo en el molde de r1; los 19 tests de moldes de `sdd-upgrade` están en verde.
 
 ### Del ledger
 

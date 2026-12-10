@@ -24,6 +24,8 @@ created: 2026-12-09
   - `skills/sdd-upgrade/references/migrations/v3.1.0.md` (nuevo): corre `sdd roadmap sort ROADMAP.md`; si aborta, para y remite a `sdd roadmap check`. Nº de versión por confirmar en el corte de la release.
   - `ROADMAP.md` del repo reordenado con el verbo nuevo (dogfood, R3).
 - **Baterías** (Task 5, commits 3e634d9d5, 41b8b71f7): en `a9` de `sdd-archive` la 0010 nace `⏳` en Next con su rama abierta (`onlyRow0010(true)`, solo en `reservas-300`) y el cierre la lleva a Now con `sort`; en `wn3` de `sdd-roadmap` la 0019 pasa a `⏳ Ana` y queda primera tras `sort`. La medida A/B, en campo.
+- **Molde `salas3-current` de `sdd-upgrade`** (Task 6, commits a546a187b, ac4ef6426): toma la versión del kit con `putKitMarker`; con la migración `v3.1.0` se quedaba en 3.0.6 y `molds.test.ts` daba rojo.
+- **Tests de feature borrados** (85f71ca22): los tres de `publish` ordena, que `kit:critical-path` da `fuera:`.
 - **Capacidad** `roadmap`: `sdd capability merge` aplicó el delta (4 ADDED, 1 MODIFIED, 5 «Reglas de la capacidad» sustituidas). Sin commitear; lo integra el cierre.
 - Filas de deuda que salda la 0420: ninguna (brief «Salda: —»).
 
@@ -61,6 +63,10 @@ created: 2026-12-09
 - **Task 5** — base movida en `ROADMAP.md` y en la batería de `sdd-archive`, sin solape con las líneas de la task — coste: conflicto en el merge de sincronización.
 - **Task 5** — R4 sin respuesta del dev-lead: queda como está; la 0019 `⏳ Ana` es la fila con persona de wn3 — coste: otra fila si el dev-lead la quería distinta.
 - **Compactación** en las Tasks 4 y 5: se siguió con Native.
+- **Task 6** — el rojo de `molds.test.ts` (`salas3-current`) era de la rama: la sesión de revisión lo dio por flaky en el gate y lo destapó la suite tras el merge de sincronización — coste: ninguno, arreglado.
+- **Task 6** — «Camino crítico» (llegó con la base, patch 0412) corrió tras el cierre y el merge de sincronización; el borrado de los tests `fuera:` va en su propio commit — coste: el borrado no está en el commit de cierre.
+
+✋ sin revisar: ac4ef6426 — `salas3-current` usa `putKitMarker` en vez del literal `3.1.0`; aplica la propuesta del revisor de la Task 6.
 
 ## 4. Verificación
 
@@ -86,7 +92,7 @@ created: 2026-12-09
 
 ### 4.3 Residuales / deuda generada
 
-- Rojos del gate por carga de la máquina (~20 `claude.exe` concurrentes): ya cubiertos por la deuda 0400/0408; van al ticket.
+- Rojos del gate por carga de la máquina (~20 `claude.exe` concurrentes): ya cubiertos por la deuda 0400/0408; van al ticket. Uno de ellos, `molds.test.ts` (`salas3-current`), era de la rama: Task 6.
 - A/B de `a9` y `wn3` sin medir: validación en campo.
 
 ## 5. Aprendizajes
