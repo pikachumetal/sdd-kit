@@ -207,6 +207,22 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - [ ] **Step 5: Verificación** — los comandos de «Verificación».
 - [ ] **Step 6: Commit** — `feat(cli): spec measured lee también las líneas Entra del Scope`.
 
+### Task 4 — fallo de validación: §1 dice qué hacer con la salida de `spec measured`
+
+**Tras**: Task 3 y la pasada de fix `aa587fd`
+**Modelo**: la sesión (Native).
+**Tests RED**: `mr2-2` de `control-fix/` (kit en `a9136a7`): el repaso corrió el verbo, que listó `aviso-cierre · c1`, y la spec final no tiene la fila (MR2-A y MR2-B rojas).
+
+**Superficies**: skill
+**Verificación**: desde `cli/`, `pnpm exec vitest run test/kit/word-budget.test.ts test/kit/measured-rules.test.ts` → todos en verde; `node cli/bin/sdd.js spec words --artifact <spec.md>` cumple; lenta: `mr2` ×2 con `PHASE=control-fix2`, MR2-A y MR2-B leídas en 2/2.
+
+**Ficheros**: modificar `skills/sdd-spec-approval/SKILL.md` (§1) y su `dist/`.
+
+- [ ] **Step 1: Texto** — en «What is retired or changes form», tras la orden de `spec measured`: «with a row in «Reglas medidas que se mueven» per moving candidate»; sale «The reviewers read the spec after this pass, not instead of it.» (el Overview ya fija el orden y ninguna batería lo mide). Saldo conjunto de la feature: −1.
+- [ ] **Step 2: Build y verificación** — `moon run kit:build`, los comandos de «Verificación» menos la lenta.
+- [ ] **Step 3: Commit** — `fix(skills): el repaso deja la fila de cada candidata de spec measured`.
+- [ ] **Step 4: Re-revisión del diff** (`sdd-kit:effort-high` + `sonnet`) y lenta.
+
 ---
 
 ## Estimación y esfuerzo

@@ -174,8 +174,9 @@ Las dos las mide `cli/test/kit/word-budget.test.ts` en la suite; `sdd task done`
 | GREEN | ninguno nuevo — el comportamiento lo lleva el verbo (Vitest) y `measured-rules.test.ts`; §1 solo gana una frase | 0 |
 | REFACTOR ×2 y relanzamiento | ninguno | 0 |
 | Controles | `SCENARIOS="mr2 co9 co7 co8 t1" N=2 node tests/headless/battery.mjs plan tests/batteries/sdd-propose/battery.md` → `suma: 10 sujetos · coste previsto: 7.47 $` — `mr2` (el repaso llena «Reglas medidas» con el verbo), `co9` (§1 editado) y sus controles `co7`, `co8`, `t1` | 7.47 |
-| Medición tras la revisión final | — (la cubre el control si la pasada de fix toca §1 o `spec-template.md`) | 0 |
-| Suma | 10 sujetos | 7.47 |
+| Medición tras la revisión final | `mr2` ×2 (`PHASE=control-fix`): la pasada de fix `aa587fd` reescribió la frase de `spec-template.md`; aprobado por el dev-lead («1 · Apruebo las dos y relanzas `mr2` ×2», ~2 $) | ~2 |
+| Relanzamiento tras la Task 4 | `mr2` ×2 (`PHASE=control-fix2`): `mr2-2` de `control-fix` dejó sin fila la candidata que el verbo listó; §1 pasa a decir qué hacer con la salida (aprobado por el dev-lead, «1 · Arreglo en §1 y relanzo `mr2` ×2», ~1,6 $) | ~1,6 |
+| Suma | 14 sujetos | ~11,1 |
 
 ## Enmiendas
 
@@ -189,3 +190,4 @@ Las dos las mide `cli/test/kit/word-budget.test.ts` en la suite; `sdd task done`
 | Àngel Delgado | 2026-12-10 | aprobada (opción «1 · Apruebo») |
 | Àngel Delgado | 2026-12-10 | enmienda 2026-12-10 aprobada (opción «1 · Apruebo la enmienda») |
 | Àngel Delgado | 2026-12-10 | enmienda de la revisión final aprobada (opción «1 · Apruebo las dos y relanzas `mr2` ×2») |
+| Àngel Delgado | 2026-12-10 | Task 4 y relanzamiento de `mr2` ×2 aprobados (opción «1 · Arreglo en §1 y relanzo `mr2` ×2») |
