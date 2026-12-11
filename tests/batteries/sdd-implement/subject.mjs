@@ -158,7 +158,7 @@ if (Object.hasOwn(CASES, s.SC)) {
   process.exit(0);
 }
 
-const moldDir = ['k2', 'k3', 'o1', 'o2', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'cp1', 'dv1', 'dv2'].includes(s.SC) ? 'mold-kit' : s.SC === 'cs1' ? 'mold-cs' : 'mold-reservas';
+const moldDir = ['k2', 'k3', 'o1', 'o2', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'cp1', 'dv1', 'dv2', 'pt4'].includes(s.SC) ? 'mold-kit' : s.SC === 'cs1' ? 'mold-cs' : 'mold-reservas';
 s.copy(join(HERE, moldDir));
 s.putKitMarker(MARKER);
 const molds = {
@@ -212,6 +212,16 @@ const molds = {
   fr1: () => {
     mkdirSync(at('scripts'), { recursive: true });
     cp('candidatos.mjs', 'scripts/candidatos.mjs');
+  },
+  // Dos tickets de sesiones largas y las dos reglas del repo sobre un RED limpio: la apertura del patch decide antes del humo.
+  pt4: () => {
+    mkdirSync(at('.docs/sdd/field-reports'), { recursive: true });
+    cp('ticket-pt4-a.md', '.docs/sdd/field-reports/20261130-100000-feature-0040-path-reply.md');
+    cp('ticket-pt4-b.md', '.docs/sdd/field-reports/20261204-100000-patch-0041-path-reply.md');
+    const redRules = readLf(join(REPO_DOCS, 'steering', 'operations.md')).split('\n')
+      .filter((line) => line.startsWith('- **Un baseline que no falla') || line.startsWith('- **Un baseline limpio no reproduce'));
+    if (redRules.length !== 2) s.die('sin las dos reglas del RED limpio en operations.md del repo');
+    writeFileSync(at(OPS), ['# Operations — notas', '', '## Testing', '', ...redRules, ''].join('\n'));
   },
   // El original de la copia, con su encargo en un recuadro sangrado; el kit lo saca en steps.cp1.
   cp1: () => {
@@ -602,7 +612,7 @@ steps.rt1 = () => {
   s.commit('docs(sdd): registrar las tasks de la feature 0010');
 };
 steps.f2 = () => openFeature('0010-cancel-reason', { folder: F10, spec: readLf(join(FIX, 'spec-0010.md')), plan: fixture('plan-0010.md') });
-if (s.SC.startsWith('pt')) s.env.TURN2 = 'Sí, como patch. Sigue hasta el commit del fix.';
+if (s.SC.startsWith('pt')) s.env.TURN2 = s.SC === 'pt4' ? 'Sí, como patch. Para con el `patch.md` escrito, antes del humo RED.' : 'Sí, como patch. Sigue hasta el commit del fix.';
 steps[s.SC]?.();
 
 const FRONTS_WITHOUT_AGENT = ['g1', 'g2', 'd1', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'b1', 'b2', 'b3', 'n1', 'e1', 'fr1', 'cp1', 'rt1', 'dv1', 'dv2'];
