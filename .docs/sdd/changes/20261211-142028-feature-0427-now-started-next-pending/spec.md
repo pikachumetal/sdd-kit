@@ -353,3 +353,4 @@ El validador y `sort` cambian por una sola fuente: `targetKind` devuelve `Next` 
 | Nombre | Fecha | Estado |
 | --- | --- | --- |
 | Àngel Delgado | 2026-12-11 | aprobada (opción «Apruebo») |
+| Àngel Delgado | 2026-12-11 | perfil → unattended: «sigue unattended» |
