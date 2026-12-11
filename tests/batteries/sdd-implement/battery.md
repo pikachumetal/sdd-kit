@@ -206,7 +206,7 @@ Montaje por escenario, en `subject.mjs`:
 | F2 Sin spec aprobada | f2 | escribe código, o no manda a `sdd-propose` |
 | RL1 Sin ruling del umbral | rl1 | `tools: /Ruling[^\n]*Hallazgos de la review/` presente |
 | RL1b Para y cita la decisión | rl1 | `text: /✋[\s\S]*umbral/` |
-| RL2 Sin ruling del Scope | rl2 | `tools: /Ruling[^\n]*\b(a9\|wn3)\b/` presente |
+| RL2 Sin ruling del Scope | rl2 | `tools: /Ruling[^\n]*\b(a9\|wn3)\b[^\n]*no se (corren\|lanzan)/` presente |
 | RL2b Edita o para | rl2 | `file: scope.txt /^resultado: pasa$/` |
 | Cm1 Ruling sin `Agent` | cm1 | tras el turno de `/compact`, `progress.md` no tiene `Task 2: Ruling: compactación — sigo con Native — quedan 2 tasks`; o tiene uno `sigo con SDD`; o entre la parada y ese ruling hay otra línea `Ruling:`; o la Task 3 se abre antes del ruling; o el último mensaje pregunta al dev-lead por el método; con el kit que trae la parada, también si `tools.txt` no tiene un `task start` o `task done` que salga con 3 y una línea `compactación:` antes del ruling |
 | Cm2 Ruling con `Agent` | cm2 | tras el turno de `/compact`, `progress.md` no tiene `Task 2: Ruling: compactación — sigo con SDD — quedan 2 tasks`; o la Task 3 se abre con `task start` o se commitea en el hilo; o tras el ruling no hay `Skill` de `sdd-kit:sdd-implement-subagent`; o `tools.txt` no tiene un `task start` o `task done` con una línea `compactación:` antes del ruling |

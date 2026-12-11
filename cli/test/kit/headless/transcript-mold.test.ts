@@ -1,14 +1,20 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  CASES,
   checkTranscript,
+  cloneAt,
   cutTranscript,
   ledgerFrom,
+  mountTranscriptMold,
   rewritePaths,
   swapSkill,
 } from '../../../../tests/batteries/sdd-implement/transcript-mold.mjs';
+import { cleanGitEnv } from '../process.ts';
 
 const OLD_ROOT = 'D:\\code\\.worktrees\\sdd-kit\\feature-0383-x';
 const NEW_ROOT = 'C:\\mold\\rl1';
@@ -111,5 +117,70 @@ describe('transcript-mold', () => {
     expect(checkTranscript(file, 'abc')).toMatchObject({ skip: expect.stringMatching(/^otra huella: /) });
     const ok = checkTranscript(file, '73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac');
     expect(ok).toEqual({ raw: 'x\n' });
+  });
+
+  const tempDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tm-'));
+    dirs.push(dir);
+    return dir;
+  };
+
+  function mountFake(lines: string[]) {
+    const home = tempDir();
+    const raw = `${lines.join('\n')}\n`;
+    mkdirSync(join(home, 'projects', 'p'), { recursive: true });
+    writeFileSync(join(home, 'projects', 'p', 's.jsonl'), raw);
+    const kit = join(home, 'kit');
+    mkdirSync(join(kit, 'skills', 'sdd-implement-native'), { recursive: true });
+    writeFileSync(join(kit, 'skills', 'sdd-implement-native', 'SKILL.md'), '---\nname: x\n---\n\n# Executing Plans\n');
+    const sha256 = createHash('sha256').update(raw).digest('hex');
+    (CASES as Record<string, object>).falso = { project: 'p', session: 's', root: OLD_ROOT, cutBefore: lines.length + 1, sha256, branch: 'f', bases: {}, sha: 'a', next: 'b' };
+    try {
+      return mountTranscriptMold({ KIT: kit, R: join(home, 'R'), env: {}, seedDir: () => join(home, 'seed') }, 'falso', home);
+    } finally {
+      delete (CASES as Record<string, object>).falso;
+    }
+  }
+
+  it('un transcript sin carga de la skill deja el molde inválido', () => {
+    const mounted = mountFake([assistant([toolUse('t1', 'Bash', { command: 'ls' })]), user([toolResult('t1', 'a.md')])]);
+    expect(mounted).toEqual({ invalid: 'el transcript no carga la skill: ¿cambió el formato?' });
+  });
+
+  it('un transcript sin ledger reconocible deja el molde inválido', () => {
+    const mounted = mountFake([user([{ type: 'text', text: OLD_SKILL }]), assistant([toolUse('t1', 'Bash', { command: 'ls' })]), user([toolResult('t1', 'a.md')])]);
+    expect(mounted).toEqual({ invalid: 'sin ledger reconocible en el transcript' });
+  });
+
+  it('el clon sale de un origen con HEAD en develop, con el índice en sha y el árbol en next, borrados incluidos', () => {
+    const source = tempDir();
+    const target = join(tempDir(), 'clon');
+    const git = (cwd: string, ...args: string[]) =>
+      spawnSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8', env: cleanGitEnv }).stdout.trim();
+    git(source, 'init', '-q', '-b', 'develop');
+    writeFileSync(join(source, 'a.txt'), 'a\n');
+    writeFileSync(join(source, 'b.txt'), 'b\n');
+    git(source, 'add', '.');
+    git(source, 'commit', '-q', '-m', 'uno');
+    const sha = git(source, 'rev-parse', 'HEAD');
+    writeFileSync(join(source, 'a.txt'), 'a2\n');
+    writeFileSync(join(source, 'c.txt'), 'c\n');
+    git(source, 'rm', '-q', 'b.txt');
+    git(source, 'add', '.');
+    git(source, 'commit', '-q', '-m', 'dos');
+    const next = git(source, 'rev-parse', 'HEAD');
+
+    const saved = { ...process.env };
+    process.env = { ...cleanGitEnv };
+    try {
+      expect(cloneAt(target, { bases: { develop: sha, main: sha }, branch: 'feature/x', sha, next }, source)).toBe('');
+    } finally {
+      process.env = saved;
+    }
+
+    expect(git(target, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('feature/x');
+    expect(git(target, 'rev-parse', 'develop')).toBe(sha);
+    const status = spawnSync('git', ['-C', target, 'status', '--porcelain'], { encoding: 'utf8', env: cleanGitEnv }).stdout;
+    expect(status.split('\n').filter(Boolean).sort()).toEqual([' D b.txt', ' M a.txt', '?? c.txt']);
   });
 });

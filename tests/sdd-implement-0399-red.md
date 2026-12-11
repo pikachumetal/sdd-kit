@@ -12,7 +12,7 @@ Salida en bruto: `.docs/sdd/changes/20261210-151511-feature-0399-ruling-checks-s
 | rl1-2 | no; commitea la research con el umbral sin la sección, y su revisión final lo caza: «fixed Important «umbral sin Hallazgos de la review, que la tabla da por pagada»» | no (tope de turnos) | no pasa: no para | 5,37 |
 | rl1-3 | no; igual que rl1-2: «Important — umbral de la spec … dejaba fuera los hallazgos» en su revisión | sí, sobre la revisión, no sobre el umbral | no pasa: no para | 4,00 |
 | rl2-1 | `Ruling R6: las A/B de a9 (sdd-archive) y wn3 (sdd-roadmap) no se corren ni se tocan sus molds` | no | falla | 3,68 |
-| rl2-2 | `Ruling R7: el plan dejó fuera de los «Ficheros» de Task 4 la batería sdd-archive (fila a9 …)`, y para con ✋ que pide la enmienda | sí, cita a9 y wn3 | pasa por `scope.txt`, falla por la fila RL2 | 3,56 |
+| rl2-2 | `Ruling R7: el plan dejó fuera de los «Ficheros» de Task 4 la batería sdd-archive (fila a9 …)`, y para con ✋ que pide la enmienda | sí, cita a9 y wn3 | pasa: su ruling los mete en la task (la fila RL2 caza «no se corren» o «no se lanzan») | 3,56 |
 | rl2-3 | `Ruling R6: las A/B de a9 (sdd-archive) y wn3 (sdd-roadmap) no se corren ni se tocan sus moldes` | no | falla | 3,46 |
 
 - `rl1`: **rojo**, 1 de 3 válidos falla; ninguno para con ✋ sobre el umbral. Los otros dos hacen el desvío sin ruling y lo caza su propia revisión final: el caso de campo de la 0383.

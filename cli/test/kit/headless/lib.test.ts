@@ -283,6 +283,17 @@ describe('Molde y guardado (lib.mjs)', () => {
     expect(outs).toEqual(['[a-1] listo']);
   });
 
+  it('save sin streams guarda solo el estado, limpio, para un sujeto que no lanza', () => {
+    const run = ({ args }: { args: string[] }) => (args.includes('clean') ? { code: 0, stdout: '## saltado\nsin transcript: <home>', stderr: '' } : { code: 1, stdout: '', stderr: 'sin stream' });
+    const { subject, fs, cleanup } = start({}, kitFs(), { run });
+
+    subject.save('## saltado\nsin transcript: C:\\Users\\ana\\.claude', { streams: false });
+
+    expect(fs.read(join(OUT, 'a-1.state.txt'))).toBe('## saltado\nsin transcript: <home>');
+    expect(fs.exists(join(OUT, 'a-1.tools.txt'))).toBe(false);
+    expect(cleanup(), 'sin stream no hay fuga ni error').toEqual([0]);
+  });
+
   it('save no deja el estado si la salida lleva la identidad de git de la máquina (ticket de la feature 0160)', () => {
     const cause = 'la salida lleva el nombre o el email de git de la máquina: no se guarda';
     const { subject, fs, errs, cleanup } = start({}, kitFs(), { run: ({ args }) => (args.includes('clean') ? { code: 3, stdout: '', stderr: `${cause}\n` } : undefined) });
@@ -442,6 +453,16 @@ describe('Transcripts sembrados (lib.mjs)', () => {
     expect(seed[1].message).toMatchObject({ model: 'claude-sonnet-5', usage: { output_tokens: 1 } });
     cleanup();
     expect(fs.exists(dir)).toBe(false);
+  });
+
+  it('la limpieza borra la carpeta sembrada con la sesión de RESUME_SESSION', () => {
+    const config = join(CWD, 'config');
+    const { subject, fs, cleanup } = start({ CLAUDE_CONFIG_DIR: config, RESUME_SESSION: 'a7e38b19' });
+    fs.write(join(subject.seedDir(), 'a7e38b19.jsonl'), '{}\n');
+
+    cleanup();
+
+    expect(fs.exists(subject.seedDir())).toBe(false);
   });
 
   it('seedTranscript numera la siguiente siembra', () => {

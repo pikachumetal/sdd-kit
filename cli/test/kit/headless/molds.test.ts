@@ -55,7 +55,11 @@ it.concurrent.each(cases)('$battery construye en seco el molde $mold ($id)', asy
   const { code, output } = await buildMold(moldCase);
 
   expect(code, output).toBe(0);
-  for (const kind of ['state', 'tools']) expect(existsSync(join(moldCase.runs, 'out', `${moldCase.id}-1.${kind}.txt`)), output).toBe(true);
+  const out = join(moldCase.runs, 'out', `${moldCase.id}-1`);
+  expect(existsSync(`${out}.state.txt`), output).toBe(true);
+  // Un molde que lee ficheros de fuera del repo (los transcripts de campo de rl1 y rl2) se salta sin ellos, sin stream ni tools.txt.
+  const state = readFileSync(`${out}.state.txt`, 'utf8');
+  if (!state.startsWith('## saltado')) expect(existsSync(`${out}.tools.txt`), `${output}${state}`).toBe(true);
 });
 
 // Los moldes que miden la forma 2.x, o la migración desde ella, a propósito; el resto va en la forma de la 3.0.0.

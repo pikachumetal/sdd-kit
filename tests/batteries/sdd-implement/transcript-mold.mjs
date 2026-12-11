@@ -45,15 +45,14 @@ export const CASES = {
 
 export function checkTranscript(file, sha256) {
   if (!existsSync(file)) return { skip: `sin transcript: ${file}` };
-  const raw = readFileSync(file, 'utf8');
-  const found = createHash('sha256').update(raw).digest('hex');
-  return found === sha256 ? { raw } : { skip: `otra huella: ${found}` };
+  const bytes = readFileSync(file);
+  const found = createHash('sha256').update(bytes).digest('hex');
+  return found === sha256 ? { raw: bytes.toString('utf8') } : { skip: `otra huella: ${found}` };
 }
 
-const contentOf = (line) => JSON.parse(line).message?.content;
 const isToolResult = (line) => {
-  const content = contentOf(line);
-  return JSON.parse(line).type === 'user' && Array.isArray(content) && content.some((b) => b.type === 'tool_result');
+  const { type, message } = JSON.parse(line);
+  return type === 'user' && Array.isArray(message?.content) && message.content.some((b) => b.type === 'tool_result');
 };
 
 // cutBefore es la línea 1-based del turno del ruling; el corte deja la sesión esperando tras un tool_result.
@@ -156,10 +155,12 @@ const git = (cwd, ...args) => spawnSync('git', ['-C', cwd, '-c', 'core.longpaths
 
 // El clon comparte objetos con el repo del kit, sin remoto al que ir ni ramas ni tags posteriores al corte:
 // con las ramas de hoy, el sujeto ve su feature ya fusionada y para por eso.
-function cloneAt(target, c) {
+export function cloneAt(target, c, source = REPO) {
   const bases = Object.entries(c.bases);
   const steps = [
-    () => spawnSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', REPO, target], { encoding: 'utf8' }),
+    () => spawnSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', source, target], { encoding: 'utf8' }),
+    // El HEAD del clon es la rama del origen (develop, main): git no fuerza la rama sobre la que está HEAD.
+    () => git(target, 'symbolic-ref', 'HEAD', 'refs/heads/molde-sin-rama'),
     () => git(target, 'remote', 'remove', 'origin'),
     () => git(target, 'remote', 'add', 'origin', 'sin-remoto'),
     ...bases.flatMap(([branch, sha]) => [
@@ -168,8 +169,8 @@ function cloneAt(target, c) {
     ]),
     () => git(target, 'checkout', '-q', '-b', c.branch, c.sha),
     () => dropOtherBranches(target, [c.branch, ...bases.map(([branch]) => branch)]),
-    () => git(target, 'checkout', c.next, '--', ...changedIn(target, c.next)),
-    () => git(target, 'reset', '-q'),
+    // El índice queda en sha y el árbol en next: lo que estaba sin commitear en el corte, borrados incluidos.
+    () => git(target, 'restore', '--source', c.next, '--worktree', '--', ...git(target, 'diff', '--name-only', c.sha, c.next).stdout.split('\n').filter(Boolean)),
   ];
   for (const step of steps) {
     const r = step();
@@ -183,9 +184,7 @@ function dropOtherBranches(repo, keep) {
   return others.length ? git(repo, 'branch', '-q', '-D', ...others) : { status: 0 };
 }
 
-const changedIn = (repo, sha) => git(repo, 'show', '--name-only', '--format=', sha).stdout.split('\n').filter(Boolean);
-
-export function mountTranscriptMold(s, caseId, home = join(homedir(), '.claude')) {
+export function mountTranscriptMold(s, caseId, home = s.env?.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')) {
   const c = CASES[caseId];
   const checked = checkTranscript(join(home, 'projects', c.project, `${c.session}.jsonl`), c.sha256);
   if (checked.skip) return checked;

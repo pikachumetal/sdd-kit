@@ -290,7 +290,7 @@ function bindMoldTools(s, deps) {
 
 function bindRunTools(s, deps) {
   Object.assign(s, {
-    save: (state) => save(s, deps, state),
+    save: (state, options) => save(s, deps, state, options),
     keep: (path, name) => keep(s, deps, { path, name }),
     show: (revPath, name) => show(s, deps, { revPath, name }),
     launch: (ask) => launch(s, deps, ask),
@@ -393,13 +393,18 @@ function extractFailure({ code, stderr = '' }) {
   return stderr.match(/^\w*Error: .*/m)?.[0] ?? (stderr.trim() || `extract.mjs salió con ${code}`);
 }
 
-function save(s, deps, state) {
+// streams: false, para un sujeto que no llegó a lanzar (un molde saltado): sin stream, solo el estado.
+function save(s, deps, state, { streams = true } = {}) {
   const [statePath, tools, texts] = ['state', 'tools', 'texts'].map((kind) => outPath(s, join(s.OUT, `${s.LABEL}.${kind}.txt`)));
   // Los tres aunque falle uno: sin tools.txt, run.mjs no cuenta el coste del sujeto.
   const saved = [
     saveExtract(s, deps, { dest: statePath, result: clean(s, deps, state) }),
-    saveExtract(s, deps, { dest: tools, result: extract(s, deps, { args: ['tools', s.JSONL, s.RUN] }) }),
-    saveExtract(s, deps, { dest: texts, result: extract(s, deps, { args: ['texts', s.JSONL, s.RUN] }) }),
+    ...(streams
+      ? [
+          saveExtract(s, deps, { dest: tools, result: extract(s, deps, { args: ['tools', s.JSONL, s.RUN] }) }),
+          saveExtract(s, deps, { dest: texts, result: extract(s, deps, { args: ['texts', s.JSONL, s.RUN] }) }),
+        ]
+      : []),
   ];
   if (saved.every(Boolean)) deps.out(`[${s.LABEL}] listo`);
 }
@@ -439,7 +444,7 @@ function cleanup(s, deps) {
   const { fs } = deps;
   const steps = [
     () => stopPorts(s, deps),
-    () => fs.list(s.seedDir()).some((name) => /^seed-\d+\.jsonl$/.test(name)) && fs.remove(s.seedDir()),
+    () => fs.list(s.seedDir()).some((name) => /^seed-\d+\.jsonl$/.test(name) || name === `${s.env.RESUME_SESSION}.jsonl`) && fs.remove(s.seedDir()),
     () => fs.remove(join(s.env.CLAUDE_CODE_TMPDIR || s.env.TEMP || tmpdir(), 'claude', moldSlug(s.R))),
     () => s.env.KEEP_MOLD !== '1' && fs.remove(s.RUN),
   ];

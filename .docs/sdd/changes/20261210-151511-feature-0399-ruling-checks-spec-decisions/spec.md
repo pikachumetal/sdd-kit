@@ -19,7 +19,7 @@ Validación: agente — es una edición de una skill del kit. El repo valida en 
 
 ## Capacidades
 
-- Ninguna, por la enmienda del 2026-12-11: el requisito nuevo de `control-profiles` (el contraste antes del `Ruling:`) no pasó su GREEN y salió del delta.
+- Ninguna, porque el requisito nuevo de `control-profiles` (el contraste antes del `Ruling:`) no pasó su GREEN y salió del delta en la enmienda del 2026-12-11.
 
 ## ✋ Decisiones que he tomado yo — valida estas
 
@@ -89,8 +89,8 @@ Hoy, en Native, la ejecución resuelve con un `Ruling:` en el ledger cosas que l
 
 ## Scope
 
-- Entra, si el RED lo exhibe: el contraste antes del `Ruling:` en «Rulings, not stalls» y en la viñeta «The plan is wrong» de `skills/sdd-implement-native/SKILL.md` (decisiones 1, 3, 4, 5 y 6), y su requisito en el delta. Cada parte entra con el RED rojo de su escenario (decisión 8).
-- Entra: los escenarios `rl1` y `rl2` en `tests/batteries/sdd-implement/`: `battery.md`, `subject.mjs` y el script que monta el molde de transcript (decisión 7). Entran también las filas de «Procedencia de las reglas» de `dv1`/`dv2`, `fr1` y `k4`/`k4r`, y la evidencia en `tests/sdd-implement-0399-red.md` y `tests/sdd-implement-0399-green.md`.
+- Sale, por la enmienda del 2026-12-11: el contraste antes del `Ruling:` en «Rulings, not stalls» y en la viñeta «The plan is wrong» de `skills/sdd-implement-native/SKILL.md` (decisiones 1, 3, 4, 5 y 6) y su requisito en el delta. El RED salió rojo, pero el GREEN no pasó en ninguna de sus dos formas.
+- Entra: los escenarios `rl1` y `rl2` en `tests/batteries/sdd-implement/`: `battery.md`, `subject.mjs` y el script que monta el molde de transcript (decisión 7), con su fila de «Procedencia de las reglas» («no escrito»), y la evidencia en `tests/sdd-implement-0399-red.md` y `tests/sdd-implement-0399-green.md`. Las filas de `dv1`/`dv2`, `fr1` y `k4`/`k4r` no cambian, porque la frase no entra.
 - No entra: el literal del ✋ (0345), la frase de skill quitada (0395) (decisión 2) ni los frenos de la spec (0299, decisión 1).
 - No entra: `sdd-implement-subagent`, «Deviations and rulings» de `sdd-implement` ni la definición de «Deviation» de `control-profiles.md` (decisión 12).
 - No entra: el self-review de `sdd-plan-writing` que proponía el ticket de la 0420.
@@ -100,11 +100,7 @@ Hoy, en Native, la ejecución resuelve con un `Ruling:` en el ledger cosas que l
 
 Nada, por la enmienda del 2026-12-11: las dos frases que iba a sustituir el contraste siguen en `skills/sdd-implement-native/SKILL.md`.
 
-- Filas que implementa: 0399 (`ROADMAP.md`) y las dos filas «Lista» de `.docs/sdd/steering/debt.md`:
-  - «Un `Ruling:` de la ejecución cambia una decisión o un freno»: se salda en lo que toca a decisiones del dev-lead. Los frenos (0299) y las variantes 0345 y 0395 quedan en la fila, reescrita en el cierre.
-  - «El hilo hace menos de lo que fija la spec»: se salda en lo que toca al Scope y a una decisión del dev-lead.
-
-  Si el RED sale limpio, las dos filas siguen, con el molde.
+- Filas que implementa: 0399 (`ROADMAP.md`). Por la enmienda del 2026-12-11, las dos filas «Lista» de `.docs/sdd/steering/debt.md` siguen abiertas y no se saldan: «Un `Ruling:` de la ejecución cambia una decisión o un freno» y «El hilo hace menos de lo que fija la spec». El cierre les suma las dos formas medidas que no bastaron y el molde de `rl1` y `rl2` para el siguiente caso de campo.
 
 ## Reglas medidas que se mueven
 
