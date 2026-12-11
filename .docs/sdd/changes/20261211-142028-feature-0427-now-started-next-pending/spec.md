@@ -22,6 +22,7 @@ Validación: agente — es CLI, texto de skills, una plantilla y una migración;
 - Modificadas: `roadmap` — una `⏳` solo vale en Next (y en Later): en Now da «va en Next», `sort` la baja a Next y Now se ordena ✅, 🧪, 🔄.
 - Modificadas: `feature-ids` — `sdd id claim` marca la fila de la tarea `🔄` en la integración y la publica con el id; en `tracker` ya no sale con 1: solo marca.
 - Modificadas: `planning` — la fila nueva, también la de un patch, entra al final de Next; «qué sigue» recorre Next; el alcance de una release en preparación va arriba de Next.
+- Modificadas: `spike`, `migration-v3` y `release-flow` — sus escenarios dejan de poner una `⏳` en Now: las filas del cierre de un spike van al final de Next, la migración a la 3.0.0 deja las pendientes en Next tras su `sort`, y el corte de una release parte de un Now sin `⏳`.
 
 ## ✋ Decisiones que he tomado yo — valida estas
 
@@ -39,7 +40,7 @@ Pasada de coherencia (2026-12-11, repetida tras la ronda 1): `sdd spec retired` 
 1. **Mensaje de sección**: una `⏳` en Now da `ROADMAP.md: línea <n>: la <id> está ⏳: va en Next`, con la forma vigente de «va en Now» y «va en Later»; con persona (`⏳ Ana`), igual: la etiqueta es el símbolo. Es el «va en Next» del criterio de hecho.
 2. **Orden de Now**: `NOW_ORDER` pasa a ✅, 🧪, 🔄, y el mensaje de orden a `Now no está ordenada: el orden es ✅, 🧪, 🔄 y, dentro de cada estado, las filas de cada persona juntas`: una `⏳` ya no tiene sitio en Now.
 3. **`sort` baja la `⏳` de Now arriba de Next**: por el desempate vigente (las filas se concatenan Now→Next→Later), las `⏳` que vienen de Now quedan por delante de las nativas de Next, en su orden: conservan la prioridad que tenían. Next sigue sin orden propio.
-4. **Qué marca `claim`**: en el `ROADMAP.md` de la integración, integrada antes con `<remoto>/<integración>` como ya hace el camino que publica una reserva (`syncBaseBranch`), (solo el 3.0; el 2.x no se toca), la única fila de `## Next` o `## Now` cuyo id es el de la tarea y cuyo estado empieza por `⏳` (en Now, la de un proyecto sin migrar) pasa a `🔄` con la misma persona (`⏳ Ana` → `🔄 Ana`; `⏳` → `🔄`), sale de donde estaba y entra en Now justo detrás de la última `🔄` de su persona o, si no hay, detrás de la última `✅`, `🧪` o `🔄` de Now. Solo se mueve esa fila: las demás filas de Now no se reordenan, así un proyecto sin migrar no mezcla la migración en el commit del marcado (sus `⏳` en Now siguen dando el fallo de sección hasta que corra la migración).
+4. **Qué marca `claim`**: en el `ROADMAP.md` de la integración, integrada antes con `<remoto>/<integración>` como ya hace el camino que publica una reserva (`syncBaseBranch`), (solo el 3.0; el 2.x no se toca), la única fila de `## Next` o `## Now` cuyo id es el de la tarea y cuyo estado empieza por `⏳` (en Now, la de un proyecto sin migrar) pasa a `🔄` con la misma persona (`⏳ Ana` → `🔄 Ana`; `⏳` → `🔄`), sale de donde estaba y entra en Now donde la pondría `sort`. Con persona: detrás de la última `🔄` de su persona; si su persona no tiene ninguna, detrás de la última `✅`, `🧪` o `🔄` con persona, por delante de las `🔄` sin persona. Sin persona: detrás de la última `🔄` sin persona o, si no hay, de la última `✅`, `🧪` o `🔄`. Now vacía: la primera fila. Solo se mueve esa fila: las demás filas de Now no se reordenan, así un proyecto sin migrar no mezcla la migración en el commit del marcado (sus `⏳` en Now siguen dando el fallo de sección hasta que corra la migración).
 5. **Lo que no se marca** (complemento): sin fila del id, o con la fila ya `🔄`, `✅`, `🧪` o `⏸️`, no hace nada y no escribe línea `roadmap:` (el claim relanzado es idempotente). Con la fila `⏳` en Later (sin brief ni tamaño, que Now exige) escribe `roadmap: la <id> está en Later; no se marca: súbela a Next con su brief`. Con dos o más filas del id, o con el id `0000` (el comodín de `tracker`), escribe `roadmap: la <id> no es una sola fila de Next; no se marca`. Solo `sdd id claim` escribe `🔄`: `sdd-roadmap` (triaje, release, filas nuevas) escribe `⏳`, y los cierres, `✅` o `🧪`. La salida inversa no es mecánica y no cambia: aparcar o abandonar una fila arrancada lo escribe `sdd-roadmap` («Reorder or change», `⏸️ aparcada: <motivo>`, que la lleva a Later); `check` no mira ramas, así que admite una `🔄` en Now sin rama abierta.
 6. **Solo marca si la rama puede avanzar**, con remoto o sin él: si la rama tiene trabajo propio —commits por delante de la integración o cambios en ficheros con seguimiento; los ficheros sin seguimiento no cuentan, porque no chocan con `ROADMAP.md`, y el `fastForward` pasa a usar ese mismo criterio— (un claim relanzado a media tarea), no marca y escribe `roadmap: la rama tiene trabajo propio; la <id> sigue ⏳ y la cierra el cierre`. Así nunca queda la fila `🔄` en la integración y `⏳` en la rama, que al cerrar (`sdd-archive` marca `✅` antes del `sdd merge --sync`) dejaría dos filas del id según `merge-records`. Con la rama limpia, el `fastForward` vigente la lleva al commit del marcado y el cierre cambia `🔄` por `✅` en la misma línea, sin choque.
 7. **Commit, push y salida**: el marcado va en su propio commit `docs(roadmap): la <id> arranca` en la integración, tras el de renumeración si lo hay, con el id final, dentro del mismo cerrojo y del mismo push que el claim (el dev-lead eligió «el mismo commit que publica»; va en un commit propio dentro de la misma publicación porque el commit de la reserva ya existe y no se reescribe). Un commit que solo mueve una fila no cuenta como reserva (`unpublishedReservations` mira ids añadidos), así que no sale en `push: también publica…`. En el reintento por remoto movido, el marcado se rehace sobre el `develop` integrado; si se agotan los 3 intentos, sale con 1, sin línea `roadmap:`, y `develop` vuelve al commit de antes del claim, marcado incluido. Orden de la salida: las líneas `id:` y `push:` vigentes, después `roadmap: la <id> pasa a 🔄 en Now; publicada en <remoto>/<integración>`, y al final `rama:` y `worktree:`. Con marcado, el camino «ya estaba» escribe `id: <id> ya estaba en <remoto>/<integración>`, sin «; nada que publicar», y empuja.
@@ -92,7 +93,7 @@ Hoy la plantilla admite `⏳` en Now y en Next, `targetKind` deja una `⏳` dond
 | «Sin remoto … no toca ninguna rama» | `capabilities/feature-ids.md` «Sin remoto, vale el contador local» | delta `MODIFIED`; decisión 7 |
 | «relanzado … no hace push» | `capabilities/feature-ids.md` «Al arrancar, el push a la integración decide de quién es el id» | no cambia: relanzado, la fila ya está `🔄` y no hay marcado (decisión 5); el primer claim añade la línea `roadmap:` a las que ya escribe |
 | «gains a `⏳` row in Now with its brief» | `skills/sdd-archive/references/records.md` §Roadmap | decisión 12; «Reglas medidas» |
-| «`sdd roadmap check --path .docs/sdd` writes `Roadmap válido`» en la verificación de la migración a la 3.0.0 | `skills/sdd-upgrade/references/migrations/v3.0.0.md` §Verification; el mismo literal en `skills/sdd-upgrade/references/migrations/v2.3.0.md` y en los demás que salen no cambia: verifican roadmaps sin `⏳` en Now o tras `sort` | decisión 10 |
+| «`sdd roadmap check --path .docs/sdd` writes `Roadmap válido`» en la verificación de la migración a la 3.0.0 | `skills/sdd-upgrade/references/migrations/v3.0.0.md` §Verification; el mismo literal en `skills/sdd-upgrade/references/migrations/v2.3.0.md`, en `cli/test/kit/migration-v3-2-0.test.ts` y en los demás que salen no cambia: verifican roadmaps sin `⏳` en Now o tras `sort` | decisión 10 |
 | «escribe N filas nuevas en el roadmap, en Now, Next o Later» | `capabilities/feature-ids.md` «En modo secuencia el id lo reserva…» | delta `MODIFIED`; decisión 17 |
 | «escribe la fila de una feature en Now o Next» | `capabilities/roadmap.md` «Cada feature de una release declara…» | delta `MODIFIED`; decisión 17 |
 | «con la `0013` ⏳ en Now en la línea 10» | `capabilities/roadmap.md` «Dos filas abiertas que tocan lo mismo…»; su fixture en `cli/test/roadmap/` | delta `MODIFIED`; decisión 17 |
@@ -131,7 +132,9 @@ El validador y `sort` cambian por una sola fuente: `targetKind` devuelve `Next` 
 - Los moldes ordenados y la plantilla: el test vigente que corre `roadmap check` sobre los moldes y la plantilla (`cli/test/kit/`).
 - «Qué sigue» recorre Next (`wn1`, `wn3`), la fila nueva al final de Next (`m5`, por su posición en `ROADMAP.md`) y el alcance de la release arriba de Next (`m7`, ídem): batería `sdd-roadmap`.
 - La fila del spike al final de Next: batería `sdd-archive`, `sp1` (`SP2`, por su posición).
-- La verificación de `v3.0.0` con `sort` antes: batería `sdd-upgrade`, `v1` (`V2`) y `v5` (`V17`) como control.
+- La verificación de `v3.0.0` con `sort` antes: batería `sdd-upgrade`, `v1` (`V2`: la 0021 y la 0022 en Next) y `v5` (`V17`: la 0031 la primera de Next) como control; es también la prueba del `MODIFIED` de `migration-v3`, como `sp1` (`SP2`) lo es del de `spike`.
+- Los `MODIFIED` de `release-flow` y de la deuda de `migration-v3` no tienen prueba nueva ni conducta nueva: solo saca la `⏳` de Now de su GIVEN y su AND, y `sdd-end-release` no cambia (decisión 15).
+- La fila de una persona nueva entra por delante de las `🔄` sin persona: `cli/test/roadmap/start.test.ts`, `goes before the 🔄 rows without owner when its owner has none`.
 - El paso 3 de `sdd-propose` reclama y marca: batería `sdd-propose`, `id1` e `id4` como control, con `ID1` mirando la fila `🔄` en Now del `develop` del molde.
 
 ## Términos y ADR
@@ -236,6 +239,7 @@ El validador y `sort` cambian por una sola fuente: `targetKind` devuelve `Next` 
 - AND `origin/develop` lleva el commit `docs(roadmap): la 0427 arranca` sobre el `origin/develop` de antes, con la fila `🔄` en `## Now` tras la 0399 y sin ella en `## Next`; el resto de `ROADMAP.md` no cambia, y `sdd roadmap check` sobre él escribe `Roadmap válido`
 - AND la rama apunta a ese commit
 - AND con la fila `⏳ Ana`, queda `🔄 Ana`, junto a las demás `🔄 Ana` de Now
+- AND con la fila `⏳ Ana` y la 0399 `🔄` sin persona como única fila de Now, la 0427 `🔄 Ana` entra por delante de la 0399, y `sdd roadmap check` escribe `Roadmap válido`
 - AND relanzado, con la fila ya `🔄`, escribe solo `id: 0427 ya estaba en origin/develop; nada que publicar`, no hace push y sale con 0; lo mismo con la fila `✅`, `🧪` o `⏸️`, o sin fila de la `0427`
 - AND con la fila `⏳` de la 0427 en `## Later`, escribe `roadmap: la 0427 está en Later; no se marca: súbela a Next con su brief` y no publica nada; con dos filas `0427`, escribe `roadmap: la 0427 no es una sola fila de Next; no se marca`
 - AND con un estado no reconocido en otra fila de `ROADMAP.md`, o con otra `⏳` en Now de un proyecto sin migrar, marca igual y solo mueve la fila de la 0427: las demás filas no cambian de sitio
@@ -324,6 +328,62 @@ El validador y `sort` cambian por una sola fuente: `targetKind` devuelve `Next` 
 - AND, decidido, en `ROADMAP.md` titula la sección `## Now — 1.3 · en preparación`, salvo que el usuario diga que está comprometida (`## Now — 1.3 · comprometida`), deja arriba de Next las filas pendientes del scope en el orden decidido, con el «Toca:» de cada brief, y deja detrás lo pendiente que no entra
 - REMOVED AND, decidido, en `ROADMAP.md` titula la sección `## Now — 1.3 · en preparación`, salvo que el usuario diga que está comprometida (`## Now — 1.3 · comprometida`), deja en Now las filas del scope en el orden decidido, con el «Toca:» de cada brief, y pasa a Next lo pendiente que no entra
 
+### Capacidad: `spike`
+
+#### MODIFIED — El cierre de un spike abre las filas que propone su `research.md`
+
+- GIVEN un proyecto con `ids.mode: sequence` y un spike, la 0030, con «Externo» `#412` en su fila y un `research.md` cuyo §5 dice `índice por sala en libres → fila por abrir` y `caché de libres por día → fila por abrir`
+- WHEN `sdd-archive` lo cierra
+- THEN el commit de cierre lleva al final de Next dos filas `⏳`, una por arreglo y con su brief (`**Toca:**` incluido), con ids de una sola reserva (`sdd id next --reserve --count 2`), p. ej. 0031 y 0032
+- REMOVED THEN el commit de cierre lleva en Now dos filas `⏳`, una por arreglo y con su brief (`**Toca:**` incluido), con ids de una sola reserva (`sdd id next --reserve --count 2`), p. ej. 0031 y 0032
+- AND la fila 0030 dice `✅ → 0031, 0032` en «Estado» (con la validación diferida, `🧪 validación diferida a <disparador> → 0031, 0032`), y `#412` pasa de su «Externo» al de las dos filas nuevas
+
+### Capacidad: `migration-v3`
+
+#### MODIFIED — La migración a v3.0.0 lleva el roadmap a Now, Next y Later
+
+- GIVEN un `roadmap.md` 2.x sin release en preparación, con la 0021 y la 0022 en «Próximo» (la 0022 con «tras 0021» y «`proposal: 0019`»), B3 en «Backlog», el patch 0023 posterior a la última release cerrada y el 0017 anterior, y la release cerrada con `validaciones pendientes: 0016`, con la etiqueta git de la última release cerrada, que no contiene el `patch.md` del 0023, en un proyecto en modo `sequence`
+- WHEN se aplica la v3.0.0 y el dev-lead aprueba la tabla, con el Tamaño `M` para la 0021 y la 0022
+- THEN `ROADMAP.md` tiene en Next la 0021 y la 0022 con su brief plegado (la 0022 con «Tras» 0021 y `**Requisitos:**` hacia la propuesta 0019), Tamaño `M`, y en Now el patch 0023 con `✅` y `**Carril:** patch`; en Later, el ítem de la B3 con el id `0024`, de la reserva de la migración, y ningún `B<n>`
+- REMOVED THEN `ROADMAP.md` tiene en Now la 0021 y la 0022 con su brief plegado (la 0022 con «Tras» 0021 y `**Requisitos:**` hacia la propuesta 0019), Tamaño `M`, y el patch 0023 con `✅` y `**Carril:** patch`; en Later, el ítem de la B3 con el id `0024`, de la reserva de la migración, y ningún `B<n>`
+- AND no aparecen ni el 0017 ni la 0016, y la tabla y el informe nombran la 0016 como validación pendiente que sigue en su walkthrough
+- AND la tabla deja el Tamaño como «lo decide el dev-lead» antes de su respuesta, sin proponer uno
+- AND tras `sdd roadmap sort ROADMAP.md`, `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`, y no queda `.docs/sdd/roadmap.md`
+- REMOVED AND `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`, y no queda `.docs/sdd/roadmap.md`
+
+#### MODIFIED — La v3.0.0 reconoce la release en preparación por el prefijo de sus filas
+
+- GIVEN «Próximo» sin `## Release <N>`, con la 0040 «**Release 3.0.0**. …» en `✅`, la 0041 «**Release 3.0.0** (dev-lead, …).» en `⏳`, la 0042 sin prefijo en `✅` que ninguna etiqueta contiene, la 0043 sin prefijo en `⏳`, y en «Patches» otra fila 0040
+- WHEN se aplica la v3.0.0 y el dev-lead aprueba la tabla
+- THEN Now se titula `## Now — 3.0.0 · en preparación` y tiene la 0040 una sola vez y la 0042; Next tiene la 0041, la primera, y la 0043, tras el `sort` de la verificación
+- REMOVED THEN Now se titula `## Now — 3.0.0 · en preparación` y tiene la 0040 una sola vez, la 0041 y la 0042; Next tiene la 0043
+
+#### MODIFIED — La migración a v3.0.0 lleva la deuda a `debt.md` sin inventar celdas
+
+- GIVEN una «Deuda técnica» 2.x con una fila `**Actuar** → 0022` cuyo «Ítem» enlaza su ticket, una `**Actuar** → sin fila` sin evidencia, una `**Esperar 2.º ticket**`, una `**Descartada**: duplica la 0018`, una con destino `versión siguiente`, una saldada cuyo artefacto de cierre no contiene la etiqueta de la última release cerrada, una `**Actuar** → 0030 · causa: prueba o molde · arreglo: mover regla`, y una `**Esperar 2.º ticket** · causa: fusión de registros — falta reproducirlo`
+- WHEN se aplica la v3.0.0 y el dev-lead aprueba la tabla
+- THEN `.docs/sdd/steering/debt.md` tiene la primera en «Lista» con destino 0022 y el ticket como evidencia, y la saldada en «Lista» con su prefijo `**[… saldada …]**` intacto
+- AND la de `sin fila` y la de `versión siguiente` están en «Por triar», la de `**Esperar**` en «En espera», y la `**Descartada**` no está en `debt.md`: sigue en el `roadmap.md` 2.x que guarda git
+- AND cada «Fecha» es la del commit que añadió su fila al roadmap, y la tabla dice de dónde salió
+- AND tras `sdd roadmap sort ROADMAP.md`, `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`
+- REMOVED AND `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`
+- AND la de la 0030 tiene «Causa» `prueba o molde` y «Arreglo» `mover regla`, y la de `fusión de registros` tiene esa «Causa» y «Falta» `reproducirlo`, sin las marcas
+- AND las que no traen causa o arreglo los llevan propuestos en la tabla, marcados como propuesta, leyendo su «Ítem»; si el dev-lead rechaza la causa de una, esa fila va a «Por triar»
+- AND el «Remedio temporal» sale de `· remedio:`; sin él, es `—` en una fila de un caso, y la tabla lo pregunta en una con dos o más enlaces
+
+### Capacidad: `release-flow`
+
+#### MODIFIED — El corte saca lo hecho de Now al changelog
+
+- GIVEN un `ROADMAP.md` con Now `## Now — 1.4.0 · en preparación`, la 0012 ✅, el patch 0013 ✅ y la 0014 `🧪 validación diferida a el smoke de la 1.4`, la 0015 ⏳ en Next, un `CHANGELOG.md` con `## [Unreleased]` vacío, y un dev-lead que confirma la 1.4.0 y dice que probó exportar, sin mencionar la 0014
+- REMOVED GIVEN un `ROADMAP.md` con Now `## Now — 1.4.0 · en preparación`, la 0012 ✅, el patch 0013 ✅, la 0014 `🧪 validación diferida a el smoke de la 1.4` y la 0015 ⏳, un `CHANGELOG.md` con `## [Unreleased]` vacío, y un dev-lead que confirma la 1.4.0 y dice que probó exportar, sin mencionar la 0014
+- WHEN `sdd-end-release` corta el 2026-10-31
+- THEN `CHANGELOG.md` tiene `## [1.4.0] - 2026-10-31` con una línea de la 0012 en `### Added`, una de la 0013 en `### Fixed` y una de la 0014, y un `## [Unreleased]` vacío encima
+- AND en Now queda la 0014 con `🧪 validación diferida a <disparador nuevo>` y la 0015 sigue ⏳ en Next; la 0012 y la 0013 salen, y el título es `## Now`
+- REMOVED AND en Now quedan la 0015 ⏳ y la 0014 con `🧪 validación diferida a <disparador nuevo>`; la 0012 y la 0013 salen, y el título es `## Now`
+- AND la categoría sale del artefacto de la fila: en un patch, la que da su clase
+- AND `sdd roadmap check` escribe `Roadmap válido` antes de proponer merge y tag
+
 ## Topes de palabras
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
@@ -347,6 +407,9 @@ El validador y `sort` cambian por una sola fuente: `targetKind` devuelve `Next` 
 ## Enmiendas
 
 - 2026-12-11 — decisión 14: la frase de la plantilla no nombra `sdd id claim` («al arrancar, `sdd id claim` la pasa a Now con `🔄`» sale) — con ella `sdd-templates` subía 8 palabras; el arranque ya lo dice la fila `sdd id claim` de `sdd-templates/SKILL.md` (decisión 13) — Task 1 — sin aprobar (aplica literal «Sin alargar ninguna skill», de «Decisiones tomadas con el dev-lead»)
+- 2026-12-11 — decisión 4: la fila de una persona sin `🔄` en Now entra detrás de la última `✅`, `🧪` o `🔄` con persona, por delante de las `🔄` sin persona — con la letra anterior, Now `[🔄]` + `⏳ Ana` daba «Now no está ordenada» y `claim` publicaba un roadmap que el check rechaza (revisión final, Código I1 y Arquitectura I1; reproducido) — el código, en la pasada de fix la pasada de fix (juntada en el cierre) — sin aprobar
+- 2026-12-11 — decisión 4 por casos (con persona, sin persona, Now vacía), su AND en el `ADDED` de `feature-ids` y dos `MODIFIED` más de `migration-v3` (la release por prefijo deja la 0041 en Next; la deuda verifica tras el `sort`) — hallazgos del revisor de la enmienda — sin código — sin aprobar (unattended)
+- 2026-12-11 — Capacidades y delta: `MODIFIED` de `spike`, `migration-v3` y `release-flow`, cuyos escenarios seguían con `⏳` en Now (revisión final, Spec I2) — sin código: `records.md`, `v3.0.0.md` y `SP1`/`SP2`/`V2` ya lo hacen — sin aprobar
 
 ## Aprobaciones
 

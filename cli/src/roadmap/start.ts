@@ -28,13 +28,15 @@ function rowsWithId(lines: string[], id: string): Located[] {
   });
 }
 
-// La fila entra tras la última 🔄 de su persona o, sin ella, tras la última ✅/🧪/🔄 de Now; las demás no se mueven.
+const startedBy = (row: Row, owner: string) => canonicalState(row.cells[3] ?? '') === STARTED && ownerOf(row.cells[3] ?? '') === owner;
+
+// Donde `sort` la pondría: tras la última 🔄 de su persona o, sin ella, por delante de las 🔄 sin persona; las demás no se mueven.
 function insertionIndex(lines: string[], owner: string): number {
   const block = blockOf(lines, 'Now')!;
   const rows = rowsOf(lines, block);
   const settled = rows.filter((row) => SETTLED_IN_NOW.has(canonicalState(row.cells[3] ?? '') ?? ''));
-  const sameOwner = owner ? settled.filter((row) => canonicalState(row.cells[3] ?? '') === STARTED && ownerOf(row.cells[3] ?? '') === owner) : [];
-  const anchor = sameOwner.at(-1) ?? settled.at(-1);
+  const before = owner ? settled.filter((row) => !startedBy(row, '')) : settled;
+  const anchor = settled.filter((row) => startedBy(row, owner)).at(-1) ?? before.at(-1);
   return anchor ? anchor.index + 1 : (block.header ?? block.start) + 2;
 }
 

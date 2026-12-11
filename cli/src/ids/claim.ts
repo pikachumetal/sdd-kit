@@ -312,8 +312,12 @@ async function claimRemote(root: string, into: string): Promise<RemoteCheck> {
   const top = await toplevel(root);
   if (top !== null && !samePath(top, root)) return { reason: 'sin comprobar en el remoto: la raíz del proyecto no es la del repositorio;', local: false };
   const remote = top === null ? null : await remoteForBranch(root, into);
-  if (remote === null || (await runGit(root, ['ls-remote', '--heads', remote, into])) === '') return { reason: 'sin remoto:', local: top !== null };
+  if (remote === null || (await runGit(root, ['ls-remote', '--heads', remote, into])) === '') return { reason: 'sin remoto:', local: await hasBranch(root, into) };
   return { remote };
+}
+
+async function hasBranch(root: string, branch: string): Promise<boolean> {
+  return (await git(root, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])).code === 0;
 }
 
 function taskId(options: ClaimOptions, branch: string): string {

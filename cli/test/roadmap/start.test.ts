@@ -55,6 +55,13 @@ describe('markStarted', () => {
     expect(idsIn(marked(lines, '0427'), '## Now')).toEqual(['0401', '0402', '0427']);
   });
 
+  it('goes before the 🔄 rows without owner when its owner has none', () => {
+    const alone = roadmap([row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳ Ana' })]);
+    expect(idsIn(marked(alone, '0427'), '## Now')).toEqual(['0427', '0399']);
+    const mixed = roadmap([row({ id: '0401', state: '✅' }), row({ id: '0402', state: '🔄 Bea' }), row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳ Ana' })]);
+    expect(idsIn(marked(mixed, '0427'), '## Now')).toEqual(['0401', '0402', '0427', '0399']);
+  });
+
   it('fills an empty Now', () => {
     const lines = roadmap([], [row({ id: '0427', state: '⏳' })]);
     const result = marked(lines, '0427');

@@ -78,7 +78,22 @@ function hook(fx: StartFixture, body: string): void {
   writeFileSync(path, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 }
 
-const REJECT_DEVELOP = 'while read old new ref; do [ "$ref" = refs/heads/develop ] && exit 1; done; exit 0';
+const shPath = (path: string) => path.replace(/\\/g, '/');
+
+// El hook del cliente mueve origin/develop desde el otro clon justo antes de cada push del claim.
+function moveRemoteBeforePush(fx: StartFixture, times: 'once' | 'always'): void {
+  const flag = shPath(join(fx.root, 'moved'));
+  const guard = times === 'once' ? `[ -f "${flag}" ] && exit 0; touch "${flag}"` : ':';
+  const body = [
+    'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY',
+    guard,
+    `cd "${shPath(fx.other)}" && git pull -q --ff-only origin develop && date +%N >> notas.md && git add notas.md && git commit -qm "docs: el otro clon avanza" && git push -q origin develop`,
+    'exit 0',
+  ].join('\n');
+  writeFileSync(join(fx.repo, '.git', 'hooks', 'pre-push'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+}
+
+const REJECT_DEVELOP ='while read old new ref; do [ "$ref" = refs/heads/develop ] && exit 1; done; exit 0';
 
 async function claim(cwd: string, extra: string[] = []): Promise<{ code: number; lines: string[]; text: string }> {
   const io = memoryIo();
@@ -233,6 +248,50 @@ describe('sdd id claim marca la fila al arrancar', () => {
     expect(result.lines).toEqual(['sin remoto: la 0427 vale (contador local)', LOCAL]);
     expect(git(fx.repo, ['log', '-1', '--format=%s', 'develop'])).toBe(MARK);
     expect(git(fx.wt, ['log', '-1', '--format=%s'])).toBe(MARK);
+  });
+
+  it('keeps the local counter without remote nor integration branch', async () => {
+    const root = tempDir();
+    const repo = join(root, 'repo');
+    git(root, ['init', '-q', '-b', 'main', repo]);
+    identity(repo);
+    write(repo, '.docs/sdd/sdd-kit.json', JSON.stringify({ ids: { mode: 'sequence' } }));
+    write(repo, 'ROADMAP.md', roadmapText([row({ id: '0427', state: '⏳' })], []));
+    save(repo, 'feat: base');
+    git(repo, ['checkout', '-q', '-b', BRANCH]);
+
+    const result = await claim(repo);
+
+    expect(result.code, result.text).toBe(0);
+    expect(result.lines).toEqual(['sin remoto: la 0427 vale (contador local)']);
+  });
+
+  it('redoes the mark once when the remote moves', async () => {
+    const fx = startFixture();
+    moveRemoteBeforePush(fx, 'once');
+
+    const result = await claim(fx.wt);
+
+    expect(result.code, result.text).toBe(0);
+    expect(result.lines).toContain(PUBLISHED);
+    git(fx.repo, ['fetch', '-q', 'origin']);
+    const subjects = git(fx.repo, ['log', '--format=%s', 'origin/develop']).split('\n');
+    expect(subjects[0]).toBe(MARK);
+    expect(subjects.filter((subject) => subject === MARK)).toHaveLength(1);
+    expect(subjects).toContain('docs: el otro clon avanza');
+  });
+
+  it('gives up after 3 moved pushes and undoes the mark', async () => {
+    const fx = startFixture();
+    const before = git(fx.repo, ['rev-parse', 'develop']);
+    moveRemoteBeforePush(fx, 'always');
+
+    const result = await claim(fx.wt);
+
+    expect(result.code).toBe(1);
+    expect(result.text).toContain('sigue moviéndose');
+    expect(result.text).not.toContain('roadmap:');
+    expect(git(fx.repo, ['rev-parse', 'develop'])).toBe(before);
   });
 
   it('refuses a dirty develop worktree', async () => {
