@@ -56,6 +56,7 @@ Las líneas `Ruling:` del ledger, en `tasks.md` §Rulings, cada una con su coste
 ### 4.1 Builds
 
 - Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 937/937 · cli:typecheck: corrió (sin errores) · cli:test: corrió 3019/3035 (16 skipped) · sobre la pasada de fix, juntada en el cierre
+- Tests de feature: `pnpm exec vitest run test/ids/claim-start.slow.test.ts --test-timeout 120000` → 18 passed, en el gate de la sincronización · borrados: `cli/test/ids/claim-start.slow.test.ts` (sus 18 tests, `fuera:` del camino crítico; la spec no propuso filas)
 - Tanda: RED 5 sujetos, GREEN 15, relanzamiento 2, contraste 2 — 24 sujetos, 6,51 $ (previsión 32 y 7,22 $)
 
 ### 4.2 Smoke / tests
