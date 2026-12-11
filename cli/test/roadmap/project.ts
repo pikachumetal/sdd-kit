@@ -31,7 +31,7 @@ export const validRoadmap = [
   header,
   separator,
   row({ id: '0012', state: '✅' }),
-  `| 0013 | [AB#4512](https://dev.azure.com/salas/_workitems/edit/4512) | **Aviso semanal**<br>*Cada lunes, las reservas de sus salas.*${brief} | ⏳ | 0012 | S |`,
+  `| 0013 | [AB#4512](https://dev.azure.com/salas/_workitems/edit/4512) | **Aviso semanal**<br>*Cada lunes, las reservas de sus salas.*${brief} | 🔄 | 0012 | S |`,
   '',
   '## Next',
   '',
