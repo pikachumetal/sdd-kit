@@ -88,7 +88,7 @@ First thing in this entry: read [references/prepare-release.md](references/prepa
 
 Triage decides the state of each item of the technical debt (`debt.md`). First, run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap check --path .docs/sdd`: each «En espera» row it warns expires is proposed for discarding, with reason `caducada`; its count decides, not yours. Each item of «Por triar» gets exactly one of three outcomes. Step 3 of the checklist applies: you propose and wait; with «decide tú», you write and leave what was decided in the commit body.
 
-- **«En espera»** — with «Causa» and «Falta» `reproducirlo` or `2.º caso`.
+- **«En espera»** — with «Causa» and «Falta» `reproducirlo`, `2.º caso` or `RED en sujeto fresco`.
 - **«Lista»** — with «Causa», «Evidencia» and «Destino».
 - **Discarded** — the row leaves `debt.md`, its reason in the commit body.
 
@@ -98,9 +98,9 @@ The rules:
 - **«Causa»**, the root that vanishes with the remedy (`debt-template.md` defines them): `entorno de la máquina`, `carga o paralelismo`, `herramienta del kit`, `regla lejos de su paso`, `decisión que no era del agente`, `fusión de registros`, `prueba o molde`, `defecto del producto`, `sin determinar` (never in «Lista»). Same mechanism under another cause: reclassify it. A row without one gets it when touched.
 - **«Remedio temporal»**: with two cases, what solved it, from the tickets; `ninguno` only if you looked.
 - **«Arreglo»**, the first that works, in order: `comprobación automática`, `conectar comprobación`, `mover regla`, and only last `línea nueva`; `—` only with `defecto del producto`.
-- Nothing goes to «Lista» without being reproduced or without a second case: an item you could not reproduce goes to «En espera», with «Falta» `reproducirlo`.
+- Nothing goes to «Lista» without being reproduced or without a second case: an item you could not reproduce goes to «En espera», with «Falta» `reproducirlo`. When its fix is text an agent follows and its cases come from long sessions, a second case is not enough: name the RED that reproduces it in a freshly started subject, or «Falta» `RED en sujeto fresco`.
 - The «Evidencia» of a «Lista» row is the command that reproduces it, with its output, or the links to the two cases; the report or the line of code is not enough.
-- The «Destino» of a «Lista» row is the id of a row of Now or Next, new or existing, or `sin fila`; never empty. A new row is written like any concrete thing. A solution that row fixes —in its brief's «Decisiones ya tomadas»— is one you ran, on a copy outside the tree, with the real case the tickets cite (a command, a file:line, a sha) up to where the failure shows, the row's WHEN: yours as well as the ticket's; if you didn't, the row says «solución por confirmar». A solution that replaces a sentence quotes, literally from the file, the whole sentence that leaves and the whole sentence that enters, never a fragment or a description of the new text. The `**Salda:**` of a brief names only «Lista» rows.
+- The «Destino» of a «Lista» row is the id of a row of Now or Next, new or existing, or `sin fila`; never empty. A new row is written like any concrete thing. Its «Toca» comes from the record the ticket cites as source (`tasks.md`, ledger, commit), not from where the quoted text appears: the place that session applied, with the lane or condition its line carries. A solution that row fixes —in its brief's «Decisiones ya tomadas»— is one you ran, on a copy outside the tree, with the real case the tickets cite (a command, a file:line, a sha) up to where the failure shows, the row's WHEN: yours as well as the ticket's; if you didn't, the row says «solución por confirmar». A solution that replaces a sentence quotes, literally from the file, the whole sentence that leaves and the whole sentence that enters, never a fragment or a description of the new text. The `**Salda:**` of a brief names only «Lista» rows.
 - «Origen» links the ticket; «Fecha» is the day (`AAAA-MM-DD`) the row enters its state and is kept while it stays there, so expiry doesn't restart.
 - A discarded row's first case lives only in its ticket: its second case enters «Por triar» as a new row, with both origins.
 - In `unattended`, what you can't decide stays in «Por triar», and the rest is registered in the commit.
@@ -109,10 +109,8 @@ The rules:
 ## Red flags — STOP
 
 - You're about to create a branch, a feature folder or a `spec.md` from this skill.
-- You're about to delete a row, replace it with a tracker item or merge two without the user saying so.
 - You're about to leave the business rules of something big in a block of the roadmap.
 - You're about to note a big tracker item with «trocear al arrancarlo» instead of proposing the split now.
-- You're about to reopen a closed or in-flight feature because the definition changed.
 - You're about to mark a release «comprometida» without the user saying so, or with external blocks open.
 
 | Rationalization | Reality |
@@ -121,4 +119,3 @@ The rules:
 | «The Azure item and the row are the same; I keep one row» | Deleting or replacing a row is the user's decision, not a cleanup. Ask about the duplicate. |
 | «It's an epic; it gets split when it starts» | When it starts nobody looks at the whole roadmap. The split is proposed now, so the PM creates the children. |
 | «The proposal's example was incomplete; I rewrite it» | The proposal is historical: the change goes to «Enmiendas» with its date. Rewriting it erases what was agreed before. |
-| «The note is on the topic of the feature in flight; I group it in its row» | Its branch is editing that row and that spec. Grouping it there causes the conflict on closing and changes an approved scope: it goes to a new row «tras» it. |
