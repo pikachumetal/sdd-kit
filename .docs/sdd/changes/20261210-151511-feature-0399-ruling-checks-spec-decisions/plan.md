@@ -178,6 +178,18 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - [ ] **Step 5: Verificación** — los vitest de «Verificación» en verde.
 - [ ] **Step 6: Commit de la task**.
 
+### Task 3 — El molde `transcript` fuera de la comprobación de versión de `molds.test.ts`
+
+**Tras**: Task 2 (rojo del gate de cierre en la validación, sobre `7f396da8c`)
+**Modelo**: la sesión de revisión (Native).
+**Tests RED**: `cli/test/kit/headless/molds.test.ts` › «el molde transcript de sdd-implement (rl1) no queda por debajo de la última migración», rojo en el gate: `expected '3.0.6' to be '3.1.0'`.
+**Superficies**: tooling
+**Verificación**: desde `cli/`, `SDD_KIT_HEADLESS=1 pnpm exec vitest run test/kit/headless/molds.test.ts -t transcript --test-timeout 120000` → `Tests  2 passed`.
+
+El clon del molde está en el commit de la sesión de campo (decisión 7), con el `sdd-kit.json` de entonces (`3.0.6`): no es un molde que envejece. Entra en el conjunto `MIGRATING`, junto a los que migran a propósito.
+
+**Ficheros**: modificar `cli/test/kit/headless/molds.test.ts`.
+
 ---
 
 ## Estimación y esfuerzo
