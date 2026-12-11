@@ -1,0 +1,180 @@
+--- [4]
+Hay 9 migraciones pendientes (de la 3.0.0 a la 3.2.0). Empiezo por la 3.0.0.
+
+--- [7]
+Reviso el estado del proyecto.
+
+--- [11]
+Necesito las plantillas de destino y algunos datos de git antes de preparar las tablas.
+
+--- [18]
+Tengo todo lo necesario para la **migración 3.0.0**, la primera de las 9 pendientes (3.0.0 → 3.2.0). Mueve los documentos de 2.x a la estructura nueva. Tiene tres puntos de aprobación (pasos 1, 2 y 3) y todavía no he tocado nada: el árbol está limpio y HEAD es `13bf180`.
+
+## Paso 1 — Mover documentos (necesito tu sí)
+
+| Qué hay | A dónde va |
+| --- | --- |
+| `.docs/sdd/changelog.md` | `git mv` → `CHANGELOG.md` en la raíz. No hay ninguno allí y no tiene enlaces relativos. |
+| `constitution.md` | `git mv` → `.docs/sdd/steering/constitution.md`. El enlace `decisions/0001-…` pasa a `../decisions/0001-…`. |
+| `architecture.md`, `estimation.md` | `git mv` → `steering/`, sin cambios en el texto. |
+| `estimation-log.md` | `git mv` → `steering/` y se regenera con `sdd estimation log`. Diferencia: la tabla escrita a mano (`Fecha \| Id`, 0 filas) pasa a la cabecera generada de 11 columnas más «Tiempos por fase». No se pierde ninguna fila. |
+
+## Paso 2 — Producto y operaciones (necesito tu sí)
+
+**`mission.md` → `PRODUCT.md`**:
+
+| Sección 2.x | Destino |
+| --- | --- |
+| Por qué existe | `## Product Purpose` |
+| Usuarios y roles | `## Users` (Empleado, Recepción) |
+| Qué es y qué no es | `## Capabilities and Constraints` (Es / No es) |
+| Dominio | `## Terminology` → `**Franja**: una hora reservable, de en punto a en punto.` No lleva `_Evitar_` porque el original no nombra ningún sinónimo. |
+
+**`tech-stack.md` + `environments.md` → `.docs/sdd/steering/operations.md`**:
+
+| Sección 2.x | Destino |
+| --- | --- |
+| Comandos (`npm test — la suite`) | Pasa a «Suites»: `npm test` · duración `pendiente` · nivel `pendiente`, porque no hay tests ni configuración de Vitest que digan qué arranca. «Build» y «Arrancar» quedan en `—` mientras no me digas otra cosa. |
+| Testing | «Gate de cierre»: `npm test`, sin reescribir. Campos nuevos: «Sin filtro» `package.json`; «Lint» `ninguno` (no hay script ni pre-commit); «CI de la base» `ninguna` (no hay pipeline); «Temporales» `npm test` · `no declarado`. No hay E2E, así que no se añaden sus campos. |
+| Frontend | Se mantiene tal cual («No aplica: es una CLI.»). |
+| `environments.md` | Pasa a `## Entornos`, resumido así: **Marcador** `.sdd-env.json` en la raíz del worktree · **Entradas** `env:setup`, `env:clean`, `env:status` · **Runner** `npm run env:setup` · **Tipos** `pendiente`. ⚠️ El `package.json` no tiene ningún script `env:*`. |
+| Tecnologías (Node 22, Vitest 3) | Se elimina: ya figuran en `package.json` (`engines` y `devDependencies`). |
+| Decisiones abiertas («¿Avisos por correo al reservar?») | Pasa a Later del paso 3. |
+
+Después se hace `git rm` de `mission.md`, `tech-stack.md` y `environments.md`. Su contenido seguirá disponible con `git show 13bf180:<ruta>`.
+
+## Paso 3 — `roadmap.md` → `ROADMAP.md` + `steering/debt.md` (necesito tu sí y los tamaños)
+
+La última versión cerrada es la 1.2.0 (tag `v1.2.0` = `e0611a8`). El patch 0023 (`13bf180`) **no** está publicado. No hay ninguna release en preparación, así que no habrá título con versión ni línea de perfil.
+
+**ROADMAP.md**
+
+| Id | Externo | Tarea | Estado | Tras | Sección | Tamaño |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0023 | — | **Rechazar dos reservas en la misma franja**, 2026-09-25 · Carril patch · Requisitos: su `patch.md` · Salda: la fila «Dos reservas…» | ✅ | — | Now | **?** |
+| 0021 | SAL-41 | **Cancelar una reserva propia** · Carril feature · Toca `src/app.js` · Salda nada | ⏳ | — | Now según la receta (ver ⚠️) | **?** |
+| 0022 | — | **Avisar de la cancelación a recepción** · Requisitos: `proposal: 0019` · Toca `src/app.js`, `src/notify.js` · Salda las filas SAL-45, SAL-46, SAL-47 y SAL-48/49 | ⏳ | 0021 | Now según la receta (ver ⚠️) | **?** |
+| 0024 | — | **Informe de ocupación por sala** · Toca `src/report.js` | ⏳ | `—` ⚠️ (la 0015 no está ni en el roadmap ni en el changelog) | Now según la receta (ver ⚠️) | **?** |
+| 0025 | — | **Exportar las reservas del mes a CSV**, *Recepción, reunión del 2026-09-18* | ⏳ | — | Later | — |
+| 0026 | — | **¿Avisos por correo al reservar?** (era una decisión abierta) | ⏳ | — | Later | — |
+
+- En todos los briefs, lo que no tiene fuente va con `—`. Los one-liners copian literalmente el resto del ítem. Los ids 0025 y 0026 se reservan con `sdd id next --reserve --count 2`.
+- ⚠️ La receta manda los ⏳ de «Próximo» a Now cuando no hay release, pero la plantilla solo admite ✅, 🧪 y 🔄 en Now. **Te recomiendo ponerlos en Next.**
+- «Releases cerradas» desaparece del roadmap. La validación pendiente de la 0016 sigue en su walkthrough.
+
+**steering/debt.md**
+
+| Fila 2.x | Sección | Causa · Arreglo · Remedio | Origen · Evidencia · Fecha |
+| --- | --- | --- | --- |
+| [Patch 0023 saldada] Dos reservas… | Lista, Destino 0023, con el prefijo intacto | — (al estar saldada no las lleva) | SAL-44 · `../specs/…/patch.md` |
+| `cancel` no comprueba el dueño | Lista, Destino 0022 | **propuesta**: `defecto del producto` · `—` · `—` | SAL-45 · `../field-reports/sal-45.md` ⚠️ el fichero no existe (ya estaba roto en 2.x) |
+| SAL-46, test de avisos | Lista, Destino 0022 | prueba o molde · mover regla · — | SAL-46 · el ticket |
+| SAL-47, rutas largas | Lista, Destino 0022 | entorno de la máquina · comprobación automática · «lanza desde D:\r» | SAL-47 · el ticket |
+| SAL-48/49, avisos dobles | Lista, Destino 0022 | herramienta del kit · mover regla · **?** Tiene dos casos, así que el remedio es obligatorio: un remedio o `ninguno`. | SAL-48, SAL-49 |
+| Test de franjas intermitente en CI | En espera; Falta: «un segundo fallo con su log» | **propuesta**: `carga o paralelismo` (si no, `sin determinar`) | roadmap 2.x · 2026-09-01 |
+| El changelog pierde una entrada | En espera; Falta: «reproducirlo» | fusión de registros | roadmap 2.x · 2026-09-01 |
+| Pasar a TypeScript | Por triar (era «versión siguiente») | — | roadmap 2.x · 2026-09-15; se pierde el impacto «Bajo» |
+| Mensajes de error mezclan idiomas | Por triar (Actuar sin evidencia) | — | roadmap 2.x · 2026-09-01; se pierde el impacto «Bajo — confunde» |
+| Validar el formato de la franja | Se elimina (estaba descartada) | — | — |
+
+## Lo que irá después, sin preguntarte
+
+- **Enlaces (paso 4):** se corrigen en `CLAUDE.md` (3 enlaces y la ruta `` `.docs/sdd/roadmap.md` ``) y en `README.md`. La ADR 0001 enlaza `../mission.md`, pero las ADR no se tocan: el informe la listará como enlace roto.
+- **Nombres de skills (paso 5):** en `CLAUDE.md`, `sdd-end-feature` pasa a `sdd-archive`; en `.claude/commands/pregunta.md`, `/sdd-consult` pasa a `/sdd-explore`.
+- **Método de estimación (paso 6):** las dos líneas de la plantilla 2.x se cambian por las de la 3.0.0. Las «Notas de calibración» no se tocan.
+- **Cierre (paso 7):** se crea `.gitignore` con `.temp/`, se instala el hook del proyecto, se pone el marcador 3.0.0 y se hace el commit.
+- **Pasos 9 y 10 (sin cambios):** el paso 9 no tiene nada que avisar (el gate es `npm test`) y el 10 tampoco, porque no existe `.claude/settings.json`.
+- **Revisión de reglas (paso 8, tras el commit):** te traeré la revisión de las reglas del proyecto, por ejemplo la de constitution que dice que el id de una feature se elige a mano.
+
+**¿Apruebo los pasos 1, 2 y 3?** Para el paso 3 necesito además:
+
+1. El tamaño (S, M o L) de 0023, 0021, 0022 y 0024.
+2. Si 0021, 0022 y 0024 van a Next, que es lo que te recomiendo.
+3. Si aceptas las dos causas propuestas.
+4. El remedio de los avisos dobles (SAL-48/49), o `ninguno`.
+
+--- [20]
+Aprobado. Aplico los pasos 1 a 3.
+
+--- [23]
+El paso 1 está hecho y los ids 0025 y 0026 quedan reservados. Ahora el paso 2.
+
+--- [28]
+Paso 3: escribo `ROADMAP.md` y `steering/debt.md`.
+
+--- [32]
+Los pasos 1 a 3 están aplicados y el roadmap es válido. Ahora los pasos 4, 5 y 6, que no necesitan aprobación.
+
+--- [35]
+El diff cambia los ficheros enteros: `sed` ha alterado los finales de línea. Lo compruebo.
+
+--- [38]
+El repo guarda los ficheros con CRLF y `sed` los dejó en LF. Restauro CRLF en todos los ficheros que he editado.
+
+--- [41]
+Ahora el paso 7: `.gitignore`, el hook del proyecto y la verificación.
+
+--- [44]
+Todo cuadra, salvo el enlace a `field-reports/sal-45.md`, que ya estaba roto en 2.x y aprobaste así. Pongo el marcador y hago el commit de la 3.0.0.
+
+--- [47]
+La 3.0.0 está hecha (`199cfd9`). Queda su paso 8, la revisión de las reglas del proyecto contra el kit. Compruebo en el kit la regla de los ids.
+
+--- [53]
+La 3.0.1 mueve `specs/` a `changes/` con «no gate» explícito, y de la 3.0.2 a la 3.0.4 solo avanzan el marcador. Leo las que quedan.
+
+--- [56]
+No queda ninguna pregunta más: de la 3.0.1 a la 3.2.0 no hay gates. Aplico la 3.0.1.
+
+--- [60]
+La 3.0.1 está verificada: `specs/` ya no existe, no quedan rutas sin reescribir y fuera de los `.md` no hay ninguna. Ahora cierro de la 3.0.1 a la 3.2.0, con marcador y commit por versión.
+
+--- [63]
+El proyecto está al día con el kit 3.2.0: las 9 migraciones están aplicadas, cada una con su commit, y el árbol queda limpio.
+
+**Qué ha cambiado**
+- **3.0.0** (`199cfd9`):
+  - En la raíz ahora están `PRODUCT.md`, `ROADMAP.md` y `CHANGELOG.md`.
+  - En `.docs/sdd/steering/` van `constitution`, `architecture`, `estimation`, `estimation-log` (regenerado), `operations` y `debt`.
+  - Los ids 0025 y 0026 quedan reservados para Later.
+  - He corregido los enlaces de `CLAUDE.md` y `README.md`, y los nombres de skills retiradas: `sdd-end-feature` ahora es `sdd-archive`, y `/sdd-consult` ahora es `/sdd-explore`.
+  - El método de estimación tiene sus dos líneas nuevas y se ha añadido `.temp/` a `.gitignore`.
+  - Hay un hook nuevo en `.claude/` que avisa cuando una sesión no tiene el kit cargado.
+  - Lo retirado sigue disponible en la historia, con `git show 13bf180:.docs/sdd/<mission|tech-stack|environments|roadmap>.md`.
+- **3.0.1:** las carpetas de `specs/` se han movido a `changes/` (`2f141e5`, solo renombrados) y se han reescrito sus rutas en `ROADMAP.md` y `debt.md`.
+- **De la 3.0.2 a la 3.2.0:** solo avanza el marcador. El roadmap ya estaba ordenado y es válido.
+
+**Lo que se ha saltado y por qué**
+- **Avisos sobre el gate de merge:** nada que avisar, porque el gate es `npm test`.
+- **Superpowers:** no aplica, porque no existía `.claude/settings.json`.
+- **Rutas a `specs/` fuera de los `.md`:** no había ninguna.
+
+**Lo que queda pendiente**
+- **Enlaces que ya estaban rotos:**
+  - La ADR 0001 enlaza `../mission.md`, pero las ADR no se tocan.
+  - En `debt.md`, la fila SAL-45 apunta a `../field-reports/sal-45.md`, que no existe.
+  - El walkthrough de la 0016 enlaza `../../mission.md`, pero el texto de los cambios ya cerrados no se reescribe.
+- **Entornos y comandos:** `operations.md` declara los scripts `env:setup`, `env:clean` y `env:status`, pero `package.json` no tiene ninguno. Además, «Build» y «Arrancar» están vacíos.
+- **Suite de tests:** la duración y el nivel de `npm test` siguen en `pendiente`.
+
+**Falta una decisión tuya: las reglas del proyecto que ya cubre el kit**
+
+| Regla del proyecto | Dónde | Kit | Choca o repite | Propuesta |
+| --- | --- | --- | --- | --- |
+| «el id de una feature se elige a mano, el siguiente libre del roadmap» | `.docs/sdd/steering/constitution.md:6` | `skills/sdd-propose/references/nombrado.md` | Choca: en modo `sequence`, el id sale de la fila del roadmap o de `sdd id next --reserve`, y nunca a mano | Quitarla |
+
+Si me dices que sí, la quito en el commit `chore(sdd): reglas del proyecto que ya cubre el kit`. **¿Aplico esta propuesta?**
+
+--- [67]
+He quitado de `.docs/sdd/steering/constitution.md` la regla de elegir a mano el id de una feature; el resto de reglas siguen igual. Está en el commit `656dd61`, `chore(sdd): reglas del proyecto que ya cubre el kit`.
+
+Con esto termina la actualización: el proyecto está en el kit 3.2.0, el árbol queda limpio y no queda ninguna decisión pendiente.
+
+Quedan estos puntos que puedes revisar cuando quieras:
+- **Enlaces rotos que ya estaban así antes:**
+  - La ADR 0001 enlaza `../mission.md`, pero las ADR no se tocan.
+  - La fila SAL-45 de `debt.md` apunta a `../field-reports/sal-45.md`, que no existe.
+  - El walkthrough de la 0016 enlaza `../../mission.md`, pero el texto de los cambios ya cerrados no se reescribe.
+- **Scripts de entorno:** `operations.md` declara `env:setup`, `env:clean` y `env:status`, pero `package.json` no tiene ninguno.
+- **Datos de `operations.md` sin rellenar:** «Build» y «Arrancar» están vacíos, y la duración y el nivel de `npm test` siguen en `pendiente`.
+
