@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-10
 branch: patch/0425-merge-honors-merge-push
-commit: <hash>
+commit: 6a5f83b43
 ---
 
 # Patch 0425 — `sdd merge` publica cuando `merge.push` es `true`, sin depender de que el agente pase `--push`
@@ -54,12 +54,25 @@ Revisor (sonnet, effort medium), sin Critical ni Important:
 - Minor — `--push` y `--no-push` juntos no se rechazan: rechazado. Gana `--no-push`, como fija §2, y ningún paso pasa los dos.
 - No probados (rechazados por coste): `merge.push: true` sin remoto (la línea «sin remoto» no cambia: `options.push` resuelto a `true` la sigue dando) y `--sync --no-push` (una entrada más en `REFUSED`, como `--push`).
 
+| # | Caso | Resultado |
+| --- | --- | --- |
+| 1 | `merge.push: true`, un remoto y `sdd merge` sin `--push` con la CLI construida (`dist/cli/bin/sdd.js`) | ✅ exit 0 · `Fusionado feature/0001 en develop: a2e2573` · `publicado en origin` · `develop` del remoto = el local |
+| 2 | `merge.push: false`, lo mismo | ✅ exit 0 · `Fusionado feature/0001 en develop: f98039b` · «push: no hecho: `merge.push` no lo autoriza» · el remoto no cambia |
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió · cli:test: corrió 2982/2998 (16 saltados) · kit:test-headless: corrió 919/919 · 138 s
+
+Validación en campo: 2026-12-10 · THEN «con `merge.push: true` y un remoto, el cierre que corre `sdd merge` sin `--push` fusiona y publica»: humo con la CLI construida contra un remoto `--bare` real, caso 1 · THEN «con `merge.push: false` no publica y lo dice»: caso 2 · `push-policy.slow.test.ts` 5/5 y `hotfix.slow.test.ts` en verde · gate de cierre en verde · no probado: un cierre real de `sdd-archive` en `delegate` que corre `sdd merge` sin `--push`; lo prueba el merge de este mismo patch y el uso real vía `sdd-feedback`.
+
 - Fila propuesta: `merge/hotfix.slow.test.ts › el hotfix no publica por merge.push › con merge.push true y sin --push, main y la etiqueta quedan en local` · criterio A: si se rompe, `merge.push` publica `main` y la etiqueta sin la frase del dev-lead, que es lo único que lo autoriza. Los cuatro de `push-policy.slow.test.ts` son de feature y el cierre los borra.
+- Camino crítico: el dev-lead copió la lista propuesta (2026-12-11); `kit:critical-path` limpio tras la copia.
+- Tests de feature: `moon run kit:critical-path -- --extras --run` en verde; borrado `cli/test/merge/push-policy.slow.test.ts` (4 `fuera:`, fichero entero). Gate sobre el árbol borrado: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió · cli:test: corrió 2982/2998 (16 saltados) · kit:test-headless: corrió 919/919 · 189 s
 
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,6 h + 0,08 h del gate de cierre (280 s, patch 0414)
 - Inicio: 2026-12-10T17:48Z
+- Esfuerzo real: 0,27 h — reloj de la sesión 0,27 h desde 2026-12-10T17:48Z, sin 0 min de espera al dev-lead (0 esperas) (estimado 0,68 h; desviación −60 %: sin esperas ni huecos que la expliquen; el fix fue de 9 líneas en `run.ts`, `verbs.ts` y `sync.ts` sobre `configuredMergePush`, que ya existía, y los tests salieron del `mergeFixture` existente). Coste de la sesión: 3,38 $ (hilo 3,08 $ + subagentes 0,29 $)
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
