@@ -6,7 +6,7 @@
 >
 > **Forma cerrada.** Tres secciones, `## Now`, `## Next` y `## Later`, en ese orden y solo con tablas; la única línea de texto es `Perfil de control: <perfil>`, entre `## Now` y su tabla. La cabecera de las tres tablas es literal: `| Id | Externo | Tarea | Estado | Tras | Tamaño |`. Una celda vacía se escribe `—` (Externo y Tras; en Later, también Tamaño y el brief). Los ids de «Tras» van separados por comas (`0012, 0013`).
 >
-> **Estado**: `⏳` pendiente · `🔄` en curso · `✅` hecha y validada · `🧪 validación diferida a <disparador>` · `⏸️ aparcada: <motivo>`. Cada fila va en la sección de su estado: Now `✅`/`🧪`/`🔄`, Next `⏳`, Later `⏳` y `⏸️` al final; al arrancar, `sdd id claim` la pasa a Now con `🔄`.
+> **Estado**: `⏳` pendiente · `🔄` en curso · `✅` hecha y validada · `🧪 validación diferida a <disparador>` · `⏸️ aparcada: <motivo>`. Cada fila va en la sección de su estado: Now `✅`/`🧪`/`🔄`, Next `⏳` y Later `⏳`/`⏸️` (`⏸️` al final).
 >
 > **Tamaño**: `S`, `M` o `L`, obligatorio en Now y Next.
 >
