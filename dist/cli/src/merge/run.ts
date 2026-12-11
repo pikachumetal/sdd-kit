@@ -7,7 +7,7 @@ import { withLock, type Lock } from '../git/lock.ts';
 import { checkDestination, withDestination, type DestinationRequest } from './destination.ts';
 import { checkHotfix, mergeHotfix, prepareHotfix } from './hotfix.ts';
 import { assertNoNumberingClash } from './numbering.ts';
-import { resolveMergePolicy, type MergePolicy } from './policy.ts';
+import { configuredMergePush, resolveMergePolicy, type MergePolicy } from './policy.ts';
 import {
   assertNothingPending,
   fetchBase,
@@ -27,6 +27,7 @@ export interface MergeOptions {
   projectRoot: string;
   branch: string | null;
   push: boolean;
+  noPush: boolean;
   check: boolean;
   verify: string | null;
   verifiedAt: string | null;
@@ -76,6 +77,7 @@ async function reportMerge(path: string, { branch, policy, options, io }: Job, p
     unpublishedLines(policy.into, branch, pushed.unpublished).forEach((line) => io.out(line));
     io.out(`publicado en ${pushed.to}`);
   } else if (options.push) io.out('push: no hecho: sin remoto');
+  else if (!options.noPush) io.out('push: no hecho: `merge.push` no lo autoriza');
 }
 
 async function integrate(path: string, job: Job): Promise<void> {
@@ -247,5 +249,7 @@ export async function mergeBranch(options: MergeOptions, io: Io): Promise<void> 
     if (options.check) return checkHotfix(job, plan);
     return withLock(lock, options.lockTimeoutMinutes, () => mergeHotfix(job, plan));
   }
-  await mergeIntoIntegration(job, lock);
+  // Sin --push, publica lo que diga merge.push; el hotfix, arriba, solo con --push.
+  const push = !options.noPush && (options.push || configuredMergePush(projectRoot) === true);
+  await mergeIntoIntegration({ ...job, options: { ...options, push } }, lock);
 }

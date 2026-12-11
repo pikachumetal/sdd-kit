@@ -79,7 +79,8 @@ El merge del cierre con `sdd merge`: la política declarada, el destino, el turn
 - GIVEN un merge del cierre cuyo push ha confirmado una persona o autoriza `merge.push` (perfil `delegate` o `unattended`)
 - WHEN el script empuja
 - THEN empuja la rama destino por su nombre (`git push <remoto> <destino>`), nunca `HEAD:<destino>`, y al terminar la rama local y la remota apuntan al mismo commit
-- AND sin la confirmación ni `merge.push`, el script fusiona en local y no empuja
+- AND sin `--push`, el script lee `merge.push` de `sdd-kit.json`: con `true`, publica; con `false` o sin la clave, fusiona en local, no empuja y acaba con «push: no hecho: `merge.push` no lo autoriza»
+- AND con `--no-push`, el script fusiona en local y no empuja aunque `merge.push` sea `true`: así sale el merge de `pair` cuyo push la persona no confirmó
 - AND si la rama destino no tiene remoto, el script fusiona en local, no empuja y acaba con `push: no hecho: sin remoto`, que el mensaje final del cierre cita
 
 ### Un merge del cierre que falla deja la rama destino como estaba
