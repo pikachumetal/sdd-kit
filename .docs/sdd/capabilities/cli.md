@@ -46,7 +46,8 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 
 - GIVEN `skills/**/*.md` y `.docs/sdd/capabilities/*.md`
 - WHEN se ejecuta el test de `cli/test/docs-claims.test.ts`
-- THEN cada `sdd <sustantivo> <verbo>` (o `sdd merge`, `sdd workspace`) que aparece, con o sin `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js"` delante, es un verbo de la CLI, y cada `--opción` que le sigue en la misma línea es una opción de ese verbo; los huecos `<…>` no se analizan
+- THEN cada `sdd <sustantivo> <verbo>` (o `sdd merge`, `sdd workspace`) que aparece, con o sin `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js"` delante, es un verbo de la CLI, y cada `--opción` que le sigue en la misma línea, hasta un `--` suelto, es una opción de ese verbo; los huecos `<…>` no se analizan
+- AND lo que sigue a ese `--`, si es una orden de `sdd` (`sdd`, o `node` con `…` o una ruta a `sdd.js`, y un sustantivo de la CLI), se comprueba igual por su propio verbo: «`sdd watch command -- node … review session --plan <p> --model <m>`» pasa, y con `--planx` falla
 - AND falla si esos ficheros nombran un `.ps1` del kit, `hooks/session-start`, `task-start`, `task-done`, `task-brief`, `review-package` o `sdd-workspace` sin `sdd` delante, `cygpath` o `PLAN_FILE`
 - AND no mira `.docs/sdd/changes/`, `.docs/sdd/decisions/`, `.docs/sdd/field-reports/`, `changelog.md` ni `tests/*.md`: son eventos y no se reescriben
 

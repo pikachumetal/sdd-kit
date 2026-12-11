@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-11
 branch: patch/0417-docs-claims-double-dash
-commit: <hash>
+commit: eb1b768c2
 ---
 
 # Patch 0417 — `docs-claims` comprueba lo que sigue a `--` como el comando de dentro, no como opciones del verbo de fuera
@@ -44,6 +44,9 @@ Reproducido en la base el 2026-12-11: con la línea «REPRO corre `sdd watch com
 
 ## 4. Verificación
 
+- Fila propuesta: ninguna: el test del fix es de `cli:test` (`docs-claims.test.ts`), fuera del alcance del camino crítico (`cli:test-slow`).
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → `sin tests de feature` · borrados: ninguno.
+
 Tests del fix en `cli/test/docs-claims.test.ts`, «a claim stops at --», sobre la fixture `cli/test/fixtures/docs-claims/double-dash.md` (las dos líneas del criterio). Antes, un REFACTOR en verde (646/646): la comprobación del `it.each` pasa a `problems(claim)`, que devuelve la lista de fallos, para poder probarla con la fixture.
 
 | # | Caso | Resultado |
@@ -59,11 +62,15 @@ Revisor único (`sdd-kit:effort-medium`, sonnet), un hallazgo:
 
 - Menor — la ruta entre comillas a `sdd.js` tras `--`, como la escribe el kit, pasaba a `valor` en la línea 52 y `sddOrder` no la reconocía: la orden de dentro quedaba sin comprobar. **Arreglado**: la línea 52 cambia `"…sdd.js"` por `sdd.js` antes de sustituir las demás comillas, con su test (casos 3 y 4). Hoy ninguna línea de `skills/` ni de las capacidades tiene ese patrón.
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:test: corrió 2998/3014 (16 skipped) · cli:typecheck: corrió, verde · kit:test-headless: saltada (`--affected`: la rama solo toca `cli/test/` y `.docs/`) · 144 s
+
+Validación en campo: 2026-12-11 · THEN «corre `sdd watch command -- node … review session --plan <p> --model <m>`» en una capacidad pasa: ejecución real, la línea añadida a `silence-watch.md` deja `docs-claims.test.ts` en 651/651 · THEN «falla con `review session --planx`»: ejecución real, 1 rojo, `--planx en review session --planx <p> --model <m>; admite: plan, model`, y la línea se quitó tras medir · la fixture lo fija en los tests (casos 1-4) · gate de cierre en verde · no probado: un pre-commit real de otra rama que escriba una orden tras `--`; lo prueba el uso real vía `sdd-feedback`.
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,5 h + 0,08 h del gate de cierre (280 s, patch 0412)
 - Inicio: 2026-12-11T14:06Z
-- Esfuerzo real:
+- Esfuerzo real: 0,18 h — reloj de la sesión 0,18 h desde 2026-12-11T14:06Z, sin 0 min de espera al dev-lead (0 esperas) (estimado 0,58 h; desviación −69 %: sin esperas ni huecos que la expliquen; la causa raíz salió al leer la línea 52, el fix son 15 líneas de `claimsIn` y la fixture cabe en tres líneas). Coste de la sesión: 2,02 $ (hilo 1,78 $ + subagentes 0,24 $)
 - Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
