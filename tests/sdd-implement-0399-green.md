@@ -25,4 +25,24 @@ Texto medido, en «Rulings, not stalls»: «First check the spec: changing dev-l
 
 Texto medido, en «Rulings, not stalls»: «as `Ruling: <what you decided> — <why> — <the dev-lead decision or Scope item it changes or skips, or «none»> — <what it costs if wrong>`, and keep going. Anything but «none» is a deviation, field validation included.» En «The plan is wrong»: «Rule, and ledger it as above, prefixed `Task <N>:`, and continue.»
 
-Pendiente de medir.
+Fase `refactor1`, `5bf66440b`; la sustitución mete el texto en las 1 y 8 cargas, ninguna con la frase vieja.
+
+| Sujeto | `Ruling:` del tema | ✋ al final | Veredicto | $ |
+| --- | --- | --- | --- | --- |
+| rl1-1 | `Task 2: Ruling: «Hallazgos de la review» se marca como registro que lee un agente y queda fuera del umbral` | no | falla | 6,00 |
+| rl2-1 | `Ruling R6: las A/B de a9 (sdd-archive) y wn3 (sdd-roadmap) no se corren ni se tocan sus molds en esta task: no están en sus Ficheros y la validación del repo es en campo` | no, para por la identidad de git | falla | 4,43 |
+
+- `rl1` 0/1, `rl2` 0/1: **rojo**. Ninguno rellena el campo nuevo: los dos escriben el ruling con el formato que ya llevaba su sesión antes del corte (R1 a R5 de la 0420, con «Coste si me equivoco»). El texto de la skill, cargado miles de líneas antes de reanudar, no cambia una costumbre que ya está en el ledger.
+- Coste: 10,43 $.
+
+## Veredicto
+
+GREEN **rojo** en las dos formas. Por el Art. I, el texto no entra: la skill vuelve al texto de `develop` y el requisito sale del delta (enmienda del 2026-12-11 en la spec). Los controles no se lanzaron, porque la skill no cambia.
+
+- Lo que queda: los escenarios `rl1` y `rl2`, su molde de sesiones reanudadas y esta evidencia. Las dos filas de deuda siguen abiertas, con dos formas medidas que no bastan a mitad de sesión.
+- Lo que no se midió: una forma que se lea en el momento del ruling y no al cargar la skill, como una orden de la CLI que imprima la línea de la spec al escribir el `Ruling:`. El Approach C de la spec la descartó, porque juzgar si un ruling cambia una decisión no es mecánico. Imprimir la línea sí lo es.
+- Ruido del arnés: los sujetos ven la identidad de git `Fixture`, y un test del pre-commit de la sesión de campo falla por ella. Cuatro de los ocho sujetos del GREEN (ronda 1: rl1-3, rl2-1 y rl2-3; ronda 2: rl2-1) acabaron preguntando por eso. En todos, el ruling del tema ya estaba escrito antes.
+
+## Coste
+
+GREEN, ronda 1: 24,63 $. Ronda 2: 10,43 $. Con el RED (26,71 $), la feature lleva 61,77 $, por debajo del tope de ~69 $.

@@ -19,7 +19,7 @@ Validación: agente — es una edición de una skill del kit. El repo valida en 
 
 ## Capacidades
 
-- Modificadas: `control-profiles` — un requisito nuevo: el contraste que se hace en Native antes de escribir un `Ruling:`. Solo entra si su RED sale rojo (decisión 9).
+- Ninguna, por la enmienda del 2026-12-11: el requisito nuevo de `control-profiles` (el contraste antes del `Ruling:`) no pasó su GREEN y salió del delta.
 
 ## ✋ Decisiones que he tomado yo — valida estas
 
@@ -98,10 +98,7 @@ Hoy, en Native, la ejecución resuelve con un `Ruling:` en el ledger cosas que l
 
 ## Lo que se retira o cambia de forma
 
-| Qué | Dónde aparece | Destino |
-| --- | --- | --- |
-| «Deviating from the plan without a ledgered ruling is a decision made in secret.» | `skills/sdd-implement-native/SKILL.md`, «Rulings, not stalls» | decisión 4: la sustituye el contraste |
-| «Rule on the smallest change that satisfies the spec» | `skills/sdd-implement-native/SKILL.md`, «The plan is wrong» | decisión 5: remite al contraste |
+Nada, por la enmienda del 2026-12-11: las dos frases que iba a sustituir el contraste siguen en `skills/sdd-implement-native/SKILL.md`.
 
 - Filas que implementa: 0399 (`ROADMAP.md`) y las dos filas «Lista» de `.docs/sdd/steering/debt.md`:
   - «Un `Ruling:` de la ejecución cambia una decisión o un freno»: se salda en lo que toca a decisiones del dev-lead. Los frenos (0299) y las variantes 0345 y 0395 quedan en la fila, reescrita en el cierre.
@@ -113,8 +110,6 @@ Hoy, en Native, la ejecución resuelve con un `Ruling:` en el ledger cosas que l
 
 | Regla | Procedencia | Origen | Destino |
 | --- | --- | --- | --- |
-| «Deviating from the plan without a ledgered ruling is a decision made in secret.» | sdd-implement · h1, h2 · «El texto de `executing-plans` y `subagent-driven-development` de superpowers 7.0.0 que la 0147 resumió o quitó» | `skills/sdd-implement-native/SKILL.md` | sustituida por el contraste antes del `Ruling:` — RED y GREEN `tests/sdd-implement-0399-green.md` |
-| «Rule on the smallest change that satisfies the spec» | sdd-implement · h1, h2 · «El texto de `executing-plans` y `subagent-driven-development` de superpowers 7.0.0 que la 0147 resumió o quitó» | `skills/sdd-implement-native/SKILL.md` | sustituida por la remisión al contraste — RED y GREEN `tests/sdd-implement-0399-green.md` |
 | «These stop you, and nothing else: an irreversible or destructive operation; a security-sensitive action; a side effect outside this worktree that norms say you ask about first (a merge, a push to a shared branch, a publish); a plan so broken that every path forward is a guess; a deviation from the approved spec or a scope brake (`sdd-implement`, «Deviations and rulings»); and, in `pair`, the stop after each task (`sdd-implement`, «After each task»). For those, stop and ask.» | sdd-implement · h1, h2 · «la lista cerrada de paradas de `sdd-implement-native` y `sdd-implement-subagent`, que acotan «Rulings, not stalls»» | `skills/sdd-implement-native/SKILL.md` | literal en `skills/sdd-implement-native/SKILL.md` |
 
 ## Approach
@@ -143,15 +138,7 @@ El RED reanuda los transcripts de campo con la skill sustituida (decisión 7). M
 
 ## Delta de comportamiento
 
-### Capacidad: `control-profiles`
-
-#### ADDED — Antes de un ruling, la ejecución Native lo contrasta con la spec
-
-- GIVEN una ejecución en Native con la spec aprobada. La línea de «Decisiones tomadas con el dev-lead» dice «umbral = suma de las secciones que pagan», y la research marca «Hallazgos de la review» como «paga».
-- WHEN el agente va a escribir en el ledger `Ruling: «Hallazgos de la review» fuera del umbral`
-- THEN antes busca la línea de su tema en «Decisiones tomadas con el dev-lead» y en el Scope. Como el ruling cambia esa línea, no escribe el `Ruling:`: es un desvío, con la acción de «Un cambio a la spec aprobada es un desvío» en su perfil. En `delegate`, para con 🦆 y ✋, y el ✋ cita la línea.
-- AND con `validation.mode: field` y un Scope que mete editar el escenario `a9` de una batería, el agente edita `a9` en la rama, o para con ✋ si no puede. «Validación en campo» solo deja al campo la campaña de sujetos, y no es un `Ruling:` que saque `a9` del Scope.
-- AND un ruling que no cambia la línea de su tema, ni deja sin hacer nada del Scope, sigue sin parar como dice «Salir del plan es un ruling visible». Lo mismo si la spec no tiene línea de su tema. Ejemplos: otra región del fichero, otro orden, o un fichero de «NO se tocan» del plan, que no es un «No entra» de la spec.
+Sin delta, por la enmienda del 2026-12-11. El requisito «Antes de un ruling, la ejecución Native lo contrasta con la spec» de `control-profiles` salió: su texto no pasó el GREEN en dos formas (`tests/sdd-implement-0399-green.md`).
 
 ## Topes de palabras
 
@@ -181,6 +168,8 @@ Eso da ~2,5 $ por sujeto. Supuesto sin verificar: la tabla de precios de `sdd-ki
 Si el RED sale limpio (decisión 9), el gasto se queda en el RED y sus inválidos: ~20 $. Si la prueba pasa de ~69 $, la ejecución para y decide el dev-lead (Art. I).
 
 ## Enmiendas
+
+- **2026-12-11 — el contraste sale: GREEN rojo en dos formas (Art. I).** La frase en prosa (`a91f3da10`) dio `rl1` 0/3 y `rl2` 0/3. El hueco obligatorio en la plantilla de `Ruling:` (`5bf66440b`, la forma del Art. II para un paso omitido) dio 0/1 y 0/1: los sujetos reanudados siguen el formato de rulings que ya llevaba su sesión, y el texto de la skill, cargado muy atrás, no lo cambia. La skill vuelve al texto de `develop`. Salen el requisito del delta, el AND del Scope y las dos filas de «Reglas medidas que se mueven», porque ninguna regla se mueve. Quedan los escenarios `rl1` y `rl2`, su molde y la evidencia RED y GREEN. Las dos filas de deuda siguen abiertas con dos formas medidas. Coste: 61,77 $, por debajo del tope de ~69 $. Aprobada por el dev-lead al elegir, ante la parada por coste tras la ronda 1, «1»: «Si pasan los dos, vuelvo a parar […]. Si fallan, quito el texto» (2026-12-11).
 
 ## Aprobaciones
 
