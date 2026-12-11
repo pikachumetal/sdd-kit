@@ -2,5 +2,5 @@
 
 | Task | Estado | Commit |
 | --- | --- | --- |
-| 1 — Molde de transcript reanudado y RED de `rl1` y `rl2` | pendiente | |
+| 1 — Molde de transcript reanudado y RED de `rl1` y `rl2` | hecha | 1b396cf01 |
 | 2 — El contraste en `sdd-implement-native` y su GREEN | pendiente | |

@@ -34,8 +34,10 @@ between tasks. `sdd-implement` chose inline execution to spend less, not to answ
 The spec is the binding authority, the plan is its argument, and your
 judgment settles what neither answers. Record every decision in the ledger
 as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
-going. Deviating from the plan without a ledgered ruling is a decision made
-in secret.
+<!-- kit: 0399 · sustituye: «Deviating from the plan without a ledgered ruling is a decision made in secret.» -->
+going. First check the spec: changing dev-lead decisions, or leaving Scope
+undone, even for field validation, is a deviation.
+<!-- kit: fin -->
 
 <!-- kit: 0296 · sustituye: «Four things stop you, and only these…and a plan so broken that every path forward is a guess.» -->
 These stop you, and nothing else: an irreversible or destructive operation; a security-sensitive action; a side effect outside this worktree that norms say you ask about first (a merge, a push to a shared branch, a publish); a plan so broken that every path forward is a guess; a deviation from the approved spec or a scope brake (`sdd-implement`, «Deviations and rulings»); and, in `pair`, the stop after each task (`sdd-implement`, «After each task»). For those, stop and ask.
@@ -225,7 +227,9 @@ read its output, and compare. Three outcomes:
 <!-- kit: fin -->
 - **The plan is wrong** — a step contradicts the spec, an interface from an
   earlier task doesn't match what this task consumes, a command that
-  cannot work. Rule on the smallest change that satisfies the spec, ledger
+  <!-- kit: 0399 · sustituye: «Rule on the smallest change that satisfies the spec» -->
+  cannot work. Rule after the spec check, ledger
+  <!-- kit: fin -->
   it as `Task <N>: Ruling: <finding> — <what you decided and why>`, and
   continue. The ruling is carried, not remembered: later tasks that touch
   the same interface read it from the ledger.
