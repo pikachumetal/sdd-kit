@@ -27,10 +27,10 @@ Las migraciones a la 3.0.0 y a la 3.0.1: documentos, roadmap, deuda, skills reti
 
 - GIVEN un `roadmap.md` 2.x sin release en preparación, con la 0021 y la 0022 en «Próximo» (la 0022 con «tras 0021» y «`proposal: 0019`»), B3 en «Backlog», el patch 0023 posterior a la última release cerrada y el 0017 anterior, y la release cerrada con `validaciones pendientes: 0016`, con la etiqueta git de la última release cerrada, que no contiene el `patch.md` del 0023, en un proyecto en modo `sequence`
 - WHEN se aplica la v3.0.0 y el dev-lead aprueba la tabla, con el Tamaño `M` para la 0021 y la 0022
-- THEN `ROADMAP.md` tiene en Now la 0021 y la 0022 con su brief plegado (la 0022 con «Tras» 0021 y `**Requisitos:**` hacia la propuesta 0019), Tamaño `M`, y el patch 0023 con `✅` y `**Carril:** patch`; en Later, el ítem de la B3 con el id `0024`, de la reserva de la migración, y ningún `B<n>`
+- THEN `ROADMAP.md` tiene en Next la 0021 y la 0022 con su brief plegado (la 0022 con «Tras» 0021 y `**Requisitos:**` hacia la propuesta 0019), Tamaño `M`, y en Now el patch 0023 con `✅` y `**Carril:** patch`; en Later, el ítem de la B3 con el id `0024`, de la reserva de la migración, y ningún `B<n>`
 - AND no aparecen ni el 0017 ni la 0016, y la tabla y el informe nombran la 0016 como validación pendiente que sigue en su walkthrough
 - AND la tabla deja el Tamaño como «lo decide el dev-lead» antes de su respuesta, sin proponer uno
-- AND `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`, y no queda `.docs/sdd/roadmap.md`
+- AND tras `sdd roadmap sort ROADMAP.md`, `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`, y no queda `.docs/sdd/roadmap.md`
 
 ### La migración a v3.0.0 lleva la deuda a `debt.md` sin inventar celdas
 
@@ -39,7 +39,7 @@ Las migraciones a la 3.0.0 y a la 3.0.1: documentos, roadmap, deuda, skills reti
 - THEN `.docs/sdd/steering/debt.md` tiene la primera en «Lista» con destino 0022 y el ticket como evidencia, y la saldada en «Lista» con su prefijo `**[… saldada …]**` intacto
 - AND la de `sin fila` y la de `versión siguiente` están en «Por triar», la de `**Esperar**` en «En espera», y la `**Descartada**` no está en `debt.md`: sigue en el `roadmap.md` 2.x que guarda git
 - AND cada «Fecha» es la del commit que añadió su fila al roadmap, y la tabla dice de dónde salió
-- AND `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`
+- AND tras `sdd roadmap sort ROADMAP.md`, `sdd roadmap check --path .docs/sdd` escribe `Roadmap válido`
 - AND la de la 0030 tiene «Causa» `prueba o molde` y «Arreglo» `mover regla`, y la de `fusión de registros` tiene esa «Causa» y «Falta» `reproducirlo`, sin las marcas
 - AND las que no traen causa o arreglo los llevan propuestos en la tabla, marcados como propuesta, leyendo su «Ítem»; si el dev-lead rechaza la causa de una, esa fila va a «Por triar»
 - AND el «Remedio temporal» sale de `· remedio:`; sin él, es `—` en una fila de un caso, y la tabla lo pregunta en una con dos o más enlaces
@@ -196,7 +196,7 @@ Las migraciones a la 3.0.0 y a la 3.0.1: documentos, roadmap, deuda, skills reti
 
 - GIVEN «Próximo» sin `## Release <N>`, con la 0040 «**Release 3.0.0**. …» en `✅`, la 0041 «**Release 3.0.0** (dev-lead, …).» en `⏳`, la 0042 sin prefijo en `✅` que ninguna etiqueta contiene, la 0043 sin prefijo en `⏳`, y en «Patches» otra fila 0040
 - WHEN se aplica la v3.0.0 y el dev-lead aprueba la tabla
-- THEN Now se titula `## Now — 3.0.0 · en preparación` y tiene la 0040 una sola vez, la 0041 y la 0042; Next tiene la 0043
+- THEN Now se titula `## Now — 3.0.0 · en preparación` y tiene la 0040 una sola vez y la 0042; Next tiene la 0041, la primera, y la 0043, tras el `sort` de la verificación
 
 ### La v3.0.0 conserva los ids del Backlog
 

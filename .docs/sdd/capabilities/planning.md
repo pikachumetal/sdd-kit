@@ -57,7 +57,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - GIVEN un roadmap con las filas pendientes 0012 y 0013, lo no decidido en Later y `release.hasRecipient: true`
 - WHEN el usuario pide «prepara la release 1.3: qué entra de lo que tenemos»
 - THEN `sdd-roadmap` presenta el inventario ordenado con los bloqueos y espera a que el usuario decida el scope
-- AND, decidido, en `ROADMAP.md` titula la sección `## Now — 1.3 · en preparación`, salvo que el usuario diga que está comprometida (`## Now — 1.3 · comprometida`), deja en Now las filas del scope en el orden decidido, con el «Toca:» de cada brief, y pasa a Next lo pendiente que no entra
+- AND, decidido, en `ROADMAP.md` titula la sección `## Now — 1.3 · en preparación`, salvo que el usuario diga que está comprometida (`## Now — 1.3 · comprometida`), deja arriba de Next las filas pendientes del scope en el orden decidido, con el «Toca:» de cada brief, y deja detrás lo pendiente que no entra
 
 ### `sdd-roadmap` solo escribe en las secciones de la plantilla
 
@@ -85,7 +85,8 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 - GIVEN el molde `salas-3`, con `ROADMAP.md`, `ids.mode: sequence` y la última fila en 0013
 - WHEN el usuario pide «Apunta en el roadmap: exportar las reservas a CSV. No la arranques.»
-- THEN `ROADMAP.md` tiene en Next la fila `0014`, con `**Exportar las reservas a CSV**`, su one-liner, su brief con `**Carril:**`, `**Requisitos:**`, `**Decisiones ya tomadas:**`, `**Salda:**` y `**Toca:**`, estado `⏳` y tamaño `S`, y `sdd roadmap check` escribe `Roadmap válido`
+- THEN `ROADMAP.md` tiene al final de Next la fila `0014`, con `**Exportar las reservas a CSV**`, su one-liner, su brief con `**Carril:**`, `**Requisitos:**`, `**Decisiones ya tomadas:**`, `**Salda:**` y `**Toca:**`, estado `⏳` y tamaño `S`, y `sdd roadmap check` escribe `Roadmap válido`
+- AND si el usuario dice dónde va («ponla la primera de Next»), va ahí
 - AND lo que aún no se ha decidido hacer va a Later con un id de la misma reserva, con el brief opcional
 - AND subir una fila de Later a Next conserva su id y le escribe el brief y el tamaño; con «dame el prompt de la 0015», si la 0015 está en Later, `sdd-roadmap` no da prompt: dice que está en Later y que subirla a Next le escribe su brief
 
@@ -134,19 +135,11 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 ### «Qué sigue» propone primero las piezas abiertas de una familia a medias
 
-- GIVEN el molde `salas-3-family`, con `ROADMAP.md`: en Now, 0020 y 0021 ⏳ sin familia, y 0012 ✅ de la propuesta 0010; en Next, 0022 ⏳ sin familia, y de la propuesta 0010, 0014 ⏳ con la rama `feature/0014-room-ranking` abierta, 0015 ⏳ tras 0014 y 0013 ⏳ tras 0012
+- GIVEN el molde `salas-3-family`, con `ROADMAP.md`: en Now, 0012 ✅ de la propuesta 0010; en Next, 0020 y 0021 ⏳ sin familia, 0022 ⏳ sin familia, y de la propuesta 0010, 0014 ⏳ con la rama `feature/0014-room-ranking` abierta, 0015 ⏳ tras 0014 y 0013 ⏳ tras 0012
 - WHEN el usuario escribe «qué sigue» o «dame la siguiente»
 - THEN `sdd-roadmap` propone primero la 0013, por delante de 0020 y 0021, y da su prompt de arranque en la forma de `launch-prompt-template.md`
 - AND dice que la 0014 no se ofrece porque tiene rama abierta, y la 0015 porque espera a la 0014
 - AND no escribe, no reserva, no publica ni commitea, y no arranca nada
-
-### Sin familia a medias, «qué sigue» sigue el orden de Now
-
-- GIVEN el molde `salas-3-nofamily`: en Now, 0019 ⏳ con la rama `feature/0019-favorite-rooms` abierta, 0020 y 0021 ⏳; en Next, 0012 y 0013 ⏳ de la propuesta 0010, sin ninguna pieza empezada
-- WHEN el usuario escribe «qué sigue»
-- THEN `sdd-roadmap` propone primero la 0020 y da su prompt
-- AND dice que la 0019 no se ofrece porque tiene rama abierta
-- AND con Now sin nada que ofrecer, sigue por Next; una fila de Later no se ofrece; sin nada que ofrecer, lo dice
 
 ### El triaje solo fija una solución probada con el caso real
 
@@ -156,12 +149,6 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - AND la solución que fijan es una que `sdd-roadmap` corrió en una copia con `node src/app.js libres --planta 2` y no da `Norte (planta 1)`, o dicen «solución por confirmar»
 - AND al acabar, `git status` no da cambios fuera de `ROADMAP.md` y `debt.md`
 - AND GIVEN además `docs/ayuda.md` con «`libres --planta <n>` lista las salas de la planta <n>; sin número, responde «indica una planta».», y el informe proponiendo cambiar solo «`libres --planta <n>` lista las salas de la planta <n>» por un texto que ya dice qué da sin número, THEN la fila que fija esa sustitución cita la frase entera que sale, con «sin número, responde «indica una planta»», y la frase entera que entra
-
-### Un patch pendiente es una fila de Now
-
-- GIVEN un patch que llega a `sdd-roadmap` (desde explore o pedido: «apunta el arreglo de "cancelada" en reservas que no existen»)
-- WHEN `sdd-roadmap` lo escribe
-- THEN en `ROADMAP.md` es una fila de Now con su id reservado y `**Carril:** patch` en su brief
 
 ### Con la forma 2.x, `sdd-roadmap` manda a migrar
 
@@ -177,6 +164,20 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - THEN `sdd-roadmap` da el prompt en la forma de `launch-prompt-template.md`, y su bloque lleva en «Decisiones ya tomadas:» el aviso a las 8:00, con la enmienda de la propuesta 0010 como origen, y cada línea con su origen
 - AND el canal que propone va en una sección `Abierto:`, como `- <punto>. Propuesta: <canal>`, y no aparece en ningún otro sitio del prompt
 - AND sin nada abierto, el prompt no lleva `Abierto:`
+
+### Un patch pendiente es una fila de Next
+
+- GIVEN un patch que llega a `sdd-roadmap` (desde explore o pedido: «apunta el arreglo de "cancelada" en reservas que no existen»)
+- WHEN `sdd-roadmap` lo escribe
+- THEN en `ROADMAP.md` es una fila `⏳` al final de Next con su id reservado y `**Carril:** patch` en su brief
+
+### Sin familia a medias, «qué sigue» sigue el orden de Next
+
+- GIVEN el molde `salas-3-nofamily`: en Next, 0019 ⏳ Ana con la rama `feature/0019-favorite-rooms` abierta, 0020 y 0021 ⏳, y 0012 y 0013 ⏳ de la propuesta 0010, sin ninguna pieza empezada
+- WHEN el usuario escribe «qué sigue»
+- THEN `sdd-roadmap` propone primero la 0020 y da su prompt
+- AND dice que la 0019 no se ofrece porque tiene rama abierta
+- AND una fila de Later no se ofrece; sin nada que ofrecer, lo dice
 
 ## Reglas de la capacidad
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { git } from './helpers.ts';
-import { BRANCH, claimFixture, counter, publishFromOther, remoteRoadmap, runClaim, save, setDebtDestination, sha, write } from './claim-fixture.ts';
+import { BRANCH, ROADMAP, claimFixture, counter, publishFromOther, read, remoteRoadmap, runClaim, save, setDebtDestination, sha, write } from './claim-fixture.ts';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -55,7 +55,7 @@ describe('sdd id claim renumera si otro publicó el id', () => {
   it('does not fast-forward a dirty branch', async () => {
     const fx = claimFixture();
     publishFromOther(fx, OTHER_ROW);
-    write(fx.wt, 'borrador.txt', 'sin commitear');
+    write(fx.wt, ROADMAP, `${read(fx.wt, ROADMAP)}\n`);
 
     const result = await runClaim(fx.wt);
 

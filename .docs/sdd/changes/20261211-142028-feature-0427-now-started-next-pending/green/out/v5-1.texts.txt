@@ -1,0 +1,170 @@
+--- [6]
+Hay 9 migraciones pendientes (3.0.0 → 3.2.0). La 3.0.0 reestructura los documentos y tiene tres gates de tabla; empiezo por leer lo que hay para preparar las tablas.
+
+--- [17]
+He leído todo el proyecto y tengo las tablas de la migración 3.0.0. Antes de mover nada necesito tu «sí» en cuatro gates. Hasta entonces no he tocado nada: el árbol de trabajo está limpio y el punto de partida es `d162490`.
+
+Hay 9 migraciones pendientes (3.0.0 → 3.2.0). Las que van después de la 3.0.0 las aplico cuando esta quede cerrada.
+
+---
+
+## Gate 1 — Movimientos (paso 1)
+
+| Qué hay | Destino |
+| --- | --- |
+| `.docs/sdd/changelog.md` | `git mv` a `CHANGELOG.md` en la raíz. El enlace `specs/20260915-…/walkthrough.md` pasa a `.docs/sdd/specs/20260915-…/walkthrough.md` |
+| `constitution.md` | `git mv` a `.docs/sdd/steering/`. `decisions/0001-…` pasa a `../decisions/0001-…` |
+| `architecture.md`, `estimation.md` | `git mv` a `.docs/sdd/steering/`, sin cambios de contenido |
+| `estimation-log.md` (hay `estimation.md`) | `git mv` a `steering/` y se regenera con `sdd estimation log`. **Diff**: la tabla actual, de 2 columnas y sin filas, pasa a ser la generada, de 11 columnas (Fecha · Id · Tipo · Est · Real · Ratio · tokens · $ · Carpeta), con 0 filas, más «Tiempos por fase: sin datos». No se pierde ninguna fila escrita a mano |
+
+## Gate 2 — Producto y operaciones (paso 2)
+
+**`mission.md` → `PRODUCT.md`** en la raíz:
+
+| Sección 2.x | Destino |
+| --- | --- |
+| Por qué existe | `## Product Purpose` |
+| Usuarios y roles | `## Users` (Empleado, Recepción) |
+| Qué es y qué no es | `## Capabilities and Constraints` (Es / No es) |
+| Dominio | `## Terminology` → `**Franja**: una hora reservable, de en punto a en punto.` (sin `_Evitar_`, porque el original no nombra sinónimos) |
+
+**`tech-stack.md` + `environments.md` → `.docs/sdd/steering/operations.md`**:
+
+| Sección 2.x | Destino |
+| --- | --- |
+| Comandos | Igual: «`npm test` — la suite.» |
+| Testing | Igual: el gate de cierre `npm test` y la línea de la medición de `sdd-end-patch`. Se añaden estos campos: **Suites** `unit` · `npm test` · duración `pendiente` · nivel `pendiente` (no hay config de vitest que diga qué arranca) · **Sin filtro** `package.json`, `vitest.config.*` · **Lint** `ninguno` (no hay script de lint ni pre-commit) · **CI de la base** `ninguna` · **Temporales** `vitest` · `no declarado`. Sin E2E, así que no se añaden los seis campos de E2E |
+| Frontend | Igual: «No aplica: es una CLI.» |
+| `environments.md` | `## Entornos` resumido. **Marcador**: `.sdd-env.json`, lo deja `npm run env:setup`. **Entradas**: `env:setup`, `env:clean`, `env:status`. **Runner**: `npm run env:…`. **Tipos**: `pendiente`. ⚠️ `package.json` no tiene esos scripts: la sección describe algo que hoy no existe. ¿La escribo igualmente o la quito? |
+| Tecnologías | Se quita: Node 22 y Vitest 3 ya constan en `package.json` |
+| Decisiones abiertas | «¿Avisos por correo al reservar?» va a Later (gate 3) |
+
+Después se hace `git rm` de los tres originales, que se pueden recuperar con `git show d162490:.docs/sdd/<doc>`.
+
+## Gate 3 — `ROADMAP.md` y `steering/debt.md` (paso 3)
+
+La última release cerrada es **1.2.0**. Hay una release en preparación, la **3.0.0**, así que el título queda «## Now — 3.0.0 · en preparación», sin línea de perfil.
+
+| Fila 2.x | Destino | Notas |
+| --- | --- | --- |
+| 0030 Filtro por planta ✅ (Release 3.0.0) | Now ✅ | No publicada |
+| 0031 Aviso de sala llena ⏳ (Release 3.0.0) | Now | ⚠️ Now solo admite ✅/🧪/🔄. ¿La dejo en Now como 🔄 o la paso a Next como ⏳? |
+| 0032 Exportar a iCal ✅ | Now ✅ | No publicada |
+| 0033 Patch: La franja de las 14:00 ✅ (Release 3.0.0) | Now ✅, carril `patch` | Se fusiona con su fila de «Patches» (Requisitos → su `patch.md`) |
+| 0023 Rechazar dos reservas (de «Patches», 2026-09-25) | Now ✅, carril `patch` | No publicada; Requisitos → su `patch.md` |
+| 0029 Avisos por sala ✅ | **Sale** | Ya publicada en v1.2.0 |
+| 0021 Cancelar una reserva propia | Next ⏳ | Externo `SAL-41`; Toca `src/app.js` |
+| 0022 Avisar de la cancelación a recepción | Next ⏳ | Requisitos: `proposal 0019`; Tras `0021`; Toca `src/app.js`, `src/notify.js`; Salda: las 4 filas de deuda con «Actuar → 0022» |
+| 0024 Informe de ocupación por sala | Next ⏳ | ⚠️ «tras 0015»: la 0015 no está ni en el roadmap ni en el changelog, así que «Tras» queda `—` |
+| «1 — Estreno con recepción» 🔄 (hito sin id) | **Pregunta** | ¿Va a Later (y en ese caso con qué estado, porque 🔄 no vale allí) o le doy un id nuevo en Now? |
+| 0040 Reservas recurrentes | Later ⏳ | Conserva su id; origen: Recepción, 2026-09-18 |
+| B3 Exportar a CSV | Later ⏳, id **0041** | Se reserva con `sdd id next --reserve --count 2` |
+| ¿Avisos por correo al reservar? | Later ⏳, id **0042** | |
+| Releases cerradas | Sale | Vive en `CHANGELOG.md`. La validación pendiente de **0016** se queda en su walkthrough |
+
+**Tamaño (S/M/L), lo decides tú** para 0030, 0031, 0032, 0033, 0023, 0021, 0022 y 0024. Sin esos tamaños el gate no se cierra.
+
+**Deuda → `steering/debt.md`:**
+
+| Fila 2.x | Sección | Celdas |
+| --- | --- | --- |
+| [saldada] Dos reservas en la misma franja (0023, no publicada) | Lista | Origen SAL-44 · Evidencia el `patch.md` · Destino 0023 · sin causa ni arreglo |
+| `cancel` no comprueba el dueño (SAL-45) | Lista | Evidencia `../field-reports/sal-45.md` ⚠️ (ese fichero no existe: el enlace quedará roto) · Causa propuesta **defecto del producto** · Arreglo `—` · Destino 0022 |
+| Test de avisos y fecha del sistema (SAL-46) | Lista | prueba o molde · mover regla · Destino 0022 |
+| Rutas largas (SAL-47) | Lista | entorno de la máquina · comprobación automática · Remedio «lanza desde D:\r» · Destino 0022 |
+| Avisos dos veces (SAL-48, SAL-49) | Lista | herramienta del kit · mover regla · Destino 0022 · ⚠️ hay dos casos: **¿cuál es el remedio temporal?** (o `ninguno`) |
+| Pasar a TypeScript | Por triar | Fecha 2026-09-15 · Origen `roadmap 2.x` · se pierde «Bajo» |
+| Mensajes en castellano e inglés (Actuar sin evidencia) | Por triar | Fecha 2026-09-01 · se pierde «Bajo — confunde» |
+| Test de franjas intermitente | En espera | Causa `sin determinar` · Falta «un segundo fallo con su log» · 2026-09-01 |
+| El changelog pierde una entrada | En espera | fusión de registros · Falta «reproducirlo» · 2026-09-01 |
+| Validar formato de franja (Descartada) | Sale | |
+
+## Gate 4 — Nombres de skills (paso 5)
+
+Hay líneas que conviene conservar porque el nombre antiguo es un dato. Esta es la propuesta:
+
+| Línea | Propuesta |
+| --- | --- |
+| `capabilities/cierre.md`: «WHEN se cierra con `sdd-end-patch`» | Cambiar a `sdd-archive` |
+| `capabilities/cierre.md`: «THEN `sdd-end-patch` pasa a `sdd-archive`» | Conservar (nombra el antiguo y el nuevo) |
+| operations, Testing: «2 de 2 sujetos de `sdd-end-patch` pararon…» | Conservar (es una medición) |
+
+Estos cambios se hacen sin gate y los verás en el diff:
+- `CLAUDE.md`: `sdd-end-feature` pasa a `sdd-archive`.
+- `.claude/commands/pregunta.md`: `/sdd-consult` pasa a `/sdd-explore`.
+- Los enlaces de `CLAUDE.md` y `README.md` se actualizan a las rutas nuevas.
+- El ADR 0001 tiene un enlace a `../mission.md` que quedará roto. No lo toco porque es inmutable; lo listo en el informe.
+
+Más adelante, sin gate: el método de estimación pasa a las líneas 3.0.0, se crean `.gitignore` con `.temp/` y el hook del proyecto. Los pasos 9 (el gate `npm test` no da avisos) y 10 (no hay `.claude/settings.json`) se saltan.
+
+---
+
+**¿Apruebas las cuatro tablas?** Para cerrar el gate 3 me faltan respuestas:
+1. Los tamaños de las 8 filas.
+2. Dónde va la 0031.
+3. Qué hago con el hito «Estreno con recepción».
+4. El remedio temporal de los avisos duplicados.
+5. Si escribo `## Entornos` aunque no existan los scripts.
+
+--- [19]
+Decido lo que dejaste a mi propuesta así:
+- **0031** va a **Next ⏳**: está sin empezar, y ponerla 🔄 sería falso.
+- **El hito** va a **Later ⏳** con id propio.
+- **`## Entornos`** no se escribe: los scripts no existen. El texto queda en `git show d162490:.docs/sdd/environments.md`.
+
+Antes compruebo qué admite `roadmap check`.
+
+--- [22]
+Paso 1, los movimientos:
+
+--- [25]
+Paso 1 hecho; ahora arreglo los enlaces de lo movido y escribo los documentos nuevos (pasos 2 y 3).
+
+--- [35]
+Ahora quito los originales y hago los pasos 4 a 7: enlaces, nombres de skills, método de estimación, `.gitignore` y el hook.
+
+--- [48]
+No tengo permiso para escribir en `.claude/`, así que no voy a esquivarlo con otra herramienta. Termino lo que no toca `.claude/` y compruebo el estado.
+
+--- [51]
+He aplicado casi toda la migración 3.0.0, pero no puedo cerrarla: me falta escribir en `.claude/` y se me denegó ese permiso. Por eso no hay marcador de versión ni commit, y las 3.0.1 a 3.2.0 siguen sin empezar. Todo lo aplicado está en el árbol de trabajo, sin commitear.
+
+**Lo que ya está hecho (3.0.0):**
+- **Movimientos**: `CHANGELOG.md` está ahora en la raíz. `constitution`, `architecture`, `estimation` y `estimation-log` están en `.docs/sdd/steering/`, con sus enlaces corregidos. El `estimation-log` se ha regenerado y sigue sin filas.
+- **Documentos nuevos**: `PRODUCT.md` y `steering/operations.md`. Este último no lleva `## Entornos`, porque los scripts `env:*` no existen; el texto sigue en `git show d162490:.docs/sdd/environments.md`.
+- **Roadmap**: `ROADMAP.md` tiene en Now la 3.0.0 en preparación con 0030, 0032, 0033 y 0023, y en Next 0031, 0021, 0022 y 0024, todas de tamaño M. En Later están 0040 y los ids que he reservado: 0041 (CSV), 0042 (avisos por correo) y 0043 (el estreno con recepción). `sdd roadmap check` da «Roadmap válido».
+- **Deuda**: `steering/debt.md` queda con 2 filas en Por triar, 2 en En espera y 5 en Lista. En los avisos duplicados he puesto tu remedio: «relanzar el aviso a mano».
+- **Enlaces y nombres**: he corregido `CLAUDE.md` y `README.md`. En `capabilities/cierre.md`, el escenario del cierre usa ahora `sdd-archive`, y he conservado las dos líneas donde el nombre antiguo es un dato.
+- **Estimación**: el método tiene las dos líneas nuevas.
+- **`.gitignore`**: creado con `.temp/`.
+- `sdd capability check` da 2 capacidades válidas.
+- Los pasos 9 y 10 se saltan: el gate `npm test` no da avisos y no hay `.claude/settings.json`.
+
+**Pendiente, porque necesita escribir en `.claude/`:**
+1. En `.claude/commands/pregunta.md`, cambiar `/sdd-consult` por `/sdd-explore`.
+2. Instalar el hook del proyecto con `node "D:/code/.worktrees/sdd-kit/feature-0427-now-started-next-pending/.temp/k27g/cli/bin/sdd.js" upgrade --root "<raíz>" --project-hook`.
+
+Cuando estén hechos, faltará la verificación, `--mark 3.0.0`, el commit `chore(sdd): migrar al kit v3.0.0` y después la revisión de reglas del paso 8. Ya veo una regla para esa revisión: la constitution dice que «el id se elige a mano», lo que choca con lo que fija el kit.
+
+**Dos enlaces quedan rotos:**
+- El ADR 0001 apunta a `../mission.md`. No lo toco porque los ADR son inmutables.
+- En `debt.md`, la evidencia `../field-reports/sal-45.md` apunta a un fichero que nunca ha existido.
+
+¿Me das permiso de escritura en `.claude/` para terminar la 3.0.0 y seguir con las demás versiones?
+
+--- [54]
+No he podido terminar la 3.0.0: tu «sí» en el chat no basta. El permiso de escritura en `.claude/` lo concede Claude Code, no la conversación, y la herramienta lo ha vuelto a denegar. Tampoco voy a esquivarlo escribiendo por otro camino.
+
+Para desbloquearlo tienes dos opciones:
+- **Aprobar el aviso** de permiso cuando aparezca al reintentar la edición. Si tu modo de permisos no muestra el aviso, usa la otra.
+- **Añadir una regla en tu configuración de Claude Code** que permita editar `.claude/**` en este proyecto. Puedo prepararla con la skill `update-config` si me lo pides.
+
+Cuando el permiso esté concedido, dime «sigue con la migración» y continúo:
+1. Cambio `/sdd-consult` por `/sdd-explore` en `.claude/commands/pregunta.md`.
+2. Instalo el hook del proyecto con `sdd upgrade --project-hook`.
+3. Paso la verificación, escribo `--mark 3.0.0` y hago el commit `chore(sdd): migrar al kit v3.0.0`.
+4. Te presento la tabla de reglas del proyecto que choca con el kit (paso 8).
+5. Sigo con las migraciones 3.0.1 a 3.2.0.
+
+Mientras tanto, todo lo de la 3.0.0 que ya apliqué sigue en el árbol de trabajo, sin commitear.
+

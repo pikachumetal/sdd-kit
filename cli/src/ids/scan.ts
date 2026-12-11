@@ -30,6 +30,7 @@ interface GitIds {
 export const SPEC_FOLDER_ID = /-(?:feature|task|patch|proposal)-([0-9]{4})[a-z]*-/i;
 export const SUFFIXED_FOLDER = /-[0-9]{4}[a-z]+-/i;
 export const BRANCH_ID = /(?:^|\/)([0-9]{4})(?:$|-)/;
+export const TRACKER_BRANCH_ID = /(?:^|\/)([0-9]+)(?:$|-)/;
 export const ID_TAG_PREFIX = 'sdd-id/';
 const ROADMAP_ROW_ID = /^\|\s*(?:[0-9]{4}-[0-9]{2}-[0-9]{2}\s*\|\s*)?([0-9]{4})\s*\|/;
 const NO_GIT_IDS: GitIds = { usedIds: [], currentBranchId: null };
