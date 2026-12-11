@@ -1021,6 +1021,27 @@ describe('verdict lee SCENARIOS y N como run (ticket de la 0310 §4)', () => {
   });
 });
 
+// Feature 0402: el humo de un plan se relanzaba una vez por variable que faltaba.
+describe('las variables que faltan', () => {
+  it('nombra todas en un solo mensaje, BATTERY delante', async () => {
+    const fake = fakeDeps(toyFs());
+    await expect(runBattery({ PHASE: 'battery' }, CWD, fake.deps)).rejects.toThrow(
+      new BatteryError('define BATTERY (nombre de la skill), SPEC_DIR, KIT_DIR, COST_CAP (previsión de la spec), RUNS_DIR (scratchpad), SUBJECT_CAP (si la spec de SPEC_DIR no trae previsión)'),
+    );
+    expect(fake.launched).toEqual([]);
+  });
+
+  it('con solo BATTERY ausente da el texto de siempre', async () => {
+    const { BATTERY_DIR: _dir, ...rest } = env();
+    await expect(runBattery(rest, CWD, fakeDeps(toyFs()).deps)).rejects.toThrow(new BatteryError('define BATTERY (nombre de la skill)'));
+  });
+
+  it('una variable que falta para antes que una batería que no existe', async () => {
+    const { BATTERY_DIR: _dir, COST_CAP: _cap, ...rest } = env();
+    await expect(runBattery({ ...rest, BATTERY: 'nope' }, CWD, fakeDeps(toyFs()).deps)).rejects.toThrow(new BatteryError('define COST_CAP (previsión de la spec)'));
+  });
+});
+
 describe('el techo de coste de la campaña', () => {
   const spent = (fs: MemoryFs, cost: string) => fs.write(join(RUNS, 'dry', 'red', 'out', 'x-1.tools.txt'), `=== RESULTADO (1 turnos, ${cost} $)\n`);
 
@@ -1031,6 +1052,17 @@ describe('el techo de coste de la campaña', () => {
     await expect(runBattery(env({ COST_CAP: '2' }), CWD, fake.deps)).rejects.toMatchObject({
       code: 3,
       message: `COST_CAP=2 es el techo de toda la campaña de ${join(RUNS, 'dry')}: van 7.22 $ gastados; pásalo como total, no por tanda`,
+    });
+    expect(fake.launched).toEqual([]);
+  });
+
+  it('sin redondear: con 0,5404 $ gastados y COST_CAP=0.54 para antes de lanzar (feature 0402)', async () => {
+    const fs = toyFs();
+    spent(fs, '0.5404');
+    const fake = fakeDeps(fs);
+    await expect(runBattery(env({ COST_CAP: '0.54' }), CWD, fake.deps)).rejects.toMatchObject({
+      code: 3,
+      message: `COST_CAP=0.54 es el techo de toda la campaña de ${join(RUNS, 'dry')}: van 0.54 $ gastados; pásalo como total, no por tanda`,
     });
     expect(fake.launched).toEqual([]);
   });

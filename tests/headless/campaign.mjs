@@ -6,12 +6,12 @@ import { runsDirAllowed } from './lib.mjs';
 export class CampaignError extends Error {}
 
 const REQUIRED = [
-  ['SPEC_DIR', 'define SPEC_DIR'],
-  ['SUBJECT_SH', 'define SUBJECT_SH'],
-  ['KIT_DIR', 'define KIT_DIR'],
-  ['SCENARIOS', 'define SCENARIOS'],
-  ['COST_CAP', 'define COST_CAP (previsión de la spec)'],
-  ['RUNS_DIR', 'define RUNS_DIR (scratchpad)'],
+  ['SPEC_DIR', ''],
+  ['SUBJECT_SH', ''],
+  ['KIT_DIR', ''],
+  ['SCENARIOS', ''],
+  ['COST_CAP', ' (previsión de la spec)'],
+  ['RUNS_DIR', ' (scratchpad)'],
 ];
 const KIT_WITHOUT_CLI = 'la copia del kit no lleva cli/: sácala con git archive <commit>:dist (antes de la feature 0300: git archive <commit> skills .claude-plugin agents cli hooks)';
 const LAUNCH_POLL_MS = 1000;
@@ -21,6 +21,7 @@ const NOT_MEASURED = 3;
 
 const comparable = (path) => path.replaceAll('\\', '/').toLowerCase();
 const formatCost = (value) => value.toFixed(2);
+const cents = (dollars) => Math.round(dollars * 100);
 // awk imprime con %.6g: el SUBJECT_COST por omisión sale igual que con el lanzador anterior.
 const formatAwk = (value) => String(Number(value.toPrecision(6)));
 
@@ -43,13 +44,25 @@ export function forecastSubjects(text) {
   return match ? Math.max(Number(match[1]), Number(match[2] ?? 0)) : null;
 }
 
+function readForecast(specDir, fs) {
+  const specPath = join(specDir, 'spec.md');
+  return { specPath, forecast: fs.exists(specPath) ? forecastSubjects(fs.read(specPath)) : null };
+}
+
+// Todas las ausentes en un solo mensaje: el humo de un plan se relanzaba una vez por variable (feature 0402).
+// Sin SPEC_DIR no se sabe si la spec trae previsión, y SUBJECT_CAP se nombra con esa condición.
+export function missingVars(env, cwd, fs) {
+  const missing = REQUIRED.filter(([name]) => !env[name]).map(([name, hint]) => `${name}${hint}`);
+  if (env.SUBJECT_CAP) return missing;
+  if (!env.SPEC_DIR) return [...missing, 'SUBJECT_CAP (si la spec de SPEC_DIR no trae previsión)'];
+  return readForecast(resolve(cwd, env.SPEC_DIR), fs).forecast === null ? [...missing, 'SUBJECT_CAP (previsión de la spec)'] : missing;
+}
+
 // El lanzador no concede superar la previsión: un SUBJECT_CAP mayor no la sube, y uno menor aprieta sin conceder nada.
 function resolveSubjectCap(env, fs) {
-  const specPath = join(env.SPEC_DIR, 'spec.md');
-  const forecast = fs.exists(specPath) ? forecastSubjects(fs.read(specPath)) : null;
+  const { specPath, forecast } = readForecast(env.SPEC_DIR, fs);
   const manual = env.SUBJECT_CAP ? positiveInt(env, 'SUBJECT_CAP') : null;
   if (forecast === null) {
-    if (manual === null) throw new CampaignError('define SUBJECT_CAP (previsión de la spec)');
     return { subjectCap: manual, capNotice: `aviso: sin previsión legible en ${specPath} (escribe el total en la fila Suma, columna de sujetos): uso SUBJECT_CAP=${manual}` };
   }
   if (manual !== null && manual < forecast) return { subjectCap: manual };
@@ -69,7 +82,8 @@ function absolutePaths(env, cwd) {
 }
 
 export function readConfig(env, cwd, fs) {
-  for (const [name, message] of REQUIRED) if (!env[name]) throw new CampaignError(message);
+  const missing = missingVars(env, cwd, fs);
+  if (missing.length > 0) throw new CampaignError(`define ${missing.join(', ')}`);
   if (!env.SUBJECT_SH.endsWith('.mjs')) throw new CampaignError('SUBJECT_SH tiene que ser un .mjs: los subject.sh se fueron con la 0238');
   const subjectEnv = absolutePaths(env, cwd);
   if (!runsDirAllowed(subjectEnv.RUNS_DIR)) throw new CampaignError(`RUNS_DIR fuera del scratchpad o de .temp/: ${env.RUNS_DIR}`);
@@ -182,7 +196,8 @@ function capReached(config, deps, live) {
     return true;
   }
   const spentNow = totalSpent(config, deps.fs, live.cut);
-  if (spentNow + (live.running + 1) * Number(config.subjectCost) <= Number(config.costCap)) return false;
+  // En céntimos, sobre el total previsto: COST_CAP=0.54 rechazaba un precio de plan de 0,54177 $ (feature 0402).
+  if (cents(spentNow + (live.running + 1) * Number(config.subjectCost)) <= cents(Number(config.costCap))) return false;
   deps.log(`techo de ${config.costCap} $ alcanzado (${formatCost(spentNow)} $ gastados, ${live.running} en curso a ${config.subjectCost} $)`);
   return true;
 }
