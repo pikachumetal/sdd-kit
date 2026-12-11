@@ -255,6 +255,19 @@ describe('el techo de la previsión de la spec', () => {
     expect(() => readConfig(baseEnv({ SUBJECT_CAP: undefined }), CWD, specFs(forecast('')))).toThrow(new CampaignError('define SUBJECT_CAP (previsión de la spec)'));
   });
 
+  // El humo de un plan se relanzaba una vez por variable que faltaba.
+  it('nombra de una vez las variables que faltan, SUBJECT_CAP solo sin previsión legible', () => {
+    const env = baseEnv({ KIT_DIR: undefined, SUBJECT_CAP: undefined });
+    expect(() => readConfig(env, CWD, specFs(forecast('')))).toThrow(new CampaignError('define KIT_DIR, SUBJECT_CAP (previsión de la spec)'));
+    expect(() => readConfig(env, CWD, specFs(forecast('2')))).toThrow(new CampaignError('define KIT_DIR'));
+  });
+
+  it('una variable que falta para antes que un valor mal escrito', () => {
+    const outside = join(CWD, 'fuera');
+    expect(() => readConfig(baseEnv({ COST_CAP: undefined, RUNS_DIR: outside }), CWD, kitFs())).toThrow(new CampaignError('define COST_CAP (previsión de la spec)'));
+    expect(() => readConfig(baseEnv({ SUBJECT_CAP: undefined, RUNS_DIR: outside }), CWD, kitFs())).toThrow(new CampaignError('define SUBJECT_CAP (previsión de la spec)'));
+  });
+
   it('un SUBJECT_CAP inválido se rechaza también con previsión', () => {
     expect(() => readConfig(baseEnv({ SUBJECT_CAP: 'abc' }), CWD, specFs(forecast('2')))).toThrow('SUBJECT_CAP tiene que ser un entero positivo: abc');
   });
@@ -284,6 +297,29 @@ describe('runCampaign', () => {
     const fake = fakeDeps(fs);
     await runCampaign(readConfig(baseEnv({ COST_CAP: '1', SUBJECT_COST: '0.50' }), CWD, fs), fake.deps);
     expect(fake.launched).toHaveLength(1);
+  });
+
+  // COST_CAP=0.54 rechazaba un precio de plan de 0,54177 $.
+  it('compara COST_CAP en céntimos: lanza lo que redondea al techo y para lo que pasa de él', async () => {
+    const fs = kitFs();
+    const fits = fakeDeps(fs);
+    await runCampaign(readConfig(baseEnv({ COST_CAP: '0.54', SUBJECT_COST: '0.54177' }), CWD, fs), fits.deps);
+    expect(fits.launched).toHaveLength(1);
+    const over = fakeDeps(kitFs());
+    await runCampaign(readConfig(baseEnv({ COST_CAP: '0.54', SUBJECT_COST: '0.54577' }), CWD, over.deps.fs), over.deps);
+    expect(over.launched).toHaveLength(0);
+    expect(over.log).toContain('techo de 0.54 $ alcanzado (0.00 $ gastados, 0 en curso a 0.54577 $)');
+  });
+
+  it('redondea el total previsto, no el precio de cada sujeto', async () => {
+    const fs = kitFs();
+    const fake = fakeDeps(fs, { manual: true });
+    const done = runCampaign(readConfig(baseEnv({ SCENARIOS: 'a b', COST_CAP: '0.49', SUBJECT_COST: '0.24577' }), CWD, fs), fake.deps);
+    await new Promise((resolve) => setImmediate(resolve));
+    const labels = fake.launched.map((request) => request.args[1]);
+    for (const finish of fake.finishers.values()) finish();
+    await done;
+    expect(labels).toEqual(['a-1', 'b-1']);
   });
 
   it('espera hueco contando las marcas de otro run.mjs y lanza cuando una muere', async () => {

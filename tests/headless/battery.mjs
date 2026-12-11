@@ -27,7 +27,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CampaignError, campaignSpent, hasResult, labelTaken, lastCost, readConfig, runCampaign } from './campaign.mjs';
+import { CampaignError, campaignSpent, hasResult, labelTaken, lastCost, missingVars, readConfig, runCampaign } from './campaign.mjs';
 
 export class BatteryError extends Error {
   constructor(message, code = 1) {
@@ -380,11 +380,15 @@ function exitCode({ lines, red, noEvidence }) {
 
 const noScenarios = (table) => `sin escenarios en ${table}`;
 
-function batteryDir(env) {
-  if (env.BATTERY_DIR) return env.BATTERY_DIR;
-  if (!env.BATTERY) throw new BatteryError('define BATTERY (nombre de la skill)');
-  return join(REPO_ROOT, 'tests', 'batteries', env.BATTERY);
+// Las ausentes paran antes de buscar la batería, todas en un mensaje. SUBJECT_SH y SCENARIOS
+// no faltan nunca: los pone batteryPlan con el subject.mjs y la tabla de la batería.
+function refuseMissing(env, cwd, fs) {
+  const battery = env.BATTERY_DIR || env.BATTERY ? [] : ['BATTERY (nombre de la skill)'];
+  const missing = [...battery, ...missingVars({ ...env, SUBJECT_SH: 'subject.mjs', SCENARIOS: 'battery.md' }, cwd, fs)];
+  if (missing.length > 0) throw new BatteryError(`define ${missing.join(', ')}`);
 }
+
+const batteryDir = (env) => env.BATTERY_DIR || join(REPO_ROOT, 'tests', 'batteries', env.BATTERY);
 
 const labelsOf = (rows) => rows.flatMap((row) => Array.from({ length: Number(row.n) }, (_, i) => `${row.Id}-${i + 1}`));
 
@@ -418,6 +422,7 @@ function pickRows(all, steps, env) {
 
 // La configuración de la batería entera: la que comprueba las etiquetas guardadas y la que barre al parar.
 export function batteryPlan(env, cwd, fs) {
+  refuseMissing(env, cwd, fs);
   const dir = batteryDir(env);
   const table = join(dir, 'battery.md');
   if (!fs.exists(table)) throw new BatteryError(`sin batería: ${table}`);
