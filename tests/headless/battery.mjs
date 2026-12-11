@@ -380,7 +380,7 @@ function exitCode({ lines, red, noEvidence }) {
 
 const noScenarios = (table) => `sin escenarios en ${table}`;
 
-// Las ausentes paran antes de buscar la batería, todas en un mensaje (feature 0402). SUBJECT_SH y SCENARIOS
+// Las ausentes paran antes de buscar la batería, todas en un mensaje. SUBJECT_SH y SCENARIOS
 // no faltan nunca: los pone batteryPlan con el subject.mjs y la tabla de la batería.
 function refuseMissing(env, cwd, fs) {
   const battery = env.BATTERY_DIR || env.BATTERY ? [] : ['BATTERY (nombre de la skill)'];

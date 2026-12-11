@@ -1021,7 +1021,7 @@ describe('verdict lee SCENARIOS y N como run (ticket de la 0310 §4)', () => {
   });
 });
 
-// Feature 0402: el humo de un plan se relanzaba una vez por variable que faltaba.
+// El humo de un plan se relanzaba una vez por variable que faltaba.
 describe('las variables que faltan', () => {
   it('nombra todas en un solo mensaje, BATTERY delante', async () => {
     const fake = fakeDeps(toyFs());
@@ -1056,7 +1056,7 @@ describe('el techo de coste de la campaña', () => {
     expect(fake.launched).toEqual([]);
   });
 
-  it('sin redondear: con 0,5404 $ gastados y COST_CAP=0.54 para antes de lanzar (feature 0402)', async () => {
+  it('la parada previa mira solo lo gastado y no redondea: con 0,5404 $ gastados y COST_CAP=0.54 para antes de lanzar', async () => {
     const fs = toyFs();
     spent(fs, '0.5404');
     const fake = fakeDeps(fs);

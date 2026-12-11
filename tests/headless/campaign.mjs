@@ -49,7 +49,7 @@ function readForecast(specDir, fs) {
   return { specPath, forecast: fs.exists(specPath) ? forecastSubjects(fs.read(specPath)) : null };
 }
 
-// Todas las ausentes en un solo mensaje: el humo de un plan se relanzaba una vez por variable (feature 0402).
+// Todas las ausentes en un solo mensaje: el humo de un plan se relanzaba una vez por variable.
 // Sin SPEC_DIR no se sabe si la spec trae previsión, y SUBJECT_CAP se nombra con esa condición.
 export function missingVars(env, cwd, fs) {
   const missing = REQUIRED.filter(([name]) => !env[name]).map(([name, hint]) => `${name}${hint}`);
@@ -196,7 +196,7 @@ function capReached(config, deps, live) {
     return true;
   }
   const spentNow = totalSpent(config, deps.fs, live.cut);
-  // En céntimos, sobre el total previsto: COST_CAP=0.54 rechazaba un precio de plan de 0,54177 $ (feature 0402).
+  // En céntimos, sobre el total previsto: COST_CAP=0.54 rechazaba un precio de plan de 0,54177 $.
   if (cents(spentNow + (live.running + 1) * Number(config.subjectCost)) <= cents(Number(config.costCap))) return false;
   deps.log(`techo de ${config.costCap} $ alcanzado (${formatCost(spentNow)} $ gastados, ${live.running} en curso a ${config.subjectCost} $)`);
   return true;

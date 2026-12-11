@@ -10,7 +10,7 @@
 // Por escenario: espera mientras haya MAX_PARALLEL (5) sujetos en curso bajo RUNS_DIR, de esta fase o de otra; no lanza
 // una etiqueta que ya tiene tools.txt en su fase o está en curso («ya existe <etiqueta>: sube SUBJECT»); y no lanza más
 // si existe RUNS_DIR/stop («parada a petición»), si se llega al techo de sujetos o si lo gastado más
-// (en curso + 1) × SUBJECT_COST pasa de COST_CAP. Sin SUBJECT_COST, battery.mjs run lo pasa con el precio que da plan
+// (en curso + 1) × SUBJECT_COST, redondeado a céntimos, pasa de COST_CAP. Sin SUBJECT_COST, battery.mjs run lo pasa con el precio que da plan
 // al escenario más caro de la tanda, y sin precio medido, o lanzado desde aquí, es COST_CAP / techo de sujetos.
 // Cada sujeto: SUBJECT_SH <kit> <escenario>-<n> <escenario> <salida>, un .mjs sobre tests/headless/lib.mjs que lanza node;
 // KIT_DIR va en ruta absoluta, y sin cli/bin/sdd.js en la copia no lanza.

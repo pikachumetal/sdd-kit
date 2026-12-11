@@ -255,7 +255,7 @@ describe('el techo de la previsión de la spec', () => {
     expect(() => readConfig(baseEnv({ SUBJECT_CAP: undefined }), CWD, specFs(forecast('')))).toThrow(new CampaignError('define SUBJECT_CAP (previsión de la spec)'));
   });
 
-  // Feature 0402: el humo de un plan se relanzaba una vez por variable que faltaba.
+  // El humo de un plan se relanzaba una vez por variable que faltaba.
   it('nombra de una vez las variables que faltan, SUBJECT_CAP solo sin previsión legible', () => {
     const env = baseEnv({ KIT_DIR: undefined, SUBJECT_CAP: undefined });
     expect(() => readConfig(env, CWD, specFs(forecast('')))).toThrow(new CampaignError('define KIT_DIR, SUBJECT_CAP (previsión de la spec)'));
@@ -299,7 +299,7 @@ describe('runCampaign', () => {
     expect(fake.launched).toHaveLength(1);
   });
 
-  // Feature 0402: COST_CAP=0.54 rechazaba un precio de plan de 0,54177 $.
+  // COST_CAP=0.54 rechazaba un precio de plan de 0,54177 $.
   it('compara COST_CAP en céntimos: lanza lo que redondea al techo y para lo que pasa de él', async () => {
     const fs = kitFs();
     const fits = fakeDeps(fs);
