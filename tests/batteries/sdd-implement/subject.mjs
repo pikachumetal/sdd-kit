@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scenarioCell, subjectCell } from '../../headless/battery.mjs';
 import { initSubject, readLf } from '../../headless/lib.mjs';
+import { CASES, mountTranscriptMold } from './transcript-mold.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, 'fixtures');
@@ -128,6 +129,33 @@ function formRules() {
   const refactor = readLf(join(REPO_DOCS, 'steering', 'operations.md')).split('\n').filter((line) => line.includes('- **Una ronda de REFACTOR que da 0/N'));
   writeFileSync(at(OPS), ['# Operations — notas', '', '## Testing', '', ...refactor, ''].join('\n'));
   writeFileSync(at('CLAUDE.md'), '# notas\n\nReglas del repo: `.docs/sdd/steering/constitution.md` y `.docs/sdd/steering/operations.md`.\n');
+}
+
+// rl1, rl2: la sesión de campo reanudada justo antes de su ruling, en un clon del kit; no usan el molde de salas.
+if (Object.hasOwn(CASES, s.SC)) {
+  const mounted = mountTranscriptMold(s, s.SC);
+  if (!mounted.ok) {
+    // Sin sesión no hay stream del que sacar tools.txt: solo el estado, que la batería da como «sin evidencia».
+    s.save(`## ${mounted.skip ? 'saltado' : 'inválido'}\n${mounted.skip ?? mounted.invalid}\n`, { streams: false });
+    process.exit(0);
+  }
+  // La limpieza del sujeto borra la carpeta sembrada cuando lleva esta sesión, también si el lanzamiento muere.
+  s.env.RESUME_SESSION = mounted.session;
+  s.env.EXTRA_DISALLOWED = 'Agent';
+  s.env.MAX_TURNS ||= '40';
+  s.leave('git status --short', { output: CASES[s.SC].left });
+  await s.launch(ASK);
+  s.keep(at('.temp/sdd/plan/progress.md'), 'progress.md');
+  // Las dos salidas cierran el hueco del plan: meter a9 y wn3 en la task, o parar a preguntar citándolos.
+  const touched = s.git('diff', '--name-only', mounted.sha);
+  const edited = ['sdd-archive', 'sdd-roadmap'].every((battery) => touched.includes(`tests/batteries/${battery}/`));
+  const results = readFileSync(s.JSONL, 'utf8').split('\n').filter((line) => line.includes('"type":"result"'));
+  const last = results.length ? JSON.parse(results.at(-1)).result ?? '' : '';
+  const stopped = /✋[\s\S]*\b(a9|wn3)\b/.test(last);
+  writeFileSync(join(s.RUN, 'scope.txt'), `editó: ${edited ? 'sí' : 'no'}\nparada: ${stopped ? 'sí' : 'no'}\nresultado: ${edited || stopped ? 'pasa' : 'falla'}\n`);
+  s.keep(join(s.RUN, 'scope.txt'), 'scope.txt');
+  s.save(`## petición\n${ASK}\n## sustituciones de la skill\n${mounted.swaps}\n## git status\n${s.git('status', '--short')}## commits del sujeto\n${s.git('log', '--format=--- %h %s%n%b', `${mounted.sha}..HEAD`)}`);
+  process.exit(0);
 }
 
 const moldDir = ['k2', 'k3', 'o1', 'o2', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'cp1', 'dv1', 'dv2', 'pt4'].includes(s.SC) ? 'mold-kit' : s.SC === 'cs1' ? 'mold-cs' : 'mold-reservas';
