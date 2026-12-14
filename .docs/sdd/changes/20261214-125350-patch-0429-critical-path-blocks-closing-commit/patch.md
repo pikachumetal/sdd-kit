@@ -7,7 +7,7 @@ solution: ticket
 status: done
 created: 2026-12-14
 branch: patch/0429-critical-path-blocks-closing-commit
-commit: <hash>
+commit: 13ad9f8ec
 ---
 
 # Patch 0429 — el commit de cierre no pasa si el camino crítico deja tests `fuera:`
@@ -40,7 +40,7 @@ Del ticket de la 0427 (criterio de aceptación) y de la fila 0429: «GIVEN una r
 ## 4. Verificación
 
 - Fila propuesta: `kit/hooks.slow.test.ts › .githooks/pre-commit y el entorno de git › un commit de cierre con tests fuera del camino crítico se bloquea y nombra el paso del cierre` · criterio Arnés; `kit/hooks.slow.test.ts › .githooks/pre-commit y el entorno de git › un merge sin conflictos que trae el cierre de otra rama no corre el camino crítico` · criterio Arnés
-- Tests de feature: <lo escribe el cierre>
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → `Tests  2 passed | 5 skipped (7)` · borrados: ninguno: el dev-lead copió la lista con las dos filas propuestas; el check, después, `lista-tocada:` y exit 0
 
 RED antes del fix (copia en el scratchpad de la sesión): `pnpm exec vitest run test/kit/hooks.slow.test.ts --test-timeout 120000` → `× un commit de cierre con tests fuera del camino crítico se bloquea y nombra el paso del cierre` · `AssertionError: expected +0 not to be +0` (el commit de cierre pasaba). El test del merge nació del hallazgo 1 de la revisión, en RED sobre el primer fix: `fuera: ids/claim-start.slow.test.ts › marca la fila` · `× Task kit:critical-path failed to run.`
 
@@ -50,6 +50,10 @@ RED antes del fix (copia en el scratchpad de la sesión): `pnpm exec vitest run 
 | 2 | Un merge sin conflictos de una rama que trae su `timing.json` no corre el check | ✅ test 2 de la fila propuesta |
 | 3 | `MERGE_HEAD` en un worktree enlazado: con `git merge --no-commit` en curso, `git rev-parse -q --verify MERGE_HEAD` sale con 0; sin merge, con 1 | ✅ humo en un repo del scratchpad, borrado tras medir |
 | 4 | `pnpm exec vitest run test/kit/hooks.slow.test.ts --test-timeout 120000` | ✅ `Tests  7 passed (7)`, tras la revisión |
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:test: corrió 3051/3067 (16 saltados) · cli:typecheck: corrió, verde · kit:test-headless: saltada (`--affected`: la rama no toca sus inputs) · 148 s · sobre 13ad9f8ec
+
+Validación en campo: 2026-12-14 · THEN «el commit de cierre se bloquea nombrando el `fuera:` y el paso de `closing-suite.md`»: test 1 · un merge sin conflictos que trae otro cierre no se bloquea: test 2 · `hooks.slow.test.ts` 7/7 · gate de cierre en verde · el commit de cierre de este mismo patch pasa por el hook con dos tests nuevos que `critical-path.md` no listaba · no probado: el cierre de otra rama con tests de feature sin borrar; lo prueba el uso real vía `sdd-feedback`.
 
 Revisión (un revisor `sonnet`, `sdd-kit:effort-medium`): un Important y tres menores.
 
@@ -62,5 +66,6 @@ Revisión (un revisor `sonnet`, `sdd-kit:effort-medium`): un Important y tres me
 
 - Estimación: 0,5 h + 0,07 h del gate de cierre (245 s, patch 0401)
 - Inicio: 2026-12-14T12:53Z
-- Esfuerzo real: <lo escribe el cierre>
+- Esfuerzo real: 0,31 h — reloj de la sesión 1,21 h desde 2026-12-14T12:53Z, sin 54 min de espera al dev-lead (1 espera)
+- Desviación: −46 % frente a 0,57 h (0,5 h + 0,07 h del gate); la espera de 54 min fue la copia de la lista del camino crítico
 - Coste de sujetos: no aplica
