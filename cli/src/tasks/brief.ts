@@ -130,13 +130,36 @@ function strayFenceWarnings(scan: PlanScan, plan: string): string[] {
   return [`${unclosedFence(scan, plan)}; no oculta ningún encabezado de task, así que el brief está completo`];
 }
 
+const HEADING = /^(#+)[ \t]/;
+const TRAILING = /^([ \t]*|---[ \t]*)$/;
+
+// La última task no tiene otra que la cierre: acaba en el primer encabezado del plan de su nivel o menos
+// (§Estimación, §Validación final…), que no es trabajo de la task.
+function boundFinalTask(picked: string[]): string[] {
+  const level = HEADING.exec(picked[0])?.[1].length ?? 0;
+  let inFence = false;
+  let end = picked.length;
+  for (let index = 1; index < picked.length; index++) {
+    const line = picked[index];
+    if (line.startsWith('```')) inFence = !inFence;
+    const depth = HEADING.exec(line)?.[1].length;
+    if (!inFence && depth !== undefined && depth <= level && !TASK_HEADING.test(line)) {
+      end = index;
+      break;
+    }
+  }
+  while (end > 1 && TRAILING.test(picked[end - 1])) end--;
+  return picked.slice(0, end);
+}
+
 function briefOf(planText: string, request: BriefRequest): { picked: string[]; warnings: string[] } {
   if (isLiteSpec(planText)) return { picked: splitLines(planText), warnings: [] };
   const scan = scanPlan(planText, request.task);
   requireTasksFile(scan.ids.length, request.plan);
   if (scan.fence?.hidden && scan.inTask) throw new DomainError(hidingFence(scan, request.plan));
   if (scan.picked.length === 0) throw new DomainError(notFoundMessage(scan, request));
-  return { picked: scan.picked, warnings: strayFenceWarnings(scan, request.plan) };
+  const picked = scan.inTask ? boundFinalTask(scan.picked) : scan.picked;
+  return { picked, warnings: strayFenceWarnings(scan, request.plan) };
 }
 
 export async function writeBrief(request: BriefRequest): Promise<{ path: string; lines: number; warnings: string[] }> {

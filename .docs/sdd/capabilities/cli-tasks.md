@@ -163,6 +163,21 @@ Los verbos de las tasks, el workspace y el cerrojo de suites: `sdd task`, `sdd w
 - AND sin `merge.into`, con filas, escribe una vez en stderr `aviso: sin merge.into en sdd-kit.json; task done no mide «Topes de palabras»` y sigue como hoy; si git no puede calcular el merge-base, escribe `Task 2 NOT recorded: git dijo: <primera línea del stderr>` y sale con 1
 - AND tras una compactación sin su ruling, sale con 3 y el mensaje de la compactación, aunque `docs/a.md` incumpla
 
+### El brief de la última task acaba en el siguiente encabezado del plan
+
+- GIVEN un plan con `### Task 1 — A`, `### Task 2 — B` con un `#### Paso 1` y un bloque de código que contiene `## Ejemplo dentro de la valla`, y después `---` y `## Estimación y esfuerzo`
+- WHEN se ejecuta `sdd task brief plan.md 2`
+- THEN el brief acaba en la valla que cierra el bloque, sin `---` ni `## Estimación y esfuerzo`
+- AND lleva `#### Paso 1` y `## Ejemplo dentro de la valla`
+- AND el brief de `1` sigue acabando en `### Task 2 — B`
+
+### El paquete de revisión lleva el mensaje entero de cada commit
+
+- GIVEN un repo con un commit `feat: añadir a` cuyo cuerpo es «Porque la Task 1 lo pide en su cuerpo.»
+- WHEN se ejecuta `sdd review package plan.md <base> <head> <fichero>`
+- THEN la sección «Commits» del fichero lleva el cuerpo del commit
+- AND con el id de un árbol como BASE sale con código distinto de 0 y `bad BASE: <id>`
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: la compactación se lee del transcript de Claude Code (`<config>/projects/*/<id>.jsonl`), sin escribirlo; el ruling, en el ledger del workspace (`<workspace>/progress.md`), que escribe el hilo; «Topes de palabras», de `spec.md` en la carpeta de `PLAN_FILE`, medida contra el merge-base de `HEAD` con la base de `sdd spec words` (`merge.into` de `.docs/sdd/sdd-kit.json`)

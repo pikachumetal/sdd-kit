@@ -47,7 +47,7 @@ This cuts off entire class of "I'm following the spirit" rationalizations.
 
 ### Build Rationalization Table
 
-<!-- kit: 0312 · sustituye: «Testing section below).» -->
+<!-- kit: 0312 · sustituye: «[testing-skills-with-subagents.md](testing-skills-with-subagents.md)).» -->
 Capture rationalizations from baseline testing (see [skill-testing.md](skill-testing.md)). Every excuse agents make goes in the table:
 
 ```markdown

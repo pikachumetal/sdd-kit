@@ -111,6 +111,8 @@ Ensure the work happens in an isolated workspace: invoke `sdd-worktrees` with `S
 Never start implementation on a main/master branch without your human
 partner's explicit consent.
 
+<!-- kit: 0433 · quita: «Before you dispatch Task 1, read…and follow it.» -->
+
 Conversation memory does not survive compaction. In real sessions,
 controllers that lost their place have re-dispatched entire completed task
 sequences — the single most expensive failure observed. Track progress in
@@ -128,7 +130,8 @@ a ledger file, not only in todos.
   when your context no longer remembers creating them. After compaction,
   trust the ledger and `git log` over your own recollection.
 - `git clean -fdx` will destroy the workspace (it's git-ignored scratch); if
-  that happens, recover from `git log`.
+  that happens, recover the completed tasks from `git log`. Rulings and
+  deferred minors are not in git: they are lost.
 
 Read the plan once, note its context and Global Constraints, and create a
 todo per task. If the plan names a Spec, read that too: the spec is the
@@ -209,7 +212,7 @@ Before the first dispatch, `tasks.md`, and before every dispatch, the base check
 Record BASE (`git rev-parse HEAD`) before dispatching — the review package
 and fix-round diffs need it.
 
-<!-- kit: bb9f588e · sustituye: «this skill's `bash scripts/task-brief PLAN_FILE N` by its absolute path, from the working tree you're executing in» -->
+<!-- kit: bb9f588e · sustituye: «this skill's `bash scripts/task-brief PLAN_FILE N` by its absolute path, from the working tree you're executing in — it writes the plan header (whose Global Constraints bind every task) and» -->
 - **Task brief:** before dispatching an implementer, run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" task brief <plan> <n>` — it extracts the task's full text to a
 <!-- kit: fin -->
   uniquely named file and prints the path. Compose the dispatch so the
@@ -274,7 +277,7 @@ needed.
 <!-- kit: bb9f588e · sustituye: «this skill's `bash scripts/review-package PLAN_FILE BASE HEAD` by its absolute path, from the working tree you're executing in,» -->
 - Hand the reviewer its diff as a file: run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" review package <plan> BASE HEAD` and pass the reviewer the file path
 <!-- kit: fin -->
-  it prints (or, without bash: `git log --oneline`, `git diff --stat`,
+  it prints (or, without bash: `git log`, `git diff --stat`,
   and `git diff -U10` for the range, redirected to one uniquely named
   file). The output never enters your own context, and the reviewer sees
   the commit list, stat summary, and full diff with context in one Read
