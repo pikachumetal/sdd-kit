@@ -6,7 +6,7 @@
 // SUBJECT_CAP solo la aprieta; sin la spec o sin un número en Suma, es el techo y lo avisa. COST_CAP es el de la previsión. Los dos cuentan todas las fases de SPEC_DIR.
 // Con DRY_RUN=1 las salidas van a RUNS_DIR/dry/<fase>/out y los techos cuentan solo las de RUNS_DIR/dry.
 // Cada sujeto lanzado deja su PID en RUNS_DIR/live/<fase>.<etiqueta> (en seco, RUNS_DIR/dry/live/) mientras corre: con el proceso vivo está en curso,
-// y si muere sin dejar <etiqueta>.tools.txt queda cortado y cuenta como sujeto y como SUBJECT_COST.
+// y si muere sin dejar <etiqueta>.tools.txt queda cortado y cuenta como SUBJECT_COST, no en el techo de sujetos.
 // Por escenario: espera mientras haya MAX_PARALLEL (5) sujetos en curso bajo RUNS_DIR, de esta fase o de otra; no lanza
 // una etiqueta que ya tiene tools.txt en su fase o está en curso («ya existe <etiqueta>: sube SUBJECT»); y no lanza más
 // si existe RUNS_DIR/stop («parada a petición»), si se llega al techo de sujetos o si lo gastado más

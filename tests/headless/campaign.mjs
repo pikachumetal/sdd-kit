@@ -190,8 +190,10 @@ function subjectCapMessage({ subjectCap, forecastPath }) {
   return `techo de ${subjectCap} sujetos de la previsión de ${forecastPath} alcanzado: decide el dev-lead; subirlo exige enmendar la spec`;
 }
 
+// Un cortado no gasta el techo de sujetos, solo COST_CAP a SUBJECT_COST: con él, el dev-lead subía el techo
+// por controles que no corrieron (ticket de la feature 0410 §2).
 function capReached(config, deps, live) {
-  if (countFinished(config, deps.fs) + live.running + live.cut + 1 > config.subjectCap) {
+  if (countFinished(config, deps.fs) + live.running + 1 > config.subjectCap) {
     deps.log(subjectCapMessage(config));
     return true;
   }
