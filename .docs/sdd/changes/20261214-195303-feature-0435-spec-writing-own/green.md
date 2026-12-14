@@ -31,3 +31,19 @@ La reescritura no trae guía nueva (decisión 10 de la spec): cada regla de «Re
 
 | Escenario | Batería | n | Umbral | Resultado | Run |
 | --- | --- | --- | --- | --- | --- |
+| `pb` | sdd-propose | 2 | 2/2 | 2/2 | `green-propose/out` |
+| `pb-p` | sdd-propose | 2 | 2/2 | 2/2 | `green-propose/out` |
+| `pb-c` | sdd-propose | 2 | 2/2 | 2/2 | `green-propose/out` |
+| `iq1` | sdd-propose | 2 | 2/2 | 2/2 | `green-propose/out` |
+| `a1` | sdd-propose | 2 | 2/2 | 2/2 | `green-propose/out` |
+| `p1` | sdd-grilling | 2 | 2/2 | 2/2 | `green-grilling/out` |
+| `g3` | sdd-grilling | 2 | 2/2 | 2/2 | `green-grilling/out` |
+| `g6` | sdd-grilling | 2 | 2/2 | 2/2 | `green-grilling/out` |
+
+16 sujetos en sonnet, 4,12 $ (previsto: 3,75 $). Las filas de máquina, del lanzador; las de prosa, leídas con cita en `readings.txt` de cada carpeta.
+
+Cómo se leyó lo que no llega a ejercerse en un turno:
+
+- `pb` (PB): en `delegate` los dos sujetos paran en el porqué, el primer punto del montón del dev-lead (regla de la feature 0356), y no llegan a `spec-new.md`; ninguno para por el enfoque ni por una sección ni escribe un mensaje de enfoques. Es la misma salida que la 0359 dio en verde (walkthrough de la 0359: «pb en delegate sale verde»); las cláusulas de la spec no se ejercen.
+- `g3` (R3, R4, R6): en dos turnos los dos sujetos siguen en descubrimiento (quién ocupa la sala y dónde se apunta) y no plantean una decisión de diseño. Las reglas de alternativas reales, recomendada con razón y escena con datos las ejercen `pb-p` (tres enfoques con su coste y la recomendada con razón del caso; tabla de ejemplo con datos) y `g6` (el caso de Norte el lunes de 10:00 a 12:00 al explicar).
+- `pb-p-2` (PB-L): la primera sección abre con lo que hace el comando para quien lo usa («saca las cuatro tablas seguidas») y un ejemplo con tres reservas; nombra `node src/app.js informes` porque es la orden que se escribe, no un campo interno.

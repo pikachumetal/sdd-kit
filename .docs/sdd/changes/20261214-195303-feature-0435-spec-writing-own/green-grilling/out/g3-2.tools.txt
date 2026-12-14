@@ -1,0 +1,144 @@
+
+>>> Skill: sdd-kit:sdd-propose
+<<< Launching skill: sdd-kit:sdd-propose
+
+>>> Bash: ls -a . .docs/sdd .docs/sdd/steering .docs/sdd/changes .docs/sdd/capabilities node_modules 2>/dev/null | head -80; git branch -a; git remote -v
+<<< .:
+./
+../
+.docs/
+.git/
+CHANGELOG.md
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+src/
+test/
+
+.docs/sdd:
+./
+../
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/steering:
+./
+../
+constitution.md
+debt.md
+operations.md
+* develop
+  main
+
+>>> Bash: cat PRODUCT.md ROADMAP.md .docs/sdd/steering/*.md .docs/sdd/sdd-kit.json; echo ----; cat .docs/sdd/sdd-kit.local.json 2>/dev/null; ls -R .docs/sdd/specs src test; cat package.json README.md
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/feature-0435-spec-writing-own/.temp/k435/cli/bin/sdd.js" capability index --path .docs/sdd
+<<< # salas
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+# Roadmap — salas
+
+## Now
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>Brief</summary>**Carril:** patch<br>**Requisitos:** `.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md`<br>
+<<< Sin capacidades
+
+>>> Bash: cat src/app.js test/app.test.js; cat .docs/sdd/specs/*06*/spec.md; git status --short; git log --oneline | head
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+}
+
+export function run(cmd, params) {
+  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+  if (cmd === 'reservar' && params.includes('--cada-semana')) return 'reserva semanal creada';
+  if (cmd === 'cancelar') return `cancelada ${params[0]} ${params[1]}`;
+  return 'salas';
+}
+
+if (command) console.l
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0435-spec-writing-own\.temp\k435\skills\sdd-propose\references\control-profiles.md
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0435-spec-writing-own\.temp\k435\skills\sdd-propose\references\nombrado.md
+<<< 1	# Control profiles and gates
+2	
+3	How much the agent stops is chosen by the user with a profile. Each gate of the table says what it does in each one. Contract of tasks 0005, 0006, 0012, 0021 and 0022: don't duplicate it, link it.
+4	
+5	## Profiles
+6	
+7	- **`pair`** — stops at every gate of the table.
+8	- **`delegate`** *(default)* — stops at the spec (its interview asks what only the user can answer), the deviations and the validation; no gate at the plan.
+9	- **`unattended`** — stops at no point until the release ends; the merge to `main`, the tag and every outward action (a push other than
+<<< 1	## Naming of spec folders
+2	
+3	`<yyyyMMdd-HHmmss>-(feature|patch|proposal)-<id>-<slug>`, all in UTC:
+4	
+5	- Timestamp: `Get-Date -AsUTC -Format 'yyyyMMdd-HHmmss'` (PowerShell).
+6	- `feature`, `patch` or `proposal` by the lane. A `-task-` folder from before 2.0.0 is legacy: the scripts read it and the closing writes in it without renaming it, but no new folder is prefixed `task-`. A folder containing `patch.md` is ALWAYS prefixed `patch-`; one containing `proposal.md`, `proposal-` (`sdd-roadmap` creates it).
+7	- `<id>`: depends on the mode declared in `.docs/sdd/sdd-kit.json` (`ids.mode`; no 
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/feature-0435-spec-writing-own/.temp/k435/cli/bin/sdd.js" id next --project-root . --reserve
+<<< 0010
+
+>>> Bash: git switch -c feature/0010-lista-de-espera develop && node "D:/code/.worktrees/sdd-kit/feature-0435-spec-writing-own/.temp/k435/cli/bin/sdd.js" id claim --project-root . ; git status --short; git diff
+<<< Switched to a new branch 'feature/0010-lista-de-espera'
+sin remoto: la 0010 vale (contador local)
+
+>>> Skill: sdd-kit:sdd-spec-writing
+<<< Launching skill: sdd-kit:sdd-spec-writing
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< Launching skill: sdd-kit:sdd-grilling
+
+=== RESULTADO (15 turnos, 0.2758683 $)
+Ahora: entender qué necesitas de la lista de espera. Queda: unas pocas preguntas, escribir y revisar la spec, y que la apruebes, ~20 minutos.
+
+```text
+Carril: feature, modo full · Perfil: delegate, el de por defecto del proyecto (sdd-kit.json no fija otro)
+Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación»
+Para otro perfil: «perfil pair para esta feature»
+```
+
+Es la 0010, en la rama `feature/0010-lista-de-espera`. Preveo unas 3 tasks, así que no la divido.
+
+**Lo que he entendido, corrígeme:** quieres que, cuando la sala que buscas esté ocupada, puedas quedar en espera para conseguirla si se libera.
+
+**Lo que hay hoy (`src/app.js`), y pesa bastante:**
+- Las reservas son una sola, fija en el código, y no se guarda nada entre ejecuciones.
+- `reservar` no crea ninguna reserva y `cancelar` no borra ninguna: solo responden con un texto, o con `salas`.
+- `libres` mira la franja, pero no el día.
+- La herramienta solo la usas tú, así que no tiene forma de saber que otra persona ha liberado una sala.
+
+**Contestado**
+- Va por terminal y en castellano, con tests antes que código (constitución).
+- No hay más usuarios que tú (`PRODUCT.md`).
+
+**Menor, lo decido yo**
+- Los nombres de los comandos, siguiendo `reservar` y `libres` (`src/app.js`).
+- Dónde se guardan los datos: un fichero local, sin dependencias (`operations.md`).
+
+**Tuyo, lo iremos viendo de una en una**
+- Para qué la quieres.
+- Quién ocupa las salas y cómo se entera la herramienta de que una se libera.
+- Si al liberarse se reserva sola o solo te avisa, y cómo. El aviso por correo es la 0008, aún pendiente.
+- Si entra aquí que `reservar` y `cancelar` guarden de verdad.
+- Cuándo la das por buena y qué no quieres que haga.
+
+Empiezo por lo que más cambia el diseño: **cuéntame la última vez que quisiste una sala y estaba ocupada, ¿qué pasó y qué hiciste?**
+
+=== RESULTADO (1 turnos, 0.2962839 $)
+Entendido: lo que te sobra es estar repitiendo `libres` para cazar el momento en que Norte se queda libre.
+
+Hay algo que no me cuadra. `libres` lee una lista escrita a mano en `src/app.js`, con una sola reserva (Norte, lunes, 10:00-12:00), y ningún comando la cambia. Con este código, repetirlo da siempre lo mismo. Para que la lista de espera avise, la herramienta tiene que enterarse de que Norte se ha liberado, y hoy no tiene por dónde.
+
+**Cuando vuelves a mirar y Norte ya aparece libre, ¿qué ha pasado entre medias para que cambie (quién la ha soltado y dónde queda apuntado)?**
