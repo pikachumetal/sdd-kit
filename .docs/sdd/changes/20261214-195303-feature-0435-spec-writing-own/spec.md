@@ -125,7 +125,7 @@ Lo que fija A: el texto de la regla cambia, la regla no; cada párrafo reescrito
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-spec-writing/SKILL.md` (`sdd-spec-writing`, `skillMd` y `total`) | 3282 / 3450 | 168 | lo medido tras la reescritura, ≤ 3282 (`saldo ≤ 0`, decisión 8) |
+| `dist/skills/sdd-spec-writing/SKILL.md` (`sdd-spec-writing`, `skillMd` y `total`) | 3282 / 3450 | 168 | 3165 (`word-budget.test.ts` → 3165 tras la reescritura; decisión 8), `saldo ≤ 0` |
 
 ## Previsión de coste
 
@@ -139,6 +139,8 @@ Lo que fija A: el texto de la regla cambia, la regla no; cada párrafo reescrito
 | Suma | 80 sujetos | 18.75 |
 
 ## Enmiendas
+
+- 2026-12-14 — la fila de «Topes de palabras» lleva el tope medido, 3165, en vez de «lo medido tras la reescritura» — `sdd task done` solo lee números, y la decisión 8 ya fijaba ese valor — sin aprobar (aplica literal la decisión 8) — Task 1
 
 ## Aprobaciones
 

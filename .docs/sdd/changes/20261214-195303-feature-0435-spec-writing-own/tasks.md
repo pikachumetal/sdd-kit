@@ -2,7 +2,7 @@
 
 | Task | Estado | Commit |
 | --- | --- | --- |
-| 1 — Reescritura propia y registro | pendiente | — |
+| 1 — Reescritura propia y registro | hecha | `b730d1a` |
 | 2 — GREEN de sujetos | pendiente | — |
 
 ## Rulings
