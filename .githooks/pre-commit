@@ -23,3 +23,14 @@ if (result.status !== 0) {
   console.log(`Commit bloqueado: fallan las comprobaciones del kit. Ejecuta: moon ${checks.join(' ')}`);
   process.exit(1);
 }
+
+// El commit de cierre corre el check que la CI correría tras el push (patch 0429). Lo marca su timing.json o su
+// walkthrough.md: el patch.md también va en el commit del fix, con los tests de feature aún dentro. Un merge no: trae
+// carpetas de otras ramas mientras esta aún tiene sus tests de feature: sin conflictos lo avisa pre-merge-commit con
+// --merge; con conflictos resueltos, el git commit que lo cierra ve MERGE_HEAD.
+const isMerge = process.argv.includes('--merge') || spawnSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { stdio: 'ignore' }).status === 0;
+const closing = staged.some((path) => /^\.docs\/sdd\/changes\/[^/]+\/(timing\.json|walkthrough\.md)$/.test(path));
+if (closing && !isMerge && spawnSync('moon', ['run', 'kit:critical-path'], { stdio: 'inherit', env }).status !== 0) {
+  console.log('Commit de cierre bloqueado: falla el check del camino crítico. Antes del commit de cierre va «With «Camino crítico»» de skills/sdd-archive/references/closing-suite.md (paso 2 de sdd-archive)');
+  process.exit(1);
+}

@@ -1,5 +1,6 @@
 // Check del camino crítico de los *.slow.test.ts de la CLI (moon run kit:critical-path; con --extras lista los tests
-// de feature y con --extras --run los pasa una vez). No corre en el pre-commit: con los tests de la rama dentro sale con 1.
+// de feature y con --extras --run los pasa una vez). El pre-commit solo lo corre en el commit de cierre: antes del cierre,
+// con los tests de la rama dentro, sale con 1.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
