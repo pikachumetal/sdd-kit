@@ -90,7 +90,7 @@ async function integrate(path: string, job: Job): Promise<void> {
   const unpublished = options.push ? await unpublishedCommits(path, remote, policy.into) : [];
   try {
     await mergeFeature(path, { branch, into: policy.into, noFf: policy.noFf, order: options.order }, io.out);
-    await amendWithCost(path, job.cost, io);
+    await amendWithCost(path, { remeasure: job.cost, before, branch }, io);
     const pushedTo = options.push ? remote : null;
     if (pushedTo !== null) await publish(path, job, pushedTo);
     await reportMerge(path, job, { to: pushedTo, unpublished });
@@ -129,10 +129,10 @@ interface Target {
   unpublished: string[];
 }
 
-async function mergeAndPush(path: string, job: Job, { route: { remote }, verified }: Target): Promise<Outcome> {
+async function mergeAndPush(path: string, job: Job, { route: { remote }, verified, before }: Target & { before: string }): Promise<Outcome> {
   const { branch, policy, options } = job;
   await mergeFeature(path, { branch, into: policy.into, noFf: policy.noFf, order: options.order }, job.io.out);
-  await amendWithCost(path, job.cost, job.io);
+  await amendWithCost(path, { remeasure: job.cost, before, branch }, job.io);
   if (!(await onlyDocsSince(path, verified))) return 'changed';
   if (options.push && remote !== null && (await pushDestination(path, remote, policy.into)) === 'moved') return 'moved';
   return 'published';
@@ -144,7 +144,7 @@ async function publishVerified(path: string, job: Job, target: Target): Promise<
   await syncBaseBranch(path, { into: policy.into, remote: route.remote }, io.out);
   const [before] = await gitLines(path, ['rev-parse', 'HEAD']);
   try {
-    const outcome = await mergeAndPush(path, job, target);
+    const outcome = await mergeAndPush(path, job, { ...target, before });
     if (outcome !== 'published') await undoFailedMerge(path, before);
     else await reportMerge(path, job, { to: options.push ? route.remote : null, unpublished });
     return outcome;

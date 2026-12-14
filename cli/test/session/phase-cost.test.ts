@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { kitEvents } from '../../src/session/phases.ts';
 import { phaseCost } from '../../src/session/phase-cost.ts';
+import { costOf as costOfMeasurement, type Measurement } from '../../src/session/measure.ts';
 import { readSession, sessionFiles } from '../../src/session/session.ts';
 import type { PhaseCost } from '../../src/estimation/timing-file.ts';
 import { sonnet, tempDir } from './helpers.ts';
@@ -53,9 +54,12 @@ interface Flow {
   agents?: Entry[];
 }
 
-function costOf({ thread, agents = subagent }: Flow, prices: Record<string, unknown> = { 'claude-sonnet-5': sonnet }): PhaseCost[] {
+const jsonl = (entries: Entry[]): string => entries.map((entry) => JSON.stringify(entry)).join('\n');
+
+function costOf({ thread, agents = subagent, second = [] }: Flow & { second?: Entry[] }, prices: Record<string, unknown> | null = { 'claude-sonnet-5': sonnet }): PhaseCost[] {
   const folder = tempDir();
-  writeFileSync(join(folder, 's1.jsonl'), thread.map((entry) => JSON.stringify(entry)).join('\n'));
+  writeFileSync(join(folder, 's1.jsonl'), jsonl(thread));
+  if (second.length > 0) writeFileSync(join(folder, 's2.jsonl'), jsonl(second));
   mkdirSync(join(folder, 's1', 'subagents'), { recursive: true });
   writeFileSync(join(folder, 's1', 'subagents', 'agent-x1.jsonl'), agents.map((entry) => JSON.stringify(entry)).join('\n'));
   const selector = { branch };
@@ -115,5 +119,21 @@ describe('coste por fase', () => {
     const phases = costOf({ thread: [...fullFlow(), ...untimed] });
     expect(phases[4]!.threadTokens).toBe(15e6);
     expect((pick(phases, 'threadTokens') as number[]).reduce((total, value) => total + value, 0)).toBe(30e6);
+  });
+
+  it('sin precios en la configuración, mide los tokens y deja los dólares sin precio', () => {
+    const phases = costOf({ thread: fullFlow() }, null);
+    expect(pick(phases, 'threadTokens')).toEqual([1e6, 2e6, 7e6, 5e6, 6e6]);
+    expect(pick(phases, 'usd')).toEqual([null, null, null, null, null]);
+  });
+
+  it('reparte las respuestas de dos transcripts del hilo', () => {
+    const thread = fullFlow().filter((entry) => !replies.closing.includes(entry));
+    expect(pick(costOf({ thread, second: replies.closing }), 'threadTokens')).toEqual([1e6, 2e6, 7e6, 5e6, 6e6]);
+  });
+
+  it('una medida por ventana no da fases', () => {
+    const windowed = { kind: 'measured', window: { folder: 'otro', from: 0 } } as unknown as Measurement;
+    expect(costOfMeasurement(windowed, { options: { path: '.', branch, projectsRoots: [] }, repo: null })).toEqual({ measured: false, reason: 'medida por ventana: sin fases' });
   });
 });

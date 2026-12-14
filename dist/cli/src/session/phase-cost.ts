@@ -37,7 +37,7 @@ function phaseAt(time: number, starts: CostStarts): CostPhase {
   return COST_PHASES.filter((name) => starts[name] !== null && time >= starts[name]!).at(-1) ?? 'spec';
 }
 
-// Una respuesta sin marca de tiempo da Infinity y cae en la última fase abierta, como en el script de la research.
+// Una respuesta sin marca de tiempo da Infinity y cae en la última fase abierta, para que no se pierda de la suma.
 const firstTime = (response: Response): number => Math.min(...response.times.map((time) => Date.parse(time)).filter(Number.isFinite));
 
 function add(bucket: Bucket, response: Response, { kind, prices }: { kind: Kind; prices: Json | null }): void {

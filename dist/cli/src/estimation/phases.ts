@@ -1,7 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { readText } from '../cli/files.ts';
-import { TIMING_VERSION, PHASE_NAMES, type PhaseName, type Timing, type TimingPhase } from './timing-file.ts';
+import { TIMING_VERSION, PHASE_NAMES, parseTiming, type PhaseName, type Timing, type TimingPhase } from './timing-file.ts';
 import type { Warn } from './fields.ts';
 import { formatNumber } from './numbers.ts';
 import { MISSING } from './text.ts';
@@ -19,14 +18,6 @@ const hours = (seconds: number): string => formatNumber(seconds / SECONDS_PER_HO
 export const workSeconds = (phase: PhaseRecord): number => phase.agentSeconds + phase.execSeconds;
 const totalOf = (phases: PhaseRecord[], read: (phase: PhaseRecord) => number): number => phases.reduce((total, phase) => total + read(phase), 0);
 const percent = (part: number, whole: number): string => `${whole === 0 ? 0 : Math.round((100 * part) / whole)} %`;
-
-function parseTiming(path: string): Timing | null {
-  try {
-    return JSON.parse(readText(path)) as Timing;
-  } catch {
-    return null;
-  }
-}
 
 const hasTimes = (phase: TimingPhase): boolean => !phase.measured || [phase.agentSeconds, phase.execSeconds, phase.waitSeconds].every(Number.isFinite);
 

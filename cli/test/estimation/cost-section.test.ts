@@ -72,6 +72,11 @@ describe('el log da el coste por fase', () => {
     expect(build(project(files({}))).text).toContain('## Coste por fase\n\nSin datos: ningún timing.json lleva coste.');
   });
 
+  it('salta un timing.json de otra versión', () => {
+    const future = { ...files({ b: costB }), [`changes/${folders.b}/timing.json`]: JSON.stringify({ ...JSON.parse(timing(costB)), version: 2 }) };
+    expect(build(project(future)).text).toContain('## Coste por fase\n\nSin datos: ningún timing.json lleva coste.');
+  });
+
   it('salta un timing.json ilegible', () => {
     const broken = { ...files({ b: costB }), [`changes/${folders.c}/timing.json`]: '{ no es json' };
     const all = lines(build(project(broken)).text);

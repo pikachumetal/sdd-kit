@@ -1,47 +1,41 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { readText } from '../cli/files.ts';
 import type { Row } from './artifacts.ts';
 import { formatNumber, median } from './numbers.ts';
 import { MISSING } from './text.ts';
-import { COST_PHASES, type PhaseCost, type Timing } from './timing-file.ts';
+import { COST_PHASES, TIMING_VERSION, parseTiming, type PhaseCost } from './timing-file.ts';
 
 const HEADING = '## Coste por fase';
 const NO_DATA = 'Sin datos: ningún timing.json lleva coste.';
 const TABLE_HEADER = '| Id | spec | plan | implementación | revisión | cierre | Total ($) |';
 const TABLE_RULE = '| --- | --- | --- | --- | --- | --- | --- |';
 const UNPRICED = 'sin precio';
-const MILLION = 1_000_000;
+const TOKENS_PER_TENTH_OF_MILLION = 100_000;
 
 interface CostRow {
   id: string;
   phases: PhaseCost[];
 }
 
-function parseTiming(path: string): Timing | null {
-  try {
-    return JSON.parse(readText(path)) as Timing;
-  } catch {
-    return null;
-  }
-}
-
 function readCost(roots: string[], { id, folder }: Row): CostRow | null {
   const path = roots.map((root) => join(root, folder, 'timing.json')).find((candidate) => existsSync(candidate));
   const timing = path === undefined ? null : parseTiming(path);
-  if (timing === null || !timing.measured || timing.cost?.measured !== true || !Array.isArray(timing.cost.phases)) return null;
+  if (timing?.version !== TIMING_VERSION || !timing.measured || timing.cost?.measured !== true || !Array.isArray(timing.cost.phases)) return null;
   return { id, phases: timing.cost.phases };
 }
 
 const tokensOf = (phase: PhaseCost): number => (phase.threadTokens ?? 0) + (phase.subagentTokens ?? 0);
 
-const millions = (tokens: number): string => `${formatNumber(Math.round(tokens / (MILLION / 10)) / 10)} M`;
+const millions = (tokens: number): string => `${formatNumber(Math.round(tokens / TOKENS_PER_TENTH_OF_MILLION) / 10)} M`;
 
 const dollars = (usd: number | null): string => (usd === null ? UNPRICED : `${formatNumber(usd)} $`);
 
+const pricesOf = (phases: PhaseCost[]): number[] => phases.flatMap((phase) => (phase.usd === null ? [] : [phase.usd]));
+
 function totalUsd(phases: PhaseCost[]): number | null {
   const measured = phases.filter((phase) => phase.measured);
-  return measured.some((phase) => phase.usd === null) ? null : measured.reduce((total, phase) => total + phase.usd!, 0);
+  const prices = pricesOf(measured);
+  return prices.length < measured.length ? null : prices.reduce((total, usd) => total + usd, 0);
 }
 
 function cell(phase: PhaseCost | undefined): string {
@@ -56,7 +50,7 @@ function costRow({ id, phases }: CostRow): string {
 
 function medianCell(phases: PhaseCost[]): string {
   if (phases.length === 0) return MISSING;
-  const priced = phases.filter((phase) => phase.usd !== null).map((phase) => phase.usd!);
+  const priced = pricesOf(phases);
   const usd = priced.length === 0 ? UNPRICED : dollars(median(priced));
   return `${millions(median(phases.map(tokensOf)))} · ${usd}`;
 }

@@ -79,23 +79,23 @@ export function timingOf(measurement: Measurement, options: MeasureOptions, { fo
   if (measurement.kind === 'notMeasured') return unmeasuredTiming(measurement.reason);
   const { timelines, clock } = measurement.session;
   if (clock === null) return unmeasuredTiming('sin respuestas del hilo en los transcripts');
-  const commits = commitsFor(options, repositoryFor(options));
+  const repo = repositoryFor(options);
+  const commits = commitsFor(options, repo);
   const clockSeconds = Math.round(clock.clockMillis / 1000);
-  const cost = costOf(measurement, options);
+  const cost = costOf(measurement, { options, repo });
   return buildTiming({ timelines, commits, branch: options.branch, clockSeconds, folder, docsPath: docsFolder(resolve(options.path)), warn, cost });
 }
 
-export function costOf(measurement: Measurement, options: MeasureOptions): TimingCost {
+export function costOf(measurement: Measurement, { options, repo }: { options: MeasureOptions; repo: Repository | null }): TimingCost {
   if (measurement.kind === 'notMeasured') return { measured: false, reason: measurement.reason };
   if (measurement.window !== undefined) return { measured: false, reason: 'medida por ventana: sin fases' };
-  const repo = repositoryFor(options);
   const selector = selectorOf(options, repo);
   const events = kitEvents(measurement.session.timelines, commitsFor(options, repo));
   const files = sessionFiles(transcriptFolders(resolve(options.path), rootsOf(options)), selector);
   return phaseCost(files, selector, { events, prices: measurement.prices });
 }
 
-export const measureCost = (options: MeasureOptions): TimingCost => costOf(measureSession(options), options);
+export const measureCost = (options: MeasureOptions): TimingCost => costOf(measureSession(options), { options, repo: repositoryFor(options) });
 
 function windowLine({ folder, from }: WindowInfo): string {
   return `- Medición: por ventana — transcripts de ${folder} desde ${formatMinute(from)} (la rama no tiene transcripts propios)`;

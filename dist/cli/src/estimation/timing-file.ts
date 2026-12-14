@@ -1,3 +1,5 @@
+import { readText } from '../cli/files.ts';
+
 export const TIMING_VERSION = 1;
 export const PHASE_NAMES = ['apertura', 'implementacion', 'revision', 'cierre'] as const;
 export type PhaseName = (typeof PHASE_NAMES)[number];
@@ -54,3 +56,11 @@ export interface MeasuredTiming {
 }
 
 export type Timing = MeasuredTiming | { version: number; measured: false; reason: string };
+
+export function parseTiming(path: string): Timing | null {
+  try {
+    return JSON.parse(readText(path)) as Timing;
+  } catch {
+    return null;
+  }
+}
