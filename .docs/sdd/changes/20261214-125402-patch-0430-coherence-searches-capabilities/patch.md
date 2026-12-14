@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-14
 branch: patch/0430-coherence-searches-capabilities
-commit: <hash>
+commit: 126815875
 ---
 
 # Patch 0430 — La pasada de coherencia busca en capabilities/ la forma que la spec cambia
@@ -62,9 +62,13 @@ Los fallos de campo salieron de sesiones largas; un sujeto recién lanzado en un
 | 3 | Revisor sonnet (`sdd-kit:effort-medium`), sobre `patch.md` y el diff. (1) Importante: `CO10` pasa en el RED. Rechazado en lo que pide: endurecer la fila para que una decisión «se mantiene» falle contradice el criterio de la fila 0430, que admite «una decisión con su motivo». El RED limpio estaba previsto en §2 y queda de control. Aceptado lo opcional: fila `CO10-G` (`tools: /git grep[^\n]*⏳/` ausente), que tampoco separa, porque el sujeto del RED también corrió `git grep -n "⏳"` desde «What is retired». Veredictos recalculados: RED 1/1, GREEN 2/2. (2) Menor: `CO10-M` no ve un `release-flow.md` roto. Arreglado con `CO10-R` (`mold:` que casa con la 0015 en `🔄`, `✅` o «en Next»). (3) Menor: `--and Now` da 17 líneas, no 18. Corregido en §2. (4) Menor: el párrafo perdía «the function or step» y «the texts that apply it». Recuperados, sin el «Then» y sin «(`skills/` in a kit)», con 76 palabras. Esa frase no es la que mide `co10`, y la de la búsqueda solo pierde «Then»: el GREEN no se relanza | ✅ |
 | 4 | Saldo de palabras: «Each `MODIFIED`» 76 → 76; `kit:own` y `kit:skill-size` en verde; `cli/test/kit/word-budget.test.ts` 92/92 | ✅ |
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 952/952 · cli:typecheck: corrió · cli:test: corrió 3051/3067 (16 skipped). Total: 329 s, por encima del tope de 5 min. `kit:test-headless` sola, con `--force`, tardó 192 s con 8 `moon.exe` de otras sesiones abiertos: carga de la máquina, va al ticket sin fila de deuda (`operations.md`, «Tope del gate de cierre»).
+
+Validación en campo: 2026-12-14 · el THEN «la pasada saca `release-flow.md:<línea>` en el delta o en una decisión con su motivo»: `co10` GREEN 2/2 por ejecución real, con `MODIFIED` en el delta y su decisión (filas 2 y 3). La búsqueda que pide la regla, corrida sobre la base de la 0427 (`git grep -n -F '⏳' 18a91ad38^1 -- .docs/sdd/capabilities/`), da `release-flow.md:142` y `:145`, `spike.md:38` y `migration-v3.md:197`, los tres casos del ticket. Sobre la de la 0150 (`bc53694a`, `ROADMAP.md`), da `roadmap.md:40`. No probado: una sesión larga en un repo grande, donde salieron los dos fallos de campo. Lo cierra el uso real vía `sdd-feedback`.
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,8 h + 0,08 h del gate de cierre (280 s, patch 0414)
 - Inicio: 2026-12-14T12:54Z
-- Esfuerzo real:
+- Esfuerzo real: 0,64 h — reloj de la sesión 0,64 h desde 2026-12-14T12:54Z, sin 0 min de espera al dev-lead (0 esperas) (estimado 0,88 h; desviación −27 %: sin esperas ni huecos que la expliquen; el RED limpio no pidió REFACTOR y el GREEN pasó a la primera)
 - Coste de sujetos: 3,30 $ en 3 sujetos sonnet — RED 1,26 $; GREEN 2,04 $
