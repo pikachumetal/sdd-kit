@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseStream, render } from '../../../tests/batteries/interviewer/transcript.mjs';
+import { gitUserConfig } from './privacy.ts';
 import { tempDirs } from './temp-tree.ts';
 
 const EXTRACT = join(import.meta.dirname, '../../../tests/headless/extract.mjs');
@@ -57,5 +58,92 @@ describe('extract.mjs tools', () => {
     const fromTranscript = transcriptOf(read).match(/> Read: (.*)\n/)?.[1];
     expect(fromExtract).toBe(`${SKILL} · limit=2000`);
     expect(fromTranscript).toBe(fromExtract);
+  });
+});
+
+// Lo que escribe el sujeto, legible sin abrir el .jsonl (patch 0401).
+describe('extract.mjs writes', () => {
+  const temp = tempDirs();
+  const writesOf = (...events: object[]) => {
+    const dir = temp('extract-');
+    writeFileSync(join(dir, 'stream.jsonl'), streamOf(...events));
+    const run = join(dir, 'run');
+    const result = spawnSync(process.execPath, [EXTRACT, 'writes', join(dir, 'stream.jsonl'), run], { encoding: 'utf8' });
+    return { ...result, run };
+  };
+  const toolUseWithId = (id: string, name: string, input: Record<string, unknown>) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } });
+  const toolResult = (id: string, content: string, isError = false) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }] } });
+  const PROPOSED = '# Camino crítico propuesto\n\n| test | criterio |\n| --- | --- |\n| `merge.slow.test.ts` | A |\n';
+
+  it('deja la ruta, limpia, y el contenido entero de un Write', () => {
+    const dir = temp('extract-');
+    const run = join(dir, 'run');
+    writeFileSync(join(dir, 'stream.jsonl'), streamOf(toolUse('Write', { file_path: join(run, 'scratchpad', 'critical-path.proposed.md'), content: PROPOSED })));
+    const result = spawnSync(process.execPath, [EXTRACT, 'writes', join(dir, 'stream.jsonl'), run], { encoding: 'utf8' });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/## Write · <run>[\\/]scratchpad[\\/]critical-path\.proposed\.md\n/);
+    expect(result.stdout).toContain(PROPOSED);
+  });
+
+  it('deja el texto viejo y el nuevo de un Edit', () => {
+    const { stdout } = writesOf(toolUse('Edit', { file_path: 'D:/m/spec.md', old_string: 'R1 antiguo', new_string: 'R1 nuevo' }));
+
+    expect(stdout).toContain('## Edit · D:/m/spec.md');
+    expect(stdout).toContain('R1 antiguo');
+    expect(stdout).toContain('R1 nuevo');
+  });
+
+  it('deja el prompt entero de un Agent, no solo sus cabeceras', () => {
+    const prompt = '## Encargo\nRevisa el diff y escribe los hallazgos en review.md, uno por línea.';
+    const { stdout } = writesOf(toolUse('Agent', { subagent_type: 'sdd-kit:effort-medium', description: 'revisión', prompt }));
+
+    expect(stdout).toContain('## Agent · sdd-kit:effort-medium · revisión');
+    expect(stdout).toContain('escribe los hallazgos en review.md, uno por línea');
+  });
+
+  it('deja un Write denegado y lo marca con el error', () => {
+    const { stdout } = writesOf(toolUseWithId('t1', 'Write', { file_path: 'D:/m/x.md', content: 'borrador' }), toolResult('t1', 'Permission denied for Write', true));
+
+    expect(stdout).toContain('borrador');
+    expect(stdout).toMatch(/## Write · D:\/m\/x\.md · error: Permission denied for Write/);
+  });
+
+  it('un contenido con ``` no cierra su bloque antes de tiempo', () => {
+    const content = 'antes\n```bash\nls\n```\ndespués';
+    const { stdout } = writesOf(toolUse('Write', { file_path: 'D:/m/a.md', content }));
+
+    expect(stdout).toContain(`\`\`\`\`\n${content}\n\`\`\`\``);
+  });
+
+  it('una línea sin parsear sin ninguna escritura no saca nada: ya está en tools.txt', () => {
+    const dir = temp('extract-');
+    writeFileSync(join(dir, 'stream.jsonl'), `${streamOf(toolUse('Bash', { command: 'ls' }))}\nSessionEnd hook roto`);
+    const result = spawnSync(process.execPath, [EXTRACT, 'writes', join(dir, 'stream.jsonl'), join(dir, 'run')], { encoding: 'utf8' });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('');
+  });
+
+  it('marca el error de un resultado sin mensaje', () => {
+    const { stdout } = writesOf(toolUseWithId('t1', 'Write', { file_path: 'D:/m/x.md', content: 'borrador' }), toolResult('t1', '', true));
+
+    expect(stdout).toContain('## Write · D:/m/x.md · error: (sin mensaje)');
+  });
+
+  it('sin Write, Edit ni Agent no saca nada', () => {
+    const { status, stdout } = writesOf(toolUse('Bash', { command: 'cp a b' }), toolUse('Read', { file_path: SKILL }));
+
+    expect(status).toBe(0);
+    expect(stdout).toBe('');
+  });
+
+  // Sin user.name en la máquina no hay nada que filtrar: sale saltado, no verde en vacío.
+  const name = gitUserConfig('user.name');
+  it.skipIf(!name)('no saca un contenido con el nombre de git de la máquina: pasa por la misma guarda', () => {
+    const result = writesOf(toolUse('Write', { file_path: 'D:/m/a.md', content: `firmado por ${name}` }));
+
+    expect(result.status).toBe(3);
+    expect(result.stdout).toBe('');
   });
 });
