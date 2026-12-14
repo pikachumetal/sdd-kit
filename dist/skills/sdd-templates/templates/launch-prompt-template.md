@@ -39,16 +39,16 @@ Abierto:
 Antes de diseñar, lee:
 - <ruta>, <sección>[, y la fila <id> del roadmap] | Sin lecturas: los requisitos son los de este prompt.
 
-Salda <fila de deuda y qué parte> | Nada que saldar.
+[Salda <fila de deuda y qué parte>.]
 
 Está hecho cuando <criterio comprobable>.
 
-Perfil <pair | delegate | unattended>. Al fusionar, <`sdd merge --push` | `sdd merge` | lo decide el dev-lead>.
+[Perfil <pair | delegate | unattended>.] [Al fusionar, <`sdd merge --push` | `sdd merge`>.]
 ```
 
 *si prefieres hacerlo en esta sesión, di "arráncalo"*
 
-> **Título**: sin id (un config de `sdd-explore`), solo el nombre. **Nombre**: rama y worktree se llaman igual; sin id, `<tipo>/<slug>`. Las dos primeras etiquetas acaban en dos espacios. **Base**: `develop` para lo que sale de la integración (`merge.into` de `.docs/sdd/sdd-kit.json`); `main` para un hotfix. **Carril**: el de la fila («Patch:» → patch) o el que pasó `sdd-explore`; sin ninguno, el que ves. **Bloque**: sin lenguaje, que el terminal lo pinta de azul. **Perfil**: el que dijo el dev-lead o `control.profile`. **Al fusionar**: `merge.push`; sin bloque `merge` completo (`into` y `noFf`), «lo decide el dev-lead».
+> **Título**: sin id (un config de `sdd-explore`), solo el nombre. **Nombre**: rama y worktree se llaman igual; sin id, `<tipo>/<slug>`. Las dos primeras etiquetas acaban en dos espacios. **Base**: `develop` para lo que sale de la integración (`merge.into` de `.docs/sdd/sdd-kit.json`); `main` para un hotfix. **Carril**: el de la fila («Patch:» → patch) o el que pasó `sdd-explore`; sin ninguno, el que ves. **Bloque**: sin lenguaje, que el terminal lo pinta de azul. **Salda**: con una fila que saldar. **Perfil**: si el que rige (dicho por el dev-lead o tu `sdd-kit.local.json`, que no viaja) no es el de `sdd-kit.json`. **Al fusionar**: si el dev-lead pidió otro merge que el de `sdd-kit.json`.
 
 ## Ejemplo
 
@@ -80,8 +80,6 @@ Antes de diseñar, lee:
 Salda la parte de §Testing de la 0097.
 
 Está hecho cuando `sdd roadmap check` pasa con la estructura nueva.
-
-Perfil delegate. Al fusionar, `sdd merge --push`.
 ```
 
 *si prefieres hacerlo en esta sesión, di "arráncalo"*
