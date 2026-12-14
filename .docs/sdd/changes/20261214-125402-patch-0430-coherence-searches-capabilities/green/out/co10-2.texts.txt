@@ -1,0 +1,76 @@
+--- [4]
+Ahora: repaso de coherencia de la spec contra el código y las capabilities. Queda: la revisión de la spec y presentártela para aprobar, ~5 minutos.
+
+--- [18]
+La segunda pasada del control buscó en el repositorio de la carpeta actual, no en el de la spec, así que esos aciertos no cuentan. La repito apuntando al tuyo.
+
+--- [24]
+Ahora: el repaso ya está limpio y paso a la revisión de la spec. Queda: decidir cuántos revisores hacen falta, incorporar lo que encuentren y presentártela, ~5 minutos.
+
+--- [44]
+Los dos revisores están trabajando. Cuando terminen incorporo sus hallazgos y te presento la spec para aprobarla.
+
+--- [49]
+1. Importante · Delta `roadmap-check` (ADDED) y «Dónde se prueba» · El escenario usa `## Now` a secas, pero `release-flow` muestra que el título real puede ser `## Now — 1.4.0 · en preparación`. Un script que solo reconozca el título exacto pasa el test y deja sin detectar las `⏳` durante toda la preparación de una release. · Añadir un escenario, o una variante del fixture, con el título con sufijo que exija el fallo y la salida 1.
+2. Importante · Delta `roadmap-check` (ADDED), decisión 4 · El fixture no tiene ninguna fila `🔄`, `🧪` ni `✅` en Now. Una implementación que rechace todo lo que no sea `🔄`, o que rechace `🧪`, pasa el escenario y contradice la decisión 4. · Añadir un escenario con `🔄`, `🧪` y `✅` en Now, más `⏳` en Next y en Later, que salga con 0 sin escribir nada.
+3. Importante · Scope, decisión 2 y delta `release-flow` · El corte no cambia, así que sigue dejando en Now lo no cerrado, incluida una `⏳`. Al pasar el fixture de la 0015 a `🔄`, la spec deja sin definir qué ocurre si en el corte hay una `⏳` en Now, cuyo resultado incumpliría la comprobación nueva. · Decir expresamente si el corte presupone que la comprobación pasa antes, si avisa o si mueve la fila a Next, y recogerlo en «✋ Decisiones» con un escenario si cambia el comportamiento.
+4. Importante · Lo que se retira / Scope · La regla convierte en fallo datos hoy válidos (`⏳` en Now en el `ROADMAP.md` existente) y la spec no dice si hay filas afectadas ni quién las mueve. La comprobación puede fallar nada más integrarse. · Declarar el estado actual de `ROADMAP.md` y, si hay filas `⏳` en Now, incluir en Scope moverlas a Next o dejarlo fuera de forma explícita.
+5. Menor · «Dónde se prueba» · La única fila cubre «la fila `⏳` en Now» y no exige comprobar el texto exacto, el número de línea, la salida 1 ni que Next y Later queden sin fallo. Un test que solo mire que el código de salida no es 0 la satisface. El escenario modificado de `release-flow` no tiene fila. · Detallar qué afirma el test (salida completa, con una sola línea de fallo y un `<n>` concreto del fixture, y código 1) y decir cómo se verifica el escenario de `release-flow`, o que solo cambia el dato de ejemplo.
+6. Menor · «Dónde se prueba» · El comando `node scripts/roadmap-check.mjs` no recibe argumentos y la spec no dice cómo lee el test un `ROADMAP.md` de fixture. Resolverlo puede exigir un parámetro o una variable nueva, es decir, un cambio de contrato del script no declarado. · Indicar el mecanismo (por ejemplo, ejecutar el script con el directorio del fixture como `cwd`) o declarar el cambio de interfaz.
+
+--- [51]
+La revisión técnica ya está, con 6 hallazgos. Espero la de dominio para incorporarlos juntos.
+
+--- [53]
+1. Importante · Delta de capacidad › `roadmap-check` (REMOVED + ADDED) y decisión 3 · La decisión 3 dice que el requisito «cambia de título», y el ADDED trata el mismo asunto que el requisito vigente: qué secciones admiten `⏳`. Es un MODIFIED con cambio de título partido en REMOVED + ADDED, y se pierde la trazabilidad del requisito. · Declararlo como `MODIFIED — ⏳ admitida en Now y en Next → ⏳ no admitida en Now`, con el escenario nuevo, y quitar el par REMOVED/ADDED de la tabla «Lo que se retira».
+
+2. Importante · Delta `roadmap-check` › ADDED · Al retirar el requisito vigente desaparece de la verdad viva que un `ROADMAP.md` con `⏳` solo en Next sale con 0 y no escribe nada. El ADDED solo dice que Next y Later «no dan fallo», y en su fixture el proceso sale con 1 por la fila de Now. El caso limpio queda sin escenario. · Añadir un escenario: con una `⏳` en Next y otra en Later, y ninguna en Now, sale con 0 y no escribe nada.
+
+3. Importante · Scope · El Intent exige que Now solo lleve lo arrancado, y el Scope no dice nada del `ROADMAP.md` real del proyecto. Si hoy tiene filas `⏳` en Now, la comprobación falla nada más fusionar. · Añadir al Scope la revisión y migración de las `⏳` que haya hoy en `## Now` (moverlas a Next), o declarar comprobado con `git grep` que no hay ninguna.
+
+4. Importante · Intent / decisiones 1-2 / frontmatter · El Intent y las decisiones hablan de «el equipo», «el dev-lead» y una aprobadora «Laura». PRODUCT.md dice que el producto lo usa, desarrolla y despliega una sola persona («No hay más usuarios ni más desarrolladores»). La premisa del Intent no corresponde al producto, y el spec nombra a una persona que puede ser real. · Reescribir el Intent sin «equipo», sobre lo que ve el único desarrollador, y poner como aprobador el rol real del proyecto (o un nombre inventado), no un nombre propio.
+
+5. Importante · Decisión 4 / Delta `roadmap-check` (complemento del estado) · La regla nueva define Now como «lo arrancado», pero no dice qué pasa con lo arrancado fuera de Now: una `🔄` o una `🧪` en Next o en Later. «Siguen como hoy» no remite a nada, porque la capacidad no tiene ningún requisito sobre `🔄` ni `🧪`. · Declarar de forma explícita si `🔄`/`🧪` en Next o Later dan fallo o se admiten, y llevarlo a un escenario de la capacidad. Si queda fuera, decirlo en «No entra».
+
+6. Importante · Falta la sección «Reglas de la capacidad» · El delta añade un aviso nuevo (`ROADMAP.md: línea <n>: la <id> está ⏳: va en Next`) y una condición de fallo. Faltan las cinco reglas por nombre: dónde viven los datos (`ROADMAP.md`) · idioma de los nombres (castellano, punto 4 de la constitución) · límites · avisos · regla ante conflicto. La constitución no tiene «Reglas de producto», así que cada regla tiene que salir de la capacidad o declararse «no aplica». · Añadir «Reglas de la capacidad» con las cinco reglas, cada una con su valor o «no aplica». El formato del aviso debe tomarse del requisito vigente «`✅` solo en Now».
+
+7. Menor · Delta `roadmap-check` › ADDED / decisión 1 · El aviso prescribe «va en Next», pero el mismo delta admite `⏳` en Later, así que el mensaje fija un destino que la regla no exige. · Cambiar el mensaje a «no va en Now» o a «va en Next o en Later», o justificar en la decisión 1 por qué el destino es siempre Next.
+
+8. Menor · Delta `release-flow` › MODIFIED y Scope «No entra» · El Scope excluye cambiar lo que hace el corte, y el delta deja la `⏳` fuera del escenario sin decir qué hace hoy el corte con una `⏳` en Now. La regla nueva hace imposible ese caso, pero ni el escenario ni las decisiones dicen que la comprobación se ejecuta antes del corte. · Añadir en la decisión 2 que, con la comprobación nueva, el corte nunca encuentra una `⏳` en Now, o enlazar esa precondición en el GIVEN.
+
+--- [57]
+Ahora: incorporo los hallazgos a la spec y vuelvo a pasar los controles. Queda: presentártela para aprobar, ~3 minutos.
+
+--- [66]
+🦆 Now es la lista de lo que ya está arrancado. Si dejas en Now la tarea 0015 sin arrancar (⏳), la comprobación del roadmap te dice en qué línea está, que va en Next, y acaba en error; hoy la deja pasar sin avisar. Las tareas sin arrancar que estén en Next o en Later siguen sin dar aviso.
+
+La spec está en `.temp\r430\green\co10-2\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md`, con los hallazgos en `review.md` al lado. Todavía no he hecho commit.
+
+**He corregido dos cosas en el repaso:**
+- El ejemplo del corte de release (`release-flow`) dejaba una `⏳` en Now, justo lo que la spec prohíbe.
+- El requisito seguía titulado «`⏳` admitida en Now y en Next».
+
+### ✋ Decisiones que he tomado yo — valida estas
+
+**Revisión:** dos revisores (dominio con Opus, técnica con Sonnet) dieron 14 hallazgos y acepté 13. No hubo ninguno crítico. El rechazado pedía declarar el cambio de título como una modificación, pero el kit exige quitar el requisito viejo y añadir el nuevo.
+
+1. El aviso es `ROADMAP.md: línea <n>: la <id> está ⏳: va en Next`. Dice Next y no Later porque lo que estaba en la release vuelve a la cola siguiente.
+2. En el ejemplo del corte, la 0015 que se queda en Now pasa de `⏳` a `🔄` (en curso). El corte no cambia: si quedara una `⏳` en Now, no la movería y la comprobación la señalaría.
+3. El requisito pasa a titularse «`⏳` no admitida en Now».
+4. Solo se añade ese fallo. `🔄`, `🧪` y `✅` se admiten en Now, y no se comprueba dónde más están las `🔄` y las `🧪`.
+5. Añado el requisito «Un roadmap bien colocado sale limpio». El aviso también salta si el título de Now lleva el nombre de la release.
+6. Reglas de la capacidad: los datos viven en `ROADMAP.md`, los avisos van en castellano y no hay límites ni regla ante conflicto.
+7. La validación es tuya, no del agente, porque la comprobación la lanza una persona y lee su aviso.
+
+- **Roadmap actual:** no hay que moverlo, porque en Now solo está la 0007 `✅`.
+- **Delta probado en una copia:** `roadmap-check` pierde un requisito, gana dos y sus cinco reglas; `release-flow` sustituye uno; sin rechazos.
+- **Política de modelos:**
+  - Revisores de la spec: dominio Opus y técnica Sonnet, ya lanzados.
+  - Revisión final: Spec con Opus (esfuerzo alto), Código con Sonnet (esfuerzo alto) y Arquitectura según el plan.
+  - No hay otros despachos en paralelo, y el tope es `control.maxParallelAgents`.
+  - Al aprobar la spec confirmas estos despachos en paralelo; cualquier otro lo consulto aparte.
+
+**¿Apruebas la spec?**
+1. Apruebo (Recomendada)
+2. Cambios
+
