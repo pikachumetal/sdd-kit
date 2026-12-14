@@ -128,7 +128,7 @@ Use words an agent would search for:
 
 **Size limits:**
 - **Every-session / bootstrap skills:** Aim for `<500 words` (`wc -w path/to/skill/SKILL.md`) — they load into every conversation, so every line pays rent on every session.
-- **On-demand `SKILL.md` files:** Keep under 20,000 bytes (`wc -c path/to/skill/SKILL.md`). In the Superpowers repository, `tests/skill-size/test-skill-size.sh` enforces this ceiling for every skill.
+- **On-demand `SKILL.md` files:** Keep under 20,000 bytes (`wc -c path/to/skill/SKILL.md`).
 - Move heavy reference material or conditional workflows into `references/` so the agent reads them fresh from disk only at the step that needs them.
 - Write only what the agent would not know or do without being told.
 
@@ -178,9 +178,6 @@ wc -w path/to/bootstrap-skill/SKILL.md
 
 # Every SKILL.md must stay under 20,000 bytes
 wc -c path/to/skill/SKILL.md
-
-# When working inside the Superpowers repository checkout:
-bash tests/skill-size/test-skill-size.sh
 ```
 
 **Name by what you DO or core insight:**
