@@ -403,10 +403,18 @@ function save(s, deps, state, { streams = true } = {}) {
       ? [
           saveExtract(s, deps, { dest: tools, result: extract(s, deps, { args: ['tools', s.JSONL, s.RUN] }) }),
           saveExtract(s, deps, { dest: texts, result: extract(s, deps, { args: ['texts', s.JSONL, s.RUN] }) }),
+          saveWrites(s, deps),
         ]
       : []),
   ];
   if (saved.every(Boolean)) deps.out(`[${s.LABEL}] listo`);
+}
+
+// Lo que escribió el sujeto con Write, Edit o Agent, que su carpeta borrada ya no guarda (patch 0401); sin nada, ningún fichero.
+function saveWrites(s, deps) {
+  const result = extract(s, deps, { args: ['writes', s.JSONL, s.RUN] });
+  if (result.code === 0 && !result.stdout) return true;
+  return saveExtract(s, deps, { dest: outPath(s, join(s.OUT, `${s.LABEL}.writes.md`)), result });
 }
 
 function flatCopy(s, deps, name) {
