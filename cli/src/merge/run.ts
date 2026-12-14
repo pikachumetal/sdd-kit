@@ -4,6 +4,7 @@ import { DomainError, UsageError } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import { commonDir, gitLines } from '../git/git.ts';
 import { withLock, type Lock } from '../git/lock.ts';
+import { amendWithCost, remeasureCost, type CostRemeasure } from './cost.ts';
 import { checkDestination, withDestination, type DestinationRequest } from './destination.ts';
 import { checkHotfix, mergeHotfix, prepareHotfix } from './hotfix.ts';
 import { assertNoNumberingClash } from './numbering.ts';
@@ -44,6 +45,7 @@ export interface Job {
   options: MergeOptions;
   verifiedAt: string | null;
   io: Io;
+  cost: CostRemeasure;
 }
 
 interface Route {
@@ -88,6 +90,7 @@ async function integrate(path: string, job: Job): Promise<void> {
   const unpublished = options.push ? await unpublishedCommits(path, remote, policy.into) : [];
   try {
     await mergeFeature(path, { branch, into: policy.into, noFf: policy.noFf, order: options.order }, io.out);
+    await amendWithCost(path, { remeasure: job.cost, before, branch }, io);
     const pushedTo = options.push ? remote : null;
     if (pushedTo !== null) await publish(path, job, pushedTo);
     await reportMerge(path, job, { to: pushedTo, unpublished });
@@ -126,9 +129,10 @@ interface Target {
   unpublished: string[];
 }
 
-async function mergeAndPush(path: string, job: Job, { route: { remote }, verified }: Target): Promise<Outcome> {
+async function mergeAndPush(path: string, job: Job, { route: { remote }, verified, before }: Target & { before: string }): Promise<Outcome> {
   const { branch, policy, options } = job;
   await mergeFeature(path, { branch, into: policy.into, noFf: policy.noFf, order: options.order }, job.io.out);
+  await amendWithCost(path, { remeasure: job.cost, before, branch }, job.io);
   if (!(await onlyDocsSince(path, verified))) return 'changed';
   if (options.push && remote !== null && (await pushDestination(path, remote, policy.into)) === 'moved') return 'moved';
   return 'published';
@@ -140,7 +144,7 @@ async function publishVerified(path: string, job: Job, target: Target): Promise<
   await syncBaseBranch(path, { into: policy.into, remote: route.remote }, io.out);
   const [before] = await gitLines(path, ['rev-parse', 'HEAD']);
   try {
-    const outcome = await mergeAndPush(path, job, target);
+    const outcome = await mergeAndPush(path, job, { ...target, before });
     if (outcome !== 'published') await undoFailedMerge(path, before);
     else await reportMerge(path, job, { to: options.push ? route.remote : null, unpublished });
     return outcome;
@@ -195,14 +199,15 @@ async function checkNumbering(root: string, branch: string, into: string): Promi
   }
 }
 
-async function mergeIntoIntegration(job: Job, lock: Lock): Promise<void> {
-  const { projectRoot, branch, policy, options, io } = job;
+async function mergeIntoIntegration(checking: Job, lock: Lock): Promise<void> {
+  const { projectRoot, branch, policy, options, io } = checking;
   const destination = { projectRoot, into: policy.into, branch, warn: io.err };
   if (options.check) {
     const ready = await checkDestination(destination);
     await checkNumbering(projectRoot, branch, policy.into);
     return io.out(ready);
   }
+  const job = { ...checking, cost: remeasureCost(projectRoot, branch) };
   if (!hasGate(options.verify)) return withLock(lock, options.lockTimeoutMinutes, () => withDestination(destination, (path) => integrate(path, job)));
   await assertBranchCheckedOut(projectRoot, branch);
   await mergeVerified(job, { lock, destination, remote: await remoteForBranch(projectRoot, policy.into) });
@@ -241,7 +246,7 @@ export async function mergeBranch(options: MergeOptions, io: Io): Promise<void> 
   const stable = stableTarget(options, policy);
   const branch = await currentBranch(projectRoot, options.branch);
   const verifiedAt = options.verifiedAt === null ? null : await resolveCommit(projectRoot, options.verifiedAt);
-  const job: Job = { projectRoot, branch, policy, options, verifiedAt, io };
+  const job: Job = { projectRoot, branch, policy, options, verifiedAt, io, cost: { kind: 'skip' } };
   const lockIo = { ...io, err: io.out };
   const lock = { path: resolve(await commonDir(projectRoot), 'sdd-merge.lock'), label: 'merge', io: lockIo, owner: { branch, worktree: projectRoot } };
   if (stable !== null) {

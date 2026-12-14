@@ -55,7 +55,7 @@ function readDispatch(file: string, selector: Selector): Dispatch | null {
 }
 
 // En la ventana solo cuenta la sesión que creó la rama: otra que solo la nombra (un git worktree list) no trabajó en ella.
-function sessionFiles(folders: string[], selector: Selector): { files: string[]; agents: string[] } {
+export function sessionFiles(folders: string[], selector: Selector): { files: string[]; agents: string[] } {
   const all = folders.flatMap(threadFiles);
   const agents = folders.flatMap(agentFiles).sort((first, second) => first.localeCompare(second));
   const createdBy = selector.window?.createdBy;

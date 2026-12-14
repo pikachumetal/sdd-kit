@@ -224,3 +224,16 @@ El merge del cierre con `sdd merge`: la política declarada, el destino, el turn
 - GIVEN la sesión de revisión de la 0012, con `SDD_REVIEW_SESSION=0012` en su entorno
 - WHEN ejecuta `node sdd.js merge`, con cualquier opción (`--check`, `--sync`, `--push`)
 - THEN no toca ninguna rama ni hace push, imprime `sdd merge: estás en la sesión de revisión; el cierre es del hilo` y sale con 1
+
+### El merge del cierre vuelve a medir el coste de timing.json
+
+- GIVEN la rama `feature/0123-example` con `merge.noFf: true` y `.docs/sdd/changes/20261214-100000-feature-0123-example/timing.json`, escrito por el cierre a las 12:00 con `cost` de `cierre` de 2.000.000 `threadTokens`, y respuestas de la rama en sus transcripts a las 12:05 (lectura de 1.000.000) y a las 12:15 (lectura de 1.500.000)
+- WHEN se ejecuta `sdd merge` a las 12:21
+- THEN la punta de `develop` lleva un `timing.json` cuyo `cost` de `cierre` tiene 4.500.000 `threadTokens`, con `phases` y `totals` idénticos a los del cierre, y la salida dice `timing: remedido hasta el merge (20261214-100000-feature-0123-example)`
+- AND la rama no gana ningún commit y su worktree no cambia: el `timing.json` remedido solo está en el último commit que crea `sdd merge` en el destino (el de merge, o su commit de limpieza de registros si lo añade)
+- AND con `--verify`, si `develop` avanza y el merge se rehace, el último commit que crea `sdd merge` en el destino publicado lleva el mismo `cost` remedido; sin `--verify`, el push que reintenta publica ese commit ya enmendado
+- AND si `sdd merge` añade su commit de limpieza de registros (filas repetidas en `ROADMAP.md`) sobre el de merge, la punta de `develop` es ese commit de limpieza y lleva el `cost` remedido, el commit de merge conserva el `timing.json` del cierre y la salida dice `timing: remedido hasta el merge (<carpeta>)`
+- AND con la rama `patch/0124-example` y su carpeta `*-patch-0124-example`, remide igual
+- AND sin `timing.json` en la carpeta, el merge no lo crea ni dice nada
+- AND si la medida falla o da «no medido», con `merge.noFf: false` (fast-forward) o si la enmienda falla (el hook la rechaza o git no la completa), el destino queda en el último commit que crea `sdd merge` en el destino, sin enmendar, con el índice y el worktree limpios, el merge sigue con el `timing.json` del cierre y escribe por stderr `timing: no remedido (<motivo>)`
+- AND con `--check`, `--sync` o un hotfix a la rama estable no se mide nada
