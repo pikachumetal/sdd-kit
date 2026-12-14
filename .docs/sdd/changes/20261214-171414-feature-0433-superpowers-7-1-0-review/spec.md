@@ -113,18 +113,18 @@ Partes del cómo que fija:
 
 ## Topes de palabras
 
-Las marcas `quita` no llegan a `dist/`, que es lo que mide `cli/test/kit/word-budget.test.ts`. O3 comprueba que ninguna cifra cambia.
+Con la vía rápida (enmienda del 2026-12-14), el texto de v7.1.0 entra en `dist/`, que es lo que mide `cli/test/kit/word-budget.test.ts`. Los topes que se pasan suben a lo medido (dev-lead: «si»), y los demás se quedan como están, con el texto nuevo dentro de su margen.
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-debugging/SKILL.md` | 1674 / 1681 | 7 | sin cambio, `saldo ≤ 0` |
-| `dist/skills/sdd-debugging/` (total) | 3419 / 3426 | 7 | sin cambio, `saldo ≤ 0` |
-| `dist/skills/sdd-worktrees/SKILL.md` | 1448 / 1459 | 11 | sin cambio, `saldo ≤ 0` |
+| `dist/skills/sdd-debugging/SKILL.md` | 1676 / 1681 | 5 | 1681 |
+| `dist/skills/sdd-debugging/` (total) | 3450 / 3426 | −24 | 3450 |
+| `dist/skills/sdd-worktrees/SKILL.md` | 1709 / 1459 | −250 | 1709 |
 | `dist/skills/sdd-verify/SKILL.md` | 2537 / 2586 | 49 | sin cambio, `saldo ≤ 0` |
-| `dist/skills/sdd-agent-writing/` (total) | 8948 / 8949 | 1 | sin cambio, `saldo ≤ 0` |
-| `dist/skills/sdd-implement-native/SKILL.md` | 2920 / 3038 | 118 | sin cambio, `saldo ≤ 0` |
-| `dist/skills/sdd-implement-subagent/SKILL.md` | 2897 / 2951 | 54 | sin cambio, `saldo ≤ 0` |
-| `dist/skills/sdd-implement-subagent/` (total) | 8413 / 8462 | 49 | sin cambio, `saldo ≤ 0` |
+| `dist/skills/sdd-agent-writing/` (total) | 9107 / 8949 | −158 | 9107 |
+| `dist/skills/sdd-implement-native/SKILL.md` | 2940 / 3038 | 98 | 3038 |
+| `dist/skills/sdd-implement-subagent/SKILL.md` | 2910 / 2951 | 41 | 2951 |
+| `dist/skills/sdd-implement-subagent/` (total) | 8426 / 8462 | 36 | 8462 |
 | `dist/skills/sdd-spec-writing/SKILL.md` | 3282 / 3450 | 168 | sin cambio, `saldo ≤ 0` |
 | `dist/skills/sdd-plan-writing/SKILL.md` | 2125 / 2220 | 95 | sin cambio, `saldo ≤ 0` |
 
