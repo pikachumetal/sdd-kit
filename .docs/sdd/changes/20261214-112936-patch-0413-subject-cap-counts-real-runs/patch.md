@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-14
 branch: patch/0413-subject-cap-counts-real-runs
-commit: <hash>
+commit: d6b8e2152
 ---
 
 # Patch 0413 — el techo de sujetos no cuenta los sujetos cortados
@@ -45,6 +45,10 @@ Las salidas en seco, reproducido: en una tanda real no cuentan. `campaignConfig`
 | 2 | GIVEN 2 cortados a `SUBJECT_COST=0.50` y `COST_CAP=1.40` WHEN se lanza THEN no lanza: `techo de 1.40 $ alcanzado (1.00 $ gastados, 0 en curso a 0.50 $)` — `campaign.test.ts`, «un sujeto cortado sigue contando a SUBJECT_COST contra COST_CAP…» | ✅ pasa con la base (control de no regresión); con el mutante `totalSpent(config, deps.fs, 0)` en `capReached`, rojo: `expected [ { …(3) } ] to have a length of +0 but got 1`; restaurado, 298/298 |
 | 3 | Las salidas en seco no cuentan en el techo de una tanda real | ✅ leído en el código (§2): la raíz de una tanda real es `SPEC_DIR`; sin cambio |
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 946/946 · cli:typecheck: corrió · cli:test: corrió 3039/3039 (16 saltados) · 7 min 57 s, sobre el tope de 5 min; `kit:test-headless` sola, 9 min 27 s (946/946) con 20 procesos `moon` de otras sesiones en la máquina: se contrasta con el CI de la rama sobre el mismo sha.
+
+Validación en campo: 2026-12-14 · caso 1 RED → verde y caso 2 con mutante en `campaign.test.ts` · `campaign` + `battery` 298/298 · gate verde · lo prueba el uso real de la batería vía `sdd-feedback`.
+
 Revisión (sonnet, `sdd-kit:effort-medium`):
 
 - Importante — el test 1 no probaba que el coste de los cortados siga frenando el lanzamiento (`COST_CAP=10` nunca se acercaba): arreglado con el caso 2 y su mutante.
@@ -55,5 +59,5 @@ Revisión (sonnet, `sdd-kit:effort-medium`):
 
 - Estimación: 0,5 h + 0,08 h del gate de cierre (280 s, patch 0412)
 - Inicio: 2026-12-14T11:29Z
-- Esfuerzo real:
+- Esfuerzo real: 0,44 h — reloj de la sesión 0,44 h desde 2026-12-14T11:29Z, sin 0 min de espera al dev-lead (0 esperas)
 - Coste de sujetos: no aplica
