@@ -369,14 +369,26 @@ describe('runCampaign', () => {
     expect(fake.log).toContain('ya existe a-1: sube SUBJECT');
   });
 
-  it('cuenta un sujeto cortado como sujeto y como SUBJECT_COST', async () => {
+  // Ticket de la feature 0410 §2: dos controles cortados gastaban el techo de sujetos sin correr.
+  it('con 2 sujetos cortados y el techo justo, la ronda siguiente se lanza: los cortados cuentan solo en COST_CAP', async () => {
     const fs = kitFs();
+    mark(fs, join(RUNS, 'live'), 'red.y-1', 76);
     mark(fs, join(RUNS, 'live'), 'red.z-1', 77);
     const fake = fakeDeps(fs);
-    await runCampaign(readConfig(baseEnv({ SUBJECT_CAP: '1', SUBJECT_COST: '0.50' }), CWD, fs), fake.deps);
+    await runCampaign(readConfig(baseEnv({ SCENARIOS: 'a b', SUBJECT_CAP: '2', SUBJECT_COST: '0.50' }), CWD, fs), fake.deps);
+    expect(fake.launched.map((request) => request.args[1])).toEqual(['a-1', 'b-1']);
+    expect(fake.log).toContain('cortados sin salida: 2 (contados a 0.50 $ cada uno)');
+    expect(fake.log).toContain('sujetos de la campaña: 4 · coste acumulado: 2.00 $');
+  });
+
+  it('un sujeto cortado sigue contando a SUBJECT_COST contra COST_CAP al decidir si lanza', async () => {
+    const fs = kitFs();
+    mark(fs, join(RUNS, 'live'), 'red.y-1', 76);
+    mark(fs, join(RUNS, 'live'), 'red.z-1', 77);
+    const fake = fakeDeps(fs);
+    await runCampaign(readConfig(baseEnv({ COST_CAP: '1.40', SUBJECT_COST: '0.50' }), CWD, fs), fake.deps);
     expect(fake.launched).toHaveLength(0);
-    expect(fake.log).toContain('cortados sin salida: 1 (contados a 0.50 $ cada uno)');
-    expect(fake.log).toContain('sujetos de la campaña: 1 · coste acumulado: 0.50 $');
+    expect(fake.log).toContain('techo de 1.40 $ alcanzado (1.00 $ gastados, 0 en curso a 0.50 $)');
   });
 
   it('un cortado de una tanda real no cuenta en un ensayo en seco, ni al revés', async () => {

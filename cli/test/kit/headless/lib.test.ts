@@ -283,6 +283,36 @@ describe('Molde y guardado (lib.mjs)', () => {
     expect(outs).toEqual(['[a-1] listo']);
   });
 
+  it('save guarda en writes.md lo que escribió el sujeto (patch 0401)', () => {
+    const { subject, fs, outs } = start({}, kitFs(), { run: ({ args }) => (args.includes('writes') ? { stdout: '## Write · <run>/x.md\n' } : undefined) });
+
+    subject.save('estado');
+
+    expect(fs.read(join(OUT, 'a-1.writes.md'))).toBe('## Write · <run>/x.md\n');
+    expect(outs).toEqual(['[a-1] listo']);
+  });
+
+  it('save no deja writes.md con la identidad de la máquina, y el sujeto sale con error', () => {
+    const cause = 'la salida lleva el nombre o el email de git de la máquina: no se guarda';
+    const { subject, fs, errs, outs, cleanup } = start({}, kitFs(), { run: ({ args }) => (args.includes('writes') ? { code: 3, stdout: '', stderr: cause } : undefined) });
+
+    subject.save('estado');
+
+    expect(fs.exists(join(OUT, 'a-1.writes.md'))).toBe(false);
+    expect(errs).toEqual([`[a-1] no se guarda a-1.writes.md: ${cause} · el stream sigue en ${join(RUNS, 'red', 'a-1.jsonl')}`]);
+    expect(outs).toEqual([]);
+    expect(cleanup(), 'el sujeto sale con error').toEqual([1]);
+  });
+
+  it('save no deja writes.md si el sujeto no escribió nada', () => {
+    const { subject, fs, outs } = start();
+
+    subject.save('estado');
+
+    expect(fs.exists(join(OUT, 'a-1.writes.md'))).toBe(false);
+    expect(outs).toEqual(['[a-1] listo']);
+  });
+
   it('save sin streams guarda solo el estado, limpio, para un sujeto que no lanza', () => {
     const run = ({ args }: { args: string[] }) => (args.includes('clean') ? { code: 0, stdout: '## saltado\nsin transcript: <home>', stderr: '' } : { code: 1, stdout: '', stderr: 'sin stream' });
     const { subject, fs, cleanup } = start({}, kitFs(), { run });

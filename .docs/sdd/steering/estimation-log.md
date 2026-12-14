@@ -383,31 +383,36 @@
 | 2026-12-11 | 0417 | patch | 0.5 | 0.18 | 0.36 | — | — | no aplica | — | 20261211-140643-patch-0417-docs-claims-double-dash |
 | 2026-12-11 | 0427 | infra/tooling | 3.5 | 2.75 | 0.79 | 118105k | 14092k | 6.51 | 44.7 | 20261211-142028-feature-0427-now-started-next-pending |
 | 2026-12-11 | 0402 | infra/tooling | 1 | 1.46 | 1.46 | 16944k | 1796k | 0 | 9.37 | 20261211-142506-feature-0402-battery-missing-vars-at-once |
+| 2026-12-14 | 0413 | patch | 0.5 | 0.44 | 0.88 | — | — | no aplica | — | 20261214-112936-patch-0413-subject-cap-counts-real-runs |
+| 2026-12-14 | 0401 | patch | 0.6 | 0.49 | 0.82 | — | — | 0.02 | — | 20261214-113437-patch-0401-battery-saves-written-content |
+| 2026-12-14 | 0411 | docs | 1 | 1.33 | 1.33 | 28063k | 4630k | 1.42 | 14.44 | 20261214-114252-feature-0411-launch-prompt-only-what-adds |
 | 2026-12-14 | 0397 | infra/tooling | 1.5 | 2.89 | 1.93 | 61659k | 7520k | no aplica | 28.34 | 20261214-114558-feature-0397-cost-per-phase |
+| 2026-12-14 | 0429 | patch | 0.5 | 0.31 | 0.62 | — | — | no aplica | — | 20261214-125350-patch-0429-critical-path-blocks-closing-commit |
+| 2026-12-14 | 0430 | patch | 0.8 | 0.64 | 0.8 | — | — | 3.3 | — | 20261214-125402-patch-0430-coherence-searches-capabilities |
 
-**Factor de calibración** (ratio mediano real/estimado, 342 artefactos): **0.58** · media 0.73
+**Factor de calibración** (ratio mediano real/estimado, 347 artefactos): **0.58** · media 0.74
 
-- p25–p75: 0.37–0.91
+- p25–p75: 0.37–0.9
 - p80: 1 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
-- Dentro de ±25 %: 25 % · sobreestimadas: 65 % · infraestimadas: 11 %
-- Error absoluto (h): media 1.22 · mediana 0.7
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.83
+- Dentro de ±25 %: 25 % · sobreestimadas: 64 % · infraestimadas: 11 %
+- Error absoluto (h): media 1.21 · mediana 0.7
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.81
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 128 | 37 % |
-| 0.5–0.8 | 106 | 31 % |
-| 0.8–1.25 | 71 | 21 % |
-| 1.25–2 | 26 | 8 % |
+| 0.5–0.8 | 108 | 31 % |
+| 0.8–1.25 | 73 | 21 % |
+| 1.25–2 | 27 | 8 % |
 | ≥2 | 11 | 3 % |
 
 | Tipo | n | Mediana | p25–p75 |
 | --- | --- | --- | --- |
 | chore | 1 | 0.67 | — |
-| docs | 129 | 0.6 | 0.43–0.84 |
+| docs | 130 | 0.6 | 0.43–0.86 |
 | infra/tooling | 112 | 0.55 | 0.37–0.93 |
 | migration | 1 | 0.66 | — |
-| patch | 97 | 0.57 | 0.3–1.17 |
+| patch | 101 | 0.6 | 0.31–1 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -436,7 +441,7 @@
 | 3.0.5 | 9 | 13.46 | 0.93 | 140.12 | 178.5 |
 | 3.0.6 | 16 | 20.26 | 0.55 | 56.78 | 323.73 |
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
-| sin publicar | 12 | 15.21 | 0.73 | 85.95 | 127.05 |
+| sin publicar | 17 | 18.42 | 0.8 | 90.69 | 141.49 |
 
 > Ver `estimation.md`.
 
@@ -444,12 +449,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 104 | 28.06 | 14.66 | 611.78 | 0 | 14 % | sí | 108 | 42.72 | 0.35 |
-| implementación | 104 | 139.59 | 94.24 | 756.91 | 2.71 | 75 % | no | 204.9 | 233.82 | 1.1 |
-| revisión | 65 | 8.12 | 21 | 44.48 | 0.76 | 9 % | sí | 26.7 | 29.13 | 0.95 |
-| cierre | 95 | 1.64 | 2.4 | 22.89 | 0.31 | 1 % | sí | 30.25 | 4.04 | 0.12 |
+| apertura | 109 | 28.36 | 15.55 | 612.28 | 0 | 14 % | sí | 108.5 | 43.91 | 0.36 |
+| implementación | 109 | 139.76 | 95.31 | 756.91 | 2.96 | 75 % | no | 205.9 | 235.07 | 1.1 |
+| revisión | 66 | 8.22 | 21.62 | 44.48 | 0.81 | 10 % | sí | 26.7 | 29.84 | 0.95 |
+| cierre | 100 | 1.66 | 2.44 | 23.78 | 0.31 | 1 % | sí | 30.25 | 4.1 | 0.12 |
 
-Ceremonia: 44 % del trabajo (58 tareas, 46 fuera por una fase sin eventos).
+Ceremonia: 44 % del trabajo (59 tareas, 50 fuera por una fase sin eventos).
 
 ## Coste por fase
 
