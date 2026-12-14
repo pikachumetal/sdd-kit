@@ -82,6 +82,36 @@ async function briefOf(spec: string, outFor: (id: string) => string, task: strin
   return readFileSync(outFor(task), 'utf8');
 }
 
+describe('El brief de la última task acaba en el siguiente encabezado del plan', () => {
+  const plan = ['# Plan', '', '## 2. Tasks', '', '### Task 1 — A', '', 'Una.', '', '### Task 2 — B', '', 'Otra.', '', '#### Paso 1', '', 'Hazlo.', '', '```', '## Ejemplo dentro de la valla', '```', '', '---', '', '## Estimación y esfuerzo', '', '- Tipo: docs', ''].join('\n');
+
+  async function lastBrief(): Promise<string> {
+    const { spec, out } = specFile(plan);
+    writeFileSync(join(dirname(spec), 'tasks.md'), '# Tasks\n');
+    await writeBrief({ plan: spec, task: '2', out });
+    return readFileSync(out, 'utf8');
+  }
+
+  it('stops the last task before a plan-level heading and its rule', async () => {
+    const brief = await lastBrief();
+    expect(brief).not.toContain('## Estimación y esfuerzo');
+    expect(brief.trimEnd().endsWith('```')).toBe(true);
+  });
+
+  it('keeps deeper headings and fenced headings of the last task', async () => {
+    const brief = await lastBrief();
+    expect(brief).toContain('#### Paso 1');
+    expect(brief).toContain('## Ejemplo dentro de la valla');
+  });
+
+  it('keeps a middle task up to the next task', async () => {
+    const { spec, out } = specFile(plan);
+    writeFileSync(join(dirname(spec), 'tasks.md'), '# Tasks\n');
+    await writeBrief({ plan: spec, task: '1', out });
+    expect(readFileSync(out, 'utf8')).toBe('### Task 1 — A\n\nUna.\n\n');
+  });
+});
+
 describe('El id de una task admite letras y puntos', () => {
   const ids = ['# Plan', '', '## Task 6', 'seis', '## Task 6b', 'seis b', '## Task A1', 'a uno', '## Task Overview', 'resumen', '## Task 2', 'dos', '## Task 2.1', 'dos punto uno', ''].join('\n');
   const nested = ['# Plan', '', '### Task 7', 'siete', '#### Task 7a', 'siete a', '### Task 8', 'ocho', '### Task 1', 'uno', '#### Task 12', 'doce', ''].join('\n');

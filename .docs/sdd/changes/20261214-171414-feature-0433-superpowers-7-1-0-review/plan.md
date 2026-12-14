@@ -18,6 +18,7 @@ created: 2026-12-14
 5. Riesgo alto: `sdd-agent-writing` está a 1 palabra de su tope total. Una marca mal cerrada que deje pasar una línea a `dist/` lo rompe. Lo caza O3, porque `kit:dist-compare` tiene que dar `igual`.
 6. Coste estimado: unas 2 h de sesión, sin subagentes salvo los ejes de la revisión final.
 7. Review Focus: 3 entradas que la spec no fija, con su comportamiento esperado; ver la sección.
+8. Enmienda del 2026-12-14: la Task 2 pasa a la vía rápida. Fusiona con `kit:copies-update`, se queda el bloque del kit en cada conflicto, deja `sdd-spec-writing` en `v7.0.2` y sube los topes a lo medido. Además porta a `cli/src/tasks/` el brief de la última task, el paquete con el mensaje entero y `^{commit}`, con los RED `cli/test/tasks/brief.test.ts` («El brief de la última task acaba en el siguiente encabezado del plan») y `cli/test/tasks/package.slow.test.ts`. Su verificación pasa a ser: `moon run kit:copies` → `Copias al día`; `kit:upstream` → solo la línea de `sdd-spec-writing`; `kit:skill-size` → `OK`; y `pnpm exec vitest run test/tasks/brief.test.ts test/tasks/package.slow.test.ts test/kit/word-budget.test.ts --test-timeout 120000` desde `cli/` → sin fallos. La salida en bruto de O3 de `kit:dist-compare` deja de aplicar.
 
 **Goal**: dejar `kit:upstream` en verde con superpowers v7.1.0 e impeccable skill-v4.13.15, con un veredicto por cada cambio, sin cambiar lo que carga el agente.
 

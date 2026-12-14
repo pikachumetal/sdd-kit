@@ -34,7 +34,7 @@ async function defaultPath(request: PackageRequest): Promise<string> {
 
 async function packageBody(range: string): Promise<string> {
   const sections: [string, string[]][] = [
-    ['Commits', ['log', '--oneline', range]],
+    ['Commits', ['log', '--format=medium', range]],
     ['Files changed', ['diff', '--stat', range]],
     ['Diff', ['diff', '-U10', range]],
   ];

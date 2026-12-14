@@ -21,6 +21,8 @@ the final reviewer is the second pair of eyes.
 prove each step with a test you watched fail and then pass, and leave a
 record that survives your own forgetting.
 
+<!-- kit: 0433 · quita: «**Never on main:**…explicitly asked for main.» -->
+
 **Narration:** between tool calls, narrate at most one short line — the
 ledger and the tool results carry the record.
 
@@ -132,6 +134,8 @@ Ensure the work happens in an isolated workspace: invoke `sdd-worktrees` with `S
 Never start implementation on a main/master branch without your human
 partner's explicit consent.
 
+<!-- kit: 0433 · quita: «**Branch before your first edit.**…Name the branch in your final message.» -->
+
 Conversation memory does not survive compaction. An inline executor that
 loses its place re-implements tasks whose commits already exist — the same
 failure as a controller re-dispatching them, paid for in your own context.
@@ -144,7 +148,7 @@ The workspace and ledger are shared with `sdd-implement-subagent`
 — same directory, same format — so a plan can change executors mid-flight
 and the new one resumes from the same ledger.
 
-<!-- kit: 31783aa5 · sustituye: «at skill start, run `../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` by its absolute path, from the working tree you're executing in — it prints the plan's git-ignored directory (`<repo-root>/.superpowers/sdd/<plan-basename>/`),» -->
+<!-- kit: 31783aa5 · sustituye: «at skill start, run `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` by its absolute path, from the working tree you're executing in — it prints the plan's git-ignored directory (`<repo-root>/.superpowers/sdd/<plan-basename>/`),» -->
 - Each plan owns a workspace: run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" workspace <plan>`; it also prints, for the user, the `Workspace del plan:` line; the path it prints is the plan's git-ignored directory, home to every artifact for THIS plan: ledger, briefs, reports, review packages. Another plan's directory is never yours to read or write. The `sdd <verb>` of this skill (`workspace`, `task start|done|brief`, `review package`, `ledger rulings`) runs the same way, from any shell.
 <!-- kit: fin -->
 - Check for this plan's ledger at `<workspace>/progress.md`. If its first
@@ -157,7 +161,8 @@ and the new one resumes from the same ledger.
 - Create the ledger with its identity as the first line:
   `# SDD ledger — plan: <plan file path>`.
 - `git clean -fdx` will destroy the workspace (it's git-ignored scratch);
-  if that happens, recover from `git log`.
+  if that happens, recover the completed tasks from `git log`. Rulings and
+  deferred minors are not in git: they are lost.
 
 <!-- kit: 4597d47e -->
 `tasks.md` doesn't replace the ledger: after a compaction it's the ledger that says what's done (`tests/native-adapt-red.md`).
@@ -189,7 +194,7 @@ in the workspace and read its tail; read a brief, not the whole plan.
 
 ### 1. Take the task
 
-<!-- kit: 4dcb5598 · sustituye: «Run this skill's `scripts/task-start PLAN_FILE N` by its absolute path, from the working tree you're executing in.» -->
+<!-- kit: 4dcb5598 · sustituye: «Run this skill's `bash scripts/task-start PLAN_FILE N` by its absolute path, from the working tree you're executing in.» -->
 - Run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" task start <plan> <n>`. It prints the brief
 <!-- kit: fin -->
   path and BASE (the commit the task's range is cut from) in one call.
@@ -240,10 +245,10 @@ in this session — not inferred from the diff looking right:
 
 - Every test the brief names exists and ran in this task, and you read
   the output.
-<!-- kit: e7ddf254 · sustituye: «`task-done`» -->
+<!-- kit: e7ddf254 · sustituye: «`task-done`…command, exit status, summary line,…log filename» -->
 - The final test run for the task passed — `sdd task done` is that run, and
-<!-- kit: fin -->
   it writes the command and result into the ledger line.
+<!-- kit: fin -->
 - Every `Expected:` line in the brief was compared against real output.
 - Every deviation from the brief has a `Ruling:` line in the ledger.
 
@@ -257,13 +262,13 @@ the claim. If any item is missing, the task is not complete: finish it.
 <!-- kit: 4597d47e -->
 Close, in this order: compare the RED copy with the committed test, as `sdd-implement`, «Before each task», says; commit the task, staging by path (never `git add -A`, `git add .` or `commit -a`); check the commit exists — if `HEAD` is still at the task's base, the pre-commit rejected it: read its message and fix the cause before committing again, because the task's «Verificación» is narrower than the hook and `sdd task done` would pass anyway (`tests/closing-verification-red.md`).
 
-<!-- kit: e7ddf254 · sustituye: «Run this skill's `scripts/task-done PLAN_FILE N BASE -- <test command>` by its absolute path, from the working tree you're executing in, with the test command the brief names for the whole task.» -->
+<!-- kit: e7ddf254 · sustituye: «Run this skill's `bash scripts/task-done PLAN_FILE N BASE -- <test command>` by its absolute path, from the working tree you're executing in, with the test command the brief names for the whole task.» -->
 Then, in its own call, run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" task done <plan> <n> <base> -- <command…>` with the command of the task's «Verificación». It runs the
 <!-- kit: fin -->
 tests, keeps the full output in the workspace, prints the tail, and — only
 if they pass — appends the completion line to the ledger:
 
-`Task <N>: complete (commits <base7>..<head7>, tests: <command> → <result>)`
+`Task <N>: complete (commits <base7>..<head7>, tests: <command> → exit 0 — <last line> (log: task-<N>-tests.log))`
 
 A failing run records nothing; the task is not complete. When it records,
 mark the todo complete and take the next task.
@@ -276,7 +281,7 @@ Before taking the next task, do what `sdd-implement`, «After each task», asks 
 
 ## Final Review
 
-<!-- kit: 649f1a99 · sustituye: «Run `../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`…There is no second fix pass.» -->
+<!-- kit: 649f1a99 · sustituye: «Before the review package, finish the plan's closing sections.…There is no second fix pass.» -->
 **REQUIRED SUB-SKILL:** after the last task, invoke `sdd-validate` with `Skill`; you come back here, to [Finish](#finish), when the validation is recorded, and a failure comes back as a task at the end of the plan.
 <!-- kit: fin -->
 
@@ -302,6 +307,7 @@ Then invoke `sdd-archive` with `Skill`: its first step checks that the validatio
 
 | Excuse | Reality |
 |--------|---------|
+<!-- kit: 0433 · quita: «| "They said implement it…they merge when they're ready. |» -->
 | "I remember what Task N says" | You remember a summary. The brief has the exact values. Read it. |
 | "The plan's code is right, skip watching the test fail" | A test you never saw fail proves nothing. It is one step. Run it. |
 | "I'll run the full suite at the end instead of per step" | Per-step runs are how you learn which step broke it. The end-of-task run is the contract, not a substitute. |

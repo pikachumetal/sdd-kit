@@ -63,7 +63,9 @@ Subagent (general-purpose):
     ## Task Description
 
     Read your task brief first: [BRIEF_FILE]
+<!-- kit: 0433 · sustituye: «opens with the plan header,…the line of dashes, with its» -->
     It contains the full task text from the plan.
+<!-- kit: fin -->
 
     ## Context
 

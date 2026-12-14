@@ -2,7 +2,7 @@
 id: 20261214-171414-feature-0433-superpowers-7-1-0-review
 feature: 0433
 title: Qué trae el kit de superpowers 7.1.0
-mode: spike
+mode: full            # era spike; sube por la enmienda del 2026-12-14
 status: approved
 created: 2026-12-14
 author: Àngel Delgado
@@ -19,7 +19,7 @@ Validación: agente — el spike solo deja documentos y pines en `upstream.json`
 
 ## Capacidades
 
-- Ninguna, porque investigación
+- Modificadas: `cli-tasks` — el brief de la última task y el paquete de revisión (enmienda del 2026-12-14)
 
 ## ✋ Decisiones que he tomado yo — valida estas
 
@@ -45,8 +45,8 @@ Validación: agente — el spike solo deja documentos y pines en `upstream.json`
 - **Pregunta**: ¿Qué cambios de superpowers v7.0.2 → v7.1.0 en las rutas que vigila el kit arreglan un fallo que el kit también tiene, y cómo suben los pines sin cambiar lo que carga el agente?
 - **Objetivos**:
   - O1 — `upstream-review.md` cubre el 100 % de los ficheros que da `git diff --name-only v7.0.2..v7.1.0 -- <ámbito>`, cada uno con una fila o en «Sin leer»: `kit:upstream` no da ninguna línea `sin fila ni «Sin leer»`.
-  - O2 — `moon run kit:upstream` sale con 0 y escribe `Fuentes al día: <n> entradas.`
-  - O3 — `kit:dist-compare` escribe `igual` en el 100 % de los ficheros de `dist/` que salen de las 13 copias, y `moon run kit:copies` sale con 0.
+  - O2 — `moon run kit:upstream` solo da la línea de versión de `sdd-spec-writing`, que se queda en `v7.0.2` (enmienda del 2026-12-14).
+  - O3 — `moon run kit:copies` sale con 0, `kit:skill-size` deja todo `SKILL.md` por debajo de 20.000 bytes, y el test de topes de palabras pasa con los topes subidos a lo medido (enmienda del 2026-12-14; antes: «`kit:dist-compare` escribe `igual`…»).
   - O4 — Cada cambio que abre fila cita la línea de la copia o de la pieza del kit que conserva el fallo, y dice dónde va su arreglo con saldo ≤ 0. Ninguna fila se abre sin esa cita.
 - **Decisión que desbloquea**: cortar la 3.2.0 con `kit:upstream` en verde, y qué filas de superpowers 7.1.0 entran en el roadmap.
 
@@ -55,11 +55,13 @@ Validación: agente — el spike solo deja documentos y pines en `upstream.json`
 - Entra:
   - `upstream-review.md` y `research.md` en la carpeta del spike.
   - `version` a `v7.1.0` en las 17 entradas de superpowers que marca `kit:upstream` y a `skill-v4.13.15` en la de impeccable. Si una entrada se renombra o se mapea, también sus `paths` y `notCopied`.
-  - Las 13 copias anotadas de `skills/`, fusionadas con `kit:copies-update -- superpowers v7.1.0`, con todo lo nuevo marcado `quita`: solo cambian sus marcas, no su salida en `dist/`.
+  - Las copias anotadas de `skills/`, fusionadas con `kit:copies-update -- superpowers v7.1.0`: el texto de v7.1.0 entra, y en cada conflicto se queda el bloque del kit (enmienda del 2026-12-14). `sdd-spec-writing` se queda en `v7.0.2`.
+  - `cli/src/tasks/`: el brief de la última task, el paquete de revisión con el mensaje entero y `^{commit}`, con su test.
+  - Los topes de palabras de `sdd-worktrees`, `sdd-agent-writing` y `sdd-debugging` en `cli/test/kit/word-budget.test.ts`.
   - `THIRD_PARTY_NOTICES.md` y los `NOTICE`, regenerados por el build.
   - Las filas nuevas del roadmap, una por cada cambio que se trae.
 - No entra:
-  - Traer ningún texto de v7.1.0 a `skills/` ni a `cli/src/`: lo hacen las filas que salgan.
+  - Cambiar una regla medida del kit por un cambio de v7.1.0: va a su fila (R2), y el porqué con «I think» se queda como está (0314).
   - Las fuentes que no son superpowers ni impeccable.
 
 ## Lo que se retira o cambia de forma
@@ -85,6 +87,25 @@ Partes del cómo que fija:
 - `kit:copies-update` fusiona y cambia la `version` de cada copia. Después, lo nuevo de la fuente se quita del texto del kit y se cubre con su marca `quita`.
 - Cada criterio de los objetivos se cierra con la salida en bruto de su orden, que se guarda en la carpeta del spike.
 
+## Delta de comportamiento
+
+### Capacidad: `cli-tasks`
+
+#### ADDED — El brief de la última task acaba en el siguiente encabezado del plan
+
+- GIVEN un plan con `### Task 1 — A`, `### Task 2 — B` con un `#### Paso 1` y un bloque de código que contiene `## Ejemplo dentro de la valla`, y después `---` y `## Estimación y esfuerzo`
+- WHEN se ejecuta `sdd task brief plan.md 2`
+- THEN el brief acaba en la valla que cierra el bloque, sin `---` ni `## Estimación y esfuerzo`
+- AND lleva `#### Paso 1` y `## Ejemplo dentro de la valla`
+- AND el brief de `1` sigue acabando en `### Task 2 — B`
+
+#### ADDED — El paquete de revisión lleva el mensaje entero de cada commit
+
+- GIVEN un repo con un commit `feat: añadir a` cuyo cuerpo es «Porque la Task 1 lo pide en su cuerpo.»
+- WHEN se ejecuta `sdd review package plan.md <base> <head> <fichero>`
+- THEN la sección «Commits» del fichero lleva el cuerpo del commit
+- AND con el id de un árbol como BASE sale con código distinto de 0 y `bad BASE: <id>`
+
 ## Términos y ADR
 
 - Términos resueltos: ninguno
@@ -108,6 +129,8 @@ Las marcas `quita` no llegan a `dist/`, que es lo que mide `cli/test/kit/word-bu
 | `dist/skills/sdd-plan-writing/SKILL.md` | 2125 / 2220 | 95 | sin cambio, `saldo ≤ 0` |
 
 ## Enmiendas
+
+- 2026-12-14 — Enfoque: de «marcar `quita` en todo lo nuevo» a la vía rápida de la v3. `kit:copies-update` fusiona el texto de v7.1.0 y entra tal cual; en cada conflicto se queda el bloque del kit, y lo que choca con una regla del kit va con `quita` o `sustituye`: «Never on main», `branch-guard.md`, la cabecera del plan en el brief y el porqué con «I think», que es regla medida (0314). Cae O3 (`dist/` cambia), y la parte de `cli/src/tasks/` (R1) se porta en esta rama. Topes de palabras subidos a lo medido: `sdd-worktrees` 1709, `sdd-agent-writing` total 9107, `sdd-debugging` total 3450. `sdd-spec-writing` se queda en `v7.0.2`, porque con la fusión conserva el 48 % de `brainstorming` v7.1.0 y por debajo del 50 % es propia; se abre la fila «`sdd-spec-writing` pasa a propia». O2 pasa a ser «`kit:upstream` solo da la línea de versión de `sdd-spec-writing`» — el dev-lead, al ver la primera parada: «no no, aqui no publicamos nada si cambio superpowers... se supone que hicimos todo el cambio de v3 para que cuando cambie superpowers sea rapido», y a la integración propuesta, «ok»; a los topes y a `sdd-spec-writing`, «si»; y sobre los topes, «el unico limite que me preocupa es el de los caracteres maximos que hace que claude corte al limpiar contexto» — aprobada: «si»
 
 ## Aprobaciones
 
