@@ -1,7 +1,8 @@
 // Extractor de referencia de los sujetos headless: todo lo que se commitea de un sujeto pasa por aquí.
 // Uso: node extract.mjs tools <stream.jsonl> <run>   tool calls con el principio de su resultado, y el mensaje final
 //      node extract.mjs texts <stream.jsonl> <run>   mensajes de texto del agente, numerados por turno
-//      node extract.mjs clean <run> < entrada         la misma limpieza sobre la entrada estándar (state.txt)
+//      node extract.mjs writes <stream.jsonl> <run>  ruta y contenido de cada Write y Edit, y el prompt de cada Agent (patch 0401)
+//      node extract.mjs clean <run> < entrada        la misma limpieza sobre la entrada estándar (state.txt)
 //      node extract.mjs last <stream.jsonl>           el texto del último result, sin limpiar: lo lee la persona, no se commitea
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -24,8 +25,8 @@ if (mode === 'last') {
   process.exit(0);
 }
 const [streamPath, runPath] = mode === 'clean' ? [0, rest[0]] : rest;
-if (!['tools', 'texts', 'clean'].includes(mode) || !runPath) {
-  console.error('uso: extract.mjs tools|texts <stream> <run> · extract.mjs clean <run>');
+if (!['tools', 'texts', 'writes', 'clean'].includes(mode) || !runPath) {
+  console.error('uso: extract.mjs tools|texts|writes <stream> <run> · extract.mjs clean <run>');
   process.exit(2);
 }
 // La ruta de la campaña en sus formas: node la recibe como C:/… (MSYS convierte /c/… y /tmp/… al pasarla),
@@ -95,6 +96,24 @@ const describe = (block) => {
 };
 const resultText = (block) => (Array.isArray(block.content) ? block.content.map((c) => c.text ?? '').join('') : String(block.content ?? ''));
 
+// Una valla más larga que cualquier racha de ` del contenido: así el contenido no cierra su propio bloque.
+const fenced = (text) => {
+  const fence = '`'.repeat(Math.max(3, ...[...String(text).matchAll(/`+/g)].map(([run]) => run.length + 1)));
+  return `${fence}\n${text}\n${fence}`;
+};
+// La carpeta del sujeto se borra al acabar: lo que escribió solo queda aquí (patch 0401). Lo de cp o printf >> no.
+const written = (block) => {
+  const input = block.input ?? {};
+  if (block.name === 'Write') return { head: input.file_path, body: fenced(input.content ?? '') };
+  if (block.name === 'Edit') {
+    const replaceAll = input.replace_all ? ' (replace_all)' : '';
+    return { head: input.file_path, body: `### old_string\n\n${fenced(input.old_string ?? '')}\n\n### new_string${replaceAll}\n\n${fenced(input.new_string ?? '')}` };
+  }
+  if (block.name === 'Agent') return { head: `${input.subagent_type ?? '(sin tipo)'} · ${input.description ?? ''}`, body: fenced(input.prompt ?? '') };
+  return undefined;
+};
+const writes = [];
+
 const lines = [];
 let turn = 0;
 for (const { n, event, length, error } of readStream(streamPath)) {
@@ -111,6 +130,16 @@ for (const { n, event, length, error } of readStream(streamPath)) {
     }
     continue;
   }
+  if (mode === 'writes') {
+    for (const block of event.message?.content ?? []) {
+      const entry = block.type === 'tool_use' && written(block);
+      if (entry) writes.push({ id: block.id, name: block.name, ...entry });
+      // Un Write denegado o fallido también se guarda, porque es lo que el sujeto quiso escribir; la cabecera dice que dio error.
+      const failed = block.type === 'tool_result' && block.is_error && writes.find(({ id }) => id && id === block.tool_use_id);
+      if (failed) failed.error = resultText(block).trim().split(/\r?\n/)[0] || '(sin mensaje)';
+    }
+    continue;
+  }
   for (const block of event.message?.content ?? []) {
     if (block.type === 'tool_use') lines.push(`\n>>> ${block.name}: ${clean(describe(block))}`);
     if (block.type === 'tool_result') lines.push(`<<< ${clean(resultText(block)).slice(0, 600)}`);
@@ -118,4 +147,7 @@ for (const { n, event, length, error } of readStream(streamPath)) {
   // Un stream puede traer más de un result: run.mjs suma solo el último de cada sujeto (task 0055).
   if (event.type === 'result') lines.push(`\n=== RESULTADO (${event.num_turns} turnos, ${event.total_cost_usd} $)\n${clean(event.result ?? '')}`);
 }
-write(lines.map((line) => `${line}\n`).join(''));
+const section = ({ name, head, error, body }) => `## ${name} · ${head}${error ? ` · error: ${error}` : ''}\n\n${body}\n`;
+// Las líneas sin parsear van delante, como en tools.txt; sin escrituras no sale nada, y esas líneas ya están en tools.txt.
+if (mode === 'writes') write(writes.length ? clean([...lines.map((line) => `${line}\n`), ...writes.map(section)].join('\n')) : '');
+else write(lines.map((line) => `${line}\n`).join(''));
