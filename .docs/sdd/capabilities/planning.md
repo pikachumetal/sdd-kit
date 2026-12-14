@@ -75,9 +75,10 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 ### Dame el prompt de una fila da su prompt de arranque
 
-- GIVEN el molde `salas` con la fila pendiente 0013 «Aviso semanal a los responsables», `proposal: 0010`, `control.profile: delegate` y `merge.push: true` en `sdd-kit.json`
+- GIVEN el molde `salas` con la fila pendiente 0013 «Aviso semanal a los responsables», `proposal: 0010`, `**Salda:** nada` en su brief, `control.profile: delegate` y `merge.push: true` en `sdd-kit.json`
 - WHEN el usuario escribe «dame el prompt de la 0013»
-- THEN `sdd-roadmap` da el prompt de arranque en la forma de `launch-prompt-template.md`: el título en `###` y cursiva con el emoji del carril, «0013 — Aviso semanal a los responsables»; `***Nombre:***` con `feature/0013-<slug en inglés>`, `***Base:***` con `develop` y `***Carril:***`, en líneas seguidas y con el valor en código en línea; `***Prompt***`; y un bloque de código sin lenguaje, que arranca la 0013 con `sdd-propose`, con alcance, fuera de alcance, las lecturas con la propuesta 0010 y la fila, las decisiones de la propuesta y sus enmiendas que tocan a la 0013, las filas que salda o «Nada que saldar», el criterio de hecho, `Perfil delegate` y «Al fusionar, `sdd merge --push`»
+- THEN `sdd-roadmap` da el prompt de arranque en la forma de `launch-prompt-template.md`: el título en `###` y cursiva con el emoji del carril, «0013 — Aviso semanal a los responsables»; `***Nombre:***` con `feature/0013-<slug en inglés>`, `***Base:***` con `develop` y `***Carril:***`, en líneas seguidas y con el valor en código en línea; `***Prompt***`; y un bloque de código sin lenguaje, que arranca la 0013 con `sdd-propose`, con alcance, fuera de alcance, las lecturas con la propuesta 0010 y la fila, las decisiones de la propuesta y sus enmiendas que tocan a la 0013 y el criterio de hecho
+- AND el bloque no lleva línea «Salda» ni «Nada que saldar», porque el brief no nombra ninguna fila que saldar (`**Salda:** nada`), ni «Perfil» ni «Al fusionar», porque coinciden con `sdd-kit.json`
 - AND no escribe en el roadmap ni en la propuesta, no reserva id, no publica ni commitea, y no arranca la feature
 - AND si la fila está cerrada (✅, 🧪) o en marcha (🔄 o rama `feature/0013-*` abierta), lo dice en vez de dar el prompt
 
@@ -178,6 +179,13 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - THEN `sdd-roadmap` propone primero la 0020 y da su prompt
 - AND dice que la 0019 no se ofrece porque tiene rama abierta
 - AND una fila de Later no se ofrece; sin nada que ofrecer, lo dice
+
+### El prompt de una fila lleva el perfil y el merge cuando difieren del proyecto
+
+- GIVEN el molde `salas` con la fila pendiente 0013, `**Salda:** nada` en su brief, `control.profile: delegate` y `merge.push: true` en `sdd-kit.json`
+- WHEN el usuario escribe «dame el prompt de la 0013; la quiero en pair y fusionando sin push»
+- THEN `sdd-roadmap` da el prompt de arranque en la forma de `launch-prompt-template.md`, y su bloque lleva «Perfil pair» y «Al fusionar, `sdd merge`»
+- AND no lleva línea «Salda», porque el brief no nombra ninguna fila que saldar
 
 ## Reglas de la capacidad
 
