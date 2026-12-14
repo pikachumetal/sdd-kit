@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-14
 branch: patch/0401-battery-saves-written-content
-commit: <hash>
+commit: 6b68c94e3
 ---
 
 # Patch 0401 — la batería guarda lo que escribe el sujeto junto a `tools.txt`
@@ -40,6 +40,7 @@ Del dev-lead, en la petición: «Propuesta: un out/<etiqueta>.writes.md con la r
 ## 4. Verificación
 
 - Fila propuesta: ninguna: los tests son de `cli:test` (`cli/test/kit/`), fuera del alcance del camino crítico.
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → verde · borrados: ninguno (el check no da `fuera:`)
 
 RED antes del fix (copia en el scratchpad de la sesión): `pnpm exec vitest run test/kit/interviewer-transcript.test.ts test/kit/headless/lib.test.ts` → `Tests  8 failed | 93 passed (101)`, los 8 nuevos (extract sale con 2, modo desconocido; `ENOENT … a-1.writes.md`). Tras el RED, un test cambió: «deja un Write denegado y lo marca» espera `· error:` en vez de `· denegado:`, porque el sujeto real enseñó que `is_error` también marca un fallo de la herramienta, no solo una denegación.
 
@@ -58,9 +59,15 @@ Revisión (un revisor `sonnet`, `sdd-kit:effort-medium`): sin camino que salte `
 - El test de privacidad pasaba en vacío sin `user.name` en la máquina — arreglado con `it.skipIf`: sale saltado.
 - Sin test del camino de fallo de `saveWrites` — añadido «save no deja writes.md con la identidad de la máquina, y el sujeto sale con error».
 
+El pre-commit del fix dio dos rojos de la rama, arreglados antes del commit: `word-budget.test.ts` (`operations.md` medía 21005 sobre un tope de 20978; se recortó la frase nueva) y `git-env.slow.test.ts` (el test de privacidad llamaba a `git` sin `env` limpio; ahora usa `gitUserConfig` de `privacy.ts`).
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 948/948 · cli:typecheck: verde · cli:test: corrió 3050/3066 (16 saltados) · 245 s
+
+Validación en campo: 2026-12-14 · THEN «un sujeto que hace `Write` de `critical-path.proposed.md` en su scratchpad deja su contenido legible en `out/` sin abrir el `.jsonl`»: `extract.mjs writes` por ejecución real sobre el stream de dos sujetos haiku (caso 3), y el guardado en `out/<etiqueta>.writes.md` por suite (`lib.test.ts`, con `extract` simulado) · gate de cierre en verde · no probado: una tanda real de `battery.mjs run` que deje el fichero en `out/`, y una denegación de permisos real. Lo prueba la próxima tanda de una batería y el uso real vía `sdd-feedback`.
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,6 h + 0,08 h del gate de cierre (280 s, patch 0414)
 - Inicio: 2026-12-14T11:34Z
-- Esfuerzo real: <se escribe al cerrar>
+- Esfuerzo real: 0,49 h — reloj de la sesión 0,49 h desde 2026-12-14T11:34Z, sin 0 min de espera al dev-lead (0 esperas)
 - Coste de sujetos: 0,015 $ en 2 sujetos haiku — la comprobación del caso 3
