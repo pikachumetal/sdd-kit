@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DomainError } from '../cli/args.ts';
 import { readText } from '../cli/files.ts';
 import { PHASE_ESTIMATE_LABELS, getFieldText, toHours, type Warn } from '../estimation/fields.ts';
-import { TIMING_VERSION, type MeasuredTiming, type PhaseName, type Timing, type TimingPhase } from '../estimation/timing-file.ts';
+import { TIMING_VERSION, type MeasuredTiming, type PhaseName, type Timing, type TimingCost, type TimingPhase } from '../estimation/timing-file.ts';
 import { breakdown, coveredMillis, kitEvents, type Commit, type PhaseTimes } from './phases.ts';
 import type { Timeline, ToolCall } from './clock.ts';
 
@@ -76,11 +76,12 @@ export interface TimingInput {
   folder: string;
   docsPath: string;
   warn: Warn;
+  cost: TimingCost;
 }
 
 const phasesSeconds = ({ agentSeconds, execSeconds, waitSeconds, idleSeconds }: MeasuredTiming['totals']): number => agentSeconds + execSeconds + waitSeconds + idleSeconds;
 
-export function buildTiming({ timelines, commits, branch, clockSeconds, folder, docsPath, warn }: TimingInput): MeasuredTiming {
+export function buildTiming({ timelines, commits, branch, clockSeconds, folder, docsPath, warn, cost }: TimingInput): MeasuredTiming {
   const gateCommand = readGateCommand(docsPath);
   const text = planText(folder);
   const calls = gateCommand === null ? null : gateSpans(timelines, gateCommand);
@@ -94,7 +95,7 @@ export function buildTiming({ timelines, commits, branch, clockSeconds, folder, 
     gateSeconds: gateCommand === null ? null : sumOf(phases, (phase) => phase.gateSeconds),
   };
   const withinMargin = Math.abs(phasesSeconds(totals) - clockSeconds) <= Math.max(MARGIN_SECONDS, clockSeconds * MARGIN_SHARE);
-  return { version: TIMING_VERSION, branch, measured: true, clockSeconds, withinMargin, totals, gateCommand, phases };
+  return { version: TIMING_VERSION, branch, measured: true, clockSeconds, withinMargin, totals, gateCommand, phases, cost };
 }
 
 export const unmeasuredTiming = (reason: string): Timing => ({ version: TIMING_VERSION, measured: false, reason });

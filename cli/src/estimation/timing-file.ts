@@ -25,6 +25,22 @@ export interface TimingPhase {
   tasks?: TaskTimes[];
 }
 
+export const COST_PHASES = ['spec', 'plan', 'implementacion', 'revision', 'cierre'] as const;
+export type CostPhase = (typeof COST_PHASES)[number];
+
+export interface PhaseCost {
+  name: CostPhase;
+  measured: boolean;
+  reason?: string;
+  threadTokens: number | null;
+  subagentTokens: number | null;
+  threadUsd: number | null;
+  subagentUsd: number | null;
+  usd: number | null;
+}
+
+export type TimingCost = { measured: true; phases: PhaseCost[] } | { measured: false; reason: string };
+
 export interface MeasuredTiming {
   version: number;
   branch: string;
@@ -34,6 +50,7 @@ export interface MeasuredTiming {
   totals: { agentSeconds: number; execSeconds: number; waitSeconds: number; idleSeconds: number; gateSeconds: number | null };
   gateCommand: string | null;
   phases: TimingPhase[];
+  cost?: TimingCost;
 }
 
 export type Timing = MeasuredTiming | { version: number; measured: false; reason: string };

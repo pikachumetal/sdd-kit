@@ -3,15 +3,17 @@ import { resolve } from 'node:path';
 import { docsFolder } from '../cli/layout.ts';
 import { wrapLine } from '../cli/wrap.ts';
 import { commitsOf } from './branches.ts';
-import type { Timing } from '../estimation/timing-file.ts';
+import type { Timing, TimingCost } from '../estimation/timing-file.ts';
+import { phaseCost } from './phase-cost.ts';
+import { kitEvents, type Commit } from './phases.ts';
 import { buildTiming, unmeasuredTiming } from './timing.ts';
 import { readPrices, sessionCost, type SessionCost } from './cost.ts';
 import { notMeasuredLines, reportLines, mainModel } from './format.ts';
 import { formatMinute, type Clock, type Timeline } from './clock.ts';
-import { isEmpty, readSession, type Session } from './session.ts';
+import { isEmpty, readSession, sessionFiles, type Session } from './session.ts';
 import { defaultProjectsRoots, transcriptFolders } from './transcripts.ts';
 import { measureWindow, mergedAt, repositoryOf, type Repository } from './window.ts';
-import { mergeTotals, modelsByTokens, tokenSum, totalTokens, type ModelTotals } from './usage.ts';
+import { mergeTotals, modelsByTokens, tokenSum, totalTokens, type ModelTotals, type Selector } from './usage.ts';
 
 export interface MeasureOptions {
   path: string;
@@ -47,12 +49,20 @@ const untilOf = (repo: Repository | null, branch: string): number | undefined =>
 
 const rootsOf = ({ projectsRoots }: MeasureOptions): string[] => (projectsRoots.length > 0 ? projectsRoots : defaultProjectsRoots());
 
+const repositoryFor = (options: MeasureOptions): Repository | null => (options.branch === '' ? null : repositoryOf(resolve(options.path), rootsOf(options)));
+
+const selectorOf = (options: MeasureOptions, repo: Repository | null): Selector => ({ branch: options.branch, from: options.since, until: untilOf(repo, options.branch) });
+
+function commitsFor(options: MeasureOptions, repo: Repository | null): Commit[] {
+  return repo === null || repo.into === null ? [] : commitsOf(repo.root, options.branch, repo.into);
+}
+
 export function measureSession(options: MeasureOptions): Measurement {
   const worktreePath = resolve(options.path);
   const roots = rootsOf(options);
   const folders = transcriptFolders(worktreePath, roots);
   const repo = options.branch === '' ? null : repositoryOf(worktreePath, roots);
-  const own = readSession(folders, { branch: options.branch, from: options.since, until: untilOf(repo, options.branch) });
+  const own = readSession(folders, selectorOf(options, repo));
   if (!isEmpty(own)) return measured(worktreePath, own);
   const windowed = repo === null ? null : byWindow(repo, worktreePath, options);
   if (windowed !== null) return windowed;
@@ -69,12 +79,23 @@ export function timingOf(measurement: Measurement, options: MeasureOptions, { fo
   if (measurement.kind === 'notMeasured') return unmeasuredTiming(measurement.reason);
   const { timelines, clock } = measurement.session;
   if (clock === null) return unmeasuredTiming('sin respuestas del hilo en los transcripts');
-  const worktreePath = resolve(options.path);
-  const repo = options.branch === '' ? null : repositoryOf(worktreePath, rootsOf(options));
-  const commits = repo === null || repo.into === null ? [] : commitsOf(repo.root, options.branch, repo.into);
+  const commits = commitsFor(options, repositoryFor(options));
   const clockSeconds = Math.round(clock.clockMillis / 1000);
-  return buildTiming({ timelines, commits, branch: options.branch, clockSeconds, folder, docsPath: docsFolder(worktreePath), warn });
+  const cost = costOf(measurement, options);
+  return buildTiming({ timelines, commits, branch: options.branch, clockSeconds, folder, docsPath: docsFolder(resolve(options.path)), warn, cost });
 }
+
+export function costOf(measurement: Measurement, options: MeasureOptions): TimingCost {
+  if (measurement.kind === 'notMeasured') return { measured: false, reason: measurement.reason };
+  if (measurement.window !== undefined) return { measured: false, reason: 'medida por ventana: sin fases' };
+  const repo = repositoryFor(options);
+  const selector = selectorOf(options, repo);
+  const events = kitEvents(measurement.session.timelines, commitsFor(options, repo));
+  const files = sessionFiles(transcriptFolders(resolve(options.path), rootsOf(options)), selector);
+  return phaseCost(files, selector, { events, prices: measurement.prices });
+}
+
+export const measureCost = (options: MeasureOptions): TimingCost => costOf(measureSession(options), options);
 
 function windowLine({ folder, from }: WindowInfo): string {
   return `- Medición: por ventana — transcripts de ${folder} desde ${formatMinute(from)} (la rama no tiene transcripts propios)`;
