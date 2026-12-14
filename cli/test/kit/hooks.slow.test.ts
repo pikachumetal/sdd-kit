@@ -43,17 +43,20 @@ describe('.githooks/pre-commit y el entorno de git', () => {
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
   // Un worktree enlazado, como el del incidente: ahí git exporta a sus hooks el GIT_DIR absoluto.
-  function newWorktree(name: string, gate: string): { common: string; worktree: string } {
+  function newWorktree(name: string, gate: string, criticalPath = ''): { common: string; worktree: string } {
     const common = join(tmp, name);
     const worktree = join(tmp, `${name}-wt`);
     mkdirSync(join(common, '.moon'), { recursive: true });
     mkdirSync(join(common, '.githooks'));
     mkdirSync(join(common, 'cli'));
     copyFileSync(join(kitRoot, '.githooks', 'pre-commit'), join(common, '.githooks', 'pre-commit'));
+    copyFileSync(join(kitRoot, '.githooks', 'pre-merge-commit'), join(common, '.githooks', 'pre-merge-commit'));
     writeFileSync(join(common, '.gitignore'), '.moon/cache\n');
     writeFileSync(join(common, '.moon', 'workspace.yml'), 'projects:\n  cli: cli\n  kit: .\nvcs:\n  client: git\n  defaultBranch: main\n');
     const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => `  ${task}:\n    ${noop}\n`).join('');
-    writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}`);
+    const criticalPathTask = '  critical-path:\n    command: node\n    args: [critical-path.cjs]\n    options:\n      cache: false\n';
+    writeFileSync(join(common, 'critical-path.cjs'), criticalPath);
+    writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}${criticalPathTask}`);
     writeFileSync(join(common, 'cli', 'gate.cjs'), gate);
     writeFileSync(join(common, 'cli', 'moon.yml'), `${shell}tasks:\n  typecheck:\n    ${noop}\n  test:\n    command: node\n    args: [gate.cjs]\n    options:\n      cache: false\n`);
     run('git', ['init', '-q', '-b', 'main', common], { env: hookEnv });
@@ -86,6 +89,36 @@ describe('.githooks/pre-commit y el entorno de git', () => {
 
     expect(commit.code).not.toBe(0);
     expect(gitIn(worktree, 'log', '-1', '--format=%s').output).toBe('base');
+  });
+
+  it('un commit de cierre con tests fuera del camino crítico se bloquea y nombra el paso del cierre', () => {
+    const outside = "console.log('fuera: ids/claim-start.slow.test.ts › marca la fila'); process.exit(1);\n";
+    const { worktree } = newWorktree('closing-commit', '', outside);
+    mkdirSync(join(worktree, '.docs', 'sdd', 'changes', 'patch-1'), { recursive: true });
+    writeFileSync(join(worktree, '.docs', 'sdd', 'changes', 'patch-1', 'timing.json'), '{}\n');
+    gitIn(worktree, 'add', '.docs');
+
+    const commit = gitIn(worktree, 'commit', '-m', 'cierre');
+
+    expect(commit.code).not.toBe(0);
+    expect(commit.output).toContain('fuera: ids/claim-start.slow.test.ts › marca la fila');
+    expect(commit.output).toContain('«With «Camino crítico»» de skills/sdd-archive/references/closing-suite.md');
+    expect(gitIn(worktree, 'log', '-1', '--format=%s').output).toBe('base');
+  });
+
+  // pre-merge-commit corre antes de que git escriba MERGE_HEAD: el pre-commit no puede saber por él que es un merge.
+  it('un merge sin conflictos que trae el cierre de otra rama no corre el camino crítico', () => {
+    const outside = "console.log('fuera: ids/claim-start.slow.test.ts › marca la fila'); process.exit(1);\n";
+    const { common, worktree } = newWorktree('merge-closing', '', outside);
+    mkdirSync(join(common, '.docs', 'sdd', 'changes', 'patch-2'), { recursive: true });
+    writeFileSync(join(common, '.docs', 'sdd', 'changes', 'patch-2', 'timing.json'), '{}\n');
+    gitIn(common, 'add', '.docs');
+    gitIn(common, 'commit', '-q', '--no-verify', '-m', 'cierre ajeno');
+
+    const merge = gitIn(worktree, 'merge', '--no-ff', '-m', 'merge: main en work', 'main');
+
+    expect(merge.code, merge.output).toBe(0);
+    expect(gitIn(worktree, 'log', '-1', '--format=%s').output).toBe('merge: main en work');
   });
 });
 
