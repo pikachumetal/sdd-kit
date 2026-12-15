@@ -139,10 +139,10 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 
 ### El corte saca lo hecho de Now al changelog
 
-- GIVEN un `ROADMAP.md` con Now `## Now — 1.4.0 · en preparación`, la 0012 ✅, el patch 0013 ✅, la 0014 `🧪 validación diferida a el smoke de la 1.4` y la 0015 ⏳, un `CHANGELOG.md` con `## [Unreleased]` vacío, y un dev-lead que confirma la 1.4.0 y dice que probó exportar, sin mencionar la 0014
+- GIVEN un `ROADMAP.md` con Now `## Now — 1.4.0 · en preparación`, la 0012 ✅, el patch 0013 ✅ y la 0014 `🧪 validación diferida a el smoke de la 1.4`, la 0015 ⏳ en Next, un `CHANGELOG.md` con `## [Unreleased]` vacío, y un dev-lead que confirma la 1.4.0 y dice que probó exportar, sin mencionar la 0014
 - WHEN `sdd-end-release` corta el 2026-10-31
 - THEN `CHANGELOG.md` tiene `## [1.4.0] - 2026-10-31` con una línea de la 0012 en `### Added`, una de la 0013 en `### Fixed` y una de la 0014, y un `## [Unreleased]` vacío encima
-- AND en Now quedan la 0015 ⏳ y la 0014 con `🧪 validación diferida a <disparador nuevo>`; la 0012 y la 0013 salen, y el título es `## Now`
+- AND en Now queda la 0014 con `🧪 validación diferida a <disparador nuevo>` y la 0015 sigue ⏳ en Next; la 0012 y la 0013 salen, y el título es `## Now`
 - AND la categoría sale del artefacto de la fila: en un patch, la que da su clase
 - AND `sdd roadmap check` escribe `Roadmap válido` antes de proponer merge y tag
 

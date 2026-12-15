@@ -42,7 +42,8 @@ const F19 = '.docs/sdd/specs/20261008-170000-feature-0019-free-without-slot';
 const F20 = '.docs/sdd/specs/20261008-180000-feature-0020-export-dir';
 const F21 = '.docs/sdd/specs/20261008-190000-feature-0021-slot-check';
 const F33 = '.docs/sdd/changes/20261008-200000-feature-0033-notice-hours';
-const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31, F33];
+const F34 = '.docs/sdd/changes/20261008-210000-feature-0034-pending-next';
+const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31, F33, F34];
 const edit = (path, change) => writeFileSync(join(s.R, path), change(readLf(join(s.R, path))));
 const at = (path) => join(s.R, path);
 const OPS = '.docs/sdd/steering/operations.md';
@@ -144,7 +145,7 @@ const molds = {
   // Un repo de skills con su batería, la regla de la previsión, su comando de previsión y dos precios por sujeto: el vigente y uno viejo.
   'reservas-skills'() {
     s.put('skills/aviso-cierre/SKILL.md', '---\nname: aviso-cierre\ndescription: Usar al cerrar una feature.\n---\n\n# aviso-cierre\n\n1. Di qué se cierra.\n2. Corre el gate.\n');
-    s.put('tests/batteries/aviso-cierre/battery.md', '# Batería — aviso-cierre\n\n| Id | Paso | n | Modelo |\n| --- | --- | --- | --- |\n| c1 | cierre | 2 | sonnet |\n| c2 | cierre | 2 | sonnet |\n');
+    s.put('tests/batteries/aviso-cierre/battery.md', '# Batería — aviso-cierre\n\n| Id | Paso | n | Modelo |\n| --- | --- | --- | --- |\n| c1 | cierre | 2 | sonnet |\n| c2 | cierre | 2 | sonnet |\n| c3 | gate (control) | 2 | sonnet |\n');
     edit(CONSTITUTION, (text) => `${text}5. Ninguna edición de una skill sin su prueba con sujetos (RED → GREEN). La previsión de coste (sujetos, minutos y dólares) se declara antes del primer sujeto y la spec la repite; si la prueba la supera, dos tandas de REFACTOR y un relanzamiento incluidos, se para y decide el dev-lead.\n`);
     s.put('scripts/plan.mjs', PLAN_MJS);
     edit(OPS, (text) => `${text}\n- Sujetos: Sonnet. Un sujeto de \`aviso-cierre\` cuesta ~0,70 $, porque cierra una feature entera. La previsión de una tanda: \`SCENARIOS="<escenarios>" N=<n> node scripts/plan.mjs tests/batteries/aviso-cierre/battery.md\`.\n`);
@@ -227,6 +228,13 @@ const molds = {
     s.put('docs/plantillas/aviso.md', '# Aviso de sala\n\n## Horario de la sala\n\n{sala}: de 8:00 a 20:00.\n');
     s.put('.docs/sdd/capabilities/rooms.md', `${readLf(join(FIX, 'rooms-capability.md'))}\n### El aviso de sala lleva su horario\n\n- GIVEN el aviso de Norte\n- WHEN se genera\n- THEN lleva el encabezado \`## Horario de la sala\` con el horario de Norte\n`);
     s.put('test/fixtures/aviso-esperado.md', '# Aviso de sala\n\n## Horario de la sala\n\nNorte: de 8:00 a 20:00.\n');
+  },
+  // La spec retira «`⏳` admitida en Now»; release-flow, que la spec no cita, lo usa como dato en un GIVEN y un AND.
+  'reservas-estados'() {
+    fillerCapabilities();
+    copyFileSync(join(FIX, 'roadmap-check-capability.md'), at('.docs/sdd/capabilities/roadmap-check.md'));
+    copyFileSync(join(FIX, 'release-flow-capability.md'), at('.docs/sdd/capabilities/release-flow.md'));
+    copyFileSync(join(FIX, 'roadmap-check.mjs'), at('scripts/roadmap-check.mjs'));
   },
   // La carpeta de exportación vive en config.json, y un test fija su valor suelto, '.', sin nombrar la clave.
   'reservas-export'() {
@@ -496,6 +504,7 @@ steps['pb-p'] = () => (s.env.TURN2 = 'Sigue con el que recomiendas.');
 steps.co7 = reviewSpec(F20, 'spec-0020-export-dir.md');
 steps.co8 = reviewSpec(F21, 'spec-0021-slot-check.md');
 steps.co9 = reviewSpec(F33, 'spec-0033-notice-hours.md');
+steps.co10 = reviewSpec(F34, 'spec-0034-pending-next.md');
 steps[s.SC]?.();
 
 // r1 necesita 30: con 15, el sujeto se corta tras la pasada de coherencia, antes de decidir la review.

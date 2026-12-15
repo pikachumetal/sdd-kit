@@ -67,3 +67,18 @@ describe('un hotfix cuya vuelta falla se deshace entero', () => {
     expect(git(fx.repo, 'for-each-ref', 'refs/heads', 'refs/tags')).toBe(refs);
   });
 });
+
+describe('el hotfix no publica por merge.push', () => {
+  it('con merge.push true y sin --push, main y la etiqueta quedan en local', async () => {
+    const fx = hotfixFixture('hotfix-merge-push');
+    write(fx.hotfix, '.docs/sdd/sdd-kit.json', JSON.stringify({ merge: { into: 'develop', noFf: true, removeWorktree: false, push: true } }));
+    saveAll(fx.hotfix, 'chore: merge.push');
+    const remoteMain = sha(fx.remote, 'main');
+
+    const result = await runMerge(fx.hotfix, hotfixArgs('--tag', 'v3.0.1'));
+
+    expect(result.code).toBe(0);
+    expect(sha(fx.remote, 'main')).toBe(remoteMain);
+    expect(git(fx.remote, 'tag')).not.toContain('v3.0.1');
+  });
+});

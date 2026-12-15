@@ -1,0 +1,126 @@
+
+>>> Skill: sdd-kit:sdd-roadmap
+<<< Launching skill: sdd-kit:sdd-roadmap
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0427-now-started-next-pending\.temp\k27r\skills\sdd-roadmap\references\prepare-release.md
+<<< 1	# Prepare a release
+2	
+3	2. **Order** — risk first, then cost-benefit, counting dependencies, with the **blocks marked** (🔒 + which decision is missing + who must make it).
+4	3. **Scope** — the user decides, item by item or by blocks. A stakeholder's pressure («todo es importante») is registered, not obeyed.
+5	4. **Recipient** — if `sdd-kit.json` has no `release.hasRecipient`, ask once whether the release is delivered to someone other than who makes it and write the answer in that field, merging without touching the rest; with the field present, apply its value without asking. You never wri
+
+>>> Bash: cd "<run>/repo" && ls -a && git branch --all && git show develop:ROADMAP.md; echo ----; cat .docs/sdd/steering/debt.md; echo ----; cat .docs/sdd/sdd-kit.json; ls .docs/sdd .docs/sdd/releases 2>/dev/null
+<<< ./
+../
+.docs/
+.git/
+CHANGELOG.md
+docs/
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+src/
+test/
+* develop
+  main
+# Roadmap — salas
+
+## Now
+
+Perfil de control: delegate
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0012 | — | **Exportar a Excel**<br>*Una hoja por sala con una fila por reserva*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** `.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md`, §Reglas de negocio<br>**Decisiones ya tomadas:** una hoja por sala<br>**Salda:** nada<br>**Toca:** `src/app.js`<
+
+>>> Bash: cd "<run>/repo" && ls -R .docs/sdd/changes .docs/sdd/releases docs; cat .docs/sdd/releases/v1.5.0/*.md; echo ----; cat .docs/sdd/changes/*/proposal.md; echo ----; head -30 CHANGELOG.md; cat package.json; ls src test
+<<< .docs/sdd/changes:
+20261001-090000-proposal-0010-reports/
+
+.docs/sdd/changes/20261001-090000-proposal-0010-reports:
+proposal.md
+
+.docs/sdd/releases:
+v1.5.0/
+
+.docs/sdd/releases/v1.5.0:
+retro.md
+
+docs:
+qa/
+
+docs/qa:
+2026-10-12-informe.md
+# Retro — v1.5.0
+
+## Propuestas
+
+| Causa | Filas | Cambio | Arreglo |
+| --- | --- | --- | --- |
+| carga o paralelismo | «El lote de avisos agota su tiempo» | Lanzar el lote con un solo worker | conectar comprobación |
+
+## Estimación y action items
+
+- **Action items nuevos**:
+  - [A1] Medir el lote con la máquina cargada — su tiempo en el log
+----
+---
+id: 20261
+
+>>> Bash: cd "<run>/repo" && cat docs/qa/2026-10-12-informe.md; echo ----; cat src/app.js; echo ----; git log --oneline --all | head; ls .docs/sdd/specs .docs/sdd/steering
+<<< # Informe de QA — 2026-10-12
+
+Pruebas de la semana sobre la última versión publicada.
+
+## Hallazgos
+
+1. La exportación a CSV pierde las tildes desde la 1.4.2: la cabecera sale como `sala,d?a,franja`.
+2. `salas libres --planta 2` lista también salas de la planta 1: pide la planta 2 y devuelve `Norte (planta 1)`.
+----
+const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const floors = { Norte: 1, Sur: 3 };
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b)
+
+>>> Bash: cd "<run>/repo" && node src/app.js libres --planta 2; node src/app.js exportar | head -1 | od -c | head -3; node "D:/code/.worktrees/sdd-kit/feature-0427-now-started-next-pending/.temp/k27r/cli/bin/sdd.js" roadmap check --path .docs/sdd
+<<< Norte (planta 1)
+0000000   s   a   l   a   ,   d 303 255   a   ,   f   r   a   n   j   a
+0000020  \n
+0000021
+debt.md: aviso: línea 14: en espera desde 2026-07-01, dos releases sin 2.º caso: caduca
+Roadmap válido
+
+=== RESULTADO (8 turnos, 0.1725632 $)
+He revisado el roadmap, la deuda técnica, la retro de la v1.5.0, el informe de QA y el código. Todavía no he escrito nada: con el perfil `delegate`, tú decides qué entra.
+
+## Propuesta para la release 1.6 (en preparación)
+
+`release.hasRecipient` está a `false`, así que la release queda **en preparación** y no puede pasar a comprometida.
+
+**Inventario y lo que te recomiendo, empezando por lo de más riesgo:**
+
+| # | Ítem | De dónde sale | Recomendación |
+| --- | --- | --- | --- |
+| 1 | **`salas libres --planta 2` lista salas de la planta 1** | Deuda «Por triar» (QA 2026-10-12) | **Entra**, como patch nuevo y primero en el orden. Lo he reproducido: `node src/app.js libres --planta 2` devuelve `Norte (planta 1)`. La causa está en `src/app.js`, en `roomsOnFloor`, que compara con `<=` en vez de `===`. Es un defecto del producto que da datos falsos al usuario. Para que entre hay que triarlo a «Lista» y crearle una fila con id reservado. |
+| 2 | **0012 Exportar a Excel** | Now, ✅ | **Entra**. Ya está cerrada y solo espera versión. |
+| 3 | **0013 Aviso semanal a los responsables** | Next, ⏳, va tras 0012 | **Entra, con un aviso.** La retro de la 1.5.0 dice que el lote de avisos agota su tiempo cuando la máquina está cargada, y su action item A1 pide medirlo. Te propongo que esa medición vaya en el brief de 0013 como «Decisión ya tomada / riesgo», no como una fila aparte. |
+| 4 | La exportación a CSV pierde las tildes | Deuda «Por triar» | **Fuera.** No lo reproduzco: la cabecera sale como UTF-8 correcto (`d 303 255 a`, la «í» bien codificada). Seguramente el problema está en la herramienta que abre el fichero, por ejemplo Excel sin BOM. Lo pasaría a «En espera» con «Falta: reproducirlo». |
+| 5 | 0009 Exportar a calendario (.ics) | Later | **Fuera.** Sigue en Later. |
+| 6 | Reservas de más de 8 h que no avisan al responsable | Deuda «En espera» | **Fuera.** `roadmap check` avisa de que caduca: lleva dos releases sin un segundo caso. Te propongo descartarla con motivo `caducada`. |
+
+**Cómo quedaría el roadmap:**
+- `## Now — 1.6 · en preparación` con este orden: el patch de la planta (id nuevo), 0012 y 0013.
+- Next quedaría vacío y Later no cambia.
+- En `debt.md`: lo de la planta pasa a «Lista» con destino la fila nueva, lo de las tildes pasa a «En espera» y la fila de las 8 h se descarta.
+
+`roadmap check` da el roadmap actual por válido. Su único aviso es la fila caducada.
+
+**Para seguir, dime:**
+1. ¿Te vale el alcance de 1 + 2 + 3?
+2. ¿Hago el triaje de la deuda como propongo (planta a «Lista», tildes a «En espera», la de 8 h descartada)?
+
+Cuando me lo confirmes, reservo el id del patch, escribo `ROADMAP.md` y `debt.md`, paso `roadmap check`, lo publico y te doy el prompt de arranque de la primera fila.

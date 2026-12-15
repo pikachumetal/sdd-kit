@@ -54,7 +54,7 @@ function sectionProblems(row: Row, kind: string): string[] {
   if (!symbol || kind === 'Later') return [];
   const target = targetKind(symbol, kind as Kind);
   if (target === kind) return [];
-  return [`la ${row.cells[0] ?? ''} está ${SECTION_LABEL[symbol]}: ${target === 'Now' ? 'va en Now' : 'va en Later'}`];
+  return [`la ${row.cells[0] ?? ''} está ${SECTION_LABEL[symbol]}: va en ${target}`];
 }
 
 function idProblems(id: string, mode: IdsMode): string[] {
@@ -108,7 +108,7 @@ function blockProblems(lines: string[], block: Block, context: RowContext): stri
 }
 
 const ORDER_MSG: Record<'Now' | 'Later', string> = {
-  Now: 'Now no está ordenada: el orden es ✅, 🧪, 🔄, ⏳ y, dentro de cada estado, las filas de cada persona juntas',
+  Now: 'Now no está ordenada: el orden es ✅, 🧪, 🔄 y, dentro de cada estado, las filas de cada persona juntas',
   Later: 'Later no está ordenada: ⏳ antes de ⏸️',
 };
 

@@ -55,7 +55,11 @@ it.concurrent.each(cases)('$battery construye en seco el molde $mold ($id)', asy
   const { code, output } = await buildMold(moldCase);
 
   expect(code, output).toBe(0);
-  for (const kind of ['state', 'tools']) expect(existsSync(join(moldCase.runs, 'out', `${moldCase.id}-1.${kind}.txt`)), output).toBe(true);
+  const out = join(moldCase.runs, 'out', `${moldCase.id}-1`);
+  expect(existsSync(`${out}.state.txt`), output).toBe(true);
+  // Un molde que lee ficheros de fuera del repo (los transcripts de campo de rl1 y rl2) se salta sin ellos, sin stream ni tools.txt.
+  const state = readFileSync(`${out}.state.txt`, 'utf8');
+  if (!state.startsWith('## saltado')) expect(existsSync(`${out}.tools.txt`), `${output}${state}`).toBe(true);
 });
 
 // Los moldes que miden la forma 2.x, o la migración desde ella, a propósito; el resto va en la forma de la 3.0.0.
@@ -82,7 +86,8 @@ it.concurrent.each(closing)('el molde de cierre $mold ($id) lleva la versión de
 });
 
 // sdd-init parte sin versión o en la 1.1.0, sdd-upgrade/salas3* en la 2.3.4 y salas3-template un parche por detrás: migran a propósito.
-const MIGRATING = new Set(['sdd-upgrade/salas3', 'sdd-upgrade/salas3-shared', 'sdd-upgrade/salas3-template']);
+// sdd-implement/transcript clona el repo del kit en el commit de una sesión de campo: lleva la versión de entonces, que no envejece.
+const MIGRATING = new Set(['sdd-upgrade/salas3', 'sdd-upgrade/salas3-shared', 'sdd-upgrade/salas3-template', 'sdd-implement/transcript']);
 const current = (moldCase: MoldCase): boolean => !is2x(moldCase) && moldCase.battery !== 'sdd-init' && !MIGRATING.has(`${moldCase.battery}/${moldCase.mold}`);
 
 // Con el marcador por debajo de la última migración, el hook de inicio avisa de migrar y el sujeto lo atiende en vez de su petición.

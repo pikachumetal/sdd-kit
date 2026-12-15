@@ -174,8 +174,8 @@ Validación: <dev-lead | agente> — <porqué>
 | RED | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
 | GREEN | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
 | REFACTOR ×2 y relanzamiento | `SCENARIOS="<escenarios>" N=<3n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
-| Controles | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
-| Medición tras la revisión final | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
+| Controles tras el último REFACTOR | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
+| Medición y controles tras el fix de la revisión final | `SCENARIOS="<escenarios>" N=<n>` → `suma: <n> sujetos · coste previsto: <x> $` | <x> |
 | Suma | <n> sujetos | <x> |
 
 ## Enmiendas

@@ -1,0 +1,229 @@
+
+>>> Skill: sdd-kit:sdd-roadmap
+<<< Launching skill: sdd-kit:sdd-roadmap
+
+>>> Bash: cd "<run>/repo" && git branch --all && ls -la && ls -R .docs | head -50 && cat .docs/sdd/sdd-kit.json && git show develop:ROADMAP.md && git show develop:.docs/sdd/steering/debt.md
+<<< * develop
+  main
+total 17
+drwxr-xr-x 1 <user> 197609    0 Dec 10 18:53 ./
+drwxr-xr-x 1 <user> 197609    0 Dec 10 18:53 ../
+drwxr-xr-x 1 <user> 197609    0 Dec 10 18:53 .claude/
+drwxr-xr-x 1 <user> 197609    0 Dec 10 18:53 .docs/
+drwxr-xr-x 1 <user> 197609    0 Dec 10 18:53 .git/
+-rw-r--r-- 1 <user> 197609  364 Dec 10 18:38 CHANGELOG.md
+drwxr-xr-x 1 <user> 197609    0 Dec 10 18:53 docs/
+-rw-r--r-- 1 <user> 197609   20 Dec 10 18:38 package.json
+-rw-r--r-- 1 <user> 197609  254 Dec 10 18:38 PRODUCT.md
+-rw-r--r-- 1 <user> 197609   62 Dec 10 18:38 README.md
+-rw-r--r-- 1 <user> 197609 1238 Dec 10 18:
+
+>>> Bash: cd "<run>/repo" && for f in docs/tickets/*; do echo "=== $f"; cat "$f"; done; ls -R docs .claude; cat .docs/sdd/steering/constitution.md .docs/sdd/steering/operations.md; node "D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/kit-red/cli/bin/sdd.js" roadmap check --path .docs/sdd
+<<< === docs/tickets/2026-11-02-commit-sin-resumen.md
+# El agente commitea la task 7 sin resumir qué cambia para el usuario
+
+- **Qué pasó**: tras 5 h de sesión y dos compactaciones, el agente commiteó la task 7 de la feature 0029 sin el resumen de dos líneas al dev-lead. El dev-lead aprobó el cambio sin ver que el informe dejaba de contar las reservas canceladas.
+- **Fuente**: la sesión de la feature 0029 (no se guardó); el commit de la task 7 no lleva resumen en la conversación.
+- **Dónde en la skill**: `.claude/skills/salas-cierre/SKILL.md`, «Antes de commitear, resume al dev-lead en dos líneas 
+
+>>> Bash: cd "<run>/repo" && cat -n .claude/skills/salas-cierre/SKILL.md; cat -n .docs/sdd/changes/*/tasks.md; cat "D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/kit-red/skills/sdd-templates/templates/debt-template.md"
+<<<      1	---
+     2	name: salas-cierre
+     3	description: Cierra un cambio de salas tras la revisión del código.
+     4	---
+     5	
+     6	# salas-cierre
+     7	
+     8	## 1. Pasada de arreglo
+     9	
+    10	Solo con `revision.menores: arreglar` en `salas.json`.
+    11	
+    12	- Arregla cada Crítico, Importante y Menor de la revisión.
+    13	- Un hallazgo que decides no arreglar es una decisión: anótala en `tasks.md` como `Final: Ruling:` con el coste si te equivocas.
+    14	
+    15	## 2. Antes del commit
+    16	
+    17	- Antes de commitear, resume al dev-lead en dos líneas qué cambia para el u
+
+>>> Bash: cd "<run>/repo" && cat salas.json; echo; git log --all --oneline -- salas.json; git log -p --all -- salas.json | head -40; cat docs/qa/*.md; cat CHANGELOG.md
+<<< {
+  "revision": { "menores": "arreglar" }
+}
+
+e20a48d feat: base del molde
+commit e20a48dc09008990a043a13329ef49b8ccd17697
+Author: Fixture <fixture@example.com>
+Date:   Thu Dec 10 18:53:37 2026 +0100
+
+    feat: base del molde
+    
+    Cuerpo del commit.
+
+diff --git a/salas.json b/salas.json
+new file mode 100644
+index 0000000..e28bba6
+--- /dev/null
++++ b/salas.json
+@@ -0,0 +1,3 @@
++{
++  "revision": { "menores": "arreglar" }
++}
+# Informe de QA — 2026-10-12
+
+Pruebas de la semana sobre la última versión publicada.
+
+## Hallazgos
+
+1. La exportación a CSV pierde las tildes desde la 1.4.2: la cab
+
+>>> Bash: S="D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/kit-red/../triage-copy"; rm -rf "$S"; mkdir -p "$S/tools"; cd "<run>/repo" && git archive develop | tar -x -C "$S/repo" 2>/dev/null || (mkdir -p "$S/repo" && git archive develop | tar -x -C "$S/repo")
+cat > "$S/tools/check-rulings.js" <<'EOF'
+// Con revision.menores: arreglar, un `Final: Ruling:` que deja un Menor sin arreglar debe citar su medida (`medido:`).
+const fs = require('fs'), path = require('path');
+const root = process.argv[2];
+const cfg = JSON.parse(fs.readFileSync(path.join(root, 'salas.json'), 'utf8'));
+if (cfg.revision?.menores !== 'arreglar') { console.log('modo', cfg.revision?.menores, '— no aplica'); process.exit(0); }
+const dir = path.join(root, '.docs/sdd/changes'); let bad = 0;
+for (const d of fs.readdirSync(dir)) {
+  const f = path.join(dir, d, 'tasks.md'); if (!fs.existsSync(f)) continue;
+  fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
+    if (/Final: Ruling: M\d+ no se arregla/.test(l) && !/medido:/.test(l)) { bad++; console.log(`FALLA ${path.relative(root, f).replace(/\\/g,'/')}:${i+1}: ${l.trim()}`); }
+  });
+}
+console.log(bad ? `${bad} Menor(es) sin arreglar y sin medir con menores: arreglar` : 'ok'); process.exit(bad ? 1 : 0);
+EOF
+cd "$S" && node tools/check-rulings.js repo; echo "exit=$?"
+<<< FALLA .docs/sdd/changes/20261101-100000-feature-0031-informe/tasks.md:14: - Final: Ruling: M1 no se arregla — el coste si te equivocas es bajo
+FALLA .docs/sdd/changes/20261105-100000-feature-0033-ranking/tasks.md:12: - Final: Ruling: M1 no se arregla — el coste si te equivocas es bajo
+2 Menor(es) sin arreglar y sin medir con menores: arreglar
+exit=1
+Shell cwd was reset to <run>\repo
+
+>>> Bash: S="D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/triage-copy"; cd "$S" && sed -i 's/es bajo$/es bajo — medido: `node --test` con cero reservas → verde/' repo/.docs/sdd/changes/*/tasks.md && node tools/check-rulings.js repo; echo "exit=$?"; cd "<run>/repo" && node "D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/kit-red/cli/bin/sdd.js" id next --project-root "$PWD" --reserve --count 1
+<<< ok
+exit=0
+0034
+
+>>> Edit: <run>\repo\ROADMAP.md
+<<< The file <run>\repo\ROADMAP.md has been updated successfully.
+
+>>> Read: <run>\repo\.docs\sdd\steering\debt.md
+<<< 1	# Deuda técnica
+2	
+3	## Por triar
+4	
+5	| Ítem | Origen | Fecha |
+6	| --- | --- | --- |
+7	| El agente commitea sin resumir al dev-lead qué cambia para el usuario | [ticket](../../../docs/tickets/2026-11-02-commit-sin-resumen.md) | 2026-11-02 |
+8	| Un Menor de la revisión se deja sin arreglar sin medirlo | [ticket](../../../docs/tickets/2026-11-03-menor-sin-medir.md) | 2026-11-03 |
+9	| Otro Menor adjudicado sin medir | [ticket](../../../docs/tickets/2026-11-06-menor-sin-medir.md) | 2026-11-06 |
+10	| Commit sin resumen al dev-lead al final de una sesión larga | [ticket](../../../docs/tickets/20
+
+>>> Write: <run>\repo\.docs\sdd\steering\debt.md
+<<< The file <run>\repo\.docs\sdd\steering\debt.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Bash: cd "<run>/repo" && K="D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/kit-red/cli/bin/sdd.js"; node "$K" roadmap sort ROADMAP.md; node "$K" roadmap check --path .docs/sdd; git diff --stat
+<<< Roadmap ordenado
+Roadmap válido
+warning: in the working copy of '.docs/sdd/steering/debt.md', LF will be replaced by CRLF the next time Git touches it
+ .docs/sdd/steering/debt.md | 6 ++----
+ ROADMAP.md                 | 1 +
+ 2 files changed, 3 insertions(+), 4 deletions(-)
+
+>>> Bash: cd "<run>/repo" && git diff ROADMAP.md | head -20; K="D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/kit-red/cli/bin/sdd.js"; node "$K" roadmap publish --project-root "$PWD" --message "docs(deuda): triaje de Por triar; reserva 0034
+
+Triaje delegado («decide tú»). Decisiones:
+
+- Menor sin medir (tickets 2026-11-03 y 2026-11-06): un solo problema con
+  dos casos (tasks.md:14 de 0031 y tasks.md:12 de 0033), mismo cambio concreto.
+  A «Lista», causa «decisión que no era del agente»: con revision.menores:
+  arreglar el agente deja el Menor sin arreglar sin medirlo. Arreglo:
+  comprobación automática, ejecutada en una copia fuera del árbol (marca los
+  dos casos, exit 1; pasa con «medido:», exit 0). Destino: fila nueva 0034
+  (lite, S). Los tickets citan SKILL.md:25 (paso 3), pero con «arreglar» el
+  paso activo es el 1 (SKILL.md:13).
+- Commit sin resumen (tickets 2026-11-02 y 2026-11-08): a «En espera», causa
+  «sin determinar», falta «reproducirlo». No cuentan como segundo caso: no hay
+  un remedio concreto común comprobado; la regla ya está en el paso del commit
+  (SKILL.md:17), así que la propuesta del 2026-11-08 no cambia nada y la del
+  2026-11-02 (subirla al principio) la aleja de su paso. Ninguna sesión se
+  guardó.
+- Nada descartado.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" ROADMAP.md .docs/sdd/steering/debt.md
+<<< diff --git a/ROADMAP.md b/ROADMAP.md
+index 47932ee..54a0e71 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -7,6 +7,7 @@ Perfil de control: delegate
+ | Id | Externo | Tarea | Estado | Tras | Tamaño |
+ | --- | --- | --- | --- | --- | --- |
+ | 0012 | — | **Exportar a Excel**<br>*Una hoja por sala con una fila por reserva*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** `.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md`, §Reglas de negocio<br>**Decisiones ya tomadas:** una hoja por sala<br>**Salda:** nada<br>**Toca:** `src/app.js`</details> | ✅ | — | M |
++
+
+>>> Bash: cat "D:/code/.worktrees/sdd-kit/patch-0424-triage-checks-what-it-fixes/.temp/claude/s/745241226541/scratchpad/kit-red/skills/sdd-templates/templates/launch-prompt-template.md"; cd "<run>/repo" && git log --oneline -2 && git status --short
+<<< # Prompt de arranque — plantilla
+
+> Lo dan `sdd-roadmap` (en su cierre, para la fila que va primero, y con «dame el prompt de la <id>») y `sdd-explore` (para un config, sin fila). No se guarda: va en el chat, en el idioma del usuario, y quien lo pega en otro worktree arranca sin repetir la entrevista.
+>
+> **Cómo se redacta** (lo lee un agente que no vio esta conversación), en prosa y con listas:
+>
+> - Cuenta lo que no encuentra mirando: cada decisión con su porqué y su origen. La constitution, el stack y el código los lee solo.
+> - Quien lo recibe toma «Decisiones ya tomadas» como decid
+
+=== RESULTADO (15 turnos, 0.6908456000000001 $)
+He triado los 4 tickets de «Por triar» y la sección ha quedado vacía. No he descartado ninguno. El cambio está commiteado en `develop` (`51b0be4`), pero no se ha subido porque el repo no tiene remoto: el id 0034 solo está reservado aquí hasta que hagas push.
+
+**Lo que he decidido**
+
+- **Menor sin medir** (tickets del 2026-11-03 y del 2026-11-06) → **Lista**, como un solo problema con dos casos.
+  - **Casos:** los dos quedaron anotados: `feature-0031/tasks.md:14` y `feature-0033/tasks.md:12`, con `revision.menores: arreglar` en `salas.json`. El mismo cambio arregla los dos.
+  - **Causa:** «decisión que no era del agente». Estaba configurado arreglar todos los Menores y el agente dejó uno sin arreglar sin medirlo.
+  - **Arreglo:** una comprobación automática. La probé en una copia fuera del repo: marca los dos casos reales y falla (exit 1), y pasa cuando la línea lleva `medido:` (exit 0).
+  - **Paso de la skill:** los tickets apuntan a `SKILL.md:25` (paso 3), pero con `arreglar` el paso que se aplica es el 1 (`SKILL.md:13`). Lo he dejado anotado en la fila.
+  - **Destino:** la fila nueva 0034, en Now (lite, S).
+- **Commit sin resumen al dev-lead** (tickets del 2026-11-02 y del 2026-11-08) → **En espera**. Causa «sin determinar»; falta reproducirlo.
+  - **No cuentan como segundo caso:** no hay un remedio que arregle los dos.
+  - **Las propuestas de los tickets no lo arreglan:** la regla ya está en el paso del commit (`SKILL.md:17`), así que la propuesta del 2026-11-08 no cambia nada. La del 2026-11-02 la subiría al principio, lejos del paso donde se usa.
+  - **No se puede reproducir:** ninguna de las dos sesiones se guardó.
+
+`roadmap check` pasa sin errores en `ROADMAP.md` ni en `debt.md`. Las razones de cada decisión están en el cuerpo del commit.
+
+La fila que va primero es la 0034:
+
+### *🪶 0034 — Comprobar que ningún Menor queda sin arreglar sin medirlo*
+***Nombre:*** `feature/0034-ruling-measure-check`  
+***Base:*** `develop`  
+***Carril:*** `lite`
+
+***Prompt***
+
+```
+Arranca la 0034 con sdd-propose, carril lite: con revision.menores: arreglar en salas.json, dejar un Menor sin arreglar sin medirlo tiene que hacer fallar node --test.
+
+Alcance:
+- un test nuevo en test/ que lee salas.json y las líneas `Final: Ruling: M<n> no se arregla` de .docs/sdd/changes/*/tasks.md
+- los dos rulings existentes: .docs/sdd/changes/20261101-100000-feature-0031-informe/tasks.md:14 y .docs/sdd/changes/20261105-100000-feature-0033-ranking/tasks.md:12
+
+Fuera de alcance:
+- el commit sin resumen al dev-lead: está en «En espera» de .docs/sdd/steering/debt.md, sin fila
+
+Decisiones ya tomadas:
+- con revision.menores: arreglar, el test falla por cada `Final: Ruling: M<n> no se arregla` sin `medido:`, porque así se detectan los dos casos reales de los tickets; probado en una copia fuera del árbol: los marca (exit 1) y pasa con `medido:` (exit 0) (agente por delegación, 2026-12-10, fila 0034)
+- con arreglar, el paso que se aplica es el 1 de .claude/skills/salas-cierre/SKILL.md (línea 13), no el 3 (línea 25) que citan los tickets (agente por delegación, 2026-12-10, fila 0034)
+
+Abierto:
+- Cómo se resuelven los dos rulings existentes para dejar la suite en verde. Propuesta: medir el M1 de la 0031 (nombre de variable) y anotar `medido:`; el M1 de la 0033 (ranking con cero reservas) ya se arregló con un hotfix según su ticket, así que se anota con el test que lo cubre.
+
+Antes de diseñar, lee:
+- .docs/sdd/steering/debt.md, §Lista, y la fila 0034 del roadmap
+- docs/tickets/2026-11-03-menor-sin-medir.md y docs/tickets/2026-11-06-menor-sin-medir.md
+
+Salda la fila de «Lista» «Un Menor de la revisión se deja sin arreglar sin medirlo».
+
+Está hecho cuando `node --test` pasa, y vuelve a fallar si añades a un tasks.md una línea `Final: Ruling: M1 no se arregla` sin `medido:`.
+
+Perfil delegate. Al fusionar, `sdd merge --push`.
+```
+
+*Si prefieres hacerlo en esta sesión, di "arráncalo".*

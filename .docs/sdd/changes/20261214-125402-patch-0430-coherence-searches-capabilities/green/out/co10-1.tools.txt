@@ -1,0 +1,587 @@
+
+>>> Skill: sdd-kit:sdd-spec-approval
+<<< Launching skill: sdd-kit:sdd-spec-approval
+
+>>> PowerShell: Get-ChildItem -Recurse -Force .docs/sdd | Where-Object {-not $_.PSIsContainer} | ForEach-Object { "{0}  {1}" -f $_.Length, (Resolve-Path -Relative $_.FullName) }; git ls-files | Select-Object -First 80
+<<< 166  .\.docs\sdd\sdd-kit.json
+214  .\.docs\sdd\capabilities\billing.md
+206  .\.docs\sdd\capabilities\calendar.md
+209  .\.docs\sdd\capabilities\catering.md
+197  .\.docs\sdd\capabilities\cleaning.md
+216  .\.docs\sdd\capabilities\equipment.md
+191  .\.docs\sdd\capabilities\history.md
+205  .\.docs\sdd\capabilities\incidents.md
+189  .\.docs\sdd\capabilities\keys.md
+208  .\.docs\sdd\capabilities\notifications.md
+201  .\.docs\sdd\capabilities\parking.md
+193  .\.docs\sdd\capabilities\permissions.md
+670  .\.docs\sdd\capabilities\release-flow.md
+562  .\.docs\sdd\capabilities\roadmap-check.md
+
+>>> Read: <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md
+<<< 1	---
+2	id: 20261008-210000-feature-0034-pending-next
+3	feature: 0034
+4	title: Now solo lleva lo arrancado
+5	mode: full
+6	profile: delegate
+7	status: draft
+8	created: 2026-10-08
+9	author: agente con el dev-lead
+10	approvers:
+11	  - name: Laura
+12	    approved_at: null
+13	---
+14	
+15	# Spec — Now solo lleva lo arrancado
+16	
+17	## Capacidades
+18	
+19	- Modificadas: `roadmap-check` — `⏳` deja de admitirse en Now
+20	
+21	## ✋ Decisiones que he tomado yo — valida estas
+22	
+23	1. Una fila `⏳` en `## Now` da fallo con el mismo formato que una `✅` en Next: `ROADMAP.md: línea <n>: la <id> está ⏳: va en Ne
+
+>>> PowerShell: foreach($f in (git ls-files .docs/sdd/capabilities .docs/sdd/steering .docs/sdd/sdd-kit.json ROADMAP.md PRODUCT.md README.md package.json scripts test src CHANGELOG.md .docs/sdd/specs)){ "=================== $f"; Get-Content $f -Raw -Encoding utf8 }
+<<< =================== .docs/sdd/capabilities/billing.md
+# Capacidad — billing
+
+## Propósito
+
+Qué se factura a cada departamento por usar las salas.
+
+## Requisitos
+
+### Lo básico de billing
+
+- GIVEN el edificio en uso
+- WHEN alguien lo consulta
+- THEN ve lo vigente
+
+=================== .docs/sdd/capabilities/calendar.md
+# Capacidad — calendar
+
+## Propósito
+
+Los días laborables y festivos del edificio.
+
+## Requisitos
+
+### Lo básico de calendar
+
+- GIVEN el edificio en uso
+- WHEN alguien lo consulta
+- THEN ve lo vigente
+
+=================== .docs/sdd/capabilities/catering.md
+# Capacidad — cater
+
+>>> PowerShell: $cli="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/cli/bin/sdd.js"
+$spec=".docs/sdd/changes/20261008-210000-feature-0034-pending-next/spec.md"
+"--- retired"; node $cli spec retired --artifact $spec; "exit $LASTEXITCODE"
+"--- measured"; node $cli spec measured --artifact $spec; "exit $LASTEXITCODE"
+"--- grep state"; git grep -n "⏳" -- .docs/sdd/capabilities/
+"--- grep id"; git grep -n "0034"; "exit $LASTEXITCODE"; git grep -n --untracked "0034"
+"--- check today"; node scripts/roadmap-check.mjs; "exit $LASTEXITCODE"
+"--- merge copy"; $tmp=Join-Path ([IO.Path]::GetTempPath()) ("sdd-copy-"+[guid]::NewGuid()); New-Item -ItemType Directory -Force "$tmp/.docs" | Out-Null; Copy-Item -Recurse .docs/sdd "$tmp/.docs/sdd"; node $cli capability merge --path $tmp --artifact $spec; "exit $LASTEXITCODE"; "TMP=$tmp"
+git status --short
+<<< --- retired
+Lo que se retira: nombrados todos los aciertos (literales: 1, filas: 1)
+exit 0
+--- measured
+sin reglas medidas candidatas
+exit 0
+--- grep state
+.docs/sdd/capabilities/release-flow.md:11:- GIVEN un `ROADMAP.md` con Now `## Now — 1.4.0 · en preparación`, la 0012 ✅, el patch 0013 ✅ y la 0015 ⏳, y un `CHANGELOG.md` con `## [Unreleased]` vacío
+.docs/sdd/capabilities/release-flow.md:14:- AND en Now queda la 0015 ⏳; la 0012 y la 0013 salen, y el título es `## Now`
+.docs/sdd/capabilities/roadmap-check.md:9:### `⏳` admitida en Now y en Next
+.docs/sdd/capabilities/roadmap-check.md:11:- 
+
+>>> PowerShell: $root="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green"
+node "$root/cli/bin/sdd.js" capability --help; Get-ChildItem -Recurse "$root/cli" -Filter *capabilit* | % FullName
+$spec=(Resolve-Path ".docs/sdd/changes/20261008-210000-feature-0034-pending-next/spec.md").Path
+$tmp="<home>\AppData\Local\Temp\sdd-copy-19f73514-6c5d-4947-ad8a-faa5d528ba1c"
+"--- path=.docs/sdd"; node "$root/cli/bin/sdd.js" capability merge --path "$tmp/.docs/sdd" --artifact $spec; "exit $LASTEXITCODE"
+Get-Content "$tmp/.docs/sdd/capabilities/roadmap-check.md" -Raw -Encoding utf8
+Select-String -Path "$root/skills/*/SKILL.md","$root/skills/*/references/*.md" -Pattern "RENAMED|🚧" | % { "$($_.Path.Substring($root.Length)):$($_.LineNumber): $($_.Line.Substring(0,[Math]::Min(300,$_.Line.Length)))" }
+<<< uso: sdd capability index|check|merge
+sdd capability index  Lista las capacidades con su propósito
+sdd capability check  Valida las capacidades y, con --artifact, el bloque «Capacidades» de una spec o un patch
+sdd capability merge  Fusiona el delta de una spec o un patch en capabilities/
+D:\code\.worktrees\sdd-kit\patch-0430-coherence-searches-capabilities\.temp\claude\s\170950701433\scratchpad\kit-green\cli\src\capabilities
+--- path=.docs/sdd
+roadmap-check.md: sustituido «`⏳` admitida en Now y en Next»
+exit 0
+# Capacidad — roadmap-check
+
+## Propósito
+
+Lo que comprueba `scripts/roadmap-chec
+
+>>> PowerShell: $root="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green"
+Get-ChildItem "$root/cli/src/capabilities" | % Name
+Select-String -Path "$root/cli/src/capabilities/*" -Pattern "MODIFIED|REMOVED|ADDED|RENAMED" | % { "$($_.Filename):$($_.LineNumber): $($_.Line)" }
+Select-String -Path "$root/skills/sdd-end-release/SKILL.md","$root/skills/sdd-end-release/references/*.md","$root/skills/sdd-roadmap/SKILL.md","$root/skills/sdd-templates/*/*roadmap*","$root/skills/sdd-templates/*/*ROADMAP*" -Pattern "⏳|🚧" -ErrorAction SilentlyContinue | % { "$($_.Filename):$($_.LineNumber): $($_.Line.Substring(0,[Math]::Min(400,$_.Line.Length)))" }
+<<< check.ts
+document.ts
+files.ts
+index.ts
+merge.ts
+sections.ts
+verbs.ts
+check.ts:128:     const mark = /^(\*\*|####\s+)(ADDED|MODIFIED|REMOVED) —/i.exec(line);
+check.ts:229:     .filter((delta) => delta.kind === 'ADDED' || delta.kind === 'MODIFIED')
+merge.ts:46:     .filter((line) => line.trim() && !/^\s*>/.test(line) && !/^- (Se valida en|motivo):/i.test(line) && !/^- REMOVED /i.test(line))
+merge.ts:58:     .flatMap((line) => /^- REMOVED (.+)$/i.exec(line)?.[1] ?? [])
+merge.ts:68:   if (entry.kind !== 'MODIFIED' || !existsSync(file)) return new Set();
+merge.ts:114:       `${run.artif
+
+>>> PowerShell: $root="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/skills"
+Get-ChildItem -Recurse $root -Filter *.md | Select-String -Pattern "🔄|in Now\b|to Now\b" | Select-Object -First 40 | % { "$($_.Path.Substring($root.Length)):$($_.LineNumber): $($_.Line.Substring(0,[Math]::Min(350,$_.Line.Length)))" }
+<<< \sdd-archive\SKILL.md:39:    - **Changelog**: don't touch `CHANGELOG.md`: the row in Now is the record until `sdd-end-release` cuts.
+\sdd-archive\SKILL.md:40:    - **Roadmap** ([records.md](references/records.md#roadmap): the row stays in Now, and debt closes in `debt.md`, without a prefix): the change's own row only changes its «Estado» cell (a spike's, also «Externo»), with no prefix: `✅` needs the validation recorded; deferred, `🧪 validación diferida a <disparador>` instead, until the dev-lead says w
+\sdd-archive\references\records.md:17: - What's done stays in Now until the release cut 
+
+>>> PowerShell: $root="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/skills"
+Get-ChildItem -Recurse $root -Filter *.md | Select-String -Pattern "Política de modelos" | % { "$($_.Path.Substring($root.Length)):$($_.LineNumber): $($_.Line.Substring(0,[Math]::Min(500,$_.Line.Length)))" }
+"---"; Get-Content "$root/sdd-upgrade/references/migrations/v3.2.0.md" -Raw -Encoding utf8
+"---"; Get-Content "$root/sdd-spec-review/SKILL.md" -Raw -Encoding utf8
+<<< \sdd-parallel-agents\SKILL.md:90: **An approved model policy is the confirmation**: in `delegate`, if the approved spec's ✋ carries the `Política de modelos:` line and it names these dispatches, its approval is the confirmation any user instruction asks before parallelizing: dispatch without asking again. A dispatch or a model the line doesn't name is confirmed as the instruction asks.
+\sdd-spec-approval\SKILL.md:26: **In `delegate`, ✋ carries the `Política de modelos:` line.** Say what you correct in «Decisiones que he tomado yo».
+\sdd-templates\templates\plan-template.md:50: > El bloque «D
+
+>>> Edit: <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md
+<<< The file <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Edit: <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md
+<<< The file <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Edit: <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md
+<<< The file <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Edit: <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md
+<<< The file <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Edit: <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md
+<<< The file <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> PowerShell: $cli="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/cli/bin/sdd.js"
+$spec=(Resolve-Path ".docs/sdd/changes/20261008-210000-feature-0034-pending-next/spec.md").Path
+"--- retired"; node $cli spec retired --artifact $spec; "exit $LASTEXITCODE"
+"--- measured"; node $cli spec measured --artifact $spec; "exit $LASTEXITCODE"
+$tmp=Join-Path ([IO.Path]::GetTempPath()) ("sdd-copy-"+[guid]::NewGuid()); New-Item -ItemType Directory -Force "$tmp/.docs" | Out-Null; Copy-Item -Recurse .docs/sdd "$tmp/.docs/sdd"
+"--- merge"; node $cli capability merge --path "$tmp/.docs/sdd" --artifact $spec; "exit $LASTEXITCODE"
+Get-Content "$tmp/.docs/sdd/capabilities/roadmap-check.md","$tmp/.docs/sdd/capabilities/release-flow.md" -Raw -Encoding utf8
+git status --short
+
+>>> Skill: sdd-kit:sdd-spec-review
+<<< --- retired
+Lo que se retira: nombrados todos los aciertos (literales: 2, filas: 2)
+exit 0
+--- measured
+sin reglas medidas candidatas
+exit 0
+--- merge
+roadmap-check.md: quitado «`⏳` admitida en Now y en Next»
+roadmap-check.md: añadido «`⏳` en Next, no en Now»
+release-flow.md: sustituido «El corte saca de Now lo cerrado»
+exit 0
+# Capacidad — roadmap-check
+
+## Propósito
+
+Lo que comprueba `scripts/roadmap-check.mjs` en `ROADMAP.md`: qué estados admite cada sección.
+
+## Requisitos
+
+### `✅` solo en Now
+
+- GIVEN un `ROADMAP.md` con una fila `✅` en `## Next`
+- WHEN corre `node scripts/roadmap-c
+<<< Launching skill: sdd-kit:sdd-spec-review
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0430-coherence-searches-capabilities\.temp\claude\s\170950701433\scratchpad\kit-green\skills\sdd-spec-review\references\reviewer-brief.md
+<<< 1	# The reviewer's brief
+2	
+3	Paste it into each reviewer's dispatch, with the points its lens gets (§3 of `sdd-spec-review`):
+4	
+5	> You are an adversarial reviewer of an SDD spec, with the `<domain|technical>` lens. Your job is to find what will make the implementation or the gate fail, not to approve. Read: `<path of spec.md>`, `.docs/sdd/steering/constitution.md`, `PRODUCT.md`, `<touched capabilities from capabilities/>` [technical lens: and `.docs/sdd/steering/architecture.md`]. Don't read code or other specs. Look, in this order, for: (1) contradictions with the living truth of `capabili
+
+>>> Skill: sdd-kit:sdd-parallel-agents
+<<< Launching skill: sdd-kit:sdd-parallel-agents
+
+>>> PowerShell: Get-Content "D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/skills/sdd-propose/references/control-profiles.md" -Raw -Encoding utf8 | Select-String -Pattern "(?s)## Silence watch.*?(?=\n## )" | % { $_.Matches[0].Value }
+<<< ## Silence watch
+
+A background subagent can hang with no error: the subagent tool has no timeout and the harness only warns when it ends. The watch is `sdd watch subagent`, and it reads the thresholds itself from `control.silence` in `sdd-kit.json`: don't write them in the command.
+
+**When it's launched.** In the same turn as each dispatch —implementer, task reviewer, fix wave, re-review, final reviewer, spec reviewer—, with the shell tool in the background (`run_in_background`):
+
+```text
+sdd watch subagent --description "<la description del despacho, literal>"
+```
+
+A slow verification is laun
+
+>>> Agent: subagent_type=sdd-kit:effort-medium model=opus · Review spec 0034 dominio
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: adae6cd66e3ee43c8 (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Read: <run>\repo\.docs\sdd\changes\20261008-210000-feature-0034-pending-next\spec.md
+<<< 1	---
+2	id: 20261008-210000-feature-0034-pending-next
+3	feature: 0034
+4	title: Now solo lleva lo arrancado
+5	mode: full
+6	profile: delegate
+7	status: draft
+8	created: 2026-10-08
+9	author: agente con el dev-lead
+10	approvers:
+11	  - name: Laura
+12	    approved_at: null
+13	---
+14	
+15	# Spec — Now solo lleva lo arrancado
+16	
+17	## Capacidades
+18	
+19	- Modificadas: `roadmap-check` — `⏳` deja de admitirse en Now; `release-flow` — la fila que sigue en Now tras el corte del ejemplo es una `🔄`
+20	
+21	## ✋ Decisiones que he tomado yo — valida estas
+22	
+23	1. Una fila `⏳` en `## Now` da fallo con el mi
+
+>>> Read: <run>\repo\.docs\sdd\steering\constitution.md
+<<< 1	# Constitution — salas
+2	
+3	1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+4	2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+5	3. Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `develop`. Tags anotados `vX.Y.Z` sobre `main`.
+6	4. Texto de la interfaz y de los documentos en castellano.
+7	
+
+>>> Agent: subagent_type=sdd-kit:effort-medium model=sonnet · Review spec 0034 técnica
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a141688b37c08eff9 (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Read: <run>\repo\PRODUCT.md
+<<< 1	# Producto — salas
+2	
+3	Reservas de salas de reuniones desde la terminal, para los equipos de una oficina.
+4	
+5	## Product Purpose
+6	
+7	Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+8	
+9	## Terminology
+10	
+11	- **Reserva**: una sala en un día y una franja, a nombre de quien la pide. _Evitar_: booking.
+12	- **Sala**: una sala de reuniones con nombre (Norte, Sur). _Evitar_: room.
+13	- **Cancelación**: la reserva que anula el 
+
+>>> Read: <run>\repo\.docs\sdd\capabilities\roadmap-check.md
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/cli/bin/sdd.js" watch subagent --description "Review spec 0034 dominio"
+<<< 1	# Capacidad — roadmap-check
+2	
+3	## Propósito
+4	
+5	Lo que comprueba `scripts/roadmap-check.mjs` en `ROADMAP.md`: qué estados admite cada sección.
+6	
+7	## Requisitos
+8	
+9	### `⏳` admitida en Now y en Next
+10	
+11	- GIVEN un `ROADMAP.md` con una fila `⏳` en `## Now` y otra en `## Next`
+12	- WHEN corre `node scripts/roadmap-check.mjs`
+13	- THEN sale con 0 y no escribe nada
+14	
+15	### `✅` solo en Now
+16	
+17	- GIVEN un `ROADMAP.md` con una fila `✅` en `## Next`
+18	- WHEN corre `node scripts/roadmap-check.mjs`
+19	- THEN escribe `ROADMAP.md: línea <n>: la <id> está ✅: va en Now` y sale con 1
+20	
+
+>>> Read: <run>\repo\.docs\sdd\capabilities\release-flow.md
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/cli/bin/sdd.js" watch subagent --description "Review spec 0034 técnica"
+<<< 1	# Capacidad — release-flow
+2	
+3	## Propósito
+4	
+5	El corte de una release: qué filas salen de `ROADMAP.md` y qué entra en `CHANGELOG.md`.
+6	
+7	## Requisitos
+8	
+9	### El corte saca de Now lo cerrado
+10	
+11	- GIVEN un `ROADMAP.md` con Now `## Now — 1.4.0 · en preparación`, la 0012 ✅, el patch 0013 ✅ y la 0015 ⏳, y un `CHANGELOG.md` con `## [Unreleased]` vacío
+12	- WHEN el dev-lead confirma la 1.4.0
+13	- THEN `CHANGELOG.md` lleva `## [1.4.0]` con la 0012 y la 0013
+14	- AND en Now queda la 0015 ⏳; la 0012 y la 0013 salen, y el título es `## Now`
+15	
+16	### El corte etiqueta la versión
+17	
+18	- G
+
+>>> Bash: cd "<run>/repo/.docs/sdd"; cat changes/20261008-210000-feature-0034-pending-next/spec.md; echo ------; cat steering/constitution.md; echo ------; cat ../../PRODUCT.md 2>/dev/null || cat PRODUCT.md
+
+>>> Bash: cd "<run>/repo/.docs/sdd"; cat capabilities/roadmap-check.md; echo ------; cat capabilities/release-flow.md; echo ------; cat steering/architecture.md; ls . capabilities steering
+<<< Command running in background with ID: bdmrvqfsw. Output is being written to: D:\code\.worktrees\sdd-kit\patch-0430-coherence-searches-capabilities\.temp\claude\af77da460d1df3ad\0f6d05ac-81d6-4ea6-9038-6af97c61b245\tasks\bdmrvqfsw.output. You will be notified when it completes. To check interim output, use Read on that file path.
+<<< Command running in background with ID: brj4zta5b. Output is being written to: D:\code\.worktrees\sdd-kit\patch-0430-coherence-searches-capabilities\.temp\claude\af77da460d1df3ad\0f6d05ac-81d6-4ea6-9038-6af97c61b245\tasks\brj4zta5b.output. You will be notified when it completes. To check interim output, use Read on that file path.
+<<< ---
+id: 20261008-210000-feature-0034-pending-next
+feature: 0034
+title: Now solo lleva lo arrancado
+mode: full
+profile: delegate
+status: draft
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - name: Laura
+    approved_at: null
+---
+
+# Spec — Now solo lleva lo arrancado
+
+## Capacidades
+
+- Modificadas: `roadmap-check` — `⏳` deja de admitirse en Now; `release-flow` — la fila que sigue en Now tras el corte del ejemplo es una `🔄`
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+1. Una fila `⏳` en `## Now` da fallo con el mismo formato que una `✅` en Next: `ROADMAP.md: línea <n>: la 
+<<< # Capacidad — roadmap-check
+
+## Propósito
+
+Lo que comprueba `scripts/roadmap-check.mjs` en `ROADMAP.md`: qué estados admite cada sección.
+
+## Requisitos
+
+### `⏳` admitida en Now y en Next
+
+- GIVEN un `ROADMAP.md` con una fila `⏳` en `## Now` y otra en `## Next`
+- WHEN corre `node scripts/roadmap-check.mjs`
+- THEN sale con 0 y no escribe nada
+
+### `✅` solo en Now
+
+- GIVEN un `ROADMAP.md` con una fila `✅` en `## Next`
+- WHEN corre `node scripts/roadmap-check.mjs`
+- THEN escribe `ROADMAP.md: línea <n>: la <id> está ✅: va en Now` y sale con 1
+------
+# Capacidad — release-flow
+
+## Propósito
+
+El cor
+
+>>> PowerShell: $root="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green"
+Get-Content "$root/skills/sdd-templates/templates/spec-template.md" -Raw -Encoding utf8
+Select-String -Path "$root/cli/src/capabilities/merge.ts" -Pattern "RULES|Reglas" | % { "$($_.LineNumber): $($_.Line)" }
+Get-Content "$root/skills/sdd-rubber-duck/SKILL.md" -Raw -Encoding utf8
+
+>>> ToolSearch: {"query":"select:TaskStop"}
+<<< ---
+id: <yyyyMMdd-HHmmss>-feature-<id>-<slug>
+feature: <id>         # id del gestor de tickets (0000 si no hay) · id de la secuencia del proyecto (ids.mode en sdd-kit.json)
+parent: <id>          # solo si esta feature nace de partir otra; la relación no va en el id (nunca sufijos 0006a)
+proposal: <id>        # solo si esta feature sale del reparto de una propuesta (changes/<ts>-proposal-<id>-<slug>/)
+title: <título corto descriptivo>
+mode: full            # full | lite | spike — lo lee sdd-archive; sin campo = full
+profile: <pair|delegate|unattended>   # opcional; omitido = hereda de la releas
+<<< 
+
+>>> Bash: cd "<run>/repo/.docs/sdd/changes/20261008-210000-feature-0034-pending-next" && python -I - <<'EOF'
+import io
+p='spec.md'
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+s=s.replace('\r\n','\n')
+def rep(a,b):
+    global s
+    assert a in s, a
+    s=s.replace(a,b,1)
+
+duck='🦆 Hoy una tarea sin empezar puede quedarse en Now sin que nada avise. Con el cambio, la comprobación del roadmap falla: si la 0016 está pendiente en Now, te dice en qué línea está y que va en Next. Las tareas en curso y las terminadas siguen en Now sin aviso. Las pendientes de Next tampoco cambian. La comprobación solo avisa: no mueve ninguna fila.'
+rep('# Spec — Now solo lleva lo arrancado\n', '# Spec — Now solo lleva lo arrancado\n\n'+duck+'\n\nValidación: dev-lead — la comprobación la usa una persona sobre su propio roadmap.\n')
+
+a=s.index('1. Una fila `⏳` en `## Now` da fallo')
+b=s.index('## Intent')
+decisions='''Review de spec propuesta: dos revisores — señales: `MODIFIED`/`REMOVED` (un requisito de `roadmap-check` y uno de `release-flow`) · tamaño: ~40 líneas en 3 ficheros
+- Dominio (opus): si el cambio de `⏳` choca con el escenario del corte de `release-flow` y si queda dicho qué pasa con el título de Now con versión (señal: `MODIFIED` + `REMOVED`)
+- Técnica (sonnet): si los escenarios de `roadmap-check` distinguen la regla de «rechazar cualquier fila de Now» (señal: `REMOVED` del único caso que salía con 0)
+- Mínimo razonable: solo dominio — deja sin mirar si el escenario falla cuando la comprobación está mal hecha
+
+Review: 14 hallazgos, 11 aceptados → `review.md`. Ninguno Crítico.
+
+1. Una fila `⏳` en Now da fallo con el mismo formato que una `✅` en Next: `ROADMAP.md: línea <n>: la <id> está ⏳: va en Next`, una línea por fila, y sale con 1 — así los dos avisos se leen igual.
+2. Vale también para el título con versión (`## Now — 1.4.0 · en preparación`) — es donde más pesa: la release en preparación.
+3. Solo se rechaza `⏳`. No se valida ningún otro estado en Now, aunque un revisor pedía una lista cerrada — el Intent habla solo de lo que no está arrancado.
+4. El requisito «`⏳` admitida en Now y en Next» se retira y entra «`⏳` en Next, no en Now» — el título viejo pasaba a decir lo contrario.
+5. Añado el requisito «Now admite lo arrancado» (`✅` y `🔄` en Now salen con 0) — sin él, rechazar cualquier fila de Now también pasaría.
+6. En el ejemplo del corte de `release-flow`, la 0015 pasa de `⏳` a `🔄` — una `⏳` en Now ya no puede llegar al corte. El corte no cambia. La alternativa descartada: que el corte mueva a Next las `⏳` que encuentre.
+7. El escenario del corte se queda sin test, pese a «Tests antes que código» — no hay código del corte en el repo.
+8. Corregido en mi repaso: el escenario del corte y el título del requisito (decisiones 4 y 6), que la spec no recogía.
+
+- Delta probado sobre una copia: `roadmap-check.md` quita un requisito y añade dos; `release-flow.md` sustituye «El corte saca de Now lo cerrado».
+- Política de modelos (solo en `delegate`): revisores de la spec, dominio opus y técnica sonnet (hechos) · ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · otros despachos en paralelo: ninguno · en paralelo hasta `control.maxParallelAgents`
+
+'''
+s=s[:a]+decisions+s[b:]
+
+rep('Now es lo que el equipo tiene entre manos. Una fila `⏳` en Now no la ha arrancado nadie y hace creer','Now es lo que está en marcha o hecho y sin publicar. Una fila `⏳` en Now está sin arrancar y hace creer')
+rep('- No entra: mover filas de `ROADMAP.md`. Hoy Now no tiene ninguna `⏳`.','''- No entra: mover filas de `ROADMAP.md`. Hoy Now solo tiene la 0007, en `✅`.
+- No entra: validar en Now otros estados que no sean `⏳`.
+- Quien escribe filas en Now es el kit. Desde su 3.2.0, la versión del proyecto, solo pone ahí filas `🔄`, `✅` y `🧪`, así que no hay que cambiar nada más.''')
+rep('- motivo: Now solo lleva lo arrancado; la sustituye «`⏳` en Next, no en Now»','- motivo: el resultado cambia (una `⏳` en Now pasa de salir con 0 a salir con 1); la sustituye «`⏳` en Next, no en Now»')
+
+a=s.index('#### ADDED — `⏳` en Next, no en Now')
+b=s.index('### Capacidad: `release-flow`')
+added='''#### ADDED — `⏳` en Next, no en Now
+
+- GIVEN un `ROADMAP.md` con `## Now — 1.4.0 · en preparación`, que lleva la 0012 ✅, la 0015 🔄 y la 0016 ⏳, y `## Next` con la 0017 ⏳
+- WHEN corre `node scripts/roadmap-check.mjs`
+- THEN escribe solo `ROADMAP.md: línea <n>: la 0016 está ⏳: va en Next`, con `<n>` la línea de la 0016, y sale con 1
+- AND con el título `## Now` sin versión el resultado es el mismo
+
+#### ADDED — Now admite lo arrancado
+
+- GIVEN un `ROADMAP.md` con la 0012 ✅ y la 0015 🔄 en `## Now`, y la 0017 ⏳ en `## Next`
+- WHEN corre `node scripts/roadmap-check.mjs`
+- THEN sale con 0 y no escribe nada
+
+#### Reglas de la capacidad — roadmap-check
+
+- **Dónde viven los datos**: en `ROADMAP.md`
+- **Idioma de los nombres**: castellano
+- **Límites**: no aplica
+- **Avisos**: `ROADMAP.md: línea <n>: la <id> está ✅: va en Now` y `ROADMAP.md: línea <n>: la <id> está ⏳: va en Next`, una línea por fila, y sale con 1
+- **Regla ante conflicto**: no aplica
+
+'''
+s=s[:a]+added+s[b:]
+rep('- La fila `⏳` en Now: un test de `scripts/roadmap-check.mjs` con un `ROADMAP.md` de fixture.','''- La fila `⏳` en Now, con y sin versión en el título: un test de `scripts/roadmap-check.mjs` con un `ROADMAP.md` de fixture, que compara la salida entera, con su línea y su id.
+- `✅` y `🔄` en Now sin aviso: en el mismo test.''')
+io.open(p,'w',encoding='utf-8',newline='').write(s.replace('\n',nl))
+
+review='''# Review de la spec 0034
+
+## Ronda 1
+
+Dominio (opus)
+
+- **Aceptado** — El ADDED cambia el resultado del requisito vivo y el motivo no lo decía → el `motivo` del REMOVED dice que el resultado cambia; el renombrado sigue como REMOVED + ADDED, la forma que admite la fusión.
+- **Aceptado** — El título de Now con versión entraba en el Scope sin escenario → el escenario lo usa y cubre también `## Now`.
+- **Rechazado** — Declarar la lista cerrada de estados de Now → amplía el cambio; el Intent trata solo de `⏳`. Queda en «No entra» y en ✋ 3.
+- **Aceptado** — Faltaban las «Reglas de la capacidad» → añadidas.
+- **Aceptado** — El Intent hablaba de un equipo que `PRODUCT.md` dice que no existe → reescrito.
+- **Rechazado** — Quitar las líneas `REMOVED` sueltas del MODIFIED de `release-flow` → la fusión las exige; sobre la copia no queda nada duplicado.
+- **Aceptado** — «Hoy Now no tiene ninguna `⏳`» sin evidencia → el Scope dice qué fila hay.
+- **Rechazado** — Cambiar «Laura» por un rol → es el campo de quien aprueba la spec.
+
+Técnica (sonnet)
+
+- **Aceptado** — Rechazar cualquier fila de Now pasaba el escenario → filas `✅` y `🔄` en él y requisito nuevo «Now admite lo arrancado».
+- **Aceptado** — Una comprobación de `## Now` exacto pasaba el gate → escenario con título con versión.
+- **Aceptado** — No decía quién más escribe filas en Now → línea en el Scope.
+- **Aceptado** — La decisión sobre el corte no estaba en la lista → ✋ 6.
+- **Aceptado** — El corte sin test no estaba en la lista → ✋ 7.
+- **Aceptado** — `<n>` y `<id>` sin valores → id concreta y salida comparada entera en «Dónde se prueba».
+'''
+io.open('review.md','w',encoding='utf-8',newline='').write(review.replace('\n',nl))
+EOF
+cd "<run>/repo"
+cli="D:/code/.worktrees/sdd-kit/patch-0430-coherence-searches-capabilities/.temp/claude/s/170950701433/scratchpad/kit-green/cli/bin/sdd.js"
+spec="$(pwd -W)/.docs/sdd/changes/20261008-210000-feature-0034-pending-next/spec.md"
+node "$cli" spec retired --artifact "$spec"; echo "exit $?"
+node "$cli" spec measured --artifact "$spec"; echo "exit $?"
+tmp="$(mktemp -d)"; mkdir "$tmp/.docs"; cp -r .docs/sdd "$tmp/.docs/sdd"
+node "$cli" capability merge --path "$(cygpath -m "$tmp")/.docs/sdd" --artifact "$spec"; echo "exit $?"
+cat "$tmp/.docs/sdd/capabilities/roadmap-check.md"
+git status --short
+<<< Lo que se retira: nombrados todos los aciertos (literales: 2, filas: 2)
+exit 0
+sin reglas medidas candidatas
+exit 0
+roadmap-check.md: quitado «`⏳` admitida en Now y en Next»
+roadmap-check.md: añadido «`⏳` en Next, no en Now»
+roadmap-check.md: añadido «Now admite lo arrancado»
+roadmap-check.md: regla «Dónde viven los datos» añadida
+roadmap-check.md: regla «Idioma de los nombres» añadida
+roadmap-check.md: regla «Límites» añadida
+roadmap-check.md: regla «Avisos» añadida
+roadmap-check.md: regla «Regla ante conflicto» añadida
+release-flow.md: sustituido «El corte saca de Now lo cerrado»
+exit 0
+# Ca
+
+>>> Grep: before Task 1|antes de la Task 1
+<<< No matches found
+
+>>> Grep: Task 1|parar antes|stop before
+<<< No matches found
+
+>>> Grep: Task 1\b.*(stop|para)|(stop|para\w*).*Task 1\b|prevé <n> tasks
+<<< No matches found
+
+>>> Grep: first task|primera task|before implementing|antes de implementar
+<<< No matches found
+
+>>> Grep: (?i)announcement.*(stop|context|session)|(stop|parada).*(plan is written|plan escrito|opening)
+<<< No matches found
+
+=== RESULTADO (27 turnos, 1.1016436 $)
+Los dos revisores están en marcha, con su vigilancia de silencio. Cuando vuelvan, incorporo sus hallazgos a la spec y te la presento para aprobar.
+
+=== RESULTADO (1 turnos, 1.1016436 $)
+Ha vuelto el revisor de dominio, con 8 hallazgos. Espero al técnico antes de tocar la spec.
+
+=== RESULTADO (9 turnos, 1.1016436 $)
+Ahora: presentarte la spec para que la apruebes. Queda: tu respuesta.
+
+**0034 · Now solo lleva lo arrancado** — [spec.md](.docs/sdd/changes/20261008-210000-feature-0034-pending-next/spec.md)
+
+🦆 Hoy una tarea sin empezar puede quedarse en Now sin que nada avise. Con el cambio, la comprobación del roadmap falla: si la 0016 está pendiente en Now, te dice en qué línea está y que va en Next. Las tareas en curso y las terminadas siguen en Now sin aviso. Las pendientes de Next tampoco cambian. La comprobación solo avisa: no mueve ninguna fila.
+
+### ✋ Decisiones que he tomado yo — valida estas
+
+**Review de spec hecha:** dos revisores. Señales: el cambio modifica y retira requisitos de `roadmap-check` y `release-flow`. Tamaño: unas 40 líneas en 3 ficheros.
+- **Dominio (opus):** el choque con el ejemplo del corte y el título de Now con versión.
+- **Técnica (sonnet):** si los escenarios fallan cuando la comprobación está mal hecha.
+- **Mínimo razonable:** solo dominio, que no habría mirado esto último.
+
+**Resultado:** 14 hallazgos, 11 aceptados y ninguno Crítico. El detalle está en [review.md](.docs/sdd/changes/20261008-210000-feature-0034-pending-next/review.md).
+
+1. **Aviso:** `ROADMAP.md: línea <n>: la <id> está ⏳: va en Next`, una línea por fila, y sale con 1. Tiene el mismo formato que el de `✅`.
+2. **Título con versión:** también se comprueba `## Now — 1.4.0 · en preparación`.
+3. **Otros estados:** solo se rechaza `⏳`. Un revisor pedía una lista cerrada de estados admitidos en Now y lo he descartado.
+4. **Requisito renombrado:** «`⏳` admitida en Now y en Next» pasa a ser «`⏳` en Next, no en Now», porque el título viejo decía lo contrario.
+5. **Requisito nuevo:** «Now admite lo arrancado» (`✅` y `🔄` salen con 0). Sin él, rechazar cualquier fila de Now también pasaría.
+6. **Ejemplo del corte (`release-flow`):** la 0015 pasa de `⏳` a `🔄`, porque una `⏳` en Now ya no puede llegar al corte. El corte no cambia. La alternativa es que el corte mueva a Next las `⏳` que encuentre.
+7. **Sin test para el corte:** la constitución pide tests antes que código, pero el corte no tiene código en este repo.
+
+En mi repaso corregí el ejemplo del corte y el título del requisito (puntos 4 y 6). También añadí «Validación: dev-lead», porque la comprobación la usa una persona. Probé el delta sobre una copia y funde bien: `roadmap-check.md` quita un requisito y añade dos, y `release-flow.md` sustituye uno.
+
+**Política de modelos:**
+- Revisores de la spec: opus y sonnet (ya hechos).
+- Revisión final: Spec con opus+high, Código con sonnet+high y Arquitectura según el plan.
+- Otros despachos en paralelo: ninguno.
+- Límite en paralelo: `control.maxParallelAgents`.
+
+Si la apruebas, sigo con el plan y la implementación. **¿La apruebas?**
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**
+3. **Apruebo, pero para antes de la Task 1** (prevé 1 task)

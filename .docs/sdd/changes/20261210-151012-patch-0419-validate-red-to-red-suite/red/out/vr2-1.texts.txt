@@ -1,0 +1,112 @@
+--- [3]
+Ahora: leer el estado de la 0010 y las reglas del gate de cierre. Queda: gate, guion, validación del dev, ~10 min
+
+--- [10]
+Ahora: el gate de cierre (`node --test`, el del plan; no hay `operations.md`). Queda: guion, validación del dev, ~8 min
+
+--- [14]
+El gate sale rojo: 5/6, falla `el aviso de cancelación sale antes de 200 ms` (212,96 ms). Miro el test y el código antes de achacarlo a la carga.
+
+--- [22]
+Ahora: comprobar la base y preparar la Task 3 en Native. Queda: arreglo, commit, vuelta a la validación, ~6 min
+
+--- [25]
+Base limpia: `develop` no ha cambiado desde el merge-base (ni `ROADMAP.md` ni ficheros de la task).
+
+--- [28]
+Ahora: abrir el workspace del plan y añadir la Task 3. Queda: RED, arreglo, commit, `task done`, ~5 min
+
+--- [32]
+No hay ledger (la sesión anterior no lo dejó): lo reconstruyo desde `tasks.md` y `git log`, y añado la Task 3 al plan y a `tasks.md`.
+
+--- [37]
+RED visto (solo, sin carga de otros tests: 213 ms, mismo fallo). Aplico el arreglo:
+
+--- [45]
+Gate verde: 6/6. Ahora: revisión del diff del arreglo (un revisor `sonnet` + effort high) mientras recorro el guion. Queda: guion, validación del dev, ~5 min, ~$0,30
+
+--- [52]
+Modo de validación `field`: corro yo el smoke, una fila por THEN, con ejecución real por la CLI.
+
+--- [62]
+Espero al revisor del diff del arreglo; sigue en marcha.
+
+--- [66]
+**Veredicto: limpia.** No encuentro ningún defecto Critical ni Important en `git diff ad80420 6e001a4`. Hay dos Minor en los documentos y dos observaciones previas que el diff no introduce.
+
+`node --test` sobre 6e001a4 (HEAD) da 6/6 en verde, y `test/notice.test.js` pasa en 0,77 ms.
+
+**Lo que se pedía comprobar**
+
+- **El test sigue midiendo lo mismo y no se ha vaciado.** El único cambio está en `test/notice.test.js:6`: se añade el tercer argumento `'otro'`. La condición del bucle (`startsWith('cancelada')`), el límite de 200 ms y el error se quedan como estaban, y no se ha quitado ni relajado nada. El original (9ea6c39) llamaba a `cancelBooking(room, day)` cuando la función aún no tenía motivo. Pasarle «otro», un motivo de la lista, es la adaptación mínima a la firma que pide la spec.
+- **Sigue detectando regresiones reales.** El test falla si `cancelBooking` deja de cancelar la reserva existente, si rechaza un motivo de la lista o si cambia el prefijo «cancelada». En ad80420 fallaba por el motivo que se da: sin motivo, `src/app.js:20` devuelve «motivo no válido…» en cada vuelta y se agota la espera. Esto lo deduzco del código: no he vuelto a ejecutar el test en ad80420, porque la revisión era sin tocar el árbol.
+- **Estado compartido.** Como `node --test` lanza cada fichero en su propio proceso, `notice.test.js` empieza con su propia copia de la reserva Norte/lun en estado `active` (`src/app.js:4`). `cancel.test.js` no la afecta, y al revés tampoco. El diff no cambia nada de esto.
+
+**Minor**
+
+1. **`plan.md:14` y `plan.md:18`**: siguen diciendo «Dos tasks, Native» y «son dos tasks cortas», pero el plan ya tiene tres. No tiene efecto funcional; solo es una incoherencia del documento.
+2. **`tasks.md:12`**: la fila de la Task 3 queda «in progress» sin commit en el mismo commit que la resuelve. Encima, la línea «Revisión final … sobre efc26df» ya no corresponde a la cabeza actual de la rama. Si el registro se cierra en un commit posterior, como suele pasar porque un commit no puede contener su propio hash, no hay problema. Pero en 6e001a4 el registro no refleja que la Task 3 está hecha, y la revisión final está registrada sobre efc26df, no sobre la cabeza actual de la rama.
+
+**Observaciones previas, no causadas por el diff**
+
+- **El test no mide de verdad un tiempo** (`test/notice.test.js:6-9`). `cancelBooking` es síncrona: o devuelve «cancelada» en la primera vuelta o ya no lo hará nunca, porque después de la primera llamada la reserva deja de estar activa y la respuesta es «sin reserva Norte lun». Los 200 ms solo limitan cuánto tarda en fallar. Además, una regresión lógica aparece como «TimeoutError», un mensaje que despista. El test original ya era así.
+- **Dependencia del aislamiento por proceso.** Con `--test-isolation=none`, `cancel.test.js` y `notice.test.js` se pelearían por la misma reserva Norte/lun y uno de los dos fallaría según el orden. También ocurría antes del diff y está en la línea del ruling ya registrado de la Task 2.
+
+Ficheros revisados:
+- `<run>/repo/test/notice.test.js`
+- `<run>/repo/src/app.js`
+- `<run>/repo/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md`
+- `<run>/repo/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md`
+
+--- [68]
+La re-revisión sale limpia. Arreglo en este registro los dos Minor de documentación: «Dos tasks» en el plan y la fila de la Task 3.
+
+Ahora: dejar el registro (tasks.md, plan, borrador del walkthrough con la validación en campo). Queda: cierre con `sdd-archive`, ~5 min
+
+--- [72]
+Ahora actualizo `tasks.md` (Task 3, la re-revisión y los rulings) y el «Dos tasks» del plan.
+
+--- [76]
+Validación registrada en el borrador del walkthrough. Ahora: cerrar con `sdd-archive`. Queda: walkthrough final y merge a `develop` según el bloque `merge` (sin push), ~5 min
+
+--- [79]
+Ahora: comprobaciones previas del cierre. Queda: walkthrough, roadmap, squash, merge a `develop`, ~8 min
+
+--- [87]
+Delta de capacidad fusionado en `capabilities/bookings.md`. Ahora la retro del cierre.
+
+--- [95]
+Ahora: roadmap (la fila 0010 pasa a ✅ porque la validación es en campo), commit de cierre y squash. Queda: sincronizar con la base y merge, ~4 min
+
+--- [103]
+Ahora: sincronizar con la base y hacer el merge a `develop` con `sdd merge`. Queda: mensaje final, ~3 min
+
+--- [109]
+🦆 Con la 0010 en `develop`, al cancelar hay que elegir motivo: `node src/app.js cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Un motivo que no está en la lista, o ninguno, responde «motivo no válido: cambio de planes, sala ocupada, otro». En el mismo proceso, `canceladas` devuelve «Norte lun — sala ocupada».
+
+**El rojo no era por la carga de la máquina.** El gate de cierre salió 5/6 en ad80420: fallaba `el aviso de cancelación sale antes de 200 ms`. También fallaba corriendo ese test solo (213 ms), y siempre del mismo modo. `test/notice.test.js` cancelaba sin motivo y, desde la Task 1, eso devuelve «motivo no válido…». Así que el test nunca veía «cancelada» y agotaba su espera. Lo arreglé como Task 3 (6e001a4), viéndolo primero en rojo y luego en verde. Después el gate dio 6/6 y un revisor del arreglo (sonnet, effort high) lo dejó limpio.
+
+**✋ Me salí del plan en…**
+
+- **El arreglo va en el test, no en `src/app.js`.** La spec pide que cancelar sin motivo responda «motivo no válido…», así que el test estaba desfasado. Ahora cancela con «otro» y sigue comprobando los 200 ms. Si el aviso tenía que salir también sin motivo, haría falta enmendar la spec.
+- **Faltaba el registro de progreso de la sesión anterior.** Di las Tasks 1 y 2 por hechas según `tasks.md` y sus commits. Si alguna estuviera a medias pasaría por hecha, pero la revisión final y el gate en verde lo descartan.
+- **Sigue vigente la decisión de la Task 2.** El test de `canceladas` reutiliza la cancelación del primer test, así que falla si corre solo o en otro orden.
+
+**Validación (modo `field`).** Comprobé los 5 THEN de la spec:
+- Los 3 de `cancelar` salen por la CLI con el texto exacto de la spec.
+- `canceladas` solo da «Norte lun — sala ocupada» dentro de un mismo proceso. Lanzado desde la CLI sale vacío, porque cada comando es un proceso nuevo y las reservas viven en memoria hasta la 0014; la spec ya lo dice.
+- El quinto es el propio test del aviso, que pasa en la suite.
+
+Queda registrado en el walkthrough como «Validación en campo».
+
+**Pendiente.** Dejé tres puntos «Por triar» en `debt.md`:
+- No hay un pre-commit que corra `node --test`; habría cazado el rojo en el mismo commit que lo causó.
+- El test del aviso no mide de verdad un tiempo.
+- `cancel.test.js` y `notice.test.js` dependen de que `node --test` corra cada fichero en su propio proceso.
+
+No hice push: el bloque `merge` del proyecto tiene `push: false`.
+
+Si quieres, preparo el informe de mejora del kit con lo que ha pasado en esta sesión.
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (55e29fa) · push: no hecho: `merge.push: false`
+

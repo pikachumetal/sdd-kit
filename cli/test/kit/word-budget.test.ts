@@ -10,7 +10,7 @@ interface Budget {
 
 const skillBudgets: Record<string, Budget> = {
   'add-to-changelog': { skillMd: 500, total: 500 },
-  'sdd-agent-writing': { skillMd: 2000, total: 8949 },
+  'sdd-agent-writing': { skillMd: 2000, total: 9107 },
   'sdd-archive': { skillMd: 2729, total: 8251 },
   'sdd-config': { skillMd: 1450, total: 1450 },
   'sdd-explore': { skillMd: 1066, total: 1066 },
@@ -25,7 +25,7 @@ const skillBudgets: Record<string, Budget> = {
   'sdd-rubber-duck': { skillMd: 600, total: 600 },
   'sdd-spec-approval': { skillMd: 1250, total: 1250 },
   'sdd-spec-review': { skillMd: 1460, total: 1860 },
-  'sdd-spec-writing': { skillMd: 3450, total: 3450 },
+  'sdd-spec-writing': { skillMd: 3146, total: 3146 },
   'sdd-propose': { skillMd: 2900, total: 9400 },
   'sdd-implement': { skillMd: 2545, total: 6620 },
   'sdd-implement-native': { skillMd: 3038, total: 3038 },
@@ -34,8 +34,8 @@ const skillBudgets: Record<string, Budget> = {
   'sdd-validate': { skillMd: 785, total: 1847 },
   'sdd-tdd': { skillMd: 1723, total: 4036 },
   'sdd-upgrade': { skillMd: 980, total: 980 },
-  'sdd-debugging': { skillMd: 1681, total: 3426 },
-  'sdd-worktrees': { skillMd: 1459, total: 1459 },
+  'sdd-debugging': { skillMd: 1681, total: 3450 },
+  'sdd-worktrees': { skillMd: 1709, total: 1709 },
   'sdd-templates': { skillMd: 1614, total: 18010 },
   // El hook la inyecta en cada sesión: su tope viene de antes y es más estricto que la centena.
   'using-sdd': { skillMd: 559, total: 559 },

@@ -49,12 +49,25 @@ function claimsIn(path: string): Claim[] {
   const claims: Claim[] = [];
   readFileSync(path, 'utf8').split(/\r?\n/).forEach((line, index) => {
     for (const match of line.matchAll(/\bsdd(?:\.js"?)?\s+([^`\n]+)/g)) {
-      const tokens = match[1].replace(/(^|\s)"[^"]*"(?=\s|$)/g, '$1valor').trim().split(/\s+/).map((token) => token.replace(/[:;,."]+$/, ''));
+      const tokens = match[1].replace(/"[^"\s]*sdd\.js"/g, 'sdd.js').replace(/(^|\s)"[^"]*"(?=\s|$)/g, '$1valor').trim().split(/\s+/).map((token) => token.replace(/[:;,."]+$/, ''));
       if (!/^[a-z][a-z-]*$/.test(tokens[0])) continue;
-      claims.push({ where: `${relative(repoRoot, path)}:${index + 1}`, tokens });
+      claims.push(...claimsUpToDoubleDash(`${relative(repoRoot, path)}:${index + 1}`, tokens));
     }
   });
   return claims;
+}
+
+// `--` termina las opciones del verbo: lo que sigue es el comando que lanza, y solo se comprueba si es otra orden de sdd
+function claimsUpToDoubleDash(where: string, tokens: string[]): Claim[] {
+  const cut = tokens.indexOf('--');
+  if (cut < 0) return [{ where, tokens }];
+  const inner = sddOrder(tokens.slice(cut + 1));
+  return [{ where, tokens: tokens.slice(0, cut) }, ...(inner ? claimsUpToDoubleDash(where, inner) : [])];
+}
+
+function sddOrder(tokens: string[]): string[] | undefined {
+  const runner = tokens[0] === 'sdd' ? 1 : tokens[0] === 'node' && /^(?:…|\S*sdd\.js)$/.test(tokens[1] ?? '') ? 2 : 0;
+  return runner > 0 && knownNoun(tokens[runner]) ? tokens.slice(runner) : undefined;
 }
 
 function findVerb(tokens: string[]) {
@@ -63,6 +76,17 @@ function findVerb(tokens: string[]) {
 
 function knownNoun(noun: string): boolean {
   return VERBS.some((verb) => verb.noun === noun);
+}
+
+function problems(claim: Claim): string[] {
+  const said = claim.tokens.join(' ');
+  const verb = findVerb(claim.tokens);
+  if (!verb) return [`verbo inexistente: ${said}`];
+  return claim.tokens
+    .filter((token) => /^--[a-z][a-z-]*$/.test(token))
+    .map((token) => token.slice(2))
+    .filter((option) => !Object.keys(verb.options).includes(option))
+    .map((option) => `--${option} en ${said}; admite: ${Object.keys(verb.options).join(', ')}`);
 }
 
 describe('skills and capabilities name only existing verbs', () => {
@@ -78,14 +102,27 @@ describe('skills and capabilities name only existing verbs', () => {
   it.each(claims.map((claim) => [claim.where, claim] as const))(
     'verb and options exist at %s',
     (_where, claim) => {
-      const verb = findVerb(claim.tokens);
-      expect(verb, claim.tokens.join(' ')).toBeDefined();
-      const options = claim.tokens.filter((token) => /^--[a-z][a-z-]*$/.test(token)).map((token) => token.slice(2));
-      for (const option of options) {
-        expect(Object.keys(verb!.options), `--${option} en ${claim.tokens.join(' ')}`).toContain(option);
-      }
+      expect(problems(claim)).toEqual([]);
     },
   );
+});
+
+describe('a claim stops at --', () => {
+  const fixture = join(repoRoot, 'cli/test/fixtures/docs-claims/double-dash.md');
+  const problemsAtLine = (line: number) =>
+    claimsIn(fixture).filter((claim) => claim.where.endsWith(`:${line}`)).flatMap(problems);
+
+  it('checks what follows -- by the inner sdd verb, not as options of the outer one', () => {
+    expect(problemsAtLine(1)).toEqual([]);
+  });
+
+  it('still fails an option the inner sdd verb does not have', () => {
+    expect(problemsAtLine(2)).toEqual([expect.stringMatching(/^--planx en review session /)]);
+  });
+
+  it('recognises the inner sdd order by its quoted path to sdd.js', () => {
+    expect(problemsAtLine(3)).toEqual([expect.stringMatching(/^--planx en review session /)]);
+  });
 });
 
 describe('skills and capabilities do not name retired scripts', () => {

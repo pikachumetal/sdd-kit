@@ -1,0 +1,60 @@
+--- [10]
+Ahora: preparo la rama para la lista de espera (id reservado: 0010). Después viene la entrevista para escribir la spec.
+
+--- [16]
+Ahora: confirmo contigo qué quieres antes de escribir la spec. Queda: tus respuestas y la spec para que la apruebes, ~15 minutos.
+
+Carril: feature, modo full · Perfil: delegate, por defecto (`sdd-kit.json` no fija otro)
+Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación»
+Para otro perfil: «perfil `<otro>` para esta feature»
+
+He creado la rama `feature/0010-lista-espera`.
+
+**Lo que he entendido (corrígeme):** quieres que, si la sala que te interesa está ocupada en una franja, puedas apuntarte a una espera y no perderla cuando quede libre.
+
+**Lo que he visto en el código** (`src/app.js`) y cambia el tamaño del trabajo:
+- Las reservas están escritas a mano en el código y no se guardan.
+- `reservar` solo responde a `--cada-semana`, y no comprueba si la sala está ocupada.
+- `cancelar` imprime «cancelada», pero no libera nada.
+- `libres` mira la franja e ignora el día.
+
+Así que hoy no hay ningún momento en que una sala pase de ocupada a libre, que es lo que dispararía la espera.
+
+Además, `PRODUCT.md` dice que la herramienta la usas solo tú, y una lista de espera suele ordenar a varias personas.
+
+**Contestado**
+- Es una herramienta de terminal (`PRODUCT.md`).
+- Los textos van en castellano (constitución).
+- Se usa Node sin dependencias y se prueba con `node --test` (`operations.md`).
+
+**Menor** (lo decido yo)
+- El nombre del comando y la organización del código, siguiendo `src/app.js`, el único fichero de entrada según `operations.md`.
+
+**Tuyo**
+- Para qué quieres la espera y quién ocupa las salas.
+- Qué pasa cuando la sala se libera: se reserva sola o solo te avisa. El aviso por correo es la 0008, que aún está pendiente.
+- Si esta feature incluye que reservar y cancelar funcionen de verdad.
+- Cuándo la darás por terminada y qué no quieres que haga.
+
+Si incluye lo de reservar y cancelar, preveo unas 4 tasks, todas sobre la misma herramienta de terminal, así que no propongo dividirla.
+
+La primera respuesta decide casi todo lo demás: si la herramienta la usas solo tú, **¿quién tiene la sala cuando te la encuentras ocupada?**
+
+--- [18]
+Queda claro el motivo: no quieres estar volviendo a mirar `libres` para enterarte de que Norte ha quedado libre. Lo tomo como la medida de éxito, y seguimos en feature full con `delegate`.
+
+Hay una pega que afecta a eso. Con el código de este repo, `libres 10:00-12:00` responde siempre `Sur`: la reserva de Norte está escrita en `src/app.js`, y `cancelar` imprime el mensaje sin quitarla. La espera necesita enterarse de la liberación por algún sitio, y de dónde venga decide si basta con arreglar `cancelar` o si hay que leer las reservas de otra parte.
+
+Cuéntame la última vez que te pasó: **¿cómo acabó quedando libre Norte, y cómo llegó eso a la herramienta?**
+
+--- [20]
+Te lo explico con un caso.
+
+Hoy es lunes y quieres Norte de 10:00 a 12:00. Escribes `salas libres 10:00-12:00` y sale `Sur`, así que Norte está ocupada. Supón que a las 9:30 quien la tenía la suelta. Vuelves a escribir el comando y sigue saliendo `Sur`.
+
+Pasa porque la herramienta no apunta reservas en ningún sitio. La única que conoce, Norte el lunes de 10 a 12, está escrita a mano dentro del programa. Si ejecutas `salas cancelar lun 10:00`, responde «cancelada», pero la reserva sigue ahí.
+
+Una lista de espera haría esto: tú dices «quiero Norte el lunes de 10 a 12», la herramienta se lo apunta y, **cuando Norte se libera**, actúa. El problema está en esa parte en negrita, porque ahora mismo la herramienta no tiene forma de saber que se ha liberado. Antes de diseñar la espera necesito saber dónde ocurre esa liberación en la vida real: si la haces tú con este comando, o si pasa en un sitio que la herramienta no ve, como el calendario del coworking o alguien que te avisa.
+
+Así que, en tu día a día, **cuando Norte deja de estar ocupada, ¿quién la libera y dónde queda anotado?**
+

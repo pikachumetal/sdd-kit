@@ -42,7 +42,7 @@ With `ninguna` or `sin orden de lectura`, nothing is read or said. A hotfix does
 ## The merge is a script
 
 ```text
-sdd merge --project-root "<worktree>" [--push] [--verify "<merge gate>"] [--verified-at <sha>]
+sdd merge --project-root "<worktree>" [--push | --no-push] [--verify "<merge gate>"] [--verified-at <sha>]
 ```
 
 With `--verify`, the script integrates the destination (remote and local) into the change's branch in its worktree, resolving as `--sync` does, and runs `--verify` there, without the lock. Then, under one lock per repo, it integrates the destination's remote into the local destination, merges in the destination's clean checkout or in a temporary `merge-<id>` worktree beside the others and pushes the destination by its name. If the destination changed meanwhile outside docs, it integrates and verifies what crosses again, up to 3 times. Without `--verify`, everything happens under the lock. The change's worktree stays on its branch; `merge.removeWorktree` decides it.
@@ -84,12 +84,10 @@ After any failure the destination is as it was: nothing pushed, the temporary wo
 
 ## Push
 
-The script pushes with `--push`: only the destination, by its name, to its remote; never the change's branch. First rule that applies:
+The script pushes only the destination, by its name, to its remote; never the change's branch. Without flags it follows `merge.push` and says when it doesn't push. First rule that applies:
 
-1. Profile `pair`: presented with the merge; `--push` only if the user confirms.
+1. Profile `pair`: presented with the merge; without the user's confirmation, `--no-push`.
 2. Words of the user in this session confirming the push («súbelo», «publícalo»): `--push`.
-3. `merge.push: true` (profile `delegate` or `unattended`): `--push`, without asking.
-4. `merge.push` missing or `false`: no `--push`, and the final message says «push: no hecho: `merge.push` no lo autoriza».
 
 `Hotfix only:` the stable branch and its tag go out only with words of the dev-lead that ask to publish, and then with `--push` even if you see no remote: the script answers `push: no hecho: sin remoto`. `merge.push` isn't enough.
 

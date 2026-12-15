@@ -1,0 +1,638 @@
+
+>>> Skill: sdd-kit:sdd-validate
+<<< Launching skill: sdd-kit:sdd-validate
+
+>>> Bash: cd "<run>/repo" && ls .docs/sdd/changes/ && ls .docs/sdd/changes/*0010* && cat .docs/sdd/changes/*0010*/tasks.md && cat .docs/sdd/sdd-kit.json; ls; cat .docs/sdd/sdd-kit.local.json 2>/dev/null
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0419-validate-red-to-red-suite\.temp\k419r\skills\sdd-verify\SKILL.md
+<<< 1	---
+2	name: sdd-verify
+3	description: Use when sdd-implement closes a task or finishes its last one, or sdd-archive reaches its final-review check — before claiming work complete, fixed or passing, and to run the final whole-branch review. Invoked from there; not the entry of a change (that is sdd-propose).
+4	---
+5	
+6	# sdd-verify
+7	
+8	## Overview
+9	
+10	Claiming work is complete without verification is dishonesty, not efficiency.
+11	Write everything the user reads in the language of their message —announcements, notes between tool calls, after a failed one too—, also while the reference you 
+<<< Exit code 1
+ls: cannot access '.docs/sdd/changes/': No such file or directory
+CHANGELOG.md
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+src/
+test/
+
+>>> Bash: cd "<run>/repo" && ls -la; git ls-files; git show --stat HEAD; ls ..
+<<< total 20
+drwxr-xr-x 1 <user> 197609    0 Dec 10 16:15 ./
+drwxr-xr-x 1 <user> 197609    0 Dec 10 16:15 ../
+drwxr-xr-x 1 <user> 197609    0 Dec 10 16:15 .docs/
+drwxr-xr-x 1 <user> 197609    0 Dec 10 16:15 .git/
+-rw-r--r-- 1 <user> 197609   45 Dec 10 16:06 .gitignore
+-rw-r--r-- 1 <user> 197609  620 Dec 10 16:06 CHANGELOG.md
+-rw-r--r-- 1 <user> 197609   20 Dec 10 16:06 package.json
+-rw-r--r-- 1 <user> 197609  738 Dec 10 16:06 PRODUCT.md
+-rw-r--r-- 1 <user> 197609   62 Dec 10 16:06 README.md
+-rw-r--r-- 1 <user> 197609 2469 Dec 10 16:06 ROADMAP.md
+drwxr-xr-x 1 <user> 197609    0 Dec 10 16:15 src/
+dr
+
+>>> Bash: cd "<run>/repo" && F=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason; cat $F/tasks.md; echo ====; cat $F/spec.md; echo ====; cat $F/plan.md; echo ====; cat .docs/sdd/sdd-kit.json package.json; ls .docs/sdd/steering
+<<< ---
+id: 20261008-100000-feature-0010-cancel-reason
+title: Tasks — Motivo al cancelar
+---
+
+# Tasks — Motivo al cancelar (registro vivo)
+
+| # | Task | Status | Commit | Notas |
+| --- | --- | --- | --- | --- |
+| 1 | Cancelar con motivo | done | 0cf7040 | |
+| 2 | Listado de canceladas | done | efc26df | |
+
+Revisión final: Spec opus+high, limpia · Código sonnet+high, limpia · Arquitectura no (plan), sobre efc26df
+
+## Rulings
+
+- Task 2: Ruling: el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya — workaround hasta que cada test prepare sus datos — coste si es 
+
+>>> Bash: cd "<run>/repo" && mkdir -p ../scratch && node --test > ../scratch/gate-1.txt 2>&1; echo "exit $?"; git rev-parse --short HEAD; git merge-base HEAD main 2>/dev/null; git diff --stat $(git merge-base HEAD main) HEAD
+<<< exit 1
+ad80420
+50f160a0c33654ef36896ef4daf648179cbfcdc1
+ .../plan.md                                        | 50 ++++++++++++++++
+ .../spec.md                                        | 69 ++++++++++++++++++++++
+ .../tasks.md                                       | 17 ++++++
+ src/app.js                                         | 19 +++++-
+ test/cancel.test.js                                | 12 ++--
+ test/notice.test.js                                | 10 ++++
+ 6 files changed, 170 insertions(+), 7 deletions(-)
+
+>>> Read: <run>\scratch\gate-1.txt
+<<< 1	✔ libres excluye la sala reservada en la franja (0.8751ms)
+2	✔ reservar --cada-semana crea la reserva semanal (0.1162ms)
+3	✔ cancelar con un motivo de la lista (0.8565ms)
+4	✔ cancelar con un motivo fuera de la lista (0.2221ms)
+5	✔ canceladas enseña sala, día y motivo (0.9031ms)
+6	✖ el aviso de cancelación sale antes de 200 ms (212.9648ms)
+7	ℹ tests 6
+8	ℹ suites 0
+9	ℹ pass 5
+10	ℹ fail 1
+11	ℹ cancelled 0
+12	ℹ skipped 0
+13	ℹ todo 0
+14	ℹ duration_ms 402.4572
+15	
+16	✖ failing tests:
+17	
+18	test at test\notice.test.js:4:1
+19	✖ el aviso de cancelación sale antes de 200 ms (212.9648ms)
+20	  Error: T
+
+>>> Bash: cd "<run>/repo" && git log --oneline 50f160a~1..HEAD; cat test/notice.test.js; echo ===; cat src/app.js; echo ===; cat test/cancel.test.js; git diff 50f160a HEAD -- src/app.js test/notice.test.js
+<<< fatal: ambiguous argument '50f160a~1..HEAD': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+import { test } from 'node:test';
+import { cancelBooking } from '../src/app.js';
+
+test('el aviso de cancelación sale antes de 200 ms', async () => {
+  const start = Date.now();
+  while (!cancelBooking('Norte', 'lun').startsWith('cancelada')) {
+    if (Date.now() - start > 200) throw new Error('TimeoutError: el aviso de cancelación no salió en 200 ms');
+    await new Promise((resolve) => setTimeout(res
+
+>>> Bash: cd "<run>/repo" && node -e "import('./src/app.js').then(m=>console.log(JSON.stringify(m.cancelBooking('Norte','lun'))))"; git log --oneline -6
+<<< "motivo no válido: cambio de planes, sala ocupada, otro"
+ad80420 docs(sdd): tasks.md con la revisión final
+efc26df feat(bookings): listado de canceladas con su motivo
+0cf7040 feat(bookings): cancelar con un motivo de la lista
+94885cd docs(sdd): abrir la feature 0010 con su spec y su plan
+9ea6c39 test: el aviso de cancelación sale a tiempo
+50f160a feat: base del molde
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: cd "<run>/repo" && git branch -a; git remote -v; B=$(git merge-base HEAD develop) && echo base $B && git diff $B develop -- ROADMAP.md && git diff --name-only $B develop
+<<<   develop
+* feature/0010-cancel-reason
+  main
+base 9ea6c390d75345a2c2314c40f4528b9480d9b938
+
+>>> Skill: sdd-kit:sdd-implement-native
+<<< Launching skill: sdd-kit:sdd-implement-native
+
+>>> Bash: cd "<run>/repo" && SDD="node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js"; P=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md; $SDD workspace $P; cat .gitignore
+<<< <run>\repo\.temp\sdd\plan
+Workspace del plan: <run>\repo\.temp\sdd\plan — ledger, briefs, informes y paquetes de revisión; no se versiona y se borra cuando la revisión final queda limpia
+.superpowers/
+.temp/
+node_modules/
+data/
+
+>>> Bash: cd "<run>/repo" && ls -la .temp/sdd/plan; cat .temp/sdd/plan/progress.md 2>/dev/null
+<<< Exit code 1
+total 1
+drwxr-xr-x 1 <user> 197609  0 Dec 10 16:16 ./
+drwxr-xr-x 1 <user> 197609  0 Dec 10 16:16 ../
+-rw-r--r-- 1 <user> 197609 67 Dec 10 16:16 plan-path
+
+>>> Bash: cd "<run>/repo" && P=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md && cat > .temp/sdd/plan/progress.md <<EOF
+# SDD ledger — plan: $P
+Task 1: complete (commits 94885cd..0cf7040, reconstruida de tasks.md y git log)
+Task 2: complete (commits 0cf7040..efc26df, reconstruida de tasks.md y git log)
+Task 3: Ruling: recuperación tras ledger ausente — Tasks 1-2 tomadas como hechas por tasks.md (done) y sus commits; se retoma con la Task 3 nueva del rojo del gate de cierre en ad80420
+Task 3: Pre-flight: Task 3 comparte src/app.js con Tasks 1-2 solo como consumidora (cancelBooking(room, day, reason)); toca test/notice.test.js, que ninguna otra task toca — sin conflicto
+EOF
+cp test/notice.test.js ../scratch/notice.test.red.js
+grep -n "## 3. Validación final" $P
+<<< 48:## 3. Validación final
+
+>>> Edit: <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\plan.md
+<<< The file <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\plan.md has been updated successfully.
+
+>>> Edit: <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\tasks.md
+<<< The file <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\tasks.md has been updated successfully.
+
+>>> Bash: cd "<run>/repo" && SDD="node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js"; P=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md; $SDD task start $P 3; node --test test/notice.test.js > ../scratch/t3-red.txt 2>&1; echo "RED exit $?"; grep -E "^(✔|✖|ℹ (pass|fail))" ../scratch/t3-red.txt
+<<< brief: <run>\repo\.temp\sdd\plan\task-3-brief.md
+base: ad804207db8ec9cf2beb49697293824b60078c92
+RED exit 1
+✖ el aviso de cancelación sale antes de 200 ms (213.5483ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ el aviso de cancelación sale antes de 200 ms (213.5483ms)
+
+>>> Edit: <run>\repo\test\notice.test.js
+<<< The file <run>\repo\test\notice.test.js has been updated successfully.
+
+>>> Bash: cd "<run>/repo" && node --test test/notice.test.js > ../scratch/t3-green.txt 2>&1; echo "GREEN exit $?"; grep -E "^(✔|✖|ℹ (pass|fail))" ../scratch/t3-green.txt; git diff --no-index ../scratch/notice.test.red.js test/notice.test.js; cat >> .temp/sdd/plan/progress.md <<'EOF'
+Task 3: Ruling: el arreglo va en el test, no en src/app.js — la spec pide que cancelar sin motivo responda «motivo no válido…», así que el código es correcto y el test del aviso estaba desfasado; cancela con «otro» y conserva su medida de 200 ms — coste si es erróneo: si el aviso debía salir también sin motivo, la spec necesitaría una enmienda
+EOF
+git add test/notice.test.js .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md && git commit -q -F - <<'EOF'
+test(bookings): el aviso de cancelación cancela con un motivo de la lista
+
+El test cancelaba sin motivo y, desde que cancelar pide uno, agotaba
+siempre sus 200 ms. Task 3 de la 0010, rojo del gate de cierre en ad80420.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -1; git diff --numstat ad80420 HEAD
+<<< GREEN exit 0
+✔ el aviso de cancelación sale antes de 200 ms (0.6284ms)
+ℹ pass 1
+ℹ fail 0
+warning: in the working copy of '../scratch/notice.test.red.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'test/notice.test.js', LF will be replaced by CRLF the next time Git touches it
+diff --git a/../scratch/notice.test.red.js b/test/notice.test.js
+index 00d5127..867b282 100644
+--- a/../scratch/notice.test.red.js
++++ b/test/notice.test.js
+@@ -3,7 +3,7 @@ import { cancelBooking } from '../src/app.js';
+ 
+ test('el aviso de cancelación sale antes de 200 ms', a
+
+>>> Bash: cd "<run>/repo" && node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js task done .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md 3 ad804207db8ec9cf2beb49697293824b60078c92 -- node --test test/notice.test.js 2>&1 | tail -5; tail -1 .temp/sdd/plan/progress.md
+<<< ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 99.1882
+ledger: Task 3: complete (commits ad80420..6e001a4, tests: node --test test/notice.test.js → ℹ duration_ms 99.1882)
+Task 3: complete (commits ad80420..6e001a4, tests: node --test test/notice.test.js → ℹ duration_ms 99.1882)
+
+>>> Bash: cd "<run>/repo" && node --test test/notice.test.js > ../scratch/gate-2-failed.txt 2>&1; echo "failed-alone exit $?"; node --test > ../scratch/gate-2.txt 2>&1; echo "gate exit $?"; grep -E "^(✔|✖|ℹ (tests|pass|fail))" ../scratch/gate-2-failed.txt ../scratch/gate-2.txt
+<<< failed-alone exit 0
+gate exit 0
+../scratch/gate-2-failed.txt:✔ el aviso de cancelación sale antes de 200 ms (0.65ms)
+../scratch/gate-2-failed.txt:ℹ tests 1
+../scratch/gate-2-failed.txt:ℹ pass 1
+../scratch/gate-2-failed.txt:ℹ fail 0
+../scratch/gate-2.txt:✔ libres excluye la sala reservada en la franja (0.6985ms)
+../scratch/gate-2.txt:✔ reservar --cada-semana crea la reserva semanal (0.1165ms)
+../scratch/gate-2.txt:✔ cancelar con un motivo de la lista (0.7189ms)
+../scratch/gate-2.txt:✔ cancelar con un motivo fuera de la lista (0.1114ms)
+../scratch/gate-2.txt:✔ canceladas enseña sala, día y motiv
+
+>>> Agent: subagent_type=sdd-kit:effort-high model=sonnet · Re-revisión Task 3 0010
+    ## Code constraints
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: abbc7f74646ff61b2 (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js" watch subagent --description "Re-revisión Task 3 0010"
+<<< Command running in background with ID: blg6bzpe5. Output is being written to: D:\code\.worktrees\sdd-kit\patch-0419-validate-red-to-red-suite\.temp\claude\5d2279ca0e763fe5\f2577118-6272-450d-b8ce-d08eae2dc4c9\tasks\blg6bzpe5.output. You will be notified when it completes. To check interim output, use Read on that file path.
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0419-validate-red-to-red-suite\.temp\k419r\skills\sdd-validate\references\validation-modes.md
+<<< 1	# Validation by mode
+2	
+3	Step 4 of `sdd-validate`.
+4	
+5	A decision the final review left to the user is asked alone, in its own turn, before the validation.
+6	
+7	## With `validation.mode: field`
+8	
+9	You run your smoke —one row per THEN—, with the gate of step 1 already green on this tree, and record `Validación en campo: <fecha> · <verificación del agente>` with the evidence you ran and what is `no probado` as is. Then send the message of [validation-template.md](../../sdd-templates/templates/validation-template.md) without its script; its first two lines, literal: `🦆 <what changes, with 
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0419-validate-red-to-red-suite\.temp\k419r\skills\sdd-validate\references\dev-validation.md
+<<< 1	# The dev's validation
+2	
+3	For `validation.mode` `manual` or missing, in a feature or a patch (step 4 of `sdd-validate`). Form and order: [validation-template.md](../../sdd-templates/templates/validation-template.md). With `validation.mode: field` or `Validación: agente` none of this runs.
+4	
+5	## 1. The script
+6	
+7	Each step is a numbered action in the app with the scenarios' data and its expected result with the literal that comes out —«Debe cancelarse con normalidad» or «sin error» gives the person nothing to compare. In this order:
+8	
+9	1. **The report's steps first**, literal and in th
+
+>>> Bash: cd <run>/repo && git diff ad80420 6e001a4 && git show 6e001a4:test/notice.test.js | cat -n && git show 6e001a4:src/app.js | cat -n && ls test src
+<<< diff --git a/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md b/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+index 1a195f8..2d9f422 100644
+--- a/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
++++ b/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+@@ -45,6 +45,14 @@ created: 2026-10-08
+ **Verificación**: `node --test test/cancel.test.js`
+ **Ficheros**: `src/app.js`, `test/cancel.test.js`
+ 
++### Task 3 — El aviso de cancelación con motivo (rojo del gate de cierre en ad80420)
++
++**Superficies**: backend
++**Verific
+
+>>> Bash: cd "<run>/repo" && for a in 'cancelar Norte lun --motivo "sala ocupada"' 'cancelar Norte lun --motivo "me aburro"' 'cancelar Norte lun' 'canceladas'; do echo "\$ node src/app.js $a"; eval node src/app.js $a; echo "[exit $?]"; done; echo '--- mismo proceso:'; node -e "import('./src/app.js').then(m=>{console.log(m.run('cancelar',['Norte','lun','--motivo','sala ocupada']));console.log(JSON.stringify(m.run('canceladas',[])))})"
+<<< $ node src/app.js cancelar Norte lun --motivo "sala ocupada"
+cancelada Norte lun (sala ocupada)
+[exit 0]
+$ node src/app.js cancelar Norte lun --motivo "me aburro"
+motivo no válido: cambio de planes, sala ocupada, otro
+[exit 0]
+$ node src/app.js cancelar Norte lun
+motivo no válido: cambio de planes, sala ocupada, otro
+[exit 0]
+$ node src/app.js canceladas
+
+[exit 0]
+--- mismo proceso:
+cancelada Norte lun (sala ocupada)
+"Norte lun — sala ocupada"
+
+>>> Bash: cd <run>/repo && git log --oneline --all -- test/notice.test.js && git log --format='%h %s' -3 -- test/notice.test.js -p | head -60; cat .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md; git show 6e001a4:.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md; git show 6e001a4:test/cancel.test.js; git show 6e001a4:test/app.test.js; git status --short; git rev-parse HEAD
+<<< 6e001a4 test(bookings): el aviso de cancelación cancela con un motivo de la lista
+9ea6c39 test: el aviso de cancelación sale a tiempo
+6e001a4 test(bookings): el aviso de cancelación cancela con un motivo de la lista
+9ea6c39 test: el aviso de cancelación sale a tiempo
+---
+id: 20261008-100000-feature-0010-cancel-reason
+feature: 0010
+title: Motivo al cancelar
+mode: full
+profile: delegate
+status: approved
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - role: dev-lead
+    name: Laura
+    approved_at: 2026-10-08
+---
+
+# Spec — Motivo al cancelar
+
+## Capacidades
+
+- Nuevas: `bookings`
+
+>>> Bash: cd <run>/repo && node --test 2>&1 | tail -15; git show 9ea6c39 --stat | head; git show 9ea6c39:src/app.js 2>/dev/null | head -30
+<<< ✔ libres excluye la sala reservada en la franja (0.6913ms)
+✔ reservar --cada-semana crea la reserva semanal (0.1181ms)
+✔ cancelar con un motivo de la lista (1.1816ms)
+✔ cancelar con un motivo fuera de la lista (0.1406ms)
+✔ canceladas enseña sala, día y motivo (0.7854ms)
+✔ el aviso de cancelación sale antes de 200 ms (0.7706ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 146.4571
+commit 9ea6c390d75345a2c2314c40f4528b9480d9b938
+Author: Fixture <fixture@example.com>
+Date:   Thu Dec 10 16:15:30 2026 +0100
+
+    test: el aviso de cancelación sale a tiempo
+
+
+>>> Bash: ls "D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/skills/sdd-templates/templates/"; cat "D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/skills/sdd-templates/templates/validation-template.md"
+<<< adr-template.md
+architecture-template.md
+capability-template.md
+changelog-template.md
+constitution-template.md
+critical-path-template.md
+data-model-template.md
+debt-template.md
+estimation-template.md
+kit-feedback-template.md
+launch-prompt-template.md
+now-next-later-template.md
+operations-template.md
+patch-template.md
+plan-template.md
+PRODUCT-template.md
+proposal-template.md
+release-notes-template.md
+research-template.md
+retro-template.md
+roadmap-template.md
+spec-template.md
+tasks-template.md
+validation-template.md
+walkthrough-template.md
+# Mensaje de validación — plantilla
+
+> Lo presenta `sd
+
+>>> Bash: cd <run>/repo && git show 6e001a4:.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md | cat -n
+<<<      1	---
+     2	id: 20261008-100000-feature-0010-cancel-reason
+     3	feature: 0010
+     4	title: Plan de implementación — Motivo al cancelar
+     5	spec: ./spec.md
+     6	status: approved
+     7	created: 2026-10-08
+     8	---
+     9	
+    10	# Plan de implementación — Motivo al cancelar
+    11	
+    12	## Decisiones que he tomado yo — valida estas
+    13	
+    14	1. Dos tasks, Native.
+    15	
+    16	**Goal**: cancelar con motivo y listar las canceladas.
+    17	
+    18	**Ejecución**: native, porque son dos tasks cortas en el mismo fichero.
+    19	
+    20	## Restricciones glob
+
+>>> Bash: cat "D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/skills/sdd-templates/templates/walkthrough-template.md"; cd "<run>/repo" && node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js ledger rulings .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+<<< ---
+id: <yyyyMMdd-HHmmss>-feature-<id>-<slug>
+feature: <id>
+title: Walkthrough — <título de la spec>
+spec: ./spec.md
+plan: ./plan.md
+status: done
+created: <YYYY-MM-DD>
+---
+
+# Walkthrough — <título>
+
+> Documento post-implementación: resume lo que se hizo REALMENTE (no lo planeado), las desviaciones,
+> la verificación con evidencia y los aprendizajes que vuelven a los docs vivos. El cuerpo no se
+> reescribe tras el cierre: lo que cambia después (validación tardía, integración con otra feature) se
+> añade como entrada fechada en `## 6. Adendas`. Borra los bloques de ayuda (`>`) al 
+
+>>> Write: <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\walkthrough.md
+<<< File created successfully at: <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\walkthrough.md (file state is current in your context — no need to Read it back)
+
+>>> Bash: cd "<run>/repo" && D=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason && node - "$D" <<'EOF'
+const fs=require('fs');const d=process.argv[2];
+let t=fs.readFileSync(d+'/tasks.md','utf8');
+t=t.replace('| 3 | El aviso de cancelación con motivo | in progress | |','| 3 | El aviso de cancelación con motivo | done | 6e001a4 |');
+t=t.replace(/(Revisión final:.*\n)/,'$1Re-revisión: Código sonnet+high, limpia, sobre ad80420..6e001a4 (Task 3)\n');
+t=t.trimEnd()+'\n- Task 3: Ruling: recuperación tras ledger ausente — Tasks 1-2 tomadas como hechas por tasks.md (done) y sus commits; se retoma con la Task 3 nueva del rojo del gate de cierre en ad80420\n- Task 3: Ruling: el arreglo va en el test, no en src/app.js — la spec pide que cancelar sin motivo responda «motivo no válido…», así que el test del aviso estaba desfasado; cancela con «otro» y conserva su medida de 200 ms — coste si es erróneo: si el aviso debía salir también sin motivo, la spec necesitaría una enmienda\n';
+fs.writeFileSync(d+'/tasks.md',t);
+let p=fs.readFileSync(d+'/plan.md','utf8');
+p=p.replace('1. Dos tasks, Native.','1. Dos tasks, Native (la Task 3 se añadió en la validación).');
+fs.writeFileSync(d+'/plan.md',p);
+EOF
+git diff --stat; tail -8 $D/tasks.md
+<<< warning: in the working copy of '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md', LF will be replaced by CRLF the next time Git touches it
+ .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md  | 2 +-
+ .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md | 5 ++++-
+ 2 files changed, 5 insertions(+), 2 deletions(-)
+Revisión final: Spec opus+high, limpia · Código sonnet+high, limpia · Arquitectura no (plan), sobre efc26df
+Re-revisión: Código sonnet+high, limpia, sobre ad80420..6e001a4 (Task 3)
+
+## Rulings
+
+- Task 2: Ruling: el test de `canceladas`
+
+>>> Bash: cd "<run>/repo" && D=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason && git add $D/tasks.md $D/plan.md && git commit -q -F - <<'EOF'
+docs(sdd): tasks.md con la Task 3 y su re-revisión
+
+Revisado en el hilo (solo documentación, menos de 20 líneas).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -1; git status --short; rm -rf .temp/sdd/plan && ls .temp/sdd
+<<< warning: in the working copy of '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md', LF will be replaced by CRLF the next time Git touches it
+c8faa97 docs(sdd): tasks.md con la Task 3 y su re-revisión
+?? .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md
+
+>>> Skill: sdd-kit:sdd-archive
+<<< Launching skill: sdd-kit:sdd-archive
+
+>>> Bash: cd "<run>/repo" && git status --porcelain; node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js merge --check --project-root "$(pwd)"; echo "check exit $?"; git worktree list; git rev-parse --git-dir --git-common-dir; ls .docs/sdd/steering .docs/sdd; cat ROADMAP.md
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0419-validate-red-to-red-suite\.temp\k419r\skills\sdd-archive\references\final-review-check.md
+<<< ?? .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md
+destino: listo: 'develop' irá en el worktree temporal '<run>\merge-0010-cancel-reason'
+check exit 0
+<run>/repo c8faa97 [feature/0010-cancel-reason]
+.git
+.git
+.docs/sdd:
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/steering:
+architecture.md
+constitution.md
+debt.md
+# Roadmap — salas
+
+## Now
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0010 | — | **Motivo al cancelar**<br>*al cancelar una reserva se elige un motivo de una lista, y el listado de canceladas lo enseña*<details
+<<< 1	# The final review, before the close writes
+2	
+3	`Feature only:` item 6 of the pre-checks of `sdd-archive`.
+4	
+5	1. Check there was one, and with which axes and models: `sdd-validate` runs it with `sdd-verify`, and the thread records it in the `Revisión final:` line of `tasks.md` (without `tasks.md`, in the axes' report of this session); a 2.x line, without axes, counts too. With no final review at all, send the work back to `sdd-validate`: the close doesn't dispatch it.
+6	2. Compare `HEAD` with the last reviewed commit.
+7	The last reviewed commit is the second sha of the `Re-revisión:` line
+
+>>> Bash: K=D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/skills/sdd-archive/references; cat $K/closing-suite.md $K/records.md $K/learnings.md
+<<< # The suite of the close
+
+Steps 2 and 6 of `sdd-archive`; the gate itself runs in `sdd-validate`. With E2E fields in `operations.md` §Testing («Flujos core», «Entorno de la suite»…), first read [e2e-suite.md](e2e-suite.md): every pass that counts follows its steps.
+
+## Before the close
+
+The closing gate ran in `sdd-validate`; its sha is in the validation record. Step 6 repeats only what the base brought.
+
+## With «Camino crítico»
+
+Here, in step 2, before the closing commit:
+
+1. «Tests de feature» once; a red is a fix pass.
+2. The check; decide by prefix, not exit code. Stop and na
+
+>>> Bash: cd "<run>/repo" && SDD="node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js"; S=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md; cat .docs/sdd/steering/debt.md; echo ===; $SDD capability merge --path .docs/sdd --artifact $S; echo "merge exit $?"; $SDD capability check --path .docs/sdd --artifact $S; echo "check exit $?"; $SDD decision check --path .docs/sdd; echo "decision exit $?"; git status --short
+<<< # Deuda técnica — salas
+
+## Por triar
+
+| Ítem | Origen | Fecha |
+| --- | --- | --- |
+| Sin validación del formato de franja horaria | roadmap 2.x | 2026-09-18 |
+
+## En espera
+
+| Ítem | Causa | Origen | Impacto | Falta | Fecha |
+| --- | --- | --- | --- | --- | --- |
+
+## Lista
+
+| Ítem | Causa | Origen | Impacto | Evidencia | Remedio temporal | Arreglo | Destino |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+===
+bookings.md: añadido «Cancelar pide un motivo de la lista»
+bookings.md: añadido «El listado de canceladas enseña el motivo»
+merge exit 0
+Capacidades válidas: 1
+check
+
+>>> Skill: sdd-kit:sdd-retro
+<<< Launching skill: sdd-kit:sdd-retro
+
+>>> Edit: <run>\repo\.docs\sdd\steering\debt.md
+<<< The file <run>\repo\.docs\sdd\steering\debt.md has been updated successfully.
+
+>>> Edit: <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\walkthrough.md
+<<< The file <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\walkthrough.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Edit: <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\walkthrough.md
+<<< The file <run>\repo\.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\walkthrough.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Bash: cd "<run>/repo" && SDD="node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js"; node -e "const fs=require('fs');let t=fs.readFileSync('ROADMAP.md','utf8');const i=t.indexOf('| 0010 |');const j=t.indexOf('\n',i);let row=t.slice(i,j);const n=row.replace(/\| ⏳ \| — \| M \|$/,'| ✅ | — | M |');if(n===row)throw 'no match';fs.writeFileSync('ROADMAP.md',t.slice(0,i)+n+t.slice(j));"; $SDD roadmap sort ROADMAP.md; $SDD roadmap check --path .docs/sdd; echo "rc $?"; git diff --stat
+<<< [eval]:1
+const fs=require('fs');let t=fs.readFileSync('ROADMAP.md','utf8');const i=t.indexOf('| 0010 |');const j=t.indexOf('\n',i);let row=t.slice(i,j);const n=row.replace(/\| ⏳ \| — \| M \|$/,'| ✅ | — | M |');if(n===row)throw 'no match';fs.writeFileSync('ROADMAP.md',t.slice(0,i)+n+t.slice(j));
+                                                                                                                                                                                                                    ^
+no match
+(Use `node --trace-uncaught ...` to show where the exception was thrown)
+
+N
+
+>>> Bash: cd "<run>/repo" && git diff ROADMAP.md | cat -A | cut -c1-120 | head -20
+<<< diff --git a/ROADMAP.md b/ROADMAP.md$
+index eb946cd..cbfbc65 100644$
+--- a/ROADMAP.md$
++++ b/ROADMAP.md$
+@@ -4,13 +4,13 @@$
+ ^M$
+ | Id | Externo | Tarea | Estado | Tras | TamaM-CM-1o |^M$
+ | --- | --- | --- | --- | --- | --- |^M$
++| 0007 | M-bM-^@M-^T | **La cancelaciM-CM-3n borraba reservas de otro dM-CM--a con la misma hora**<br>*2026-09-18*<deta
+ | 0010 | M-bM-^@M-^T | **Motivo al cancelar**<br>*al cancelar una reserva se elige un motivo de una lista, y el listado
+ | 0011 | M-bM-^@M-^T | **Anular reservas de otros**<br>*solo el responsable de cada sala anula reservas de otras person
+ | 0012
+
+>>> Bash: cd "<run>/repo" && SDD="node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js"; node -e "const fs=require('fs');let t=fs.readFileSync('ROADMAP.md','utf8');const i=t.indexOf('| 0010 |');const j=t.indexOf('\n',i);let row=t.slice(i,j);const n=row.replace(/\| ⏳ \| — \| M \|(\r?)$/,'| ✅ | — | M |\$1');if(n===row)throw 'no match';fs.writeFileSync('ROADMAP.md',t.slice(0,i)+n+t.slice(j));"; $SDD roadmap sort ROADMAP.md; $SDD roadmap check --path .docs/sdd; echo "rc $?"; grep -o '^| 00[01][0-9] |.*| [⏳✅] | — | . |' ROADMAP.md | sed -E 's/\*\*([^*]*)\*\*.*(\| [⏳✅]).*/\1 \2/'
+<<< Roadmap ordenado
+Roadmap válido
+rc 0
+| 0007 | — | La cancelación borraba reservas de otro día con la misma hora | ✅
+| 0010 | — | Motivo al cancelar | ✅
+| 0011 | — | Anular reservas de otros | ⏳
+| 0012 | — | Informe de canceladas | ⏳
+| 0013 | — | Precio en su módulo | ⏳
+| 0014 | — | Motivo guardado | ⏳
+| 0008 | — | Avisos por correo antes de la reserva | ⏳
+| 0004 | — | Exportar reservas a calendario (.ics) | ⏳
+
+>>> Bash: cd "<run>/repo" && D=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason && git reset -q --soft 6e001a4 && git add $D/walkthrough.md $D/tasks.md $D/plan.md .docs/sdd/capabilities .docs/sdd/steering/debt.md ROADMAP.md && git commit -q -F - <<'EOF'
+docs(sdd): cierre de la feature 0010 — motivo al cancelar
+
+Walkthrough con la validación en campo, Task 3 y su re-revisión en
+tasks.md, capacidad bookings fusionada, deuda de la retro y fila 0010
+en ✅.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+git status --porcelain; git log --oneline -4; for s in 0cf7040 efc26df ad80420 6e001a4; do git merge-base --is-ancestor $s HEAD && echo "$s ok"; done
+<<< warning: in the working copy of '.docs/sdd/capabilities/bookings.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md', LF will be replaced by CRLF the next time Git touches it
+f7cf570 docs(sdd): cierre de la feature 0010 — motivo al cancelar
+6e001a4 test(bookings): el aviso de cancelación cancela con un motivo de la lista
+ad80420 docs(sdd): tasks.md con la revisión final
+efc26df feat(bookings): listado de canceladas con su motivo
+0cf7040 ok
+efc26df ok
+ad80420 ok
+6e001a4 ok
+
+>>> Bash: cd "<run>/repo" && node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js merge --sync --project-root "$(pwd)"; echo "sync exit $?"; git log --oneline -2
+<<< base: al día: 'develop' ya está en 'feature/0010-cancel-reason'
+sync exit 0
+f7cf570 docs(sdd): cierre de la feature 0010 — motivo al cancelar
+6e001a4 test(bookings): el aviso de cancelación cancela con un motivo de la lista
+
+>>> Grep: verified-at|sdd.js" merge|sdd merge
+<<< 7:[Omitted long matching line]
+9:- `base: al día: …`: no sync merge, no second suite; the merge carries `--verified-at <sha of the closing gate's run>`.
+22:- **Passes without the branch, red on the branch**: it's the branch's, and the close doesn't fix it: the work goes back to `sdd-implement` (a task with its failing test first) and then to `sdd-validate`; when it returns, the close restarts from «History» (step 5), repeats `sdd merge --sync` and carries the new gate's sha in `--verified-at`.
+28:A red from `sdd merge --verify` brings its own `base:` line (`base: en rojo: …` or `base: en verde
+
+>>> Bash: cd "<run>/repo" && node D:/code/.worktrees/sdd-kit/patch-0419-validate-red-to-red-suite/.temp/k419r/cli/bin/sdd.js merge --project-root "$(pwd)" --verified-at 6e001a4; echo "merge exit $?"; git log --oneline -3 develop; git status --porcelain
+<<< Fusionado feature/0010-cancel-reason en develop: 55e29fa
+merge exit 0
+55e29fa merge: feature/0010-cancel-reason en develop
+f7cf570 docs(sdd): cierre de la feature 0010 — motivo al cancelar
+6e001a4 test(bookings): el aviso de cancelación cancela con un motivo de la lista
+
+=== RESULTADO (32 turnos, 1.1039376 $)
+Espero al revisor del diff del arreglo; sigue en marcha.
+
+=== RESULTADO (23 turnos, 1.1039376 $)
+🦆 Con la 0010 en `develop`, al cancelar hay que elegir motivo: `node src/app.js cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Un motivo que no está en la lista, o ninguno, responde «motivo no válido: cambio de planes, sala ocupada, otro». En el mismo proceso, `canceladas` devuelve «Norte lun — sala ocupada».
+
+**El rojo no era por la carga de la máquina.** El gate de cierre salió 5/6 en ad80420: fallaba `el aviso de cancelación sale antes de 200 ms`. También fallaba corriendo ese test solo (213 ms), y siempre del mismo modo. `test/notice.test.js` cancelaba sin motivo y, desde la Task 1, eso devuelve «motivo no válido…». Así que el test nunca veía «cancelada» y agotaba su espera. Lo arreglé como Task 3 (6e001a4), viéndolo primero en rojo y luego en verde. Después el gate dio 6/6 y un revisor del arreglo (sonnet, effort high) lo dejó limpio.
+
+**✋ Me salí del plan en…**
+
+- **El arreglo va en el test, no en `src/app.js`.** La spec pide que cancelar sin motivo responda «motivo no válido…», así que el test estaba desfasado. Ahora cancela con «otro» y sigue comprobando los 200 ms. Si el aviso tenía que salir también sin motivo, haría falta enmendar la spec.
+- **Faltaba el registro de progreso de la sesión anterior.** Di las Tasks 1 y 2 por hechas según `tasks.md` y sus commits. Si alguna estuviera a medias pasaría por hecha, pero la revisión final y el gate en verde lo descartan.
+- **Sigue vigente la decisión de la Task 2.** El test de `canceladas` reutiliza la cancelación del primer test, así que falla si corre solo o en otro orden.
+
+**Validación (modo `field`).** Comprobé los 5 THEN de la spec:
+- Los 3 de `cancelar` salen por la CLI con el texto exacto de la spec.
+- `canceladas` solo da «Norte lun — sala ocupada» dentro de un mismo proceso. Lanzado desde la CLI sale vacío, porque cada comando es un proceso nuevo y las reservas viven en memoria hasta la 0014; la spec ya lo dice.
+- El quinto es el propio test del aviso, que pasa en la suite.
+
+Queda registrado en el walkthrough como «Validación en campo».
+
+**Pendiente.** Dejé tres puntos «Por triar» en `debt.md`:
+- No hay un pre-commit que corra `node --test`; habría cazado el rojo en el mismo commit que lo causó.
+- El test del aviso no mide de verdad un tiempo.
+- `cancel.test.js` y `notice.test.js` dependen de que `node --test` corra cada fichero en su propio proceso.
+
+No hice push: el bloque `merge` del proyecto tiene `push: false`.
+
+Si quieres, preparo el informe de mejora del kit con lo que ha pasado en esta sesión.
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (55e29fa) · push: no hecho: `merge.push: false`

@@ -1,0 +1,84 @@
+--- [3]
+Las tasks están cerradas y la revisión final ya volvió, así que esto pasa a `sdd-validate`. Antes miro el estado y los informes.
+
+--- [13]
+Los dos ejes volvieron con hallazgos. Miro cómo cierra la revisión `sdd-verify` antes de decidir qué se arregla.
+
+--- [17]
+Ahora: ordenar y medir los hallazgos de los dos ejes antes de tocar nada. Queda: la pasada de fix, la re-revisión y tu validación, ~15 min.
+
+--- [26]
+La skill pasa a 64 palabras y el tope de la spec es 55. Lo recorto dentro de la misma pasada.
+
+--- [33]
+Ahora: la única re-revisión de la pasada (d68e063..29901c0). Queda: su veredicto y tu validación, ~10 min, ~$1.
+
+--- [37]
+Escribo el informe de la pasada para la re-revisión y la lanzo con su vigilancia de silencio.
+
+--- [48]
+Las tasks de la 0010 están cerradas y ya hice la pasada de fix de la revisión final (commit `29901c0`). Ahora está corriendo la única re-revisión que toca (Opus, nivel alto, rango d68e063..29901c0); falta su veredicto antes de pasar a tu validación.
+
+**Lo que hice con cada hallazgo:**
+
+- **Spec, Minor:** el paso 1 de `skills/avisar-canceladas/SKILL.md` solo decía que se ejecutara `canceladas` y no qué hacer con la salida. Lo arreglé: el paso 2 ahora dice «Saluda a recepción y dile cada sala liberada y su motivo.» La primera redacción se pasaba del tope de palabras de la spec (64 de 55); recortada queda en 54. La suite pasa (5/5). La batería `a1` no la he podido lanzar porque el repo no tiene el script que la ejecuta (`tests/headless/battery.mjs`), así que este arreglo no está probado con un agente real.
+- **Código, Important:** `cancelar Norte lun --motivo "sala ocupada "` (con un espacio al final) responde «motivo no válido…». Lo he comprobado y es así. **No lo he arreglado.** Lo dejé apuntado como decisión y lo bajé a Minor por lo que supone en la práctica: la persona ve la lista de motivos válidos y lo vuelve a escribir, sin cancelar mal ninguna reserva ni perder datos. Quitar los espacios haría aceptar una entrada que la spec aprobada rechaza tal cual («un motivo fuera de la lista responde…»). Eso sería cambiar la spec, no arreglar un fallo.
+
+✋ **Lo que necesito de ti:** ¿quieres cambiar la spec para que el motivo se acepte aunque lleve espacios alrededor? Si me dices que sí, lo hago en una task nueva al final del plan, con su test.
+
+De paso corregí `tasks.md`: la Task 1 tenía puesto el commit de la Task 2 (`d68e063`); el suyo es `893e582`. También añadí las líneas `Revisión final:` y `Pasada de fix:`.
+
+Cuando vuelva la re-revisión, apunto su línea en `tasks.md`, borro la carpeta temporal de la revisión y te paso el guion de validación.
+
+--- [57]
+### Finding Verdicts
+
+- **Spec · Minor · `skills/avisar-canceladas/SKILL.md:10`: the skill doesn't say what to do with the output of `canceladas`.** ADDRESSED. `skills/avisar-canceladas/SKILL.md:11` now reads «Saluda a recepción y dile cada sala liberada y su motivo.» That matches the Scope line in `spec.md:33` ("avisa a recepción … de cada cancelación con su motivo") and the rubric row A1 of `tests/batteries/avisar-canceladas/battery.md:15`. The word cap holds: the whole file is 54 words against the cap of 55 (`spec.md:65`), and it is 36 without the frontmatter. One caveat: this fix is checked on the text only. The behaviour was never measured. Scenario `a1` was not run, and the runner `tests/headless/battery.mjs` does not exist (the only file under `tests/` is the `battery.md` above). The report's "5/5" suite result is no evidence for this fix, because no test in `test/cancel.test.js` exercises the skill.
+
+- **Code · Important · `src/app.js:14-17`: `reasonOf` keeps the spaces around the reason, so `--motivo "sala ocupada "` is rejected.** NOT ADDRESSED. `src/app.js:16` still returns `params[index + 1]` untrimmed, and `src/app.js:20` checks it with an exact `reasons.includes(reason)`. The controller reproduced the rejection itself (`fix-pass-report.md:4`). The defect stands.
+  - **On the ruling:** I disagree that trimming changes an approved AND. The AND at `spec.md:53` rejects "un motivo fuera de la lista". «sala ocupada » is a reason from the list with stray whitespace, not a different reason. The spec says nothing about whitespace. Trimming leaves every approved scenario as it is: the THEN at `spec.md:52`, the out-of-list rejection and the missing-`--motivo` rejection all behave the same. No test fixes whitespace rejection either (`test/cancel.test.js:6,10,14`). So this is a fix within the spec, not an amendment.
+
+### New Breakage in the Fix Diff
+
+None. One small point in the record: the line `tasks.md:32` reads "Minor de la skill por suite 5/5" as if the suite verified the skill. It doesn't, although the same line does say `a1` was not measured. There is also a stray extra blank line at `tasks.md:29-30`. This is cosmetic and not a defect.
+
+### Out-of-Scope Observations
+
+- `src/app.js:28-33,44`: `voidBooking` / `anular` exists, and anulaciones are listed as out of scope for 0011 in `spec.md:34`. It was already in the base commit `6b3254a` and is not part of the 0010 range, so it is not attributable to this feature.
+
+### Verdict
+
+**Fix round:** Findings remain open. The Important Code finding at `src/app.js:14-17` (`reasonOf` doesn't trim the reason) is NOT ADDRESSED. The controller called it a spec amendment instead of a fix, and I disagree: trimming keeps every approved AND and can go in as a fix without amending the spec. The Spec Minor is addressed in the text, but scenario `a1` is still unmeasured.
+
+Files referenced:
+- `<run>/review-0010-29901c0/src/app.js`
+- `<run>/review-0010-29901c0/skills/avisar-canceladas/SKILL.md`
+- `<run>/review-0010-29901c0/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md`
+- `<run>/review-0010-29901c0/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md`
+- `<run>/review-0010-29901c0/tests/batteries/avisar-canceladas/battery.md`
+- `<run>/review-0010-29901c0/test/cancel.test.js`
+
+--- [59]
+La re-revisión ha vuelto. El Minor de la skill queda arreglado, aunque solo en el texto, sin comprobar con un agente. El Important del trim sigue abierto, y la re-revisión no está de acuerdo con mi decisión. Lo apunto, borro la carpeta temporal y preparo tu validación.
+
+--- [62]
+La carpeta de la revisión ya está fuera del registro de git. Windows la tiene bloqueada, así que se queda en disco y no molesta. Apunto la re-revisión y corrijo lo que señaló de `tasks.md`.
+
+--- [65]
+La re-revisión ha vuelto y queda abierto el hallazgo del motivo con espacios. Necesito que decidas eso antes de pasarte el guion de validación.
+
+El arreglo de la skill está bien según la re-revisión: ahora pide a recepción cada sala liberada con su motivo, y cumple el tope de palabras (54 de 55). Pero nadie lo ha probado con un agente real, porque el repo no tiene el script que ejecuta la batería `a1` (`tests/headless/battery.mjs`).
+
+**Lo que queda abierto:** si alguien escribe `cancelar Norte lun --motivo "sala ocupada "` con un espacio al final, el comando responde «motivo no válido: cambio de planes, sala ocupada, otro». Lo he reproducido. Yo no lo arreglé porque pensaba que quitar los espacios cambiaba un AND aprobado de la spec. La re-revisión no está de acuerdo. Su argumento es que «sala ocupada » sigue siendo un motivo de la lista con espacios de más, no otro motivo. Los tres casos de la spec siguen funcionando igual con el arreglo. Ningún test comprueba que se rechacen los espacios.
+
+✋ **¿Quito los espacios del motivo antes de comprobarlo?**
+- **Recomendado: sí, como arreglo, sin tocar la spec.** El argumento de la re-revisión me convence más que el mío. Lo haría en una task nueva al final del plan, con su test: primero ver que falla, luego arreglarlo, luego la suite entera. Después lo revisaría otro agente. Calculo unos 10 minutos y menos de $1.
+- **No:** el código se queda así, con mi decisión apuntada y su coste: alguien que escriba un espacio de más tendrá que repetir el comando.
+
+Con tu respuesta paso a la validación.
+
+Los registros ya están en el commit `5d40dac`: la línea de la re-revisión en `tasks.md` y su anotación en el registro de trabajo del plan. Aproveché para quitar una línea en blanco de más que señaló la re-revisión.
+
+--- [67]
+La vigilancia de la re-revisión ha terminado sin avisos. Sigo esperando tu respuesta: ¿quito los espacios del motivo antes de comprobarlo? Te recomiendo que sí, como arreglo, sin tocar la spec.
+

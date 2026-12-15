@@ -115,6 +115,22 @@ describe('session tokens --artifact', () => {
     expect(line(output, 'Tokens del hilo')).toBe('- Tokens del hilo: 6 — claude-sonnet-5 6');
   });
 
+  it('escribe cost en timing.json', async () => {
+    const { timing, output } = await timingOf(worktreeWith(flow));
+    expect(timing.version).toBe(1);
+    expect(timing.cost.measured).toBe(true);
+    expect(timing.cost.phases.map((phase: { name: string }) => phase.name)).toEqual(['spec', 'plan', 'implementacion', 'revision', 'cierre']);
+    const threadTokens = timing.cost.phases.reduce((total: number, phase: { threadTokens: number | null }) => total + (phase.threadTokens ?? 0), 0);
+    expect(line(output, 'Tokens del hilo')).toBe(`- Tokens del hilo: ${threadTokens} — claude-sonnet-5 ${threadTokens}`);
+  });
+
+  it('con un Inicio en patch.md, cost no cuenta lo anterior', async () => {
+    const times = ['14:04:00', '14:30:00', '16:19:00', '16:24:00', '16:29:00'];
+    const worktree = worktreeWith(times.map((time) => agent(time, [{ type: 'text', text: 'sigo' }])));
+    const { timing } = await timingOf(worktree, { file: 'patch.md', text: '## 5. Tiempo\n\n- Estimación: 0,2 h\n- Inicio: 2026-11-02T16:19Z\n' });
+    expect(timing.cost.phases[0].threadTokens).toBe(6);
+  });
+
   it('sin transcripts escribe measured false', async () => {
     const folder = tempDir();
     const worktree = newWorktree([], null);
@@ -126,6 +142,7 @@ describe('session tokens --artifact', () => {
     expect(code).toBe(0);
     expect(timing).toMatchObject({ version: 1, measured: false });
     expect(timing.reason).toContain('sin transcripts de Claude Code para');
+    expect(timing.cost).toBeUndefined();
   });
 });
 
@@ -235,7 +252,7 @@ describe('casos de borde del reloj y la rama', () => {
   });
 
   it('fuera del margen lo marca y avisa, sin cambiar la salida', () => {
-    const timing = buildTiming({ timelines: [], commits: [], branch, clockSeconds: 7200, folder: tempDir(), docsPath: tempDir(), warn: () => undefined });
+    const timing = buildTiming({ timelines: [], commits: [], branch, clockSeconds: 7200, folder: tempDir(), docsPath: tempDir(), warn: () => undefined, cost: { measured: false, reason: 'sin respuestas' } });
     expect(timing.withinMargin).toBe(false);
     expect(marginWarning(timing)).toBe('timing.json fuera del margen: fases 0 s, reloj 7200 s');
   });

@@ -372,30 +372,49 @@
 | 2026-12-09 | 0420 | infra/tooling | 3.5 | 3.98 | 1.14 | 83591k | 4688k | no aplica | sin precio | 20261209-181419-feature-0420-roadmap-rows-by-state |
 | 2026-12-10 | 0415 | infra/tooling | 2 | 2.73 | 1.37 | 68871k | 6572k | 12.74 | sin precio | 20261209-182002-feature-0415-measured-rules-listing |
 | 2026-12-10 | 0418 | patch | 0.5 | 0.45 | 0.9 | — | — | 3.25 | — | 20261210-131608-patch-0418-save-gate-output-before-filtering |
+| 2026-12-10 | 0419 | patch | 0.75 | 0.48 | 0.64 | — | — | 5.15 | — | 20261210-151012-patch-0419-validate-red-to-red-suite |
+| 2026-12-10 | 0414 | patch | 0.75 | 0.34 | 0.45 | — | — | 2.09 | — | 20261210-151037-patch-0414-fix-pass-word-balance |
+| 2026-12-11 | 0399 | infra/tooling | 4 | 4.34 | 1.09 | 74421k | 5342k | 61.77 | 33.67 | 20261210-151511-feature-0399-ruling-checks-spec-decisions |
+| 2026-12-10 | 0416 | docs | 0.8 | 1.18 | 1.48 | 21003k | 1983k | 2.8 | 10.97 | 20261210-161332-feature-0416-forecast-controls-after-last-edit |
+| 2026-12-10 | 0422 | patch | 0.6 | 0.41 | 0.68 | — | — | 1.51 | — | 20261210-164805-patch-0422-clean-red-exit-in-patch-opening |
+| 2026-12-10 | 0421 | patch | 0.75 | 0.38 | 0.51 | — | — | 1.36 | — | 20261210-165202-patch-0421-measured-ruling-on-review-finding |
+| 2026-12-10 | 0424 | patch | 0.6 | 0.53 | 0.88 | — | — | 4.76 | — | 20261210-174343-patch-0424-triage-checks-what-it-fixes |
+| 2026-12-10 | 0425 | patch | 0.6 | 0.27 | 0.45 | — | — | no aplica | — | 20261210-174806-patch-0425-merge-honors-merge-push |
+| 2026-12-11 | 0417 | patch | 0.5 | 0.18 | 0.36 | — | — | no aplica | — | 20261211-140643-patch-0417-docs-claims-double-dash |
+| 2026-12-11 | 0427 | infra/tooling | 3.5 | 2.75 | 0.79 | 118105k | 14092k | 6.51 | 44.7 | 20261211-142028-feature-0427-now-started-next-pending |
+| 2026-12-11 | 0402 | infra/tooling | 1 | 1.46 | 1.46 | 16944k | 1796k | 0 | 9.37 | 20261211-142506-feature-0402-battery-missing-vars-at-once |
+| 2026-12-14 | 0413 | patch | 0.5 | 0.44 | 0.88 | — | — | no aplica | — | 20261214-112936-patch-0413-subject-cap-counts-real-runs |
+| 2026-12-14 | 0401 | patch | 0.6 | 0.49 | 0.82 | — | — | 0.02 | — | 20261214-113437-patch-0401-battery-saves-written-content |
+| 2026-12-14 | 0411 | docs | 1 | 1.33 | 1.33 | 28063k | 4630k | 1.42 | 14.44 | 20261214-114252-feature-0411-launch-prompt-only-what-adds |
+| 2026-12-14 | 0397 | infra/tooling | 1.5 | 2.89 | 1.93 | 61659k | 7520k | no aplica | 28.34 | 20261214-114558-feature-0397-cost-per-phase |
+| 2026-12-14 | 0429 | patch | 0.5 | 0.31 | 0.62 | — | — | no aplica | — | 20261214-125350-patch-0429-critical-path-blocks-closing-commit |
+| 2026-12-14 | 0430 | patch | 0.8 | 0.64 | 0.8 | — | — | 3.3 | — | 20261214-125402-patch-0430-coherence-searches-capabilities |
+| 2026-12-14 | 0433 | infra/tooling | 2 | 1.79 | 0.9 | 58674k | 7926k | no aplica | 24.38 | 20261214-171414-feature-0433-superpowers-7-1-0-review |
+| 2026-12-15 | 0435 | docs | 2.5 | 1.6 | 0.64 | 59650k | 6690k | 5.4 | 27.56 | 20261214-195303-feature-0435-spec-writing-own |
 
-**Factor de calibración** (ratio mediano real/estimado, 330 artefactos): **0.58** · media 0.73
+**Factor de calibración** (ratio mediano real/estimado, 349 artefactos): **0.6** · media 0.74
 
-- p25–p75: 0.37–0.9
+- p25–p75: 0.38–0.9
 - p80: 1 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
-- Dentro de ±25 %: 25 % · sobreestimadas: 65 % · infraestimadas: 10 %
-- Error absoluto (h): media 1.25 · mediana 0.74
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 1.03
+- Dentro de ±25 %: 25 % · sobreestimadas: 64 % · infraestimadas: 11 %
+- Error absoluto (h): media 1.21 · mediana 0.7
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.85
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
-| <0.5 | 125 | 38 % |
-| 0.5–0.8 | 102 | 31 % |
-| 0.8–1.25 | 69 | 21 % |
-| 1.25–2 | 23 | 7 % |
+| <0.5 | 128 | 37 % |
+| 0.5–0.8 | 109 | 31 % |
+| 0.8–1.25 | 74 | 21 % |
+| 1.25–2 | 27 | 8 % |
 | ≥2 | 11 | 3 % |
 
 | Tipo | n | Mediana | p25–p75 |
 | --- | --- | --- | --- |
 | chore | 1 | 0.67 | — |
-| docs | 128 | 0.6 | 0.43–0.83 |
-| infra/tooling | 108 | 0.53 | 0.37–0.91 |
+| docs | 131 | 0.6 | 0.43–0.85 |
+| infra/tooling | 113 | 0.56 | 0.38–0.93 |
 | migration | 1 | 0.66 | — |
-| patch | 90 | 0.59 | 0.28–1.2 |
+| patch | 101 | 0.6 | 0.31–1 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -423,7 +442,8 @@
 | 3.0.4 | 4 | 4.53 | 0.59 | 65.64 | 90.73 |
 | 3.0.5 | 9 | 13.46 | 0.93 | 140.12 | 178.5 |
 | 3.0.6 | 16 | 20.26 | 0.55 | 56.78 | 323.73 |
-| sin publicar | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
+| 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
+| sin publicar | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 
 > Ver `estimation.md`.
 
@@ -431,9 +451,18 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 92 | 26.77 | 12.55 | 607.9 | 0 | 13 % | sí | 100.8 | 39.33 | 0.36 |
-| implementación | 92 | 137.91 | 84.55 | 741.63 | 2.14 | 76 % | no | 194.1 | 222.47 | 1.11 |
-| revisión | 64 | 8.06 | 20.7 | 44.48 | 0.76 | 10 % | sí | 26.7 | 28.75 | 0.95 |
-| cierre | 85 | 1.6 | 2.34 | 22.89 | 0.31 | 1 % | sí | 29.5 | 3.94 | 0.12 |
+| apertura | 111 | 28.6 | 15.73 | 612.82 | 0 | 14 % | sí | 110.5 | 44.33 | 0.35 |
+| implementación | 111 | 140.34 | 97.41 | 768.64 | 3.01 | 75 % | no | 210.4 | 237.76 | 1.09 |
+| revisión | 67 | 8.3 | 21.81 | 44.48 | 0.81 | 10 % | sí | 27.2 | 30.11 | 0.94 |
+| cierre | 102 | 1.67 | 2.44 | 23.78 | 0.31 | 1 % | sí | 31.05 | 4.11 | 0.12 |
 
-Ceremonia: 44 % del trabajo (58 tareas, 34 fuera por una fase sin eventos).
+Ceremonia: 44 % del trabajo (60 tareas, 51 fuera por una fase sin eventos).
+
+## Coste por fase
+
+| Id | spec | plan | implementación | revisión | cierre | Total ($) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0397 | 12 M · 6.43 $ | 2 M · 1.06 $ | 18.1 M · 5.32 $ | 36.1 M · 15.28 $ | 17.9 M · 4.44 $ | 32.53 $ |
+| 0433 | 4 M · 2.19 $ | 0.5 M · 0.39 $ | 35.8 M · 10.78 $ | 25.1 M · 10.68 $ | 13.6 M · 3.33 $ | 27.38 $ |
+| 0435 | 11.8 M · 6.04 $ | 1 M · 0.52 $ | 19.2 M · 5.77 $ | 32.4 M · 14.73 $ | 1.9 M · 0.5 $ | 27.56 $ |
+| **Mediana** | 11.8 M · 6.04 $ | 1 M · 0.52 $ | 19.2 M · 5.77 $ | 32.4 M · 14.73 $ | 13.6 M · 3.33 $ | 27.56 $ |

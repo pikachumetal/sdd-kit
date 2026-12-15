@@ -6,7 +6,7 @@ import { resolveProjectRoot, type MergeOptions } from './run.ts';
 import { assertNothingPending, fetchBase, integrateRef, remoteForBranch } from './steps.ts';
 
 const REFUSED: [keyof MergeOptions, string][] = [
-  ['into', '--into'], ['tag', '--tag'], ['order', '--order'], ['push', '--push'], ['verify', '--verify'], ['verifiedAt', '--verified-at'], ['check', '--check'], ['branch', '--branch'],
+  ['into', '--into'], ['tag', '--tag'], ['order', '--order'], ['push', '--push'], ['noPush', '--no-push'], ['verify', '--verify'], ['verifiedAt', '--verified-at'], ['check', '--check'], ['branch', '--branch'],
 ];
 
 function refuseMergeOptions(options: MergeOptions): void {

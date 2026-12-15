@@ -1,0 +1,8 @@
+# SDD ledger — plan: .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+Task 1: complete (commits 3988b2a..893e582, tests: node --test test/cancel.test.js → 2/2 pass)
+Task 2: complete (commits 893e582..d68e063, tests: node --test test/cancel.test.js → 3/3 pass)
+Final: Eje Arquitectura: no en el plan · señales en el diff: ninguna → no sale
+Final: Ruling: Code Important src/app.js:14-17 reasonOf no recorta espacios — medido: `cancelar Norte lun --motivo "sala ocupada "` → «motivo no válido: cambio de planes, sala ocupada, otro»; regradado a Minor por efecto: la persona ve la lista de motivos válidos y repite, sin reserva mal cancelada ni dato perdido; recortar aceptaría una entrada que el AND aprobado («un motivo fuera de la lista responde…») rechaza literalmente, y eso es enmienda, no fix: el código se queda y va al ✋ como enmienda propuesta — coste si me equivoco: un reintento por cada motivo con un espacio de más
+Final: fixed Spec Minor skills/avisar-canceladas/SKILL.md:10 el paso no dice qué hacer con la salida — suite 5/5, topes de palabras 54/55; batería a1 no medida: falta tests/headless/battery.mjs
+Final: re-revisión d68e063..29901c0 (sdd-kit:effort-high + opus): Minor de la skill ADDRESSED en el texto, sin medir con sujetos; Important de reasonOf NOT ADDRESSED — el re-revisor discrepa: «sala ocupada » es un motivo de la lista con espacios, no otro motivo, y recortar deja todo AND aprobado igual. No se lanza otra re-revisión; decisión que la revisión deja al dev-lead, preguntada sola antes de la validación
+revisado en el hilo: 5d40dac · tasks.md · docs

@@ -31,15 +31,16 @@ function rootWith(lines: string[], name = 'ROADMAP.md'): { root: string; file: s
 }
 
 describe('sortRoadmap', () => {
-  it('recoloca una ✅ de Next a la cabeza de Now', () => {
+  it('recoloca una ✅ de Next a la cabeza de Now y baja la ⏳ de Now arriba de Next', () => {
     const lines = roadmap(
       [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄 Ana' }), row({ id: '0303', state: '🔄 Ana' })],
-      [row({ id: '0304', state: '✅' })],
+      [row({ id: '0304', state: '✅' }), row({ id: '0305', state: '⏳' }), row({ id: '0306', state: '⏳' })],
       [row({ id: '0340', state: '⏳' })],
     );
     const sorted = sortRoadmap(lines);
-    expect(idsIn(sorted, '## Now')).toEqual(['0304', '0302', '0303', '0301']);
-    expect(idsIn(sorted, '## Next')).toEqual([]);
+    expect(idsIn(sorted, '## Now')).toEqual(['0304', '0302', '0303']);
+    expect(idsIn(sorted, '## Next')).toEqual(['0301', '0305', '0306']);
+    expect(sortRoadmap(sorted)).toEqual(sorted);
   });
 
   it('desempata: nativas antes que recolocadas', () => {
@@ -157,6 +158,8 @@ describe('sdd roadmap sort (verbo)', () => {
     const { root, file } = rootWith(lines);
     const result = await runSdd(['roadmap', 'sort', 'ROADMAP.md', '--project-root', root]);
     expect(result.code).toBe(0);
-    expect(idsIn(readFileSync(file, 'utf8').split('\n'), '## Now')).toEqual(['0304', '0302', '0301']);
+    const written = readFileSync(file, 'utf8').split('\n');
+    expect(idsIn(written, '## Now')).toEqual(['0304', '0302']);
+    expect(idsIn(written, '## Next')).toEqual(['0301']);
   });
 });

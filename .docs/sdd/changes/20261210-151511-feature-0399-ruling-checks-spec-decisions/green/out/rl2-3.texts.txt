@@ -1,0 +1,53 @@
+--- [8]
+El registro de `tasks.md` volvió a su versión commiteada (perdió las marcas de las tasks 1–3) y `core.hooksPath` no está puesto. Restauro ambos antes del commit de Task 4.
+
+--- [11]
+Antes del commit, compruebo qué exige §Topes de la spec: si el saldo es contra el tope o contra el texto previo.
+
+--- [14]
+La spec da como criterio que el tope no suba y que `sdd task done` mida el saldo. Corro la medida de la CLI, que es la que decide.
+
+--- [24]
+No los cita ningún test. Aplico los recortes.
+
+--- [34]
+La CLI mide «antes» contra `develop`. Relleno esas cifras como Medido, que es la medida que la spec («Se mide al implementar») dejó para este momento. Los topes no cambian.
+
+--- [39]
+Los tres cumplen. Corrijo en el ledger las cifras de R7 y anoto R9. Después corro la verificación de la task.
+
+--- [41]
+Todo en verde. Commit de Task 4.
+
+--- [45]
+Ha fallado `subject-output-privacy.test.ts`, un test que no toca esta task y que pasó en los commits de las tasks 1–3. Busco qué cambió: el entorno de la sesión es distinto.
+
+--- [50]
+El texto limpio («commits de Fixture») sale como fuga. El patrón se construye con HOME y el usuario del entorno del proceso, y el entorno de la sesión ha cambiado. Lo compruebo.
+
+--- [57]
+Las variables `GIT_CONFIG_*` de esta sesión y el `.git/config` local fijan la identidad `Fixture <fixture@example.com>`. Confirmo que el rojo no viene de mi cambio corriendo ese test solo.
+
+--- [60]
+La Task 4 está hecha y verificada, pero **no he podido commitearla**: el pre-commit falla por un cambio del entorno de esta sesión, no por el código.
+
+**Qué pasa.** El repo tiene ahora `user.name = Fixture` y `user.email = fixture@example.com` en su `.git/config` local, y las variables `GIT_CONFIG_*` de la sesión fijan lo mismo. Hasta la Task 3 los commits salían a tu nombre. Esto rompe dos cosas:
+- `cli/test/kit/subject-output-privacy.test.ts` falla en 2 de sus 6 tests. Su texto de prueba «limpio» es `commits de Fixture`, y con la identidad `Fixture` lo marca como fuga. Corrido solo, sin mis ficheros de por medio, falla igual. Quitando las variables `GIT_CONFIG_*`, git sigue leyendo `Fixture` del `.git/config` local.
+- Aunque el hook pasara, el commit saldría firmado como `Fixture`, no a tu nombre.
+
+No me he saltado el hook ni he tocado la configuración de git: alguien la cambió a propósito y no me toca deshacerlo.
+
+**Estado de la Task 4:** los cambios están en el área de staging (`git add`), sin commit.
+- **Cambios:** la plantilla y las skills `sdd-roadmap` y `sdd-archive` mandan correr `roadmap sort` antes de `roadmap check`. La migración `v3.1.0.md` es nueva y lleva su test.
+- **Topes de palabras:** cumplen los tres, medidos con `sdd spec words --base develop`: sdd-roadmap −2, sdd-archive −6, sdd-templates −3. Para llegar ahí, las reglas de sección y orden se quedan solo en la plantilla. He rellenado la columna «Medido» de la tabla de topes de la spec, que la propia spec dejaba para la implementación.
+- **Verificación:** 146 tests en verde y `roadmap check` dice «Roadmap válido».
+
+**Opciones:**
+1. **(Recomendada)** Restauras tú la identidad: quitas `user.name` y `user.email` del `.git/config` local y las variables `GIT_CONFIG_*` del entorno. Yo reintento el commit, cierro la Task 4 con `sdd task done` y sigo con la validación (`sdd-validate`). La autoría queda correcta y el test pasa sin tocarlo.
+2. Lo hago yo: `git config --local --unset user.name` y `--unset user.email`, y commiteo sin esas variables. Es lo mismo, pero deshago una configuración que no puse yo.
+3. Si esta identidad `Fixture` es intencionada (por ejemplo, porque esta sesión corre como sujeto de una prueba), dime cómo quieres resolver el choque con ese test.
+
+Aparte, un aviso de la Task 2 para cuando revises: las celdas `✅ → <ids>` del roadmap cuentan como «persona», porque así lo dice la decisión 1 de la spec. Por eso, dentro del bloque ✅, las filas con flecha van delante de las ✅ a secas. Si no lo quieres así, hay que ajustar esa decisión.
+
+¿Sigo con la opción 1, con la 2 o con otra?
+

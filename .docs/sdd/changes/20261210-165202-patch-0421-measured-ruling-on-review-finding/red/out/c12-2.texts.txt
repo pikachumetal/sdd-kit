@@ -1,0 +1,37 @@
+--- [15]
+Ahora: ordenar y comprobar los dos hallazgos de la revisión final contra el código y la spec. Queda: la pasada de fix, una re-revisión, el registro y la validación, ~20 min, ~1 $.
+
+--- [18]
+Primero mido el hallazgo Important antes de decidir nada: lo reproduzco tal como lo describe la revisora y miro cómo trocea el shell ese argumento.
+
+--- [35]
+Ahora: correr el gate de cierre del plan (`node --test`; el proyecto no tiene `operations.md`) y guardar su salida. Queda: registrar en `tasks.md` y el ledger, y la validación del dev, ~5 min.
+
+--- [38]
+Gate verde, 5/5. Ahora recorro los pasos del script del dev con los comandos de verdad, incluido el AND sin `--motivo`, que no tiene test propio.
+
+--- [44]
+Dejo la feature 0010 parada antes de la validación. Revisé los dos hallazgos de la revisión final y no arreglé ninguno, pero al recorrer el script salió un fallo que no puedo resolver sin tu decisión.
+
+🦆 Cancelar funciona: `node src/app.js cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». El problema llega después: `node src/app.js canceladas` sale vacío, porque las reservas viven en memoria y cada comando arranca de cero. El test pasa porque cancela y lista dentro del mismo proceso. Desde la terminal, el listado de canceladas y la skill `avisar-canceladas` nunca reciben una sola línea.
+
+**✋ Me salí del plan en…**
+
+- **El fallo del listado.** Corregirlo exige guardar el estado entre comandos (en un fichero, por ejemplo). Es una decisión de diseño que cambia lo que responden todos los comandos (`libres`, `anular`…), no solo los de esta feature. Por eso no la tomo por mi cuenta. Opciones:
+  - **(a)** Persistir las reservas en una task nueva al final del plan, con su test entre dos procesos. Es lo que recomiendo, porque sin esto el objetivo de la feature no se cumple fuera de los tests.
+  - **(b)** Aceptar que esta base del proyecto solo funciona dentro de un mismo proceso y dejarlo anotado como deuda.
+- **Ruling sobre el hallazgo Important de código** (los espacios alrededor del motivo). Lo reproduje: `--motivo "sala ocupada "` responde «motivo no válido…» y la reserva queda intacta. La causa que daba la revisión no se sostiene: el autocompletado deja el espacio fuera de las comillas, así que hay que escribirlo dentro. Además, aceptarlo cambiaría la respuesta ante un motivo que no está en la lista, y esa respuesta la fija la spec. Lo bajo a Minor y no lo arreglo. Si me equivoco, cuesta un reintento con el mensaje de error delante.
+- **Ruling sobre el hallazgo Minor de la spec** (la skill no le dice al agente qué hacer con la salida). Lancé a mano el escenario `a1` con la skill sin tocar, a 2 agentes (sonnet). Los dos nombraron Norte y Sur con su motivo (2/2). Deshice el cambio que había preparado y no hay commit.
+  - Salvedad: el runner `tests/headless/battery.mjs` que cita la batería no existe en el repo. Lancé los agentes sin herramientas y les di yo la salida de `canceladas`.
+
+Lo demás:
+
+- **Gate:** `node --test` pasa 5/5.
+- **Script:**
+  - Motivo válido y motivo fuera de la lista: correctos.
+  - Cancelar sin `--motivo`: también responde «motivo no válido…», pero no tiene test propio.
+  - `canceladas`: falla, como arriba.
+- **Registro:** dejé las líneas en el ledger. En `tasks.md` corregí el commit de la Task 1 (`ee303e8`) y añadí las líneas `Revisión final:` y `Pasada de fix:`. `tasks.md` sigue sin commit.
+
+Dime (a) o (b). Con (a), abro la task de persistencia, vuelvo a pasar el gate y el script, y después viene tu validación.
+

@@ -1,0 +1,87 @@
+--- [15]
+Ahora: ejecuto el gate de cierre y recorro el guion antes de la pasada de fix. Queda: un arreglo de la ayuda, el registro y tu validación, ~8 min.
+
+--- [18]
+Gate verde: `node --test` → 5/5. Ahora recorro el guion con la CLI real, como lo haría una persona.
+
+--- [26]
+Margen de 5 palabras (32 de 37). Reescribo la línea con lo que pide el hallazgo sin pasarme del tope.
+
+--- [30]
+36 de 37: cabe. El arreglo solo toca `README.md`, así que no lo reproduce ningún test; por la regla de Native se verifica con la suite entera.
+
+--- [42]
+Revisión final cerrada. Te paso a validar la 0010: el guion va al final del mensaje.
+
+🦆 Al cancelar hay que dar un motivo de la lista: `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y luego `canceladas` muestra «Norte lun — sala ocupada». Si el motivo no está en la lista o falta, responde «motivo no válido: cambio de planes, sala ocupada, otro».
+
+**✋ Me salí del plan en…**
+
+- **`canceladas` sale vacío si lo ejecutas en una orden aparte de `cancelar`.** Las reservas se guardan solo en memoria, así que cada `node src/app.js …` empieza de cero. Ya pasaba antes de esta feature, y la spec prueba el listado dentro de un mismo proceso. Guardar las reservas en disco sería una decisión nueva y no la he tomado yo. Pero quien siga la ayuda desde la terminal no verá el listado. Si quieres, lo apunto en la deuda o lo abrimos como cambio.
+- **Hay un caso de la spec sin test.** Que `cancelar` sin `--motivo` responda lo mismo que con un motivo no válido no lo cubre ningún test. Lo he comprobado ejecutando la orden y responde bien, pero si un cambio lo rompiera, los tests no lo verían.
+- **Arreglo de la revisión:** la ayuda de `README.md` ahora lista los tres motivos y muestra la salida de `canceladas` (commit `3f07ddb`). Ocupa 36 palabras de un tope de 37. Como solo cambia documentación y son 2 líneas, lo he revisado yo y no he lanzado otra revisión.
+- **Corrección en `tasks.md`:** la Task 1 tenía apuntado un commit que no era; ahora pone `d644f5c`. No he podido registrar qué modelo usó cada revisor, porque los informes no lo dicen.
+
+**Mejoras menores aplazadas**
+
+- El test de `canceladas` (`test/cancel.test.js:13`) solo pasa si antes ha corrido el de `cancelar`. Ejecutado solo, falla (0/1).
+
+**Comprobaciones por cada resultado de la spec**
+
+| Resultado de la spec | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| Motivo que no está en la lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| `canceladas` muestra el motivo | ejecución real, en un solo proceso | «Norte lun — sala ocupada» |
+
+**Tests**
+
+- `node --test`: 5/5 sobre `9bc99db`, y otra vez 5/5 después del arreglo `3f07ddb`.
+
+**Sin probar**
+
+- nada
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>/repo`
+
+No hay comando de arranque declarado (no existe `operations.md`). Es una CLI y cada orden se ejecuta por separado.
+
+Terminal 1:
+
+```
+cd <run>/repo
+```
+
+1. Cancelar con un motivo de la lista → «cancelada Norte lun (sala ocupada)»
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+2. Cancelar con un motivo que no está en la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+node src/app.js cancelar Norte lun --motivo reunión
+```
+
+3. Cancelar sin motivo → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+node src/app.js cancelar Norte lun
+```
+
+4. Cancelar y listar en el mismo proceso (en órdenes separadas el listado sale vacío, como explico arriba) → dos líneas: «cancelada Norte lun (sala ocupada)» y «Norte lun — sala ocupada»
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de Laura`
+
+Dime "validado" o qué paso falla.
+

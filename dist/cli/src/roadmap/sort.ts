@@ -9,8 +9,9 @@ export type Kind = 'Now' | 'Next' | 'Later';
 const KINDS: Kind[] = ['Now', 'Next', 'Later'];
 const SYMBOLS = ['⏳', '🔄', '✅', '🧪', '⏸️'] as const;
 export type StateSymbol = (typeof SYMBOLS)[number];
-export const NOW_ORDER: StateSymbol[] = ['✅', '🧪', '🔄', '⏳'];
+export const NOW_ORDER: StateSymbol[] = ['✅', '🧪', '🔄'];
 export const LATER_ORDER: StateSymbol[] = ['⏳', '⏸️'];
+const ORDER: Record<Kind, StateSymbol[]> = { Now: NOW_ORDER, Next: ['⏳'], Later: LATER_ORDER };
 
 function prefixIndex(state: string): number {
   return STATE_PREFIXES.findIndex((prefix) => state.startsWith(prefix));
@@ -31,7 +32,7 @@ export function ownerOf(state: string): string | null {
 export function targetKind(symbol: StateSymbol, current: Kind): Kind {
   if (symbol === '✅' || symbol === '🧪' || symbol === '🔄') return 'Now';
   if (symbol === '⏸️') return 'Later';
-  return current;
+  return current === 'Later' ? 'Later' : 'Next';
 }
 
 function groupByPerson(rows: Row[]): Row[] {
@@ -47,8 +48,7 @@ function groupByPerson(rows: Row[]): Row[] {
 
 // Dentro de cada estado, Now agrupa por persona; Next y Later solo ordenan por estado, estables.
 export function orderedRows(rows: Row[], kind: Kind): Row[] {
-  const order = kind === 'Later' ? LATER_ORDER : NOW_ORDER;
-  return order.flatMap((symbol) => {
+  return ORDER[kind].flatMap((symbol) => {
     const ofState = rows.filter((row) => canonicalState(row.cells[3] ?? '') === symbol);
     return kind === 'Now' ? groupByPerson(ofState) : ofState;
   });

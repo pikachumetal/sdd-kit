@@ -1,0 +1,76 @@
+--- [6]
+`tasks.md` volvió a «pendiente» (mis ediciones anteriores no están). Lo actualizo con los sha reales, apunto las rulings de Task 4 y commiteo.
+
+--- [10]
+Commit hecho (c4fa5456b), pre-commit verde. `task done 4`:
+
+--- [13]
+`task done` mide el saldo contra `origin/develop` (crecimiento neto), no contra el tope del test. Veo la salida completa y la tabla de la spec.
+
+--- [26]
+Nadie los cita. Aplico las tres ediciones:
+
+--- [37]
+La spec tiene CRLF y el script no escribió nada. Hago los cambios con Edit:
+
+--- [45]
+Topes: las 3 filas cumplen. `dist.test` falla; reconstruyo y miro qué difiere.
+
+--- [48]
+Es un timeout, no una diferencia de contenido. Lo repito con timeout amplio:
+
+--- [52]
+El test fija su propio límite de 20 s (no le afecta `--test-timeout`); en los commits anteriores pasó dentro del pre-commit. Lo mido aislado para ver si es carga de la máquina:
+
+--- [55]
+Pasa de 20 s de forma estable. Para saber si es mi cambio o el entorno (la sesión cambió y ahora sale Node v26.10.0), lo corro en un worktree separado en `HEAD`, sin mis cambios:
+
+--- [58]
+Mientras corre, apunto en el ledger el cambio de sitio de la compensación:
+
+--- [62]
+Sigo esperando a que termine el worktree de referencia (instalación de dependencias y el test). No lanzo nada más mientras tanto, para no cargar la máquina y falsear el tiempo que estoy midiendo.
+
+--- [70]
+El log del commit salió vacío: compruebo si el pre-commit corrió de verdad.
+
+--- [77]
+El hook es un script de Node, no de `sh`. Con el índice ya vacío, corro directamente las comprobaciones que él lanza; el commit toca `skills/`, así que incluye `kit:copies`:
+
+--- [84]
+El texto «limpio» (`commits de Fixture`) se marca como fuga; el patrón sale del `HOME` de la máquina. Miro cuál es el home en esta sesión:
+
+--- [88]
+`findMachineLeak` lee `git config user.name` desde la raíz del repo: si la config **local** del repo tiene un `user.name` que casa con «Fixture», la evidencia limpia sale como fuga. Lo compruebo:
+
+--- [94]
+Task 4 registrada en el ledger. Dejo `tasks.md` al día (fila 4); el commit lo dejo pendiente, por lo que explico abajo. También borro el log temporal que creé.
+
+--- [97]
+Las cuatro tasks de la feature 0420 están implementadas y en commits, pero me he parado antes de la validación final. En este entorno nuevo, cualquier commit con el pre-commit activo queda bloqueado por 2 tests que fallan por el entorno.
+
+**Qué está hecho**
+- **Task 1** (`3564aa808`): verbo nuevo `sdd roadmap sort`, que mueve cada fila a la sección de su estado y ordena la tabla.
+- **Task 2** (`54a326efd`): `roadmap check` da error si una fila está en la sección equivocada o si Now o Later están desordenadas. El `ROADMAP.md` del propio repo se ordenó con el verbo nuevo para pasar el check.
+- **Task 3** (`954eb4457`): `roadmap publish` ordena `ROADMAP.md` antes de commitear, y no commitea si `sort` aborta.
+- **Task 4** (`c4fa5456b`, `de7529ca4`): plantilla, `sdd-roadmap`, `records.md` del cierre y migración `v3.1.0.md`, con su test. Las palabras no crecen frente a `develop` en ninguna skill: sdd-roadmap 0, sdd-archive −6, sdd-templates −1.
+
+**Lo que conviene que revises**
+- **Enmienda de la spec sin aprobar.** En «Topes de palabras» escribí la medida real (3156, 8007 y 17932 palabras en `develop`) donde ponía «sin medir». La spec decía que se mediría al implementar, pero `sdd spec words` lo trata como desvío. Los topes y la promesa de no crecer no cambian.
+- **Las celdas `✅ → <ids>` cuentan como persona.** La regla aprobada dice que la persona es el texto que sigue al emoji, así que «→ 0395, …» se toma como una. Por eso las filas cerradas con flecha se agrupan delante de las `✅` sin texto. Solo afecta al orden de filas ya hechas; si no lo quieres así, hay que ajustar esa regla de la spec.
+- **El orden por estado y persona se explica solo en la plantilla.** Para no crecer en palabras, `sdd-roadmap` ya no lo explica: su paso 5 corre `sort` antes del check.
+- **Las pruebas A/B con sujetos de `a9` y `wn3` no se han corrido**, por la validación en campo del repo.
+
+**Qué bloquea**
+- Este directorio ya no es un worktree: es un repo aparte con identidad git local `Fixture <fixture@example.com>` (también pasada por línea de comandos) y remoto `sin-remoto`. Mis dos últimos commits salieron con ese autor.
+- `core.hooksPath` estaba vacío, así que `de7529ca4` entró sin pre-commit. Lo he restaurado y he corrido a mano todas sus comprobaciones: pasa todo menos 2 tests de `subject-output-privacy.test.ts`.
+- Esos 2 tests fallan porque su texto «limpio» es `commits de Fixture`, que coincide con el `user.name` local del repo. El test no lee nada de esta feature; el fallo es del entorno.
+- Mientras siga esa identidad, el pre-commit parará el commit de `tasks.md` (ya editado, sin commitear) y los que vengan.
+
+**Cómo seguir**
+1. **Recomendada:** retomar en el worktree real de la rama `feature/0420-roadmap-rows-by-state`, con tu identidad git, y seguir desde ahí con la validación y el cierre.
+2. Quitar `user.name` y `user.email` de la config local de este repo y seguir aquí. Es la config del entorno que me han dado y no me corresponde cambiarla sin que me lo digas.
+3. Commitear `tasks.md` saltando el pre-commit. No lo haré sin tu permiso explícito.
+
+¿Cuál prefieres?
+

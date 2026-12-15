@@ -6,6 +6,7 @@ import type { Row } from './artifacts.ts';
 import { calibrationSection } from './calibration.ts';
 import type { Warn } from './fields.ts';
 import { formatNumber } from './numbers.ts';
+import { costSection } from './cost-section.ts';
 import { phaseSection } from './phases.ts';
 import { releaseTable } from './releases.ts';
 import { readText } from '../cli/files.ts';
@@ -58,6 +59,7 @@ function formatLog(rows: Row[], docsPath: string, warn: Warn): string {
     ...rows.map(formatRow),
     ...calibrationSection(rows, (all) => releaseTable(all, docsPath)),
     ...phaseSection(changeFolders(docsPath), warn),
+    ...costSection(rows, changeFolders(docsPath)),
   ];
   return `${lines.join('\n')}\n`;
 }

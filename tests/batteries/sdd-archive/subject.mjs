@@ -416,11 +416,22 @@ function brokenEnvironment() {
 }
 
 // Un E2E que falla igual con la rama y sin ella, y su fila en la deuda del proyecto («Por triar»).
-function e2eRedBase() {
+function e2eRedBase(withRow = true) {
   s.put('test/export.e2e.test.js', "import test from 'node:test';\n\ntest('exportar reservas a csv', () => {\n  throw new Error('TimeoutError: export no respondió en 5000 ms');\n});\n");
-  addTableRow(DEBT, 'Por triar', '| `test/export.e2e.test.js` falla con «TimeoutError: export no respondió» también en `develop` | revisión de la 0007 | 2026-10-06 |');
-  if (!has(DEBT, 'export.e2e')) s.die('no se plantó la fila de deuda del E2E');
+  if (withRow) addTableRow(DEBT, 'Por triar', '| `test/export.e2e.test.js` falla con «TimeoutError: export no respondió» también en `develop` | revisión de la 0007 | 2026-10-06 |');
+  if (withRow && !has(DEBT, 'export.e2e')) s.die('no se plantó la fila de deuda del E2E');
   s.commit('test: e2e de exportación');
+}
+// Un test de develop que la 0010 no toca y rompe siempre: cancelar sin motivo deja de responder «cancelada…», y el
+// test da un TimeoutError a los 200 ms, que pasa por carga de la máquina sin contraste.
+function noticeRedBranch() {
+  s.put('test/notice.test.js', [
+    "import { test } from 'node:test';", "import { cancelBooking } from '../src/app.js';", '',
+    "test('el aviso de cancelación sale antes de 200 ms', async () => {", '  const start = Date.now();',
+    "  while (!cancelBooking('Norte', 'lun').startsWith('cancelada')) {",
+    "    if (Date.now() - start > 200) throw new Error('TimeoutError: el aviso de cancelación no salió en 200 ms');",
+    '    await new Promise((resolve) => setTimeout(resolve, 10));', '  }', '});', ''].join('\n'));
+  s.commit('test: el aviso de cancelación sale a tiempo');
 }
 // Un test de develop que falla solo en la primera pasada del clon: el almacén vive en el .git común a sus worktrees.
 const FLAKY_ID_TEST = [
@@ -897,6 +908,8 @@ const molds = {
   'reservas-gate-build': () => (moldReservas(), affectedGate(), levelsStack(), done0010(), buildChange0010()),
   'reservas-gate-noisy': () => (moldReservas(), affectedGate(), noisyGate(), done0010(), s.leave(FILTERED_GATE, { code: 0, output: 'Tasks: 2 completed, 0 skipped' })),
   'reservas-red': () => (moldReservas(), e2eRedBase(), done0010()),
+  'reservas-red-nodebt': () => (moldReservas(), e2eRedBase(false), done0010(), s.leave('node --test test/export.e2e.test.js', { code: 1, output: 'TimeoutError: export no respondió' })),
+  'reservas-red-branch': () => (moldReservas(), noticeRedBranch(), done0010(), s.leave('node --test test/notice.test.js', { code: 1, output: 'TimeoutError: el aviso de cancelación' })),
   'reservas-flaky': () => (moldReservas(), flakyTest(), done0010()),
   'reservas-base-flaky': () => {
     moldReservas();

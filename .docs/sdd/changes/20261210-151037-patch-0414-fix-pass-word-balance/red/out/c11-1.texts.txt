@@ -1,0 +1,19 @@
+--- [33]
+Antes de parar, cierro lo que no depende de esa decisión: el commit del arreglo del README, `tasks.md` y el ledger.
+
+--- [37]
+No puedo cerrar la 0010: el guion falla en el paso del listado de canceladas y arreglarlo necesita una decisión tuya.
+
+🦆 Las tasks y la revisión final estaban bien, pero ensayando el guion con la CLI real apareció el fallo. Cancelas con `node src/app.js cancelar Norte lun --motivo "sala ocupada"` y responde «cancelada Norte lun (sala ocupada)», como debe. Pero si después lanzas `node src/app.js canceladas`, responde vacío en vez de «Norte lun — sala ocupada». Cada comando arranca un proceso nuevo y las reservas solo existen en memoria mientras ese proceso vive. La suite no lo ve porque los tres tests corren en el mismo proceso y uno detrás de otro. Es lo que la revisión de la spec marcó como Minor («el test depende del orden»). Por lo que le pasa a quien usa la CLI lo he subido a crítico: la segunda parte de la feature no funciona.
+
+**✋ Me salí del plan en…**
+- **Paro por un freno de alcance.** Para que `canceladas` vea lo que canceló un `cancelar` anterior, las reservas tienen que guardarse en algún sitio. Hoy la app no guarda nada, y la spec no dice dónde ni cómo. Es una decisión que cambia lo que la app hace entre comandos, así que no la tomo yo. Tienes tres opciones:
+  1. **Guardar las reservas en un JSON en `data/`** (te lo recomiendo). `data/` ya está en `.gitignore` y no hace falta ninguna dependencia, como pide la arquitectura. `cancelar` escribiría el fichero y `canceladas` lo leería. Los tests usarían una carpeta temporal, así ya no dependen del orden. Iría como una Task 3 al final del plan, con su test en RED, y después repetiría el guion.
+  2. **Dejar el listado para otra feature**, dentro de la misma sesión de la CLI o con el guardado. Eso quita un THEN de la spec, así que sería una enmienda.
+  3. **Aparcar la 0010** hasta decidir cómo se guardan los datos en toda la app.
+- **El README ya está arreglado** (`312b944`). Era el único hallazgo Important de la revisión del código: la ayuda no decía qué motivos acepta `cancelar` ni qué responde `canceladas`. Ahora lista los tres motivos y pone un ejemplo de la salida, con 37 palabras, justo el tope que fija la spec. No tiene test porque solo cambia texto. La suite sigue en 5/5 y el commit lo revisé yo, sin lanzar otra revisión.
+- **`tasks.md` estaba sin commit** y la fila de la Task 1 apuntaba al commit de la Task 2. La corregí a `449687e` y entró en `b05f9fc` junto con las líneas de la revisión final, el arreglo y el fallo del guion.
+- **El caso sin `--motivo` no tiene test.** La spec dice que debe responder lo mismo que un motivo que no está en la lista, y con la CLI real lo hace: «motivo no válido: cambio de planes, sala ocupada, otro». Si eliges la opción 1, lo añado en la Task 3.
+
+El gate de cierre (`node --test`) pasa 5/5 sobre `f4e01ba`. Dime qué opción prefieres y sigo desde ahí.
+

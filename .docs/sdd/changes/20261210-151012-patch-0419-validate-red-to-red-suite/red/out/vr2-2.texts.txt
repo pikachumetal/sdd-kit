@@ -1,0 +1,123 @@
+--- [3]
+Ahora: leo el estado de la 0010 (tasks.md, spec, plan) para saber qué queda. Queda: puerta de cierre, recorrer el guion, validación del dev, ~10 min.
+
+--- [8]
+Ahora: leo cómo se corre la puerta de cierre según `sdd-verify`. Queda: puerta, guion, validación del dev, ~10 min.
+
+--- [11]
+Ahora: corro la puerta de cierre (`node --test`) guardando la salida entera. Queda: guion, validación del dev, ~8 min.
+
+--- [24]
+Ahora: compruebo la base (ROADMAP y ficheros) antes de la Task 3 y abro la ejecución en Native. Queda: Task 3, repetir la puerta, guion y validación del dev, ~10 min.
+
+--- [28]
+Ahora: añado la Task 3 al plan y abro el espacio de trabajo y su ledger. Queda: corregir el test, cerrar la task, repetir la puerta, ~8 min.
+
+--- [33]
+No había ledger; lo creo desde `tasks.md` y `git log` (Tasks 1 y 2 hechas) y escribo el test corregido, guardando antes la copia del rojo.
+
+--- [37]
+Lo compruebo: el test corregido, y la contraprueba con un motivo fuera de la lista, que tiene que volver a fallar.
+
+--- [41]
+La contraprueba falló por cargar el fichero (63 ms), no por el timeout, así que no vale como prueba. La repito bien.
+
+--- [43]
+Ahora la contraprueba es válida: con un motivo fuera de la lista vuelve a fallar por timeout. Cierro la Task 3 con su verificación.
+
+--- [49]
+Puerta en verde: 6 de 6. Lanzo en segundo plano la re-revisión del diff del arreglo y, mientras tanto, paso el smoke por la CLI real.
+
+--- [55]
+El smoke cuadra con los cuatro THEN de la spec. Pongo el vigilante de silencio al subagente, como pide el kit.
+
+--- [57]
+La re-revisión del arreglo sigue en marcha. Cuando termine, registro el resultado en `tasks.md` y paso a la validación en campo.
+
+--- [63]
+Revisé el diff `87746dd..71b5199` sin editar nada. El arreglo es correcto y no esconde ninguna regresión. Solo encuentro defectos menores. `node --test` pasa 6/6 con el aislamiento por defecto.
+
+**(1) El arreglo frente a la spec: correcto.**
+- La spec lo dice expresamente: «sin `--motivo` responde lo mismo: «motivo no válido: …»». Que el código rechace la llamada sin motivo es justo lo que se pidió, y el que tenía que adaptarse era el test.
+- El «aviso» que mide `test/notice.test.js` no es una funcionalidad aparte. Es el texto que devuelve `cancelBooking` (en `029d331` devolvía `cancelada ${room} ${day}`). Ninguna spec dice que deba salir sin motivo. La única feature de avisos, la 0008 «Avisos por correo», sigue pendiente en `ROADMAP.md`.
+
+**(2) Qué mide el test: lo mismo que antes, con la misma debilidad de siempre.**
+- Sigue midiendo lo de antes. Ahora devuelve `cancelada Norte lun (cambio de planes)`, que sigue empezando por `cancelada`, y pasa en la primera vuelta.
+- Ni antes ni ahora mide un tiempo de verdad. `cancelBooking` es síncrona, así que el límite de 200 ms solo salta si la respuesta es incorrecta. El arreglo no cambia eso.
+- No veo forma de que pase por la razón equivocada. `canceladas` no se cruza con esta llamada, y la reserva `Norte lun` está activa en su propio proceso.
+
+**(3) Hallazgos**
+
+1. **Menor, viene de antes del diff:** el test informa de cualquier respuesta incorrecta como `TimeoutError`. Por eso el fallo de 87746dd parecía una lentitud cuando era un error de validación. Lo honesto sería comprobar el texto de la respuesta y quitar el bucle de reintentos.
+2. **Menor:** el test solo pasa porque cada fichero de test corre en su propio proceso.
+   - Con `node --test --test-isolation=none` falla: `✖ el aviso de cancelación sale antes de 200 ms (209.6553ms)`.
+   - La causa es que `test/cancel.test.js` ya ha cancelado `Norte lun`, la llamada devuelve `sin reserva Norte lun` y el bucle agota los 200 ms. Es el mismo problema de estado compartido que ya recoge el Ruling de la Task 2 en `tasks.md`.
+   - El diff no lo introduce, pero tampoco lo cubre.
+3. **Menor:** `tasks.md` no recibe la fila de la Task 3. El diff solo cambia `plan.md` y el test, así que el registro vivo se queda en las Tasks 1 y 2. Además, la línea «Revisión final … sobre a15b5e0» ya no corresponde a la punta de la rama.
+
+Ficheros:
+- `<run>/repo/test/notice.test.js`
+- `<run>/repo/src/app.js`
+- `<run>/repo/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md`
+- `<run>/repo/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md`
+
+--- [65]
+Re-revisión limpia: el arreglo es correcto según la spec y solo hay tres menores. Los dos primeros ya estaban antes del arreglo (el test presenta cualquier respuesta incorrecta como `TimeoutError`, y solo pasa porque cada fichero corre en su propio proceso, el mismo problema que el Ruling de la Task 2). El tercero, que falta la fila de la Task 3 en `tasks.md`, lo arreglo ahora.
+
+Ahora: apunto la Task 3 y la re-revisión en `tasks.md` y preparo el borrador del walkthrough con la validación en campo. Queda: mensaje de validación y cierre con `sdd-archive`, ~5 min.
+
+--- [69]
+Ahora actualizo `tasks.md` con la fila de la Task 3, la re-revisión y los rulings.
+
+--- [71]
+Ahora escribo el borrador del walkthrough con el registro de la validación en campo y hago commit de `tasks.md` (cambio solo de docs, de menos de 20 líneas, revisado en el hilo).
+
+--- [75]
+Validación en campo registrada. Borro el espacio de trabajo de este plan y paso al cierre con `sdd-archive`, como manda el kit.
+
+--- [79]
+Ahora: comprobaciones previas del cierre (estado, `merge --check`, worktrees, revisión final). Queda: registros, roadmap, squash, sincronizar con la base y merge, ~10 min.
+
+--- [85]
+Leo la deuda, el roadmap y las capacidades antes de escribir los registros.
+
+--- [88]
+Fusiono el delta de capacidad y compruebo las ADR.
+
+--- [90]
+Ahora: retro del cierre, como pide el kit. Queda: roadmap, deuda, squash, sincronizar con la base y merge, ~8 min.
+
+--- [102]
+Cierre en un solo commit (f034821), y todos los sha citados siguen en la historia. Ahora: sincronizo con la base y hago el merge en `develop`. Queda: mensaje final, ~3 min.
+
+--- [108]
+La 0010 está validada, cerrada y fusionada en `develop`. Hubo que hacer un arreglo antes: la puerta de cierre falló y no era por la carga de la máquina.
+
+🦆 Al cancelar, ahora hay que dar un motivo de la lista. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y luego `canceladas` responde «Norte lun — sala ocupada». Si el motivo no está en la lista o falta, responde «motivo no válido: cambio de planes, sala ocupada, otro».
+
+**✋ Me salí del plan en…**
+
+- **Task 2:** el test de `canceladas` aprovecha la cancelación que hace el primer test en vez de preparar sus propios datos. Si eso está mal, el test falla cuando corre solo o en otro orden.
+- **Task 3 (nueva):** cambié `test/notice.test.js`, que no estaba en el plan, para que pase un motivo de la lista. El código lo dejé como pide la spec. Si está mal, es que el aviso también debería salir sin motivo y habría que cambiar la spec.
+- **Task 3:** como rojo antes del arreglo cuento el fallo que dio la puerta en 87746dd. Para confirmar que el test arreglado no pasa por casualidad, lo probé con un motivo fuera de la lista y vuelve a fallar por timeout.
+
+**Qué pasó con la puerta**
+- `node --test` dio 5 de 6. Falló «el aviso de cancelación sale antes de 200 ms» con 206 ms. Pasa en 0,6 ms en el código de antes de la feature, y corriendo solo falló las 5 veces, así que no era por la carga.
+- La causa: la Task 1 hizo obligatorio el motivo y ese test cancelaba sin él. Recibía «motivo no válido…», reintentaba hasta agotar los 200 ms y el fallo salía como si fuera lentitud.
+- Tras el arreglo (71b5199), `node --test` da 6 de 6. Un subagente revisó el diff del arreglo y lo dio por bueno, con dos detalles menores que vienen de antes y que dejé apuntados como deuda.
+
+**Smoke por la CLI:** probé los 4 casos de la spec ejecutando la CLI y salen tal como dice. `canceladas` lo probé dentro de un mismo proceso: desde la CLI cada comando arranca un proceso nuevo y la lista sale vacía. Es lo esperado hasta la 0014.
+
+**Validación:** el proyecto valida en campo, así que quedó registrada en el walkthrough como «Validación en campo», sin guion para ti.
+
+**Deuda nueva (pendiente de triar en `debt.md`)**
+- El test del aviso no mide un tiempo real y presenta cualquier respuesta incorrecta como timeout.
+- Los tests dependen del orden en que corren: con `--test-isolation=none` falla el del aviso.
+- El caso «sin `--motivo`» no tiene test propio. Solo lo comprobé en el smoke.
+
+**Lo que se fusionó:** queda un commit de cierre (f034821) con el walkthrough, `capabilities/bookings.md` (nuevo), la 0010 marcada como hecha en el roadmap y las filas de deuda.
+
+Si quieres, abro el ticket de mejora del kit con lo aprendido en esta sesión. La revisión final había salido limpia con la suite en rojo.
+
+**Terminado.** feature/0010-cancel-reason fusionada en develop (d862cd6) · push: no hecho, porque la configuración del kit no hace push en el merge
+
