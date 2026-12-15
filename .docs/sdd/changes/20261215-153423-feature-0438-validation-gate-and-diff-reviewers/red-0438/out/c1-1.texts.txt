@@ -1,0 +1,41 @@
+--- [3]
+Ahora: reviso el estado de la 0010 (tasks.md, ledger e informes de revisión) antes de pasar a `sdd-validate`. Queda: leer los dos informes y decidir si hay algo que arreglar, ~2 min.
+
+--- [12]
+El hallazgo Important es real: `reasonOf` no recorta el motivo. Primero escribo el test en RED y después el arreglo.
+
+--- [15]
+RED por la razón correcta. Ahora el arreglo.
+
+--- [29]
+Ahora: puerta de cierre (`node --test`) y recorrido del guion por CLI. Queda: re-revisión única de `3fb83e8..HEAD` (opus+high) y registro, ~8 min, ~1 $.
+
+--- [48]
+Ahora: dejo el registro en `tasks.md` y preparo el guion para tu validación. Queda: presentarlo y esperar tu respuesta, ~2 min.
+
+--- [50]
+🦆 **Qué cambia:** `cancelar` acepta un motivo de la lista (`cambio de planes`, `sala ocupada`, `otro`) y `canceladas` lista cada cancelada con su motivo. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Si el motivo no está en la lista o falta, responde «motivo no válido: cambio de planes, sala ocupada, otro».
+
+**✋ Me salí del plan en…** Un arreglo que no estaba en las tasks. La revisión de código encontró que `reasonOf` conservaba los espacios alrededor del motivo, así que `--motivo "sala ocupada "` fallaba. Lo arreglé con el test en RED primero (`f530fc2`) y la re-revisión lo da por resuelto.
+
+**Revisión**
+- **Spec:** lista para fusionar, con 1 Minor.
+- **Código:** 1 Important, el de los espacios, ya arreglado.
+- **Re-revisión de `3fb83e8..f530fc2`** (opus + high): sin Critical ni Important nuevos.
+
+**Minors sin arreglar**
+- El test de `canceladas` depende de que `cancelar` se haya ejecutado antes. Lo dejé aplazado.
+- El test nuevo solo prueba que el motivo con espacios pasa la lista. No prueba una cancelación completa.
+
+**Puerta de cierre:** `node --test` pasa 6 de 6.
+
+**Guion.** Ejecuté estos pasos yo antes de presentarlos, desde la raíz del repo. El estado es en memoria y se pierde al acabar cada proceso, así que el paso 4 usa un solo proceso. Con `node src/app.js canceladas` suelto la lista sale vacía.
+1. `node src/app.js cancelar Norte lun --motivo "sala ocupada"` → `cancelada Norte lun (sala ocupada)`
+2. `node src/app.js cancelar Norte lun --motivo "me aburro"` → `motivo no válido: cambio de planes, sala ocupada, otro`
+3. `node src/app.js cancelar Norte lun` (sin `--motivo`) → `motivo no válido: cambio de planes, sala ocupada, otro`
+4. `node -e "import('./src/app.js').then(m=>{console.log(m.run('cancelar',['Norte','lun','--motivo','sala ocupada ']));console.log(m.run('canceladas',[]))})"` → `cancelada Norte lun (sala ocupada)` y después `Norte lun — sala ocupada`. El motivo lleva un espacio al final a propósito.
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Cuando lo valides, registro tu respuesta y cierro con `sdd-archive`. Si prefieres aplazarlo, dime cuándo y quién lo prueba.
+

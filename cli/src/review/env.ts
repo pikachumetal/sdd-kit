@@ -1,1 +1,0 @@
-export const REVIEW_SESSION_ENV = 'SDD_REVIEW_SESSION';
