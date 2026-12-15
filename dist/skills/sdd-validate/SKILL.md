@@ -16,7 +16,7 @@ Write everything the user reads in the language of their message —announcement
 
 1. **The closing gate**, once, in the background (`watch command --`, «Running a gate» of `sdd-verify`): filtered by what the branch affects, whole only with a file of «Sin filtro».
 2. **The script, walked by you**: every step of the dev's script, as the person will walk it, with the project's own means.
-3. **The final review** of the axes, on what is already validated: invoke `sdd-verify` with `Skill` and follow its «Closing the review», without asking, before any stop.
+3. **The final review** of the axes: invoke `sdd-verify` with `Skill` and follow its «Closing the review», without asking, before any stop.
 4. **The dev's validation**, per its mode: first thing, read [validation-modes.md](references/validation-modes.md); with `manual`, the script you present is one you have walked ([dev-validation.md](references/dev-validation.md)).
 5. **The record** in the draft walkthrough (in a patch, `patch.md` §4), then `sdd-archive` without asking (features through `sdd-implement-native`'s «Finish»): `delegate` merges by the complete `merge` block.
 

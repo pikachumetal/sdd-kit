@@ -234,7 +234,7 @@ El cómo que fija: en `sdd-validate`, la gate (paso 1) arranca en segundo plano 
 
 | Fichero | Medido / tope | Margen | Saldo esperado |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-validate/SKILL.md` | 736 / 785 | 49 | sin cambio de tope: la skill encoge (quita «Before step 1» y toda la sesión) |
+| `dist/skills/sdd-validate/SKILL.md` | 731 / 785 | 54 | sin cambio de tope: la skill encoge (quita «Before step 1», toda la sesión y «on what is already validated») |
 | `dist/skills/sdd-verify/SKILL.md` | 2561 / 2586 | 25 | sin cambio de tope: dentro del tope; gana la línea `Política de modelos:` y «en paralelo con la gate», pierde el bimodal de la sesión |
 
 `closing-the-review.md` (referencia de `sdd-verify`) también pierde texto (`:15`, `:33`), lo que resta al saldo; no lleva fila en esta tabla porque `spec words` marcaría una fila con «Medido / tope» vacío como incumplida (su tope, si lo tiene, lo fija `word-budget.test.ts` y se mide en el plan).
