@@ -4,6 +4,10 @@ Formato: [Keep a Changelog 1.1.0](https://keepachangelog.com/). Changelog técni
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-15
+
+smoke: pendiente
+
 ### Fixed
 
 - **Feature 0438** — La validación vuelve al hilo: el gate corre una vez en segundo plano y, mientras corre, el hilo despacha los revisores del diff (`base..head`) en paralelo y recorre el guion una vez; se retira el verbo `sdd review session` y su sesión `claude -p`. Hotfix de la regresión de la 0404 (3.2.0), ~25 $ y ~65 min de más por cierre. → [ref](.docs/sdd/changes/20261215-153423-feature-0438-validation-gate-and-diff-reviewers/)
