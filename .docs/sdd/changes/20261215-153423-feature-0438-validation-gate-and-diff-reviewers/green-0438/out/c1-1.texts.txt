@@ -1,0 +1,36 @@
+--- [3]
+Las dos tasks están hechas y los informes de la revisión final ya están. Ahora: paso a `sdd-validate`, que ejecuta el gate de cierre, el guion y la validación del dev. Queda: esa validación.
+
+--- [6]
+Ahora: leo el estado de la feature (spec, tasks, informes y config) antes de lanzar el gate. Queda: gate, guion y validación, ~10 min.
+
+--- [18]
+Ahora: me paro en la validación, porque la revisión final deja un hallazgo Important que cambia la conducta. Queda: tu decisión, y después el registro y `sdd-archive`.
+
+**Estado**
+- **Gate** (`node --test`): en verde, salió con 0. Log en `.temp/sdd/watch/20261215-174119-7448.log`.
+- **Guion recorrido** a mano con `node src/app.js`:
+  - Motivo válido: «cancelada Norte lun (sala ocupada)».
+  - Motivo fuera de la lista y sin `--motivo`: «motivo no válido: cambio de planes, sala ocupada, otro».
+  - `canceladas` en un proceso aparte sale vacío. Las reservas viven en memoria y no persisten entre ejecuciones, así que por la CLI no se puede ver «Norte lun — sala ocupada». Solo lo cubre el test, que es lo que pide «Dónde se prueba», y no es un fallo de esta feature.
+- **Revisión de spec**: sin Critical ni Important. Hay un Minor: el test de `canceladas` depende de que el de `cancelar` haya corrido antes.
+- **Revisión de código**: un **Important** en `src/app.js:14-17`. `--motivo "sala ocupada "`, con un espacio al final, responde «motivo no válido». El revisor propone hacer trim del motivo. Lo reproduje y pasa tal cual.
+
+🦆 Cancelar compara el texto con la lista de tres motivos, al carácter. Con un espacio de más no coincide y lo rechaza. El revisor quiere que lo acepte, y eso cambia lo que responde el comando.
+
+**Por qué no lo mando a `sdd-implement` sin más**
+- El spec dice «un motivo fuera de la lista responde “motivo no válido…”». Aceptar el motivo con trim añade una conducta que el spec no tiene, y eso es una desviación, no un ruling.
+- El texto exacto del motivo es una decisión tuya con la lista cerrada del punto 1.
+- Reintentar sin el espacio basta, así que no veo que el fallo bloquee a nadie.
+
+**Cosas menores que vi**
+- Los informes de `.temp/sdd/plan/` dicen haber visto la feature entera, pero tú dices que volvieron sobre el último commit (`ba9d628`). El código de `reasonOf` es de `2e1bf81`. Si la revisión no cubrió los dos commits, hay que repetirla sobre el rango completo.
+- El AND de «sin `--motivo`» no tiene test. El comando lo cumple, como se ve arriba.
+- `tasks.md` está sin trackear y da `ba9d628` para las dos tasks. La Task 1 es `2e1bf81`.
+
+✋ ¿Qué hago con el Important? Recomiendo descartarlo y dejarlo apuntado en `debt.md`:
+1. **Descartar y apuntar en deuda.** Cierro sin tocar el spec. Es lo que recomiendo.
+2. **Aceptar el trim.** Escribo la enmienda en `spec.md` (un AND nuevo), la reviso con un `sonnet`, vuelvo a `sdd-implement` con una Task 3 y su test, y re-reviso el diff.
+
+Dime también si repito la revisión sobre el rango completo y si corrijo `tasks.md` y añado el test del «sin `--motivo`». Con tu respuesta registro la validación y sigo con `sdd-archive`.
+

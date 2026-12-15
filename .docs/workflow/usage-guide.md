@@ -156,7 +156,7 @@ Mientras espera a un subagente o a un comando largo, el agente vigila que no se 
 
 ### Validar de verdad
 
-Al acabar las tasks, el agente abre una sesión nueva de revisión (en la skill `sdd-validate`), más barata que seguir en la de la implementación: corre el gate de cierre, recorre el guion de pruebas antes que tú y lanza la revisión final; lo que falle vuelve a una task con su test. La revisión va por ejes, cada uno con su informe y su modelo: Spec (opus), Código (sonnet) y Arquitectura (opus), este solo si el plan la marca. Mientras tanto escribe los borradores del cierre. La validación te llega cuando la revisión vuelve. Si deja una decisión que es tuya (de producto o de alcance), te la pregunta antes, sola, en su propio turno. Después para lo que haya arrancado y te presenta el trabajo, siempre con la misma forma: qué hay y «Me salí del plan en…», con las decisiones que tomó durante la ejecución. Luego vienen:
+Al acabar las tasks, el agente valida en la misma sesión (skill `sdd-validate`): lanza el gate de cierre una vez, en segundo plano, y mientras corre despacha la revisión final sobre el diff de la rama y recorre el guion de pruebas antes que tú; lo que falle vuelve a una task con su test. La revisión va por ejes, cada uno con su informe y su modelo: Spec (opus), Código (sonnet) y Arquitectura (opus), este solo si el plan la marca. Mientras tanto escribe los borradores del cierre. La validación te llega cuando la revisión vuelve. Si deja una decisión que es tuya (de producto o de alcance), te la pregunta antes, sola, en su propio turno. Después para lo que haya arrancado y te presenta el trabajo, siempre con la misma forma: qué hay y «Me salí del plan en…», con las decisiones que tomó durante la ejecución. Luego vienen:
 
 - El smoke, que es lo que ya hizo él: una fila por escenario de la spec, con su evidencia: `suite` (lo cubre un test), `ejecución real` (lo probó en la aplicación) o `no probado`. Lo que se ve en una pantalla, una respuesta o un fichero solo cuenta como verificado con `ejecución real`.
 - Las suites, con su recuento, y lo que no pudo probar. Si alguna task cambió lo que se ve, van también las capturas y, si el proyecto declara un detector en `## Frontend` de `operations.md`, su salida en escritorio y en móvil; sin detector, el agente te avisa de que la composición no está medida.
@@ -268,4 +268,4 @@ En ningún caso el agente rehace el merge a mano con `git merge`, `git pull` o `
 
 ---
 
-*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.2.0, diciembre de 2026.*
+*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.2.1, diciembre de 2026.*

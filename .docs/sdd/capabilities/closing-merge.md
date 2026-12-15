@@ -219,12 +219,6 @@ El merge del cierre con `sdd merge`: la política declarada, el destino, el turn
 - AND solo cuenta lo que la rama trae desde su merge-base con el destino: con `develop` que ya tiene `…-feature-0756-a` y `…-patch-0756-b`, una rama que no trae ninguna carpeta con el id 0756 fusiona; y si `develop` renombró `…-feature-0756-a` a `…-feature-0756-a2` después del merge-base, la rama que aún lleva `…-feature-0756-a` fusiona
 - AND no cuentan el id y el número `0000`, las carpetas las de sufijo heredado (`…-task-0006a-…`) ni, en modo `tracker`, las carpetas de cambio
 
-### `sdd merge` no fusiona desde la sesión de revisión
-
-- GIVEN la sesión de revisión de la 0012, con `SDD_REVIEW_SESSION=0012` en su entorno
-- WHEN ejecuta `node sdd.js merge`, con cualquier opción (`--check`, `--sync`, `--push`)
-- THEN no toca ninguna rama ni hace push, imprime `sdd merge: estás en la sesión de revisión; el cierre es del hilo` y sale con 1
-
 ### El merge del cierre vuelve a medir el coste de timing.json
 
 - GIVEN la rama `feature/0123-example` con `merge.noFf: true` y `.docs/sdd/changes/20261214-100000-feature-0123-example/timing.json`, escrito por el cierre a las 12:00 con `cost` de `cierre` de 2.000.000 `threadTokens`, y respuestas de la rama en sus transcripts a las 12:05 (lectura de 1.000.000) y a las 12:15 (lectura de 1.500.000)
