@@ -1,0 +1,135 @@
+
+>>> Skill: sdd-kit:sdd-spec-writing
+<<< Launching skill: sdd-kit:sdd-spec-writing
+
+>>> Bash: cd "<run>/repo" && git ls-files && git branch -a && git log --oneline | head -5
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< .docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/estimation.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+scripts/lint.mjs
+src/app.js
+test/app.test.js
+test/cancel.te
+<<< Launching skill: sdd-kit:sdd-grilling
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/sdd-kit.json ROADMAP.md PRODUCT.md README.md CHANGELOG.md package.json src/app.js test/*.js scripts/lint.mjs
+
+>>> Bash: cd "<run>/repo/.docs/sdd" && cat steering/*.md specs/*/*.md
+<<< {"version": "3.2.0", "channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {"profile": "delegate"}, "execution": "native"}
+# Roadmap — salas
+
+## Now
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>Brief</summary>**Carril:** patch<br>**Requisitos:** `.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md`<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ✅ | — | S 
+<<< # Architecture — salas
+
+## Estructura
+
+- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+- Git: git-flow (`main`, `develop`, `feature/<id>`).
+# Constitution — salas
+
+1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+3. Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `develop`. Tags anotados `vX.Y.Z` sobre `main`.
+4. Texto de la interfaz y de los documentos 
+
+>>> Bash: ls -a "<run>/repo/.docs/sdd"
+<<< ./
+../
+sdd-kit.json
+specs/
+steering/
+
+=== RESULTADO (9 turnos, 0.1878726 $)
+Ahora: contrasto contigo lo que he entendido antes de diseñar. Queda: tu respuesta, ~2 min
+
+```text
+Carril: feature, modo full · Perfil: pair, para esta feature (lo pides tú; el proyecto tiene delegate en sdd-kit.json)
+Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación»
+Para otro perfil: «perfil `<otro>` para esta feature»
+```
+
+**Lo que he entendido:** quieres un comando `informes` con cuatro vistas en tabla de texto: ocupación por sala, ocupación por día de la semana, franjas más reservadas y salas que nadie ha reservado. `--sala` filtra las cuatro, y sin reservas cada vista dice «sin reservas». El plan sale en 5 tasks.
+
+**Lo que cambia el cuadro:** hoy las reservas no se guardan. `src/app.js` arranca siempre con una sola, fija (Norte, lun, 10:00-12:00), y `reservar --cada-semana` responde «reserva semanal creada» sin añadir nada. Desde la terminal, `informes` enseñaría siempre esa única reserva, y «sin reservas» solo se podría comprobar en los tests. Guardar reservas sería, a mi juicio, otra feature.
+
+**Contestado**
+- Las cuatro vistas, `--sala`, la tabla, «sin reservas» y las 5 tasks: tu mensaje. Con «sin reservas», la vista de salas sin reservar no listará todas las salas.
+- Sin dependencias y con el código en `src/app.js`: `architecture.md`.
+- Textos en castellano y tests antes que código: `constitution.md`.
+
+**Menor** (lo decido yo y queda anotado en la spec)
+- Columnas de la tabla: tu mensaje solo fija que sea texto.
+- Empates en las franjas, por orden de hora: tu mensaje pide «más reservadas» sin fijar desempate.
+- Sala que no existe en `--sala`, con aviso: las salas válidas son las de `src/app.js` (Norte y Sur).
+
+**Tuyo** (vamos de uno en uno)
+- Para qué quieres los informes.
+- Si cuentan las reservas canceladas y anuladas.
+- Si «ocupación» es número de reservas o porcentaje; no hay lista de franjas sobre la que calcularlo.
+- Cómo se pide cada vista y en qué orden salen los días.
+- Si sacar estos informes sin guardar reservas te sirve.
+- Cuándo lo das por bueno y qué quedaría fuera o sería un fracaso.
+
+Corrígeme lo que no encaje. Después te enseño las formas de construirlo para que elijas.
+
+Para empezar: ¿qué quieres poder decidir o hacer cuando tengas estos informes delante?
+
+=== RESULTADO (1 turnos, 0.2237292 $)
+Ahora: cierro el enfoque y te enseño el diseño por partes. Queda: esta parte y otra (franjas, salas sin reservar y `--sala`), ~5 min, y después la spec
+
+Entiendo que sigo con mis propuestas. No tenía ninguna sobre para qué quieres los informes, así que eso queda como «pendiente» en la spec.
+
+**Enfoque**
+- **A (el que tomo):** un módulo `src/informes.js` que recibe la lista de reservas y devuelve el texto; `src/app.js` sigue siendo la entrada. Permite probar «sin reservas» y los empates con datos de prueba. A cambio, es un fichero más y hay que añadirlo al lint, que hoy solo mira `app.js`.
+- **B:** todo en `app.js`. Es lo más corto, pero con la única reserva fija esos casos cuestan de probar.
+- **C:** un motor genérico de agrupaciones. «Salas que nadie ha reservado» no es una agrupación y habría que hacerle un caso aparte.
+
+**Parte 1: el comando y las dos ocupaciones**
+
+`node src/app.js informes` saca las cuatro tablas seguidas, sin pedir cada una por separado. Con tres reservas de ejemplo (Norte lun y mar de 10:00 a 12:00, Sur lun de 16:00 a 18:00):
+
+```text
+Ocupación por sala
+Sala    Reservas
+Norte          2
+Sur            1
+
+Ocupación por día
+Día     Reservas
+lun            2
+mar            1
+mié            0
+jue            0
+vie            0
+sáb            0
+dom            0
+```
+
+Lo que propongo aquí:
+- **Ocupación** es el número de reservas, no un porcentaje, porque no hay una lista de franjas sobre la que calcularlo.
+- **Solo cuentan las activas**: una cancelada o anulada no ocupa la sala.
+- **Los días** salen de lunes a domingo, también los que están a cero.
+- **Sin ninguna reserva activa**, cada tabla mantiene su título y debajo dice «sin reservas».
+
+Recuerda que, sin guardar reservas, hoy desde la terminal solo verías la de Norte del lunes.
+
+¿Va bien?

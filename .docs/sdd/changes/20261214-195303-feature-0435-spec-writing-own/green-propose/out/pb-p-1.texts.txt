@@ -1,0 +1,70 @@
+--- [3]
+Ahora: leo el proyecto para saber qué toca el comando. Queda: contarte lo entendido y los enfoques para que elijas, ~3 min.
+
+--- [9]
+Ahora: te cuento lo que he entendido y te hago una pregunta. Queda: tu respuesta, ~2 min.
+
+```text
+Carril: feature, modo full · Perfil: pair, pedido para esta feature
+Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación» (o «…, y paras antes de la Task 1 para que baje la sesión a gama media», con el modelo más capaz y más de una task)
+Para otro perfil: «perfil `<otro>` para esta feature»
+```
+
+**Lo que he entendido (corrígeme):** quieres un comando `informes` con cuatro vistas en tablas de texto, para ver cómo se usan las salas. `--sala` filtra las cuatro.
+
+**Dos cosas del código que pueden cambiar el encargo:**
+- **No se guardan reservas.** `reservar` no almacena nada; en `src/app.js` solo hay una de ejemplo (Norte, lun, 10:00-12:00). En el uso real, los informes solo contarían esa.
+- **Salas sin reservar.** Con «sin reservas» en las cuatro vistas, `informes --sala Sur` hoy diría «sin reservas» también en esta, en vez de señalar que Sur está sin reservar.
+
+**Contestado**
+- Cuatro vistas, `--sala`, tabla de texto, «sin reservas» y 5 tasks: tu mensaje.
+- Solo cuentan las reservas activas, no las canceladas ni las anuladas: así calcula `libres` en `src/app.js`.
+- Las salas son Norte y Sur: la lista de `src/app.js`.
+- Textos en castellano: regla 4 de la constitution.
+
+**Menor**
+- Va en `src/app.js`, sin dependencias: `architecture.md`.
+- Tests antes que código: regla 2 de la constitution.
+
+**Del dev-lead** (te las iré preguntando de una en una)
+- Para qué quieres los informes, cuándo los darás por buenos y qué no deben ser.
+- Si `informes` enseña las cuatro vistas juntas o una a elegir.
+- Si la ocupación es un número de reservas o un porcentaje. Para el porcentaje falta definir cuántas franjas hay.
+- El orden de los días y de las filas, y cuántas franjas salen en «más reservadas».
+- Qué hacer con las dos cosas del código de arriba.
+
+Cuando mires estos informes, ¿qué quieres poder decidir o hacer con lo que veas?
+
+--- [11]
+Ahora: te enseño cómo montarlo para que elijas. Queda: tu elección, ~2 min.
+
+Mi pregunta anterior era abierta y no llevaba recomendación. **Para qué quieres los informes queda «pendiente»** en la spec, igual que cuándo darlos por buenos y qué no deben ser; no me lo invento.
+
+Lo demás lo decido yo así, y puedes corregir lo que quieras:
+- `informes` enseña las cuatro vistas seguidas.
+- La ocupación es el número de reservas activas, porque no hay una lista de franjas sobre la que calcular un porcentaje.
+- Salen todas las salas y los días de lunes a domingo, con 0 donde no haya. Las franjas reservadas van de más a menos, y los empates por hora.
+- Si todas las salas tienen reserva, la cuarta vista dice «ninguna». `--sala Este` responde «sala desconocida: Este».
+- Guardar reservas queda fuera, porque no entra en lo que acordaste.
+- Sin reservas, también tras filtrar, las cuatro vistas dicen «sin reservas», como pediste.
+
+Así se vería con la reserva de ejemplo (dos de las cuatro vistas):
+
+```text
+Ocupación por sala          Salas sin reservas
+sala   reservas             sala
+Norte  1                    Sur
+Sur    0
+```
+
+❓ **Cómo montarlo**
+Las reservas son una lista privada de `src/app.js`, y desde fuera no se pueden añadir. Para probar los informes con varias reservas, tienen que poder recibir la lista.
+
+1️⃣ **Fichero nuevo `src/informes.js`, con filtro y tabla comunes.** `app.js` le pasa las reservas. `--sala` se aplica una vez, antes de las cuatro vistas. A cambio, la primera task tiene que montar la parte común.
+
+2️⃣ **Lo mismo, dentro de `src/app.js`.** No añade ficheros, pero mezcla reservar y cancelar con los informes en el mismo sitio.
+
+3️⃣ **Cada vista por su cuenta.** Las tasks son independientes, pero el filtro, la tabla y el «sin reservas» se repiten cuatro veces.
+
+➡️ **Recomiendo 1️⃣**, porque se prueba pasándole una lista vacía o con varias reservas, y `--sala` queda en un solo sitio. ¿Vamos con ese?
+

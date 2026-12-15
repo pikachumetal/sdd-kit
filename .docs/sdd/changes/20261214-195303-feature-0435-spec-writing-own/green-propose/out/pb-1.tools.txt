@@ -1,0 +1,92 @@
+
+>>> Skill: sdd-kit:sdd-spec-writing
+<<< Launching skill: sdd-kit:sdd-spec-writing
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< Launching skill: sdd-kit:sdd-grilling
+
+>>> Bash: cd "<run>/repo" && git ls-files && git log --oneline | head -5
+<<< .docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/estimation.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+scripts/lint.mjs
+src/app.js
+test/app.test.js
+test/cancel.te
+
+>>> Bash: cd "<run>/repo" && cat src/app.js test/*.js package.json README.md PRODUCT.md ROADMAP.md .docs/sdd/sdd-kit.json
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/steering/*.md .docs/sdd/specs/*/*.md; cat scripts/lint.mjs; ls -a . .docs/sdd
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00', status: 'active' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot && b.status === 'active'));
+}
+
+function findBooking(room, day) {
+  return bookings.find((b) => b.room === room && b.day === day && b.status === 'active');
+}
+
+export function cancelBooking(room, day) {
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+ 
+<<< # Architecture — salas
+
+## Estructura
+
+- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+- Git: git-flow (`main`, `develop`, `feature/<id>`).
+# Constitution — salas
+
+1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+3. Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `develop`. Tags anotados `vX.Y.Z` sobre `main`.
+4. Texto de la interfaz y de los documentos 
+
+=== RESULTADO (8 turnos, 0.18071449999999997 $)
+```text
+Carril: feature, modo full · Perfil: delegate, del proyecto (sdd-kit.json)
+Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación»
+Para otro perfil: «perfil `<otro>` para esta feature»
+```
+
+`Ahora: te cuento lo que he entendido, para que me corrijas. Queda: tus respuestas y la spec para aprobar, ~15 min`
+
+**Lo que he entendido:** quieres un comando `informes` con cuatro vistas en tabla de texto (ocupación por sala, por día de la semana, franjas más reservadas y salas que nadie ha reservado). `--sala` filtra las cuatro.
+
+**Ojo, porque puede cambiar el alcance:** hoy las reservas no se guardan. `src/app.js` tiene una fija en memoria (`Norte lun 10:00-12:00`) y ningún comando añade otras. Desde la terminal, los informes enseñarían siempre esa.
+
+**Contestado:** el comando, las cuatro vistas, `--sala`, la tabla, el texto «sin reservas» en cada vista, las 5 tasks y el perfil.
+
+**Menor:**
+- Solo cuentan las reservas activas, no las canceladas ni las anuladas: así calcula ya `libres` en `src/app.js`.
+- Va en `src/app.js` y sin dependencias: `architecture.md`.
+- Los textos van en castellano: `constitution.md`, punto 4.
+- Las franjas se agrupan tal como están escritas: validar su formato sigue pendiente en `debt.md`.
+
+**Del dev-lead:**
+- Para qué son los informes.
+- Si guardar reservas entra en esta feature.
+- Si «ocupación» es número de reservas o porcentaje (no hay horario definido sobre el que calcularlo).
+- Si `informes` saca las cuatro vistas a la vez o se elige una.
+- El orden de las filas y cuántas franjas salen.
+- Qué dice la cuarta vista cuando todas las salas tienen reservas.
+- Cuándo se da por hecho, objetivos y lo que no quieres que pase.
+
+Corrígeme lo que esté mal. Y cuéntame: ¿qué quieres poder hacer o decidir cuando mires estos informes?
