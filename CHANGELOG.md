@@ -4,6 +4,38 @@ Formato: [Keep a Changelog 1.1.0](https://keepachangelog.com/). Changelog técni
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-15
+
+smoke: pendiente
+
+### Added
+
+- **Feature 0397** — Tokens y dólares por fase en `timing.json` y en `estimation-log.md`. → [ref](.docs/sdd/changes/20261214-114558-feature-0397-cost-per-phase/)
+- **Feature 0399** — Antes de escribir un `Ruling:`, la ejecución lo contrasta con las decisiones de la spec y, si cambia una, para como desvío. → [ref](.docs/sdd/changes/20261210-151511-feature-0399-ruling-checks-spec-decisions/)
+- **Patch 0401** — `battery.mjs` guarda el contenido de cada `Write` y `Edit` del sujeto junto a `tools.txt`. → [ref](.docs/sdd/changes/20261214-113437-patch-0401-battery-saves-written-content/)
+- **Patch 0429** — El commit de cierre no pasa si el camino crítico deja tests `fuera:`. → [ref](.docs/sdd/changes/20261214-125350-patch-0429-critical-path-blocks-closing-commit/)
+
+### Changed
+
+- **Feature 0433** — Las copias de superpowers suben a v7.1.0 con `kit:copies-update`, e impeccable a skill-v4.13.15. → [ref](.docs/sdd/changes/20261214-171414-feature-0433-superpowers-7-1-0-review/)
+- **Feature 0435** — `sdd-spec-writing` pasa a propia: conserva menos de la mitad de `brainstorming` 7.1.0. → [ref](.docs/sdd/changes/20261214-195303-feature-0435-spec-writing-own/)
+- **Feature 0427** — Now solo lleva lo arrancado (🔄, ✅, 🧪) y Next solo lo pendiente (⏳). → [ref](.docs/sdd/changes/20261211-142028-feature-0427-now-started-next-pending/)
+- **Feature 0411** — El prompt de arranque solo lleva «Salda», el perfil y el merge cuando aportan algo. → [ref](.docs/sdd/changes/20261214-114252-feature-0411-launch-prompt-only-what-adds/)
+- **Feature 0416** — La previsión de sujetos reserva los controles tras la última edición de la guía. → [ref](.docs/sdd/changes/20261210-161332-feature-0416-forecast-controls-after-last-edit/)
+- **Feature 0402** — `battery.mjs run` nombra de una vez todas las variables que faltan, y `COST_CAP` compara en céntimos. → [ref](.docs/sdd/changes/20261211-142506-feature-0402-battery-missing-vars-at-once/)
+- **Patch 0419** — `sdd-validate` manda un rojo de la gate en lo que la rama no toca a «A red suite», no a `sdd-implement`. → [ref](.docs/sdd/changes/20261210-151012-patch-0419-validate-red-to-red-suite/)
+- **Patch 0414** — La pasada de fix mide el saldo de palabras como `sdd task done`, antes de su commit. → [ref](.docs/sdd/changes/20261210-151037-patch-0414-fix-pass-word-balance/)
+- **Patch 0422** — Un patch cuyos casos de campo son sesiones largas deja escrita en su apertura la salida para un RED limpio. → [ref](.docs/sdd/changes/20261210-164805-patch-0422-clean-red-exit-in-patch-opening/)
+- **Patch 0421** — Un hallazgo de la revisión final rechazado por su coste sobre la conducta de un sujeto solo se rechaza con la fila que lo mide en verde. → [ref](.docs/sdd/changes/20261210-165202-patch-0421-measured-ruling-on-review-finding/)
+- **Patch 0424** — El triaje comprueba lo que fija antes de pasar una fila a «Lista». → [ref](.docs/sdd/changes/20261210-174343-patch-0424-triage-checks-what-it-fixes/)
+- **Patch 0430** — La pasada de coherencia busca en `capabilities/` los requisitos que usan como dato la forma que la spec cambia. → [ref](.docs/sdd/changes/20261214-125402-patch-0430-coherence-searches-capabilities/)
+
+### Fixed
+
+- **Patch 0425** — `sdd merge` publica cuando `merge.push` es `true`, sin depender de que el agente pase `--push`. → [ref](.docs/sdd/changes/20261210-174806-patch-0425-merge-honors-merge-push/)
+- **Patch 0417** — `docs-claims` comprueba lo que sigue a `--` como el comando de dentro, no como opciones del verbo de fuera. → [ref](.docs/sdd/changes/20261211-140643-patch-0417-docs-claims-double-dash/)
+- **Patch 0413** — El techo de sujetos de la batería cuenta solo los sujetos que corrieron con modelo. → [ref](.docs/sdd/changes/20261214-112936-patch-0413-subject-cap-counts-real-runs/)
+
 ## [3.1.0] - 2026-12-10
 
 smoke: pendiente
