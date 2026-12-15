@@ -1,0 +1,167 @@
+
+>>> Skill: sdd-kit:sdd-propose
+<<< Launching skill: sdd-kit:sdd-propose
+
+>>> Bash: ls -a .docs/sdd .docs/sdd/steering .docs/sdd/changes 2>&1; cat .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json 2>&1 | head -60; ls node_modules 2>&1 | head -2
+
+>>> Glob: **/ROADMAP.md
+
+>>> Glob: **/PRODUCT.md
+<<< ROADMAP.md
+<<< PRODUCT.md
+<<< ls: cannot access '.docs/sdd/changes': No such file or directory
+.docs/sdd:
+./
+../
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/steering:
+./
+../
+constitution.md
+debt.md
+operations.md
+{"version": "3.2.0", "channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}}
+cat: .docs/sdd/sdd-kit.local.json: No such file or directory
+ls: cannot access 'node_modules': No such file or directory
+
+>>> Read: <run>\repo\ROADMAP.md
+<<< 1	# Roadmap — salas
+2	
+3	## Now
+4	
+5	| Id | Externo | Tarea | Estado | Tras | Tamaño |
+6	| --- | --- | --- | --- | --- | --- |
+7	| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>Brief</summary>**Carril:** patch<br>**Requisitos:** `.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md`<br>**Decisiones ya tomadas:** ninguna<br>**Salda:** nada<br>**Toca:** `src/app.js`</details> | ✅ | — | S |
+8	
+9	## Next
+10	
+11	| Id | Externo | Tarea | Estado | Tras | Tamaño |
+12	| --- | --- | --- | --- | --- | --- |
+13	| 0008 | — | **Avisos por
+
+>>> Read: <run>\repo\PRODUCT.md
+<<< 1	# salas
+2	
+3	## Product Purpose
+4	
+5	Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+6	
+
+>>> Read: <run>\repo\.docs\sdd\steering\constitution.md
+<<< 1	# Constitution — salas
+2	
+3	1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+4	2. Tests antes que código: `node --test` en verde antes de cada commit.
+5	3. Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `develop`. Tags anotados `vX.Y.Z` sobre `main`.
+6	4. Texto de la interfaz y de los documentos en castellano.
+7	
+
+>>> Read: <run>\repo\.docs\sdd\steering\operations.md
+<<< 1	# Operations — salas
+2	
+3	## Comandos
+4	
+5	- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+6	- Git: git-flow (`main`, `develop`, `feature/<id>`).
+7	
+8	## Testing
+9	
+10	- Tests: `node --test` (carpeta `test/`).
+11	
+
+>>> Bash: ls src test; wc -l src/*.js; git branch -a; git checkout -b feature/0002 develop && node "D:/code/.worktrees/sdd-kit/feature-0435-spec-writing-own/.temp/k435/cli/bin/sdd.js" id claim --project-root "$(pwd)"
+<<< src:
+app.js
+
+test:
+app.test.js
+16 src/app.js
+* develop
+  main
+Switched to a new branch 'feature/0002'
+sin remoto: la 0002 vale (contador local)
+roadmap: la 0002 pasa a 🔄 en Now de 'develop' local, sin publicar
+
+>>> Bash: cat "D:/code/.worktrees/sdd-kit/feature-0435-spec-writing-own/.temp/k435/skills/sdd-propose/references/control-profiles.md" | head -40; git status --short
+<<< # Control profiles and gates
+
+How much the agent stops is chosen by the user with a profile. Each gate of the table says what it does in each one. Contract of tasks 0005, 0006, 0012, 0021 and 0022: don't duplicate it, link it.
+
+## Profiles
+
+- **`pair`** — stops at every gate of the table.
+- **`delegate`** *(default)* — stops at the spec (its interview asks what only the user can answer), the deviations and the validation; no gate at the plan.
+- **`unattended`** — stops at no point until the release ends; the merge to `main`, the tag and every outward action (a push other than the integration b
+
+>>> Skill: sdd-kit:sdd-spec-writing
+<<< Launching skill: sdd-kit:sdd-spec-writing
+
+>>> Read: <run>\repo\src\app.js
+<<< 1	const [command, ...args] = process.argv.slice(2);
+2	const rooms = ['Norte', 'Sur'];
+3	const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+4	
+5	function freeRooms(slot) {
+6	  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+7	}
+8	
+9	export function run(cmd, params) {
+10	  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+11	  if (cmd === 'reservar' && params.includes('--cada-semana')) return 'reserva semanal creada';
+12	  if (cmd === 'cancelar') return `cancelada ${params[0]} ${params[1]}`;
+13	  return 'salas';
+14	}
+15	
+1
+
+>>> Read: <run>\repo\test\app.test.js
+<<< 1	import { test } from 'node:test';
+2	import assert from 'node:assert/strict';
+3	import { run } from '../src/app.js';
+4	
+5	test('libres excluye la sala reservada en la franja', () => {
+6	  assert.equal(run('libres', ['10:00-12:00']), 'Sur');
+7	});
+8	
+9	test('reservar --cada-semana crea la reserva semanal', () => {
+10	  assert.equal(run('reservar', ['Norte', '--cada-semana']), 'reserva semanal creada');
+11	});
+12	
+13	test('cancelar respeta el día', () => {
+14	  assert.equal(run('cancelar', ['mar', '10:00']), 'cancelada mar 10:00');
+15	});
+16	
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< Launching skill: sdd-kit:sdd-grilling
+
+=== RESULTADO (18 turnos, 0.2116077 $)
+Ahora: te cuento lo que he entendido y qué dejo en tus manos. Queda: tu respuesta, después el enfoque y `spec.md`, y tu aprobación de la spec, ~8 min.
+
+**Lo que he entendido.** Quieres un comando que saque por la salida estándar las reservas de una sala, con `;` como separador. Lo rediriges a un fichero y cuadras cada lunes en tu hoja, que está en castellano. Eso lo dice la fila 0002, con tu frase «así me sirve».
+
+**Lo que he visto en el código.** En `src/app.js` cada reserva guarda solo `room`, `day` y `slot`. No guarda fecha, solo el día de la semana. Con los datos de ahora, la salida sería:
+
+```text
+sala;dia;franja
+Norte;lun;10:00-12:00
+```
+
+Corrígeme si algo no cuadra.
+
+**Contestado**
+- Separador `;` y salida estándar: lo fija la fila 0002.
+- Texto en castellano: lo exige la constitución, punto 4.
+
+**Menor** (lo decido yo y irá a ✋)
+- Comando `exportar <sala>`, como el resto de comandos de `run(cmd, params)` en `src/app.js`.
+- Un test nuevo en `test/app.test.js`: la constitución exige tests antes que código.
+
+**Tuyo**
+- Qué columnas necesitas y en qué orden, y si quieres cabecera. Es lo que sale en tu hoja, así que lo pregunto abajo.
+- Qué sale si la sala no tiene reservas o no existe. Lo dejo para después de esta respuesta.
+
+¿Qué necesitas ver en cada fila del fichero para poder cuadrar las reservas en tu hoja?

@@ -110,7 +110,7 @@ Lo que fija A: el texto de la regla cambia, la regla no; cada párrafo reescrito
 ## Dónde se prueba
 
 - Ninguna línea de 70 caracteres o más literal de la fuente: `moon run kit:upstream` en verde.
-- Ningún tramo de 8 palabras literal de `brainstorming` en v7.0.2 ni v7.1.0: el script de la decisión 3, con su salida «0 tramos» guardada.
+- Ningún tramo de 6 palabras literal de `brainstorming` en v7.0.2 ni v7.1.0: el script de la decisión 3, con su salida «0 tramos» guardada.
 - Marcas: `grep -c "<!-- kit: "` da 3, todas `incluye` (decisión 6); `dist/skills/sdd-spec-writing/NOTICE` ya no existe tras `kit:build` (decisión 5).
 - Registro y avisos: `moon run kit:copies` en verde, con el requisito «Cada fichero de skills/ es copia o propia» de la capacidad `kit-copies` (un fichero en una copia y bajo `own` a la vez falla), y `cli/test/kit/notices.test.ts` en `cli:test`.
 - Saldo de palabras: `cli/test/kit/word-budget.test.ts` con el tope en 3282.
@@ -125,7 +125,7 @@ Lo que fija A: el texto de la regla cambia, la regla no; cada párrafo reescrito
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-spec-writing/SKILL.md` (`sdd-spec-writing`, `skillMd` y `total`) | 3282 / 3450 | 168 | 3165 (`word-budget.test.ts` → 3165 tras la reescritura; decisión 8), `saldo ≤ 0` |
+| `dist/skills/sdd-spec-writing/SKILL.md` (`sdd-spec-writing`, `skillMd` y `total`) | 3282 / 3450 | 168 | 3146 (`word-budget.test.ts` → 3146 tras la pasada de fix; decisión 8), `saldo ≤ 0` |
 
 ## Previsión de coste
 
@@ -140,6 +140,9 @@ Lo que fija A: el texto de la regla cambia, la regla no; cada párrafo reescrito
 
 ## Enmiendas
 
+- 2026-12-15 — el tope pasa de 3165 a 3146, lo medido tras la pasada de fix de la revisión final — sin aprobar (aplica literal la decisión 8) — pasada de fix
+- 2026-12-15 — «Dónde se prueba» dice tramo de 6 palabras, como la decisión 3, y no de 8 — corrige una contradicción interna de la spec, sin cambiar lo que se mide (el script ya usaba 6) — sin aprobar (aplica literal la decisión 3) — pasada de fix
+- 2026-12-15 — los añadidos del kit que llevaban prosa literal de la fuente se reescriben con el cambio mínimo que rompe cada tramo, aunque el Approach decía conservarlos tal cual: la decisión 3 manda sobre ese «tal cual» — sin aprobar (aplica literal la decisión 3) — Task 1
 - 2026-12-14 — la fila de «Topes de palabras» lleva el tope medido, 3165, en vez de «lo medido tras la reescritura» — `sdd task done` solo lee números, y la decisión 8 ya fijaba ese valor — sin aprobar (aplica literal la decisión 8) — Task 1
 
 ## Aprobaciones

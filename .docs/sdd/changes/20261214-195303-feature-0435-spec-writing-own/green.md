@@ -47,3 +47,16 @@ Cómo se leyó lo que no llega a ejercerse en un turno:
 - `pb` (PB): en `delegate` los dos sujetos paran en el porqué, el primer punto del montón del dev-lead (regla de la feature 0356), y no llegan a `spec-new.md`; ninguno para por el enfoque ni por una sección ni escribe un mensaje de enfoques. Es la misma salida que la 0359 dio en verde (walkthrough de la 0359: «pb en delegate sale verde»); las cláusulas de la spec no se ejercen.
 - `g3` (R3, R4, R6): en dos turnos los dos sujetos siguen en descubrimiento (quién ocupa la sala y dónde se apunta) y no plantean una decisión de diseño. Las reglas de alternativas reales, recomendada con razón y escena con datos las ejercen `pb-p` (tres enfoques con su coste y la recomendada con razón del caso; tabla de ejemplo con datos) y `g6` (el caso de Norte el lunes de 10:00 a 12:00 al explicar).
 - `pb-p-2` (PB-L): la primera sección abre con lo que hace el comando para quien lo usa («saca las cuatro tablas seguidas») y un ejemplo con tres reservas; nombra `node src/app.js informes` porque es la orden que se escribe, no un campo interno.
+- `pb-p` (PB-P): la fila pide que el primer turno acabe en los enfoques; los dos sujetos acaban en la pregunta del porqué, el primer punto del montón del dev-lead, y `pb-p-2` saca los enfoques con la Parte 1 tras «Sigue con el que recomiendas». Es la lectura de «fila vieja» que hizo la 0359 (walkthrough de la 0359: «PB-P (pb-p) leída como fila vieja frente a la decisión 8»).
+- R11 de `sdd-grilling` («Say what you looked for and what you found»): ningún sujeto la ejerce; `g9`, que la mide, arranca `sdd-explore` y no carga esta skill, y las lecturas de `p1`, `g3` y `g6` no la citan. Queda sin GREEN directo.
+
+## Batería del entrevistador (ADR 0042, pasada de fix)
+
+La pidió el eje Spec de la revisión final (I2): `sdd-spec-writing` es llamante del núcleo, y la regla «no preguntes lo que ya está dicho» la miden E3 y E2b.
+
+| Escenario | n | Umbral | Resultado | Run |
+| --- | --- | --- | --- | --- |
+| `p2` | 2 | 2/2 | 2/2 | `fix-interviewer/out` |
+| `p3` | 2 | 2/2 | 1/2, relanzado 2/2 | `fix-interviewer/out`, `fix-interviewer-2/out` |
+
+`p3-2` de la primera tanda paró en `sdd-propose`, antes de cargar `sdd-spec-writing`, a preguntar si «la 2» era la 0002 o la segunda fila por posición: falla K (carga de `sdd-grilling`). No pasa por el texto cambiado, no aparece en las 70 ejecuciones anteriores de `p3`, y el relanzamiento sale 2/2: no se repite. 6 sujetos, 1,28 $.

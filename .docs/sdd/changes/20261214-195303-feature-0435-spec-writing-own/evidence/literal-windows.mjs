@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SKILL = 'skills/sdd-spec-writing/SKILL.md';
+const REPO_ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
+const SKILL = join(REPO_ROOT, 'skills/sdd-spec-writing/SKILL.md');
 const SOURCE = 'skills/brainstorming/SKILL.md';
 const TAGS = ['v7.0.2', 'v7.1.0'];
 const WINDOW = 6;
