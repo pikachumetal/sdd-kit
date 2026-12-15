@@ -117,11 +117,11 @@ describe('a claim stops at --', () => {
   });
 
   it('still fails an option the inner sdd verb does not have', () => {
-    expect(problemsAtLine(2)).toEqual([expect.stringMatching(/^--planx en review session /)]);
+    expect(problemsAtLine(2)).toEqual([expect.stringMatching(/^--artifactx en spec words /)]);
   });
 
   it('recognises the inner sdd order by its quoted path to sdd.js', () => {
-    expect(problemsAtLine(3)).toEqual([expect.stringMatching(/^--planx en review session /)]);
+    expect(problemsAtLine(3)).toEqual([expect.stringMatching(/^--artifactx en spec words /)]);
   });
 });
 

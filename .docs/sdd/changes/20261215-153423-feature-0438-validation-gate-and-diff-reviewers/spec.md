@@ -103,7 +103,7 @@ El cómo que fija: en `sdd-validate`, la gate (paso 1) arranca en segundo plano 
 ## Términos y ADR
 
 - Términos resueltos: ninguno.
-- ADR candidata: una que **sustituye** a `0045-final-review-in-a-fresh-session.md` (`accepted`, que eligió «Un verbo `sdd review session` que abre `claude -p`»). Las ADR son inmutables: no se edita la 0045, se sustituye con otra que registra «la revisión final vuelve al hilo; la sesión `claude -p` se retira porque reescribía en caché (8 $/M) el contexto que el hilo lee a 0,2 $/M, ~25 $ y ~65 min de más por cierre» y la decisión del dev-lead («1, no veo quien querra triplicar el coste»). El número lo asigna `sdd-archive` al cerrar.
+- ADR candidata: una que **sustituye** a `0045-final-review-in-a-fresh-session.md` (`accepted`, que eligió «Un verbo `sdd review session` que abre `claude -p`»). Las ADR son inmutables: no se edita la 0045, se sustituye con otra que registra «la revisión final vuelve al hilo; la sesión `claude -p` se retira porque reescribía en caché (8 $/M) el contexto que el hilo lee a 0,2 $/M, ~25 $ y ~65 min de más por cierre» y la decisión del dev-lead («1, no veo quien querra triplicar el coste»). Asignada `0047` (siguiente libre) en implementación: el commit atómico necesita que «`superseded by`» de la 0045 resuelva a una ADR existente (`decision check`).
 
 ## Delta de comportamiento
 
@@ -234,8 +234,8 @@ El cómo que fija: en `sdd-validate`, la gate (paso 1) arranca en segundo plano 
 
 | Fichero | Medido / tope | Margen | Saldo esperado |
 | --- | --- | --- | --- |
-| `dist/skills/sdd-validate/SKILL.md` | 778 / 785 | 7 | muy negativo: quita «Before step 1» y toda la sesión |
-| `dist/skills/sdd-verify/SKILL.md` | 2537 / 2586 | 49 | levemente positivo: gana la línea `Política de modelos:` y «en paralelo con la gate»; dentro del margen de 49, pero se mide |
+| `dist/skills/sdd-validate/SKILL.md` | 736 / 785 | 49 | sin cambio de tope: la skill encoge (quita «Before step 1» y toda la sesión) |
+| `dist/skills/sdd-verify/SKILL.md` | 2561 / 2586 | 25 | sin cambio de tope: dentro del tope; gana la línea `Política de modelos:` y «en paralelo con la gate», pierde el bimodal de la sesión |
 
 `closing-the-review.md` (referencia de `sdd-verify`) también pierde texto (`:15`, `:33`), lo que resta al saldo; no lleva fila en esta tabla porque `spec words` marcaría una fila con «Medido / tope» vacío como incumplida (su tope, si lo tiene, lo fija `word-budget.test.ts` y se mide en el plan).
 
