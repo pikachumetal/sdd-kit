@@ -12,7 +12,7 @@ Con el kit se trabaja con tres verbos, siempre en este orden:
 | --- | --- | --- | --- |
 | **Planificar** | `sdd-roadmap` | Meter trabajo en el roadmap sin hacerlo todavía: algo grande, algo concreto, los items del gestor, las notas de una reunión, un cambio de orden, la siguiente release | Filas en `ROADMAP.md` (Now, Next y Later) con su id, su tamaño y su orden y, si es algo grande o una reunión, una propuesta en `.docs/sdd/changes/<fecha>-proposal-<id>-<nombre>/proposal.md` |
 | **Hacer** | `sdd-propose` y `sdd-implement` | Una fila del roadmap, o lo que acaba de llegar: un patch si la solución ya está fijada (un fallo pequeño y reproducible, un ajuste o una retirada de presentación, o una petición cerrada), una feature si hay que decidir cómo es | La carpeta del cambio en `.docs/sdd/changes/` (`spec.md`, `plan.md`, `walkthrough.md`, o el `patch.md`), el código, la fila de Now al día y el merge en `develop` |
-| **Entregar** | `sdd-end-release` | Cortar una versión con lo que ya está cerrado | `CHANGELOG.md` sellado, lo hecho fuera de Now, la deuda caducada, las notas de la versión si hay destinatario y, cuando tú lo confirmas, el merge a `main` y el tag |
+| **Entregar** | `sdd-release` | Cortar una versión con lo que ya está cerrado | `CHANGELOG.md` sellado, lo hecho fuera de Now, la deuda caducada, las notas de la versión si hay destinatario y, cuando tú lo confirmas, el merge a `main` y el tag |
 
 Planificar no hace nada: deja el roadmap listo para que alguien arranque. Hacer arranca una fila y termina con ella fusionada. Entregar publica lo hecho.
 
@@ -204,7 +204,7 @@ Si no lo quieres, dile que no. Lo que no conviene es pedir «no generes más tic
 
 ## 6. Entregar: cortar la release
 
-Cuando lo cerrado vale una versión, pide «cierra la release» o «prepara la entrega». `sdd-end-release` corta lo hecho, como la rama de release de git-flow. No importa si la release se preparó antes con `sdd-roadmap` o si has ido cerrando features sueltas: el corte es el mismo, en siete pasos.
+Cuando lo cerrado vale una versión, pide «cierra la release» o «prepara la entrega». `sdd-release` corta lo hecho, como la rama de release de git-flow. No importa si la release se preparó antes con `sdd-roadmap` o si has ido cerrando features sueltas: el corte es el mismo, en siete pasos.
 
 Antes del paso 1 hay una puerta de entrada. El proyecto tiene que estar en la forma 3.0.0 (con `ROADMAP.md` en la raíz): si no, para y te ofrece `sdd-upgrade`. Cada fila ✅ o 🧪 de Now tiene que tener su `walkthrough.md` o `patch.md` en `changes/` o en `specs/`: con trabajo a medias o sin esa evidencia, decides tú si entra o se mueve. Y la suite tiene que estar en verde sobre el sha que se corta; si el proyecto declara «CI de la base», basta su `success` sobre ese sha, y con `failure` o una suite en rojo el corte se para hasta que un patch lo arregle.
 

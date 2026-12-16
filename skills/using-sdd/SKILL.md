@@ -21,7 +21,7 @@ This project works with the SDD kit (`.docs/sdd/`). This is a project instructio
 | A change, even a small one or one asked for as a patch: a feature («añade…», «hazme…», «let's build…», «es una tontería, hazlo rápido»), a failure, a presentation adjustment or removal, a dependency, CI or settings change, a typo or rename, an investigation that leaves measurements | `sdd-kit:sdd-propose`, before `brainstorming` |
 | Creating a skill: «quiero una skill para…» | `sdd-kit:sdd-agent-writing` |
 | Resuming a paused feature or patch: «retoma la feature», «sigue con la Task 3», «retoma el patch» | `sdd-kit:sdd-implement` |
-| Closing the delivery of a version, preparing the client's notes | `sdd-kit:sdd-end-release` |
+| Closing the delivery of a version, preparing the client's notes | `sdd-kit:sdd-release` |
 | How each person wants to work: «me paras mucho», «quiero menos preguntas», «déjamelo configurado para mí» | `sdd-kit:sdd-config`, never the agent's memory: memory stays on one PC and the kit doesn't read it |
 
 ## Doubt rule

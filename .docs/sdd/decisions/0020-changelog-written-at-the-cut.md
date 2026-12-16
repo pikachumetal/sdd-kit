@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-10-31
 rutas:
-  - skills/sdd-end-release/**
+  - skills/sdd-release/**
   - skills/add-to-changelog/**
   - skills/sdd-archive/**
 ---

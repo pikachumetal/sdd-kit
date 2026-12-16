@@ -1006,7 +1006,7 @@ describe('verdict lee SCENARIOS y N como run (ticket de la 0310 §4)', () => {
 
   it('con SCENARIOS=r4 y solo r4-1 da solo la línea de r4 del paso release de sdd-retro', () => {
     const fs = real('sdd-retro');
-    tools(fs, 'r4-1', finished('>>> Skill: sdd-kit:sdd-end-release'));
+    tools(fs, 'r4-1', finished('>>> Skill: sdd-kit:sdd-release'));
     expect(verdict(TABLE, OUT, ['release'], fs, { SCENARIOS: 'r4' }).lines.map((line: string) => line.split(' ')[0])).toEqual(['r4']);
   });
 

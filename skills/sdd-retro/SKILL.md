@@ -1,6 +1,6 @@
 ---
 name: sdd-retro
-description: Use when sdd-archive closes a feature or sdd-end-release cuts a version in a project with .docs/sdd/, to improve the project's environment from what the session or the debt shows. Invoked from there; not the entry of a change (that is sdd-propose).
+description: Use when sdd-archive closes a feature or sdd-release cuts a version in a project with .docs/sdd/, to improve the project's environment from what the session or the debt shows. Invoked from there; not the entry of a change (that is sdd-propose).
 ---
 
 # sdd-retro
@@ -40,4 +40,4 @@ Runs without asking and holds nothing back, also with the user away. It reads `.
 
    A row with a destination and no carry-over is already decided, and stays out. With no row through either door, the section is `Sin propuestas`. The review writes nothing in `debt.md` or `ROADMAP.md`: deciding is for `sdd-roadmap` and the dev-lead, and rejecting a proposal is discarding its row.
 4. **Estimate and action items**, only if the user asked: its template section, pasting `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" estimation report --release <version>`, and the state of the previous action items.
-5. **Name the proposals** to `sdd-end-release`, for its closing summary. The file goes in the cut's commit.
+5. **Name the proposals** to `sdd-release`, for its closing summary. The file goes in the cut's commit.

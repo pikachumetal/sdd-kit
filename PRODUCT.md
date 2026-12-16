@@ -13,7 +13,7 @@ El principio que lo gobierna: **el resultado debe depender del proceso, no del c
 
 ## Capabilities and Constraints
 
-- **Es**: las 29 skills (`sdd-init`, `sdd-upgrade`, `sdd-roadmap`, `sdd-propose`, `sdd-implement`, `sdd-validate`, `sdd-archive`, `sdd-end-release`, `sdd-explore`, `sdd-config`, `add-to-changelog`…) y las plantillas canónicas.
+- **Es**: las 29 skills (`sdd-init`, `sdd-upgrade`, `sdd-roadmap`, `sdd-propose`, `sdd-implement`, `sdd-validate`, `sdd-archive`, `sdd-release`, `sdd-explore`, `sdd-config`, `add-to-changelog`…) y las plantillas canónicas.
 - **No es**: skills técnicas por stack (nivel 2: sql-migration, backend-*, frontend-*) ni específicas de proyecto (nivel 3: build, dialogs, styles) — esas viven en cada repo o en futuros kits.
 
 ### Cómo se trabaja con el kit
@@ -42,8 +42,8 @@ Los interruptores por gate sueltos quedan fuera: cuatro gates opcionales son 16 
 - **Carriles**: la entrada única (`sdd-propose`) clasifica cada cambio en uno de cinco: config (sin comportamiento: dependencias, CI, settings), patch (solución ya fijada), lite (feature acotada), feature (spec y plan) y spike (investigación que deja su evidencia).
 - **Ceremonia asimétrica**: feature y spike se anuncian y siguen; patch, lite y config se preguntan, porque el carril ligero lo activa el usuario. El carril solo sube.
 - **Modo lite**: el carril lite, una feature acotada —sin skills propias ni prefijo de carpeta— para cambios acotados que cumplen un predicado observable. Spec corta y sin plan; el gate de la spec, el smoke y el walkthrough se conservan intactos. Lo habilita el predicado y lo activa la confirmación del usuario.
-- **Carril release**: la release se prepara con `sdd-roadmap` (el acta triada se convierte en scope que decide el usuario) y se corta con `sdd-end-release` (Definition of Done del hito: repaso de la deuda por causa, changelog sellado, release notes de cliente, roadmap colapsado; merge y tag los confirma el usuario). **Preparar es opcional** (task 0004): en un equipo con gestor de tickets es herramienta del PM o PO, o no se usa. El corte funciona sin preparación previa.
-- **Modo incremental**: trabajar solo con feature y patch, acumulando filas ✅ en Now hasta el corte (`sdd-archive` no toca `CHANGELOG.md`), y cortar con `sdd-end-release` cuando se publica. No es un interruptor: es lo que ocurre cuando no se abre release.
+- **Carril release**: la release se prepara con `sdd-roadmap` (el acta triada se convierte en scope que decide el usuario) y se corta con `sdd-release` (Definition of Done del hito: repaso de la deuda por causa, changelog sellado, release notes de cliente, roadmap colapsado; merge y tag los confirma el usuario). **Preparar es opcional** (task 0004): en un equipo con gestor de tickets es herramienta del PM o PO, o no se usa. El corte funciona sin preparación previa.
+- **Modo incremental**: trabajar solo con feature y patch, acumulando filas ✅ en Now hasta el corte (`sdd-archive` no toca `CHANGELOG.md`), y cortar con `sdd-release` cuando se publica. No es un interruptor: es lo que ocurre cuando no se abre release.
 - **Destinatario**: persona o grupo, distinto de quien hace la release, que la recibe. Lo declara `release.hasRecipient` en `sdd-kit.json`; qué cambia en el carril con y sin destinatario está en [`release-flow`](.docs/sdd/capabilities/release-flow.md).
 - **Retro de release (`retro.md`)**: las palabras de los documentos de anclaje frente a la anterior, el repaso por causa con propuestas y, si se pide, estimación y action items; en `.docs/sdd/releases/vX.Y.Z/`.
 - **Explore**: el anti-carril — preguntar, entender o estructurar con el contexto de anclaje cargado, sin producir artefactos. Tres modos: entender (lee y responde), **sondear** (prueba desechable cuya salida es una respuesta, nada persiste) y pensar (interrogatorio sin artefactos). Cuando la conversación se vuelve trabajo, lo pasa al roadmap (un config, a su prompt de arranque).

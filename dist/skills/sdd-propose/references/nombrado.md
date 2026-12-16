@@ -25,5 +25,5 @@ If you're on a `feature/<slug>` branch without an id (`feature/fix-sala`) and wi
 | If it exists… | Then… |
 | --- | --- |
 | `.docs/sdd/steering/estimation.md` | The «Estimación y esfuerzo» block is mandatory in `plan.md`, and real time is mandatory in `walkthrough.md` |
-| `CHANGELOG.md` at the root | The cut of `sdd-end-release` writes it |
+| `CHANGELOG.md` at the root | The cut of `sdd-release` writes it |
 | `.docs/sdd/steering/architecture.md` | It's read in step 1. If it's missing and the feature has to create it, it's traced from `architecture-template.md` of `sdd-templates` |
