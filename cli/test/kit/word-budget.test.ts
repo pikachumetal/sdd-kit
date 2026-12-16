@@ -14,7 +14,7 @@ const skillBudgets: Record<string, Budget> = {
   'sdd-archive': { skillMd: 2729, total: 8251 },
   'sdd-config': { skillMd: 1450, total: 1450 },
   'sdd-explore': { skillMd: 1066, total: 1066 },
-  'sdd-end-release': { skillMd: 1929, total: 2127 },
+  'sdd-release': { skillMd: 1929, total: 2127 },
   'sdd-feedback': { skillMd: 800, total: 800 },
   'sdd-grilling': { skillMd: 886, total: 886 },
   'sdd-parallel-agents': { skillMd: 1156, total: 1156 },

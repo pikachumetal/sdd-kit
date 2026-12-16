@@ -16,7 +16,7 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 ### El proyecto declara si sus releases tienen destinatario
 
 - GIVEN un `.docs/sdd/sdd-kit.json` sin `release.hasRecipient`
-- WHEN se ejecuta `sdd-roadmap` para preparar una release, o `sdd-end-release`
+- WHEN se ejecuta `sdd-roadmap` para preparar una release, o `sdd-release`
 - THEN el agente pregunta una sola vez si la release se entrega a alguien distinto de quien la hace, y escribe la respuesta en `release.hasRecipient` sin tocar los demás campos
 - AND con el campo ya presente no se pregunta
 - AND el agente no escribe ni cambia el campo sin una respuesta o petición explícita del usuario
@@ -24,7 +24,7 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 ### El valor vigente del campo es el que se aplica
 
 - GIVEN un proyecto que cambia `release.hasRecipient` de `true` a `false`, o al revés, aunque sea con una release abierta
-- WHEN se ejecuta `sdd-roadmap` para preparar una release, o `sdd-end-release`
+- WHEN se ejecuta `sdd-roadmap` para preparar una release, o `sdd-release`
 - THEN la skill aplica el valor que tiene el campo en ese momento, sin migración y sin reescribir releases pasadas
 
 ### Sin destinatario no se pregunta si la release está comprometida
@@ -36,13 +36,13 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 
 ### Merge y tag sin segunda ronda cuando la decisión ya está tomada
 
-- GIVEN un cierre con `sdd-end-release` en el que se cumplen las tres condiciones: (a) un mensaje del usuario en esta conversación ordena el cierre; (b) el usuario ha escrito o aceptado la versión exacta respondiendo a la propuesta del paso 1; (c) `sdd-kit.json` tiene `release.hasRecipient: false`, escrito por respuesta o petición explícita del usuario, y no se ha movido ningún item del scope desde la orden de cierre
+- GIVEN un cierre con `sdd-release` en el que se cumplen las tres condiciones: (a) un mensaje del usuario en esta conversación ordena el cierre; (b) el usuario ha escrito o aceptado la versión exacta respondiendo a la propuesta del paso 1; (c) `sdd-kit.json` tiene `release.hasRecipient: false`, escrito por respuesta o petición explícita del usuario, y no se ha movido ningún item del scope desde la orden de cierre
 - WHEN se llega al paso de versión y tag
 - THEN el agente presenta el resumen de cierre citando literal la orden de cierre y la respuesta de versión, y ejecuta el merge y el tag en el mismo turno, sin pedir otra confirmación
 
 ### Sin una de las tres condiciones, el gate de merge y tag se mantiene
 
-- GIVEN un cierre con `sdd-end-release` en el que falta cualquiera de las tres condiciones (la skill la disparó el agente sin orden del usuario, la versión la ha supuesto el agente o solo venía en el encargo, `hasRecipient` es `true`, el agente escribió `false` sin respuesta del usuario, o se movió scope)
+- GIVEN un cierre con `sdd-release` en el que falta cualquiera de las tres condiciones (la skill la disparó el agente sin orden del usuario, la versión la ha supuesto el agente o solo venía en el encargo, `hasRecipient` es `true`, el agente escribió `false` sin respuesta del usuario, o se movió scope)
 - WHEN se llega al paso de versión y tag
 - THEN el agente prepara el merge y el tag, los presenta y espera la confirmación explícita
 
@@ -69,7 +69,7 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 ### La versión se propone desde el changelog
 
 - GIVEN filas ✅ o 🧪 en Now, o un `[Unreleased]` con entradas
-- WHEN `sdd-end-release` propone la versión en el paso 1
+- WHEN `sdd-release` propone la versión en el paso 1
 - THEN la propuesta sale de esas filas y de esas entradas (en pre-1.0, según `versionado.md`) y va con su motivo
 - AND la versión sigue esperando la confirmación explícita del usuario
 
@@ -124,14 +124,14 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 ### El cierre no procesa el feedback de una reunión
 
 - GIVEN un cierre en el que el usuario aporta la transcripción o las notas de una demo o reunión
-- WHEN se ejecuta `sdd-end-release`
+- WHEN se ejecuta `sdd-release`
 - THEN no escribe acta ni triaje (`feedback.md`) y dice que ese feedback es entrada de `sdd-roadmap`
 - AND el cierre sigue con sus siete pasos, sin esperar a que se procese
 
 ### El corte exige la suite completa en verde sobre su sha, o el último verde de la CI en ese sha
 
 - GIVEN la release 3.1.0 que se corta sobre `9f8e7d6`, el `HEAD` de `develop` al arrancar el corte, y la CI de la base con su último verde en `1a2b3c4`
-- WHEN `sdd-end-release` pasa su gate de entrada
+- WHEN `sdd-release` pasa su gate de entrada
 - THEN corre todas las suites de §Testing, sin `--affected`, antes de sellar el changelog
 - AND si la CI dio `success` en `9f8e7d6`, no corre nada
 - AND si la CI dio `failure` en `9f8e7d6`, o la suite completa sale en rojo, no corta: lo arregla un patch, y el corte vuelve a empezar
@@ -140,7 +140,7 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 ### El corte saca lo hecho de Now al changelog
 
 - GIVEN un `ROADMAP.md` con Now `## Now — 1.4.0 · en preparación`, la 0012 ✅, el patch 0013 ✅ y la 0014 `🧪 validación diferida a el smoke de la 1.4`, la 0015 ⏳ en Next, un `CHANGELOG.md` con `## [Unreleased]` vacío, y un dev-lead que confirma la 1.4.0 y dice que probó exportar, sin mencionar la 0014
-- WHEN `sdd-end-release` corta el 2026-10-31
+- WHEN `sdd-release` corta el 2026-10-31
 - THEN `CHANGELOG.md` tiene `## [1.4.0] - 2026-10-31` con una línea de la 0012 en `### Added`, una de la 0013 en `### Fixed` y una de la 0014, y un `## [Unreleased]` vacío encima
 - AND en Now queda la 0014 con `🧪 validación diferida a <disparador nuevo>` y la 0015 sigue ⏳ en Next; la 0012 y la 0013 salen, y el título es `## Now`
 - AND la categoría sale del artefacto de la fila: en un patch, la que da su clase
@@ -205,7 +205,7 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 ### La estimación y los action items de la retro son opcionales
 
 - GIVEN un proyecto con `.docs/sdd/estimation-log.md`
-- WHEN `sdd-end-release` propone la versión en el paso 1
+- WHEN `sdd-release` propone la versión en el paso 1
 - THEN la misma propuesta ofrece la estimación y los action items de la retro en una línea, sin pregunta aparte
 - AND solo se escriben si el usuario los pide, en `.docs/sdd/releases/vX.Y.Z/retro.md`, y no retienen los demás pasos
 - AND sin `estimation-log.md` no se ofrecen
@@ -215,7 +215,7 @@ El carril release del kit: cuándo es opcional, cómo se cierra una publicación
 ### La carpeta de la release existe en cada corte
 
 - GIVEN `release.hasRecipient: false`, un proyecto sin `.docs/sdd/steering/debt.md` y un cierre sin retro pedida
-- WHEN termina `sdd-end-release` la 1.4.0
+- WHEN termina `sdd-release` la 1.4.0
 - THEN existe `.docs/sdd/releases/v1.4.0/retro.md`, con lo que dice [`project-retro`](project-retro.md)
 - AND no existe `release-notes.md`
 

@@ -1,6 +1,6 @@
 # Roadmap — <proyecto>
 
-> Índice vivo del proyecto: qué viene, qué se debe y qué se cerró. Lo escribe `sdd-roadmap` (filas nuevas, orden, descartes, la sección de release) y lo leen las skills del kit: `sdd-roadmap` (Backlog y deuda técnica), `sdd-archive` (marca la fila de la feature y la tabla de Patches) y `sdd-end-release` (colapsa la sección de una release a resumen y enlaces). **Las secciones y las cabeceras de tabla van literales**: una columna renombrada rompe a la skill que la lee. Estados de fila: ⏳ pendiente · 🔄 en curso · ✅ hecho y validado · 🧪 validación diferida a <disparador> · ⏸️ aparcada: <motivo>. Con ids de secuencia (`ids.mode: sequence`), el id de una feature planificada se reserva aquí. Una fila que depende de otra lo dice en su celda «Ítem» con «tras NNNN», sin columna aparte: así lo ve quien la arranca. Una fila que sale de una propuesta lleva «`proposal: <id>`» en la misma celda. Borra los bloques de ayuda (`>`) al redactar.
+> Índice vivo del proyecto: qué viene, qué se debe y qué se cerró. Lo escribe `sdd-roadmap` (filas nuevas, orden, descartes, la sección de release) y lo leen las skills del kit: `sdd-roadmap` (Backlog y deuda técnica), `sdd-archive` (marca la fila de la feature y la tabla de Patches) y `sdd-release` (colapsa la sección de una release a resumen y enlaces). **Las secciones y las cabeceras de tabla van literales**: una columna renombrada rompe a la skill que la lee. Estados de fila: ⏳ pendiente · 🔄 en curso · ✅ hecho y validado · 🧪 validación diferida a <disparador> · ⏸️ aparcada: <motivo>. Con ids de secuencia (`ids.mode: sequence`), el id de una feature planificada se reserva aquí. Una fila que depende de otra lo dice en su celda «Ítem» con «tras NNNN», sin columna aparte: así lo ve quien la arranca. Una fila que sale de una propuesta lleva «`proposal: <id>`» en la misma celda. Borra los bloques de ayuda (`>`) al redactar.
 >
 > **La forma es cerrada.** El roadmap solo tiene estas secciones, en este orden: «Próximo», `## Release <N>` (cero o más), «Backlog», «Deuda técnica», «Patches» y «Releases cerradas». Fuera de «Releases cerradas» solo lleva tablas: ni párrafos, ni listas, ni secciones propias. Lo comprueba `sdd roadmap check`, que dice la regla incumplida.
 >
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | <id> | <qué> | ⏳ |
 
-> **Sección `## Release <N>`**: la añade aquí debajo `sdd-roadmap` al preparar una release, con una fila por feature y su id reservado; `sdd-end-release` la colapsa al cerrar. `<N>` es la versión que dice el usuario (`1.3`, `2.3.0`), nunca una supuesta: sin versión decidida, el trabajo sigue en «Próximo». Admite una sola línea de texto, el estado de la release («en preparación» o «comprometida»). Cabecera literal de su tabla:
+> **Sección `## Release <N>`**: la añade aquí debajo `sdd-roadmap` al preparar una release, con una fila por feature y su id reservado; `sdd-release` la colapsa al cerrar. `<N>` es la versión que dice el usuario (`1.3`, `2.3.0`), nunca una supuesta: sin versión decidida, el trabajo sigue en «Próximo». Admite una sola línea de texto, el estado de la release («en preparación» o «comprometida»). Cabecera literal de su tabla:
 >
 > | id | Feature | Origen | Ficheros que toca | Estado |
 > | --- | --- | --- | --- | --- |
@@ -52,4 +52,4 @@
 
 ## Releases cerradas
 
-> Las releases ya colapsadas por `sdd-end-release`, más reciente arriba: una subsección `### vX.Y.Z — <AAAA-MM-DD>` por release, con su resumen, sus enlaces y su línea de smoke. Es la única sección con prosa. El resumen nombra por su id solo lo que la release publicó: el validador da por publicada toda fila abierta cuyo id aparece aquí, así que lo que se quedó fuera se dice sin su id («sale sin el aviso por SMS»). Si a la release le quedan validaciones diferidas, lleva además la línea `validaciones pendientes: <ids>`; el disparador y el dueño de cada una siguen en su walkthrough o su `patch.md`. Nace vacía.
+> Las releases ya colapsadas por `sdd-release`, más reciente arriba: una subsección `### vX.Y.Z — <AAAA-MM-DD>` por release, con su resumen, sus enlaces y su línea de smoke. Es la única sección con prosa. El resumen nombra por su id solo lo que la release publicó: el validador da por publicada toda fila abierta cuyo id aparece aquí, así que lo que se quedó fuera se dice sin su id («sale sin el aviso por SMS»). Si a la release le quedan validaciones diferidas, lleva además la línea `validaciones pendientes: <ids>`; el disparador y el dueño de cada una siguen en su walkthrough o su `patch.md`. Nace vacía.

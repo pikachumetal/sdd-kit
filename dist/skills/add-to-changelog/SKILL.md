@@ -1,6 +1,6 @@
 ---
 name: add-to-changelog
-description: Use when an entry goes into the project's changelog — invoked by the cut of sdd-end-release with `CHANGELOG.md` at the root, or when the user asks to bring the changelog up to date.
+description: Use when an entry goes into the project's changelog — invoked by the cut of sdd-release with `CHANGELOG.md` at the root, or when the user asks to bring the changelog up to date.
 ---
 
 # add-to-changelog
@@ -40,5 +40,5 @@ Under the active section: `## [Unreleased]` by default. If the changelog uses `#
 | --- | --- |
 | Several lines with cause and detail | One sentence + link |
 | A made-up link | No link |
-| Cutting a version (`[0.2.0]`) when adding the entry | Cutting is the user's decision, run by `sdd-end-release` |
+| Cutting a version (`[0.2.0]`) when adding the entry | Cutting is the user's decision, run by `sdd-release` |
 | Recording deferred debt here | It goes to the debt |

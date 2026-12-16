@@ -34,7 +34,7 @@ la mejora del entorno del proyecto: señales del cierre, y repaso por causa y pa
 ### Cada corte deja un repaso de la deuda por causa
 
 - GIVEN un `.docs/sdd/steering/debt.md` cuya «Lista» tiene «El anuncio sale 4 de 6» (`regla lejos de su paso`, 2 casos, «Destino» `sin fila`), «El prompt sale sin su forma» (`regla lejos de su paso`, 1 caso, `sin fila`) y «`--planta 2` lista otra planta» (`defecto del producto`, 1 caso, `0030`), y un `.docs/sdd/releases/v1.3.0/retro.md` que da «El anuncio sale 4 de 6» abierta desde `1.2.0`
-- WHEN `sdd-end-release` corta la 1.4.0
+- WHEN `sdd-release` corta la 1.4.0
 - THEN `.docs/sdd/releases/v1.4.0/retro.md` existe, calcado de `retro-template.md`, con la salida de `sdd roadmap causes --path .docs/sdd --version 1.4.0` sin tocar
 - AND «Propuestas» lleva una fila para `regla lejos de su paso`, con esas dos filas y un solo cambio concreto, y `prioriza o descarta` para «El anuncio sale 4 de 6», arrastrada desde la `1.2.0`
 - AND el corte no escribe en `debt.md` ni en `ROADMAP.md` por el repaso, y su resumen nombra las propuestas
@@ -55,7 +55,7 @@ la mejora del entorno del proyecto: señales del cierre, y repaso por causa y pa
 ### Cada corte deja las palabras de los documentos de anclaje
 
 - GIVEN un proyecto con el tag `v1.3.0`, cuyo `PRODUCT.md` y `capabilities/salas.md` han crecido desde entonces, con o sin `.docs/sdd/steering/debt.md`
-- WHEN `sdd-end-release` corta la 1.4.0 y llega a `sdd-retro`
+- WHEN `sdd-release` corta la 1.4.0 y llega a `sdd-retro`
 - THEN `.docs/sdd/releases/v1.4.0/retro.md` existe y lleva, sin tocar, la salida de `sdd anchor words --path .docs/sdd --version 1.4.0`: cada documento con sus palabras antes y después y la diferencia
 - AND sin deuda triada, `retro.md` lleva esa tabla y no lleva `## Repaso por causa` ni «Propuestas»
 - AND el corte no pone topes ni avisos de tamaño: solo pega el dato

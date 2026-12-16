@@ -14,7 +14,7 @@ Esto es la parte de proceso, la que es igual en todos los proyectos, empaquetada
 
 Si ya tienes el kit instalado en tu proyecto, empieza por la [guía de uso](.docs/workflow/usage-guide.md): qué pedir, qué te pregunta el agente en cada parada, qué contestar y qué hacer cuando algo falla.
 
-Se trabaja con tres verbos: **planificar** con `sdd-roadmap`, **hacer** con `sdd-propose`, `sdd-implement` y `sdd-archive`, y **entregar** con `sdd-end-release`. No hace falta nombrar las skills: le dices a Claude lo que quieres y él entra por la que toca.
+Se trabaja con tres verbos: **planificar** con `sdd-roadmap`, **hacer** con `sdd-propose`, `sdd-implement` y `sdd-archive`, y **entregar** con `sdd-release`. No hace falta nombrar las skills: le dices a Claude lo que quieres y él entra por la que toca.
 
 ```
 > apunta en el roadmap el pago a plazos, no lo arranques
@@ -38,7 +38,7 @@ Un cambio pequeño con la solución ya fijada no necesita spec: un fallo reprodu
 > cierra la release
 ```
 
-Entregar. `sdd-end-release` sella el changelog, escribe las notas de la versión si se entregan a alguien, colapsa el roadmap y te presenta el merge a `main` y el tag, que esperan tu confirmación.
+Entregar. `sdd-release` sella el changelog, escribe las notas de la versión si se entregan a alguien, colapsa el roadmap y te presenta el merge a `main` y el tag, que esperan tu confirmación.
 
 ```
 > ¿por qué decidimos guardar los tokens en la tabla de sesiones?
@@ -104,7 +104,7 @@ La skill `using-sdd` dice por qué skill entra cada petición: una pregunta, alg
 | `sdd-worktrees` | El sitio aislado donde se implementa: detecta el worktree que ya existe o crea uno, levanta el entorno de `environments.md` y pasa el gate del proyecto antes de empezar. La invocan `sdd-implement-native` y `sdd-implement-subagent`; adaptada de `using-git-worktrees` de superpowers (MIT). |
 | `sdd-parallel-agents` | Varios agentes independientes a la vez, con su modelo y sin pasar del tope de agentes del proyecto. La invocan la review de spec con dos revisores y la revisión final de `sdd-verify`; adaptada de `dispatching-parallel-agents` de superpowers (MIT). |
 | `sdd-archive` | El cierre de una feature o de un patch: validación, walkthrough o `patch.md`, aprendizajes, capacidades, ADR, changelog, roadmap y deuda, la base integrada con la suite y el merge con `sdd merge`; al final, qué falta si la pieza es parte de algo partido. |
-| `sdd-end-release` | Corta la release: changelog sellado, notas para quien la va a usar y roadmap colapsado; el repaso de la deuda por causa y, si los pides, la estimación y los action items. El merge a `main` y el tag los confirmas tú. |
+| `sdd-release` | Corta la release: changelog sellado, notas para quien la va a usar y roadmap colapsado; el repaso de la deuda por causa y, si los pides, la estimación y los action items. El merge a `main` y el tag los confirmas tú. |
 | `sdd-explore` | Preguntar, entender o pensar en voz alta con el contexto cargado, sin generar artefactos. |
 | `sdd-config` | La configuración del kit: enseña la que hay y pregunta lo que falta, de una en una, también la tabla de precios para el coste de cada sesión y si los Minor de la revisión final se arreglan o se difieren. Lo del equipo va a `sdd-kit.json`; tus preferencias, a `sdd-kit.local.json`, que no va a git. |
 | `sdd-grilling` | Cómo te pregunta el kit: una decisión por turno, la recomendada con su razón, sin sugerirte lo que solo sabes tú, buscando antes lo que puede comprobar, y lo que decide él, marcado como suyo. Qué cubre cada entrevista y cuándo para lo dice la skill que la invoca. Inspirada en `grilling` de Matt Pocock y `brainstorming` de superpowers (MIT). |
@@ -123,7 +123,7 @@ Esto tiene una consecuencia que no esperaba cuando empecé: **más de la mitad d
 
 Si quieres entender el flujo antes de instalar nada, en [`.docs/workflow/`](.docs/workflow/) están los cuatro documentos que lo explican: la [guía de uso](.docs/workflow/usage-guide.md) del día a día, el de [proyectos nuevos](.docs/workflow/greenfield.md), el de [codebases existentes](.docs/workflow/brownfield.md) y un [anexo](.docs/workflow/evidence-and-references.md) con la evidencia que lo sustenta, 25 fuentes verificadas una a una y etiquetadas según lo que valen.
 
-El kit se usa a sí mismo. Sus features salen por `sdd-propose`, sus releases por `sdd-end-release`, y su propia documentación vive en [`.docs/sdd/`](.docs/sdd/). Si quieres ver cómo queda un proyecto que trabaja así, mira ahí: el [roadmap](ROADMAP.md), las [notas de cada versión](.docs/sdd/releases/) y los [tickets de campo](.docs/sdd/field-reports/) que escriben los agentes cuando algo les fricciona.
+El kit se usa a sí mismo. Sus features salen por `sdd-propose`, sus releases por `sdd-release`, y su propia documentación vive en [`.docs/sdd/`](.docs/sdd/). Si quieres ver cómo queda un proyecto que trabaja así, mira ahí: el [roadmap](ROADMAP.md), las [notas de cada versión](.docs/sdd/releases/) y los [tickets de campo](.docs/sdd/field-reports/) que escriben los agentes cuando algo les fricciona.
 
 ## Estado
 
