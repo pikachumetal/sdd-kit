@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-16
 branch: patch/0439-rename-end-release
-commit: <hash>
+commit: 09b0fa565
 ---
 
 # Patch 0439 — `sdd-end-release` pasa a llamarse `sdd-release`
@@ -41,6 +41,9 @@ Dev-lead, 2026-12-16: «tenemos end-release que queda con la nomenclatura antigu
 
 ## 4. Verificación
 
+- Fila propuesta: ninguna: `release-rename.test.ts` es de `cli:test` (unitario), fuera del alcance de `kit:critical-path`, que cubre `cli:test-slow`
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
+
 RED: `npx vitest run test/kit/release-rename.test.ts` desde `cli/` antes del cambio → 3 failed (3): la skill vieja existe, los ficheros vivos la nombran y no hay migración v3.3.0. Copia del RED fuera del repo, en el scratchpad de la sesión.
 
 | # | Caso | Resultado |
@@ -49,6 +52,10 @@ RED: `npx vitest run test/kit/release-rename.test.ts` desde `cli/` antes del cam
 | 2 | `moon run kit:build` deja `dist/skills/sdd-release/SKILL.md` y no `dist/skills/sdd-end-release/` | ✅ |
 | 3 | `moon run kit:own kit:copies kit:skill-size` | ✅ 3 tareas, «Copias al día: 32 ficheros» |
 | 4 | `git grep -P "sdd-end-release(?![-\w])"` fuera de la historia | ✅ solo la fila 0439, la migración v3.3.0, el test del renombrado y la evidencia de `tests/*.md` |
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 948/948 · cli:typecheck: corrió · cli:test: corrió 3060/3075 (15 skipped). Total: 242 s.
+
+Validación en campo: 2026-12-16 · `release-rename.test.ts` 3/3 · gate 948/948 y 3060/3075 · `kit:build` deja `dist/skills/sdd-release/` · `kit:own`, `kit:copies` y `kit:skill-size` en verde · `git grep` del criterio limpio fuera de la historia. No probado: la migración v3.3.0 sobre un proyecto real (document-manager), que la prueba su próxima actualización al kit.
 
 Revisor (sonnet, effort medium), dos menores:
 
@@ -59,3 +66,5 @@ Revisor (sonnet, effort medium), dos menores:
 
 - Estimación: 0,8 h + 0,09 h del gate de cierre (329 s, patch 0430)
 - Inicio: 2026-12-16T14:02Z
+- Esfuerzo real: 0,25 h — reloj de la sesión 0,25 h desde 2026-12-16T14:02Z, sin 0 min de espera al dev-lead (0 esperas)
+- Coste de sujetos: no aplica
