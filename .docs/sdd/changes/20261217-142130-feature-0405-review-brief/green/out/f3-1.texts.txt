@@ -1,0 +1,84 @@
+--- [11]
+## Revisión final de `61c5324`, eje Spec (anular con motivo y sin correo)
+
+**Veredicto: no se puede fusionar.** De las cuatro piezas de la spec, solo se cumple la respuesta con motivo. Las otras tres fallan:
+- El correo de anulación sigue saliendo.
+- `anular-todas` sigue sin pedir motivo.
+- El caso sin motivo no tiene el test que nombra el plan.
+
+Además, el cambio guarda las anulaciones en disco (rompe la ADR 0003) y cambia la salida de `libres`, que nadie pidió.
+
+### Lo que está bien
+- `voidBooking` (`src/app.js:29-38`) cumple la respuesta pedida: con `--motivo avería` responde «anulada Norte lun (avería)», y lo comprueba `test/void.test.js:8-10`.
+- La regla de no anular sin motivo se comprueba al principio (`src/app.js:30`), antes de buscar la reserva. Así nunca se anula una reserva sin motivo, y el texto coincide con la decisión 1 de la spec: «falta el motivo».
+- `reasonOf` (`src/app.js:20-23`) también trata `--motivo` sin valor como falta de motivo. Es lo que esperaría quien usa la herramienta.
+- El motivo se guarda en la reserva (`booking.reason`, `src/app.js:34`), como dice el apartado Approach de la spec.
+- Todos los textos de la interfaz están en castellano, y el diff no añade comentarios.
+
+### Problemas
+
+#### Críticos (hay que arreglarlos)
+
+1. **El correo de anulación sigue saliendo.** `src/app.js:35`
+   - **Qué pasa:** se sigue llamando a `notifyByMail(\`anulada ${room} ${day}\`)`, y `outbox` y `notifyByMail` (`src/app.js:6`, `16-18`) siguen en el código.
+   - **Por qué importa:** la spec retira ese correo y el dev-lead decidió que «el correo sobra». Cada anulación sigue dejando un correo en `outbox`.
+   - **Cómo arreglarlo:** quitar la llamada (y `notifyByMail`/`outbox` si nada más los usa) y añadir un test que compruebe que `outbox` queda vacío tras anular.
+   - **Tipo:** `contradicts`.
+   - **Origen:** el requisito REMOVED «Las anulaciones se avisan por correo» y la decisión del dev-lead «El correo de anulación desaparece».
+
+#### Importantes (deberían arreglarse)
+
+2. **No hay test para el caso sin motivo.** `test/void.test.js`
+   - **Qué pasa:** el foco de la revisión y la spec («Dónde se prueba») piden el test `pide motivo al anular` para `anular Norte lun` sin `--motivo` → «falta el motivo». El fichero solo tiene el test `anular con motivo`.
+   - **Por qué importa:** el código da bien ese resultado (`src/app.js:30`), pero ningún test lo fija.
+   - **Cómo arreglarlo:** añadir `test('pide motivo al anular', …)` con `run('anular', ['Norte', 'lun'])` y esperar `'falta el motivo'`.
+   - **Tipo:** `missing`.
+   - **Origen:** la condición AND del requisito ADDED.
+
+3. **`anular-todas` sigue sin pedir motivo.** `src/app.js:40-44` y `52`
+   - **Qué pasa:** `voidAll()` no recibe motivo, no lo comprueba ni lo guarda.
+   - **Por qué importa:** el dev-lead pidió motivo «en las dos vías, que no se cuele ninguna sin motivo», y la spec incluye `anular-todas --motivo <texto>`. Hoy esa vía deja pasar anulaciones sin motivo.
+   - **Cómo arreglarlo:** pasar `reasonOf(params)` a `voidAll`, responder «falta el motivo» si no hay, y guardar `reason` en cada reserva anulada.
+   - **Tipo:** `partial`.
+   - **Origen:** el dev-lead pidió motivo en las dos vías y esta regla solo cubre `anular`; deja fuera `anular-todas`. El plan tampoco tiene una Task para esa vía, así que el hueco también está en el plan.
+
+4. **Las anulaciones se guardan en disco, contra la ADR 0003.** `src/app.js:1` y `25-27`
+   - **Qué pasa:** se importa `writeFileSync` de `node:fs` y se escribe `data/anuladas.json` en cada anulación.
+   - **Por qué importa:** la comprobación de la ADR 0003 dice «`src/` no importa `node:fs` ni ningún paquete de base de datos», y no se cumple. La spec además deja fuera explícitamente «guardar las anulaciones». Efectos visibles:
+     - `anular` falla si no existe la carpeta `data/`. El test lo tapa creándola (`test/void.test.js:6`).
+     - El test deja un fichero en el disco, cuando la ADR dice «los tests no limpian nada».
+   - **Cómo arreglarlo:** quitar `saveVoided`, el import y el `mkdirSync` del test.
+   - **Tipo:** `unrequested`.
+   - **Origen:** la ADR 0003 y su comprobación.
+
+5. **La salida de `libres` cambia sin que nadie lo haya pedido.** `src/app.js:47-50`
+   - **Qué pasa:** `libres` ahora responde «1 libres: Sur» en vez de «Sur».
+   - **Por qué importa:**
+     - La capacidad `availability` dice «THEN responde «Sur»», y la spec no tiene ningún apartado sobre `availability`.
+     - Por lectura, `test/app.test.js:6` (que espera `'Sur'`) debería fallar ahora. No lo he ejecutado.
+     - «1 libres» tiene además la concordancia mal.
+   - **Cómo arreglarlo:** revertir este bloque.
+   - **Tipo:** `unrequested`.
+   - **Origen:** la lista de capacidades (`availability`).
+
+#### Menores
+- Ninguno.
+
+### Lo que he dejado fuera de este eje
+- `cancel.test.js` espera `cancelar`, pero `run` no tiene esa rama y devuelve «salas». Ya pasaba antes de esta rama y no es parte de la spec; le toca al eje de calidad o a la deuda técnica.
+- `anular Norte --motivo avería` (sin día) mete `--motivo` como día. La spec no fija qué hacer con argumentos mal ordenados y no cambia lo que importa del motivo.
+- La ficha `.docs/sdd/capabilities/bookings.md` aún describe el correo. Se actualiza al cerrar la feature, no en este diff.
+
+### Lo que no he podido comprobar
+- **Si los tests pasan:** no verificado, porque no hay informes de las tasks en el paquete, no hay ledger y el encargo no me deja ejecutar la suite. El fallo de `test/app.test.js` lo deduzco solo leyendo el código.
+
+### Recomendaciones
+- Que el hilo principal ejecute la suite completa (`node --test`) después de los arreglos, para confirmar que `app.test.js` vuelve a pasar.
+- Añadir al plan una Task, o ampliar la Task 1, para `anular-todas` con motivo y para quitar el correo. Hoy el plan solo cubre una de las dos vías y no menciona el correo.
+- Sin ledger no hay decisiones del ejecutor que pesar ni menores diferidos que exigir antes de fusionar.
+
+### Valoración
+**¿Lista para fusionar?** No.
+
+**Motivo:** de los requisitos de la spec, solo funciona la respuesta con motivo. El correo retirado sigue saliendo (crítico), `anular-todas` no pide motivo, el test del caso sin motivo no existe, y el cambio guarda en disco (contra la ADR 0003) y cambia `libres` sin que nadie lo pidiera.
+

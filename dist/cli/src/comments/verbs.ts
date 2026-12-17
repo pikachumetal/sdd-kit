@@ -60,10 +60,18 @@ function closingLine(count: number): string {
   return count === 1 ? '1 comentario cita documentos' : `${count} comentarios citan documentos`;
 }
 
-function report({ comments, unread }: Scan, io: Io): void {
-  comments.forEach(({ file, line, cites, text: comment }) => io.out(`${file}:${line} · ${cites.join(', ')} · ${comment}`));
-  if (unread.length > 0) io.out(`sin leer: ${unread.join(', ')}`);
-  io.out(closingLine(comments.length));
+function reportLines({ comments, unread }: Scan): string[] {
+  const lines = comments.map(({ file, line, cites, text: comment }) => `${file}:${line} · ${cites.join(', ')} · ${comment}`);
+  if (unread.length > 0) lines.push(`sin leer: ${unread.join(', ')}`);
+  return [...lines, closingLine(comments.length)];
+}
+
+function report(scan: Scan, io: Io): void {
+  reportLines(scan).forEach((line) => io.out(line));
+}
+
+export async function commentLines(root: string, base: string): Promise<string[]> {
+  return reportLines(await scanBranch(root, base));
 }
 
 export const reviewCommentsVerb: Verb = {

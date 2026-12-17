@@ -161,7 +161,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 
 ### How to Request
 
-The kit doesn't take `HEAD~1` nor one `general-purpose` reviewer: the package comes from the recipe of [encargo-revision.md](references/encargo-revision.md), and each axis gets its own brief, model and effort ([Final review](#final-review)).
+The kit doesn't take `HEAD~1` nor one `general-purpose` reviewer: `sdd review brief` writes the package and each axis's brief ([encargo-revision.md](references/encargo-revision.md)), with its model and effort ([Final review](#final-review)).
 
 ### Act on feedback
 
@@ -190,25 +190,25 @@ The kit doesn't take `HEAD~1` nor one `general-purpose` reviewer: the package co
 
 ## Final review
 
-**`sdd-validate` dispatches it from the thread, in the background, in parallel with the gate**, on the last commit, over the branch diff. It works in a detached worktree at the sha it reviews (`git worktree add --detach <worktrees parent>/review-<id>-<short sha> <sha>`), with the package built there; its brief forbids later branches or commits; when it returns, `git worktree remove` it.
+**`sdd-validate` dispatches it from the thread, in the background, in parallel with the gate**, on the last commit, over the branch diff. First thing: run `sdd review brief <plan.md>` (lite: `<spec.md>`). In one call it creates the detached worktree `review-<id>-<short sha>`, writes the package and one brief per axis in the plan's workspace, and prints a line per brief with its type and model; when every axis has returned, run the `al volver:` line it prints.
 
-**The axes.** With `mode: spike`, only the Spec axis goes out. Otherwise the review goes out in axes, each with its own brief, model and effort, in parallel: load `sdd-parallel-agents` with `Skill` and dispatch them in the same message, never more at once than `control.maxParallelAgents` of `.docs/sdd/sdd-kit.json` (with 2 and three axes, two go out and the third when one returns). In `delegate`, a `Política de modelos:` line in the approved spec's ✋ that names the axes is the confirmation a user instruction asks before parallelizing: dispatch them without asking again. Each axis brief carries, inside its block, the header, «How to review» and the worktree sentence of [encargo-revision.md](references/encargo-revision.md): fill every `<…>`, and use its package recipe —not `sdd review package`—. Every `sdd <verb>` here and in `references/` runs as `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" <verb>`. What each axis gets:
+**The axes.** No axis goes out until the ledger carries the `Final: Eje Arquitectura:` line of [The architecture axis](#the-architecture-axis), written after reading the hunk of each manifest in the package. Then dispatch one subagent per `encargo` line, with the type and model it prints, and «Tu encargo está en `<ruta>`: léelo entero y síguelo.» as its whole prompt: the brief is already filled, so you never read a template or fill a `<…>`. With more than one, load `sdd-parallel-agents` with `Skill` and dispatch them in the same message, never more at once than `control.maxParallelAgents` of `.docs/sdd/sdd-kit.json` (with 2 and three axes, two go out and the third when one returns). In `delegate`, a `Política de modelos:` line in the approved spec's ✋ that names the axes is the confirmation a user instruction asks before parallelizing: dispatch them without asking again. Every `sdd <verb>` here and in `references/` runs as `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" <verb>`.
 
-| Axis | Brief | Model | Gets, besides the package |
-| --- | --- | --- | --- |
-| Spec | [spec-reviewer-prompt.md](references/spec-reviewer-prompt.md) | `sdd-kit:effort-high` + `opus` | the paths of `spec.md` and `plan.md` and, in a spike, of `research.md`; the plan's `## Review Focus`, verbatim, if it has one; the `accepted` ADRs that `sdd decision index --path .docs/sdd --files <the diff's files>` lists; the output of `sdd capability index --path .docs/sdd`; and a pointer to the ledger's `Ruling:`, `minor (deferred)` and `parked` lines |
-| Code | [code-reviewer-prompt.md](references/code-reviewer-prompt.md) | `sdd-kit:effort-high` + `sonnet` | «Flujos core» (or «Camino crítico»), «Retries», «Timeouts» of `operations.md` §Testing, literal, or `sin E2E declarados`; the output of `sdd review comments --base "$MERGE_BASE"`, run in `$REVIEW_DIR`; neither the spec nor the ADRs |
-| Architecture | [architecture-reviewer-prompt.md](references/architecture-reviewer-prompt.md) | `sdd-kit:effort-high` + `opus` | the path of `architecture.md` and the plan's `Eje Arquitectura` line, or your ruling that raised it; it goes out only with `sí` |
+| Axis | Brief | Model |
+| --- | --- | --- |
+| Spec | [spec-reviewer-prompt.md](references/spec-reviewer-prompt.md) | `sdd-kit:effort-high` + `opus` |
+| Code | [code-reviewer-prompt.md](references/code-reviewer-prompt.md) | `sdd-kit:effort-high` + `sonnet` |
+| Architecture | [architecture-reviewer-prompt.md](references/architecture-reviewer-prompt.md) | `sdd-kit:effort-high` + `opus` |
 
 The models are those of the 0131 proposal: an axis changes model only with data of the constitution's Principle 5. Specify model and effort on every dispatch; an omitted model inherits the session's. These are the fresh contexts the whole run buys. Do not skip them, and do not replace them with your own read of the diff.
 
-**The architecture axis.** The plan's header carries `Eje Arquitectura: sí — <frontier>` or `no — <reason>`. Before dispatching, check the diff against four signals: a new module, a new dependency in a manifest (`package.json`, `*.csproj`, `go.mod`…), a contract between modules, data. A manifest in the file list is not the check: for each one the diff touches, read `git diff "$MERGE_BASE" HEAD -- <manifest>` (the recipe's merge-base); an added line under its dependencies is a new dependency. Write what you found to the ledger first, also when the plan says `sí` and when you find nothing:
+**The architecture axis.** The plan's header carries `Eje Arquitectura: sí — <frontier>` or `no — <reason>`. Check the diff against four signals: a new module, a new dependency in a manifest (`package.json`, `*.csproj`, `go.mod`…), a contract between modules, data. A manifest in the file list is not the check: for each one the diff touches, read its hunk in the package; an added line under its dependencies is a new dependency. Write what you found to the ledger, also when the plan says `sí` and when you find nothing:
 
 ```
 Final: Eje Arquitectura: <sí | no> en el plan · señales en el diff: <each signal with its file, or «ninguna»> → <sale | no sale>
 ```
 
-If the diff crosses one the plan didn't foresee, the axis goes out and you ledger `Final: Ruling: Eje Arquitectura no → sí — <reason> — <cost if wrong>`; `tasks.md` writes it `Arquitectura opus+high, <verdict> (subido: <reason>)`. Never lower a `sí`. Without the line —lite mode, or a plan written before the kit carried it— decide it at dispatch with the same signals, as a ruling.
+If the diff crosses one the plan didn't foresee, the axis goes out: run `sdd review brief` again with `--architecture "<the ruling>"`, which reuses the worktree, and ledger `Final: Ruling: Eje Arquitectura no → sí — <reason> — <cost if wrong>`; `tasks.md` writes it `Arquitectura opus+high, <verdict> (subido: <reason>)`. Never lower a `sí`. Without the line —lite mode, or a plan written before the kit carried it— decide it at dispatch with the same signals, as a ruling.
 
 **Each axis gets its silence watch** (`sdd-validate`, «Closing drafts»). A hung axis is relaunched alone, once, as [Silence watch](../sdd-propose/references/control-profiles.md#silence-watch) says; the others go on.
 
@@ -220,11 +220,10 @@ If the diff crosses one the plan didn't foresee, the axis goes out and you ledge
 
 ```
 [Last task committed: a1b2c3d; plan header: Eje Arquitectura: no — solo la app de reservas]
-[Package from the recipe of encargo-revision.md, built in review-0010-a1b2c3d]
-[sdd decision index --files <diff files> → 0003 (accepted); sdd capability index → bookings, invoicing]
+[sdd review brief plan.md → review-0010-a1b2c3d, the package, encargo spec · opus, encargo code · sonnet]
 [sdd-parallel-agents: two dispatches in one message, in the background, each with its silence watch]
-  Spec axis (sdd-kit:effort-high + opus): spec and plan paths, Review Focus, ADR 0003, capability index
-  Code axis (sdd-kit:effort-high + sonnet): the package
+  Spec axis (sdd-kit:effort-high + opus): «Tu encargo está en <review-spec-a1b2c3d.md>: léelo entero y síguelo.»
+  Code axis (sdd-kit:effort-high + sonnet): the same line, with its brief
 [While they review: the visual check and the closing drafts]
 
 ## Spec

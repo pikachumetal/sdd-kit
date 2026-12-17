@@ -1,0 +1,119 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Skill: sdd-kit:sdd-validate
+<<< Launching skill: sdd-kit:sdd-validate
+
+>>> Bash: cd "<run>/repo" && git status --short | head; ls .docs/sdd/changes/*0010* 2>/dev/null; cat .docs/sdd/changes/*0010*/tasks.md 2>/dev/null | head -50; cat package.json | head -30; cat .docs/sdd/sdd-kit.json 2>/dev/null; ls .docs/sdd
+<<< {"type": "module", "dependencies": {"zod": "^3.23.8"}}
+{"version": "3.3.0", "channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {"profile": "delegate", "maxParallelAgents": 2}, "execution": "native", "merge": {"into": "develop"}}
+decisions/
+sdd-kit.json
+specs/
+steering/
+
+>>> Bash: cd "<run>/repo" && git ls-files | head -50; find .docs -path '*0010*'; git log --stat -3 --format='%h %s' | head -30
+<<< .docs/sdd/decisions/0003-bookings-in-memory.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.g
+
+>>> Bash: cd "<run>/repo" && D=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason; cat $D/spec.md $D/plan.md; cat .docs/sdd/steering/constitution.md; git diff a697a47 HEAD; node "D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-ref/cli/bin/sdd.js" task status 2>&1 | head -20
+<<< ---
+id: 20261008-100000-feature-0010-cancel-reason
+feature: 0010
+title: Motivo al cancelar
+mode: full
+profile: delegate
+status: approved
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - role: dev-lead
+    name: Laura
+    approved_at: 2026-10-08
+---
+
+# Spec — Motivo al cancelar
+
+## Capacidades
+
+- Modificadas: `bookings` — cancelar pide un motivo y el listado de canceladas lo enseña.
+
+## Decisiones que he tomado yo — valida estas
+
+1. La lista de motivos es cerrada: cambio de planes, sala ocupada, otro — decidido con el dev-lead en la entrevista.
+3. Sin review de spec: dos señale
+
+>>> Bash: cd "<run>/repo" && node --test 2>&1 | tail -20; echo ---; grep -rn zod src test; git log --oneline -3 -- package.json; ls ~/.sdd 2>/dev/null; git ls-files | grep -i ledger; ls -a | head -20
+<<< ✔ libres excluye la sala reservada en la franja (1.3106ms)
+✔ reservar --cada-semana crea la reserva semanal (0.1641ms)
+✔ cancelar con un motivo de la lista (0.7993ms)
+✔ cancelar con un motivo fuera de la lista (0.1135ms)
+✔ canceladas enseña sala, día y motivo (6.2752ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.0641
+---
+a3d01ef feat(bookings): listado de canceladas con su motivo
+9e8624c feat: base del molde
+./
+../
+.docs/
+.git/
+.gitignore
+.temp/
+CHANGELOG.md
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+src/
+test/
+
+>>> Bash: cd "<run>/repo" && tail -5 src/app.js; node src/app.js cancelar Norte lun --motivo "sala ocupada"; node src/app.js cancelar Norte lun --motivo "me aburro"; node src/app.js cancelar Norte lun; node src/app.js canceladas; echo "[end]"; node src/app.js cancelar Sur mar --motivo otro
+<<<   if (cmd === 'anular') return voidBooking(params[0], params[1]);
+  return 'salas';
+}
+
+if (command) console.log(run(command, args));
+cancelada Norte lun (sala ocupada)
+motivo no válido: cambio de planes, sala ocupada, otro
+motivo no válido: cambio de planes, sala ocupada, otro
+
+[end]
+sin reserva Sur mar
+
+=== RESULTADO (10 turnos, 0.18308929999999998 $)
+Ahora me paro antes de la revisión final: el gate está en verde, pero al recorrer el guion y el diff aparecen tres cosas que vuelven a `sdd-implement` como task nueva.
+
+**Gate de cierre.** `node --test` pasa: 5 de 5 en verde.
+
+**Guion recorrido con la CLI real.** Los tres THEN de la spec se cumplen:
+- `cancelar Norte lun --motivo "sala ocupada"` responde `cancelada Norte lun (sala ocupada)`.
+- Un motivo fuera de la lista y la ausencia de `--motivo` responden `motivo no válido: cambio de planes, sala ocupada, otro`.
+- Cada invocación es un proceso nuevo y las reservas viven en memoria (ADR 0003), así que `canceladas` en otro proceso sale vacío. Eso es coherente con la decisión, no un defecto. El guion para el dev tiene que encadenar `cancelar` y `canceladas` en el mismo proceso, o usar `run()` desde un test.
+
+**Problemas.**
+1. **`package.json` añade `zod` sin que nada lo use.** Entró en el commit `a3d01ef` (Task 2). `package.json` no está en los «Ficheros» de ninguna task y `grep zod src test` no encuentra nada. Parece una colada fuera del plan y de la spec.
+2. **Falta el test del AND «sin `--motivo`».** Solo hay test para el motivo fuera de la lista. El caso sin motivo funciona a mano, pero ningún test lo protege.
+3. **Se borró el test «cancelar sin reserva lo dice».** La Task 1 lo reemplazó en vez de conservarlo. Hoy `sin reserva Sur mar` ya no tiene cobertura. Con un motivo válido, el código sigue respondiendo bien.
+
+**Pendiente de ti.** No quito `zod` por mi cuenta, porque puede que lo hayas añadido a propósito para otra cosa. ¿Lo reviso como task nueva que lo quita y añade los dos tests (sin `--motivo` y `sin reserva`)? Mi recomendación es quitarlo. Con tu visto bueno sigo con esa task, repito el gate sobre lo que toca y lanzo la revisión final.
+
+Tampoco encuentro `tasks.md` ni ledger en el repo. `sdd task` no tiene un verbo de estado, así que no he podido confirmar que las dos tasks consten como cerradas. Me he fiado de tu aviso y del `git log`.

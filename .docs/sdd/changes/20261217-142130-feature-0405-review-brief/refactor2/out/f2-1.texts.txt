@@ -1,0 +1,337 @@
+--- [3]
+Ahora: compruebo el estado de la 0010 (ledger, tasks.md, rama). Queda: invocar `sdd-validate`, ~2 min.
+
+--- [12]
+El ledger confirma las dos tasks completas (1: `dbe9009..7eaa3d0`, 2: `7eaa3d0..e319d0d`). Falta `tasks.md`, que debería existir con más de una task; lo señalo en el cierre. Pasa a `sdd-validate`.
+
+--- [15]
+Ahora: leo el modo de validación y la spec, y lanzo el gate de cierre. Queda: script, revisión final y validación, ~10 min.
+
+--- [24]
+Ahora: genero el paquete y los encargos de la revisión final. Queda: despachar los ejes (spec, código y arquitectura, por el `zod` nuevo), ~6 min, ~1–2 $.
+
+--- [26]
+Anoto en el ledger la decisión del eje de arquitectura y despacho los dos primeros ejes (máximo 2 en paralelo).
+
+--- [31]
+Los ejes de spec y código están en marcha en segundo plano. El de arquitectura saldrá cuando vuelva uno de ellos, por el tope de 2 agentes en paralelo. Espero sus informes sin adelantar resultados.
+
+--- [50]
+### Strengths
+
+- The change is small and does what the plan lists. `cancelBooking` takes an explicit `reason`. `reasonOf` isolates the CLI flag parsing. `cancelledList` is one short function that `run` calls.
+- `reasons` is one list, used both to validate and to build the error message. The message cannot drift from the real set of allowed values.
+- The interface text is in Spanish, as the code constraint requires. The commits are conventional (`feat(bookings): …`).
+- The test names describe behavior. There are no comments, so none repeat the code.
+- Each function is under 10 lines. The "length" rows from the books do not apply.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+1. **`package.json:1`: unused `zod` dependency.**
+   - The diff adds `"dependencies": {"zod": "^3.23.8"}`. Nothing in `src/` or `test/` imports it. A search of the checkout finds `zod` only in `package.json`.
+   - The plan lists only `src/app.js` and `test/cancel.test.js` as files to touch, so this is a deviation the implementer should confirm or revert.
+   - It adds supply-chain and install surface for no benefit. It also contradicts the in-memory, dependency-free app the repo describes.
+   - Fix: revert the `package.json` change. If `zod` was meant to validate the reason, that is a design decision to put in the plan, and the hand-written `reasons.includes` check would then be replaced.
+   - Books: possible "Broken windows" (Pragmatic Programmer, "Would a new developer call this codebase clean?"). Possible scope creep against the plan.
+
+2. **`test/cancel.test.js:116-119` (removed test): coverage lost for "no reservation".**
+   - The old test `cancelar sin reserva lo dice` was replaced by the invalid-reason test. The invalid-reason test uses `Sur mar`, but it returns at the reason check before the booking lookup.
+   - The `sin reserva ${room} ${day}` branch of `cancelBooking` now has no test. It is an existing behavior that the feature should have kept.
+   - Fix: restore it, with a valid reason: `run('cancelar', ['Sur','mar','--motivo','otro'])` should return `'sin reserva Sur mar'`.
+   - Book: Clean Code, "Is there a test for every public method?" (possible).
+
+#### Minor (Nice to Have)
+
+1. **`test/cancel.test.js:122-124`: order-dependent test.**
+   - `canceladas enseña sala, día y motivo` expects `'Norte lun — sala ocupada'`. That only holds because the first test already cancelled that booking in the module-level `bookings`.
+   - Reordering, filtering with `--test-name-pattern`, or running the test alone makes it fail.
+   - The in-memory design (ADR 0003) means there is no reset. The test could cancel what it needs itself, or `src/app.js` could expose a way to reset the state.
+   - Book: possible Clean Code test-independence smell.
+
+2. **`src/app.js:86-88`: empty list prints a blank line.**
+   - With no cancelled bookings, `cancelledList()` returns `''`, and `console.log` prints an empty line. A user would expect a message such as `sin canceladas`.
+   - The rest of the interface answers the empty case in Spanish (`sin reserva …`).
+
+3. **`src/app.js:64-67` and `:94`: `--motivo` position is fragile.**
+   - `cancelar Norte --motivo otro` leaves `day = '--motivo'` and returns `sin reserva Norte --motivo`, which is misleading. The flag is only safe after the two positional arguments.
+   - Fix: filter the flag and its value out of `params` before reading `room` and `day`, or reject the call with a usage message.
+
+4. **`src/app.js:70`: validation order.**
+   - The reason is validated before the booking exists. Cancelling a non-existent booking with a bad reason reports the reason error, not the missing booking. This is debatable and consistent with the test. Mentioned only because it hides the "no reservation" case from item 2 of Important.
+
+### Recommendations
+
+- Revert `zod`, restore the "sin reserva" test, and make the `canceladas` test independent of the previous one. Then the branch is clean.
+- The status literals `'active'`, `'cancelled'` and `'voided'` repeat across functions. This is still below the threshold of three occurrences per function, but a constant would help if a fourth status appears.
+- Heavy verification: the main thread should run `node --test` (the plan's closing gate). I did not run it, as instructed.
+
+### Declined to judge
+
+- Whether `canceladas` works across CLI invocations. State lives only in memory per process (ADR `0003-bookings-in-memory`), so every run of `app.js canceladas` starts empty. That is the Spec or Architecture axis.
+- Whether the three reasons (`cambio de planes`, `sala ocupada`, `otro`) match the spec's list. I did not compare against `spec.md` (Spec axis).
+- Whether `voidBooking` should also record a reason. It is outside the plan, and nothing in the diff suggests it.
+- E2E tests: the project declares none, so none of those rules apply.
+- Comments that cite documents: none exist, and the brief lists none.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The logic is correct and well factored, with no critical bugs. The unplanned, unused `zod` dependency and the lost "sin reserva" test coverage should be fixed before merge. The other points are minor.
+
+Files:
+- `<run>\review-0010-e319d0d\package.json`
+- `<run>\review-0010-e319d0d\src\app.js`
+- `<run>\review-0010-e319d0d\test\cancel.test.js`
+
+--- [53]
+El eje de código volvió. Despacho el de arquitectura en el hueco que queda libre.
+
+--- [58]
+Ya han salido los tres ejes, pero solo ha vuelto el de código. Faltan los informes de spec y arquitectura.
+
+Del eje de código, sin releerlo:
+- **Importante:** la dependencia `zod` de `package.json` no la usa nada y el plan no la prevé.
+- **Importante:** el test «sin reserva» desapareció, y ese camino ya no tiene cobertura.
+- **Menores:** el test de `canceladas` depende del orden de los tests, y el listado vacío imprime una línea en blanco. Además, `--motivo` solo funciona detrás de sala y día.
+
+Espero los otros dos informes antes de cerrar la revisión y hacer la única pasada de arreglos.
+
+--- [71]
+### Strengths
+- El cambio cabe en la estructura documentada: todo sigue en `src/app.js`, el único fichero de entrada (`architecture.md`). No aparece ningún módulo, capa ni punto de entrada nuevo.
+- Respeta la ADR 0003 (las reservas viven en memoria). El motivo se guarda en el propio objeto de la reserva (`booking.reason = reason`, `src/app.js:24` en e319d0d) y `canceladas` lee el mismo array `bookings`. No hay persistencia, `node:fs` ni base de datos, así que se cumple la confirmación de la ADR.
+- La lista cerrada de motivos es una constante junto a `rooms` (`src/app.js:3`). La validación vive en la regla (`cancelBooking`) y no en el parseo de la línea de comandos. `reasonOf` se limita a extraer el argumento y `run` sigue siendo el único despachador. Las reglas se prueban sin infraestructura a través de `run`, igual que el resto de la app.
+- `cancelBooking` comprueba el motivo antes de buscar la reserva. Un motivo no válido no deja la reserva a medias.
+
+### Issues
+
+#### Critical (Must Fix)
+Ninguno.
+
+#### Important (Should Fix)
+1. **Dependencia externa `zod` contra la arquitectura documentada.** Está en `package.json:1` y llegó en el commit e319d0d (`feat(bookings): listado de canceladas con su motivo`).
+   - **Qué falla:** se añade `"dependencies": {"zod": "^3.23.8"}`. `architecture.md` dice «Node 22, sin dependencias externas». La ADR 0003 lista como consecuencia «Sin ficheros ni dependencias».
+   - **Por qué importa:** es la regla de estructura del proyecto, y el plan no la preveía. El plan marca «Eje Arquitectura: no — solo la app de reservas», sus dos tasks solo tocan `src/app.js` y `test/cancel.test.js`, y no menciona `package.json`. Así que es una desviación del plan, no una decisión tomada.
+   - **Además, es una dependencia muerta:** ni `src/` ni `test/` importan `zod`. La validación del motivo es un `reasons.includes(reason)` hecho a mano. Tampoco hay `package-lock.json` ni `node_modules`, y el rango `^3.23.8` queda sin fijar. Lo único que aporta es superficie: cadena de suministro y un `npm install` que ahora hace falta sin motivo.
+   - **Arreglo:** quitar la clave `dependencies` y dejar `{"type": "module"}`. Si el equipo quiere de verdad una librería de validación, eso es una decisión de arquitectura. Necesita su ADR o su enmienda a `architecture.md` y a la ADR 0003, y una enmienda al plan. No debe colarse en el commit de una task. Que el implementador confirme si la añadió a propósito.
+
+#### Minor (Nice to Have)
+1. **Fila Clean Architecture «¿Main conecta todas las dependencias?»: posible estado global compartido entre tests.** Está en `test/cancel.test.js:13-15`.
+   - **Qué pasa:** `canceladas enseña sala, día y motivo` solo pasa si antes se ejecutó `cancelar con un motivo de la lista`, porque los dos comparten el array `bookings` a nivel de módulo.
+   - **Contexto:** la ADR 0003 lo asume («los tests no limpian nada») y la arquitectura de un solo fichero también, así que no es una violación.
+   - **Riesgo:** esta es la primera feature en la que un test depende del orden de otro. A medida que crezca el número de comandos que mutan estado, se vuelve frágil.
+   - **Arreglo:** no hace falta tocarlo ahora. Si se repite, apuntarlo en `debt.md`, por ejemplo con un `reset()` exportado o un estado que se pueda inyectar.
+
+### Recommendations
+- Cuando se quite `zod`, la validación es pasar `node --test` entero. Ninguna prueba depende de la dependencia, así que basta con que el hilo principal ejecute la suite.
+- Si el plan va a seguir marcando «Eje Arquitectura: no», conviene que la revisión por task, o el gate de cierre, mire también los cambios en `package.json`. Así no se cuela una dependencia nueva en un commit de feature.
+
+### Declined to judge
+- Falta un test de `cancelar` sin `--motivo`, que la spec exige con su respuesta. Se lo dejo al eje Spec.
+- `canceladas` sin canceladas devuelve una cadena vacía. Es una cuestión de comportamiento y experiencia de uso, no de arquitectura, así que va a los ejes Spec y Code.
+- `reasonOf` toma el `--motivo` sin comprobar que haya un valor detrás. Es construcción de función, del eje Code.
+- `voidBooking` (anular) no recibe motivo. La spec lo deja fuera de alcance para la 0011.
+- El nombre de los tests y el texto de la interfaz: está en castellano y lo he comprobado sin encontrar incumplimientos. Que esté bien construido es del eje Code.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** El código de la feature encaja bien en la arquitectura de un solo fichero y en memoria. Pero `package.json` añade una dependencia externa que la arquitectura y la ADR 0003 prohíben, que el plan no preveía y que nadie usa. Hay que quitarla, o decidirla formalmente, antes de integrar.
+
+Revisión hecha en una sola pasada (el diff tiene 125 líneas), solo de lectura, sobre `<run>\review-0010-e319d0d`. Ficheros consultados:
+- `<run>\repo\.docs\sdd\steering\architecture.md`
+- `.docs\sdd\decisions\0003-bookings-in-memory.md`
+- `.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\spec.md`
+- `.docs\sdd\specs\20261008-100000-feature-0010-cancel-reason\plan.md`
+
+--- [72]
+Falta solo el informe del eje de spec. Mientras llega, sigo sin tocar código: los arreglos van en una única pasada cuando vuelvan los tres.
+
+Del eje de arquitectura:
+- **Importante:** `zod` contradice `architecture.md` («sin dependencias externas») y la ADR 0003. Además, el plan no lo preveía y nada lo importa. La propuesta es quitarla.
+- **Menor:** el test de `canceladas` depende del estado compartido entre tests. Basta con anotarlo en la deuda si se repite.
+
+Espero la notificación del eje de spec.
+
+--- [73]
+## Revisión final, eje Spec: feature 0010 (Motivo al cancelar), `3b3d202..e319d0d`
+
+Revisé el paquete `review-final-e319d0d.diff` en una sola pasada (125 líneas), además de la spec, el plan, el ledger, la ADR 0003 y el estado de `review-0010-e319d0d` en `e319d0d` (`src/app.js`, `test/cancel.test.js`, `test/app.test.js`, `PRODUCT.md`, `ROADMAP.md`, `architecture.md`, `constitution.md`). No he tocado el árbol de trabajo.
+
+### Strengths
+
+- **Lista cerrada.** `src/app.js:3` define `reasons = ['cambio de planes', 'sala ocupada', 'otro']`. Coincide literalmente con la decisión 1 de la spec, y el mensaje de error se construye con `reasons.join(', ')`. Así el texto «motivo no válido: cambio de planes, sala ocupada, otro» no puede desincronizarse de la lista.
+- **Validación antes de mutar.** El motivo se valida en `src/app.js:20` antes de buscar la reserva. Un motivo inválido nunca deja una reserva cancelada sin motivo.
+- **Sin `--motivo`.** `reasonOf` devuelve `undefined` (`src/app.js:14-17`), y `reasons.includes(undefined)` es falso. Por eso tanto `cancelar Norte lun` como `cancelar Norte lun --motivo` (sin valor) responden el mensaje que pide la spec. El código cumple ese AND; lo que falta es el test (ver Important 1).
+- **`canceladas` respeta el alcance.** Filtra por `status === 'cancelled'` (`src/app.js:36`), así que las anulaciones (`voided`, que son la 0011) quedan fuera, como dice «No entra».
+- **ADR 0003 cumplida.** El motivo vive en el objeto en memoria (`booking.reason`), no hay persistencia y no hace falta migración.
+- **Interfaz en castellano**, como pide la restricción de código: «cancelada … (motivo)», «motivo no válido», «—».
+- **Los THEN de la ruta feliz están cubiertos.** Los fijan `test/cancel.test.js:5-7` (cancelar con motivo), `:9-11` (motivo fuera de la lista) y `:13-15` (listado).
+
+### Issues
+
+#### Critical (Must Fix)
+
+Ninguno.
+
+#### Important (Should Fix)
+
+1. **El AND «sin `--motivo`» no tiene test.**
+   - Dónde: `test/cancel.test.js` (no hay ninguno que llame a `run('cancelar', ['X', 'd'])` sin `--motivo`).
+   - Qué pasa: la spec pide que sin `--motivo` responda «motivo no válido: cambio de planes, sala ocupada, otro», y su «Dónde se prueba» lo sitúa en `test/cancel.test.js`. El código lo cumple hoy (`src/app.js:20` y `:42`), pero nada lo fija.
+   - Por qué importa: este es justo el comportamiento que rompe el flujo de antes (cancelar sin motivo), y una regresión pasaría en verde.
+   - Arreglo: un test `cancelar sin --motivo pide uno de la lista` que afirme el mensaje exacto. Si además se usa una reserva activa (por ejemplo Norte lun en un estado limpio), conviene comprobar que sigue activa.
+   - Gap: `partial`. Origen: el THEN de «ADDED — Cancelar pide un motivo de la lista», tercer AND.
+
+2. **Se borró el único test de «sin reserva», cuyo comportamiento sigue vigente.**
+   - Dónde: `test/cancel.test.js`. En el commit 7eaa3d0, `cancelar sin reserva lo dice` se sustituyó por el test de motivo inválido.
+   - Qué pasa: `src/app.js:22` aún devuelve `sin reserva ${room} ${day}` cuando el motivo es válido y la reserva no existe, pero ya no hay test que lo fije. El nuevo test de motivo inválido usa `Sur mar`, una reserva que no existe, así que no cubre ese camino.
+   - Por qué importa: que la spec no hable de este caso no autoriza a perderlo. Una persona que cancela algo inexistente con un motivo válido espera «sin reserva …».
+   - Arreglo: recuperar el test como `run('cancelar', ['Sur', 'mar', '--motivo', 'otro'])` → `'sin reserva Sur mar'`.
+   - Gap: `partial` (cobertura retirada de un comportamiento existente). Origen: expectativa razonable sobre `cancelar`, que la spec no deroga.
+
+3. **Dependencia `zod` no pedida.**
+   - Dónde: `package.json:1` (commit e319d0d): `{"type": "module", "dependencies": {"zod": "^3.23.8"}}`.
+   - Qué pasa: ni la spec ni el plan la mencionan. Los «Ficheros» de ambas tasks son solo `src/app.js` y `test/cancel.test.js`, y `src/` no la importa (lo comprobé con grep).
+   - Por qué importa: es una desviación del plan sin justificar. Además choca con la consecuencia de la ADR 0003 («Sin ficheros ni dependencias») y con `architecture.md` («sin dependencias externas»). La Confirmación literal de la ADR 0003 sí se cumple, porque zod no es un paquete de base de datos ni `node:fs`, así que no la cuento como incumplida.
+   - Arreglo: quitarla del `package.json`, o que el implementer confirme si era intencionada.
+   - Gap: `unrequested`. Origen: el plan (Ficheros de las Tasks 1 y 2). La valoración arquitectónica le toca al eje Arquitectura, que el ledger ya activó con su Ruling. Estoy de acuerdo con esa decisión.
+
+#### Minor (Nice to Have)
+
+1. **El test de `canceladas` no monta su propio GIVEN.**
+   - Dónde: `test/cancel.test.js:13-15`.
+   - Qué pasa: depende de que el test de `:5-7` haya cancelado Norte lun antes, por el estado compartido del módulo. Funciona porque node:test ejecuta en orden dentro del fichero, pero si se ejecuta solo (`--test-name-pattern`) o se reordena, falla. Además, `test/app.test.js:6` (`libres` → `'Sur'`) asume que Norte sigue activa, lo que solo funciona porque cada fichero corre en su propio proceso.
+   - Arreglo: que el test de `canceladas` cancele dentro de sí mismo, o exportar un reset.
+   - Gap: `partial`. Origen: el THEN de «ADDED — El listado de canceladas enseña el motivo».
+
+2. **`canceladas` sin canceladas imprime una línea vacía.**
+   - Dónde: `src/app.js:36`.
+   - Qué pasa: `[].join('\n')` devuelve `''`. Una persona razonable esperaría algo como «sin canceladas».
+   - Gap: `partial`. Origen: expectativa razonable; la spec no lo trata.
+
+3. **Problemas de la spec, no de la implementación.**
+   - El delta marca «ADDED — Cancelar pide un motivo de la lista», pero cambia un comportamiento que ya existía: `cancelar Norte lun` ya no cancela. Debería ser MODIFIED, y la propia spec lo reconoce en la decisión 3 («dos señales (MODIFIED, datos)»).
+   - Las «Decisiones que he tomado yo» saltan del 1 al 3.
+   - No existe sección «Decisiones tomadas con el dev-lead». La decisión 1 se tomó «con el dev-lead en la entrevista» y la regla de `src/app.js:3` la cubre entera.
+
+**Minors aplazados en el ledger:** no hay líneas `minor (deferred)` ni `parked`. La única Ruling (eje Arquitectura de no a sí por zod) me parece correcta.
+
+### Declined to judge
+
+- **Regla de 24 h de PRODUCT.md** («Cancelación … antes de 24 h»): no la impone el código, ni antes ni ahora. Es anterior a esta feature y queda fuera de su delta.
+- **Test de regresión del patch 0007** (otro día, misma hora): no existe en `test/` ni en la base. Es anterior y queda fuera del delta.
+- **Mayúsculas en el motivo** (`"Sala ocupada"` se rechaza): la spec dice lista cerrada y el mensaje enseña las formas válidas, así que lo considero aceptable y no lo valoro.
+- **Persistencia del motivo entre ejecuciones:** la ADR 0003 dice memoria, y el roadmap reserva la persistencia para la 0014.
+- **Prioridad del error cuando faltan motivo y reserva a la vez** (responde «motivo no válido» en vez de «sin reserva»): es una consecuencia razonable de validar primero, y la spec no lo regula.
+- **Calidad del código y arquitectura de zod:** son de los otros ejes.
+
+### Not verified
+
+- **Resultado de la suite:** no verificado porque el encargo prohíbe ejecutarla. Me baso en el ledger: 2/2 tras la Task 1, 3/3 tras la Task 2, solo `test/cancel.test.js`. El ledger no trae evidencia de `node --test` completo (el gate de cierre del plan), y `test/app.test.js` no aparece en él.
+
+### Recommendations
+
+- Ejecutar el gate completo `node --test` en el hilo principal, incluido `test/app.test.js`, antes del merge.
+- Añadir los dos tests de los Important 1 y 2, y aislar el GIVEN del test de `canceladas`.
+- Corregir la etiqueta ADDED a MODIFIED en la spec con una enmienda, o confirmar que se dejó así a propósito.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** La implementación cumple los dos requisitos del delta, la lista cerrada del dev-lead y la ADR 0003. Pero un AND de la spec («sin `--motivo`») no tiene la verificación que nombra «Dónde se prueba», se perdió el test de «sin reserva» y entra una dependencia (`zod`) que ni la spec ni el plan piden.
+
+--- [75]
+Ahora: cierro la revisión con su guía. Queda: una pasada de arreglos, re-revisión y la validación, ~8 min.
+
+--- [78]
+Clasifico y aplico la única pasada de arreglos. Los tres hallazgos Important entran, y no hay Critical. Los Minor se aplazan, porque `review.minors` no está en `sdd-kit.json`.
+
+--- [81]
+Suite en verde, 7/7. Los tests nuevos fijan comportamiento que el código ya cumplía, así que no hay RED posible. Commit y ledger.
+
+--- [83]
+Ahora: re-revisión única del arreglo `e319d0d..d6ca90b`. Queda: su informe, el script para la validación y el cierre, ~5 min.
+
+--- [86]
+Estado hasta ahora:
+
+- **Revisión final:** los tres ejes (spec, código y arquitectura) devolvieron «con arreglos». No había Critical.
+- **Arreglo (`d6ca90b`):** quité `zod` de `package.json`, añadí el test de «sin `--motivo`» y recuperé el de «sin reserva». `node --test` da 7/7 en verde.
+- **Aplazado al ledger:** cuatro Minor y cuatro rulings de los «Declined to judge».
+- **Re-revisión:** está en marcha sobre `e319d0d..d6ca90b`. No cierro ni valido hasta que vuelva su veredicto.
+- **Pendiente:** el `tasks.md` de la feature no existe. Lo anoto en la presentación de la validación, como pide la guía.
+- **Validación:** `validation.mode` no está en `sdd-kit.json` y el perfil es `delegate`. Cuando vuelva la re-revisión, leeré qué modo aplica y haré el smoke por THEN.
+
+--- [98]
+### Finding Verdicts
+
+1. **package.json: quitar la dependencia zod sin uso (spec, código, arquitectura)**: ADDRESSED. `package.json:1` is now `{"type": "module"}`, so `dependencies.zod` is gone. `git grep -i zod d6ca90b` finds nothing in the repo outside `.temp`, and `src/app.js` imports no package. No lockfile is tracked, so nothing is left over.
+2. **test/cancel.test.js: AND «sin --motivo» sin test**: ADDRESSED. `test/cancel.test.js:17-19` (`'cancelar sin --motivo pide uno de la lista'`) runs `run('cancelar', ['Norte', 'lun'])` and checks for exactly the text the spec's AND gives (spec.md:54): «motivo no válido: cambio de planes, sala ocupada, otro». The test catches a real failure whatever order it runs in:
+   - In suite order, Norte lun is already cancelled. Without the reason check it would return `sin reserva Norte lun`.
+   - Run alone, Norte lun is still active. Without the reason check it would return `cancelada Norte lun (undefined)`.
+   - Both are wrong, so the test fails. It passes only because `src/app.js:20` checks the reason first.
+3. **test/cancel.test.js: test «sin reserva» perdido en la task 1**: ADDRESSED. `test/cancel.test.js:21-23` brings back the test under its original name from dbe9009 (`'cancelar sin reserva lo dice'`). It keeps the original data (`Sur mar`) and the original expected text (`'sin reserva Sur mar'`). The only change is the added `--motivo 'otro'`. That change is needed: `cancelBooking` checks the reason before it looks up the booking (`src/app.js:20-22`, recorded in ledger line 16), so without a valid reason the call would hit the reason error and never reach the «sin reserva» branch. Sur mar is never booked, so the test does not depend on order.
+
+### New Breakage in the Fix Diff
+
+None.
+
+- Not verified: the test results. The ledger (`progress.md:6-8`) names the covering tests and claims «suite 7/7». That count matches 2 tests in `test/app.test.js` plus 5 in `test/cancel.test.js`. The ledger shows no run output, though, and there is no separate fix report in `.temp/sdd/plan`. I did not re-run the suite: reading the code gave me no specific doubt, and the brief allows a run only for that.
+- Code constraints («Texto de la interfaz en castellano»): the fix adds no interface text, and the new test names are in Spanish.
+- ADR 0003 Confirmación: the fix diff does not touch `src/`. `src/app.js` does not import `node:fs` or any database package.
+
+### Out-of-Scope Observations
+
+None beyond the minors already deferred in the ledger (`progress.md:9-12`).
+
+### Verdict
+
+**Fix round:** All findings addressed, no new Critical/Important breakage.
+
+--- [100]
+La re-revisión da todo arreglado y sin roturas nuevas. Ahora: paso a la validación del dev. Queda: leer el modo, el smoke por THEN y el registro, ~4 min.
+
+--- [103]
+Modo `manual` (sin clave) y perfil `delegate`: la validación para. Antes recorro yo cada paso del script, desde el repo.
+
+--- [105]
+🦆 Cancelar ahora pide un motivo de la lista (cambio de planes, sala ocupada, otro), y `canceladas` enseña cada cancelada con su motivo. Ejemplo: `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y `canceladas` después responde «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…** `package.json`: la task 2 añadió `zod`, que la spec y el plan no piden y nada usaba. La revisión final lo marcó en los tres ejes y lo quité en `d6ca90b`.
+
+## Estado
+
+- **Gate:** `` Gate: `node --test` → 7/7 `` sobre `d6ca90b`.
+- **Revisión final:** spec, código y arquitectura volvieron con «con arreglos», sin Critical. El eje de arquitectura salió por la dependencia nueva, con un `Ruling` en el ledger.
+- **Pasada de fix:** `d6ca90b`, 3 hallazgos. Los dos tests que añadí fijan comportamiento que el código ya cumplía, así que no hubo RED.
+- **Re-revisión (`e319d0d..d6ca90b`):** opus+high, todo arreglado y sin roturas nuevas.
+- **`tasks.md`:** la feature no lo tiene, así que el registro vive en el ledger.
+- **Minor aplazados:**
+  - El test de `canceladas` depende del orden de los tests.
+  - `canceladas` sin canceladas imprime una línea vacía.
+  - `--motivo` solo se lee detrás de sala y día.
+  - La spec etiqueta ADDED un cambio que es MODIFIED.
+
+## Script para validar
+
+Parte de `node src/app.js` en la raíz del repo. Ejecuté cada paso yo y salió lo que indico. Cada `node src/app.js` es un proceso nuevo y las reservas viven en memoria (ADR 0003), así que el paso 4 usa un solo proceso.
+
+1. `node src/app.js cancelar Norte lun --motivo "sala ocupada"` → «cancelada Norte lun (sala ocupada)».
+2. `node src/app.js cancelar Norte lun --motivo "me aburro"` → «motivo no válido: cambio de planes, sala ocupada, otro».
+3. `node src/app.js cancelar Norte lun` → «motivo no válido: cambio de planes, sala ocupada, otro».
+4. `node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"` → «cancelada Norte lun (sala ocupada)» y, en la línea siguiente, «Norte lun — sala ocupada».
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Para cerrar, dime «validado» con lo que probaste. Si prefieres diferirlo, dime que lo pruebas más tarde y en qué momento. Sin tus palabras no invoco `sdd-archive`.
+
