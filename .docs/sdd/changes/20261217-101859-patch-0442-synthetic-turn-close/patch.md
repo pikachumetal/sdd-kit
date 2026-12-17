@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-17
 branch: patch/0442-synthetic-turn-close
-commit: <hash>
+commit: ee3337c6f
 ---
 
 # Patch 0442 — una entrada sintética del harness no reabre un turno ya cerrado
@@ -47,6 +47,9 @@ Solo la primera está mal, y es la única en que ya había un cierre de turno.
 
 ## 4. Verificación
 
+- Fila propuesta: ninguna: el test del fix es de `cli:test` (unitario), fuera del alcance de `kit:critical-path`, que cubre `cli:test-slow`
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
+
 RED: `npx vitest run test/session/clock.test.ts -t "sintética"` desde `cli/` antes del fix → 1 failed: «Received: "- Esfuerzo real: 12,50 h — reloj de la sesión 13,00 h desde 2026-10-21T19:00Z, sin 30 min de espera al dev-lead (1 espera)"». Copia del RED fuera del repo, en el scratchpad de la sesión.
 
 | # | Caso | Resultado |
@@ -55,6 +58,10 @@ RED: `npx vitest run test/session/clock.test.ts -t "sintética"` desde `cli/` an
 | 2 | `node cli/bin/sdd.js session tokens --path D:/code/.worktrees/sdd-kit/feature-0440-time-audit --branch feature/0440-time-audit`, sin `--artifact` | ✅ «Esfuerzo real: 1,80 h — reloj de la sesión 14,93 h desde 2026-12-16T18:58Z, sin 787 min de espera al dev-lead (2 esperas)» · «Esperas y huecos: 19:02Z 779 min; 08:03Z 8 min»; antes, 14,21 h y la espera desde las 07:26Z |
 | 3 | `moon run cli:typecheck` | ✅ |
 | 4 | mutación: el guard sin `state.turnClosedAt !== null` (la sintética se ignora siempre) | ✅ falla «la noche tras una interrupción no cuenta, y la línea lo dice»; restaurado, 120/120 |
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 948/948 · cli:typecheck: corrió · cli:test: corrió 3061/3076 (15 skipped). Total: 260 s.
+
+Validación en campo: 2026-12-17 · `clock.test.ts` con la sintética tras un turno cerrado: espera de 750 min, esfuerzo real 0,50 h (suite) · `sdd session tokens` sobre la 0440: 1,80 h, espera desde las 19:02Z (ejecución real) · mutación del guard detectada · gate 948/948 y 3061/3076. No probado: los transcripts de document-manager que cita la fila; lo prueba su próximo cierre, vía `sdd-feedback`.
 
 Revisor (sonnet, effort medium), sin críticos ni importantes, dos menores:
 
@@ -65,6 +72,9 @@ Revisor (sonnet, effort medium), sin críticos ni importantes, dos menores:
 
 - Estimación: 0,5 h + 0,07 h del gate de cierre (242 s, patch 0439)
 - Inicio: 2026-12-17T10:18Z
+- Esfuerzo real: 0,23 h — reloj de la sesión 0,23 h desde 2026-12-17T10:18Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −54 %. La causa ya venía reproducida en la fila y en el brief, y el fix es una línea; la estimación suponía una investigación que no hizo falta.
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
