@@ -11,10 +11,20 @@ export interface PackageRequest {
   base: string;
   head: string;
   out?: string;
+  pathspecs?: string[];
+  deleted?: boolean;
+  cwd?: string;
 }
 
-async function output(args: string[]): Promise<string> {
-  return (await git(process.cwd(), args)).stdout;
+interface Scope {
+  cwd: string;
+  range: string;
+  paths: string[];
+  deleted: boolean;
+}
+
+async function output(args: string[], cwd = process.cwd()): Promise<string> {
+  return (await git(cwd, args)).stdout;
 }
 
 async function checkRange(range: { base: string; head: string }): Promise<number> {
@@ -32,14 +42,21 @@ async function defaultPath(request: PackageRequest): Promise<string> {
   return join(await workspaceFor(request.plan), name);
 }
 
-async function packageBody(range: string): Promise<string> {
-  const sections: [string, string[]][] = [
+function sectionsOf({ range, paths, deleted }: Scope): [string, string[]][] {
+  const files = paths.length === 0 ? [] : ['--', ...paths];
+  const removed: [string, string[]][] = deleted ? [['Ficheros borrados', ['diff', '--name-only', '--diff-filter=D', range, ...files]]] : [];
+  const kept = deleted ? ['--diff-filter=d'] : [];
+  return [
     ['Commits', ['log', '--format=medium', range]],
-    ['Files changed', ['diff', '--stat', range]],
-    ['Diff', ['diff', '-U10', range]],
+    ['Files changed', ['diff', '--stat', range, ...files]],
+    ...removed,
+    ['Diff', ['diff', '-U10', ...kept, range, ...files]],
   ];
-  const lines = [`# Review package: ${range}`, ''];
-  for (const [title, args] of sections) lines.push(`## ${title}`, (await output(args)).replace(/\n$/, ''), '');
+}
+
+async function packageBody(scope: Scope): Promise<string> {
+  const lines = [`# Review package: ${scope.range}`, ''];
+  for (const [title, args] of sectionsOf(scope)) lines.push(`## ${title}`, (await output(args, scope.cwd)).replace(/\n$/, ''), '');
   return lines.join('\n');
 }
 
@@ -50,7 +67,8 @@ export async function writePackage(request: PackageRequest): Promise<{ path: str
   await requireRevision(head, 'HEAD');
   const commits = await checkRange({ base, head });
   const path = request.out ?? (await defaultPath(request));
-  const body = await packageBody(`${base}..${head}`);
+  const scope = { cwd: request.cwd ?? process.cwd(), range: `${base}..${head}`, paths: request.pathspecs ?? [], deleted: request.deleted ?? false };
+  const body = await packageBody(scope);
   writeFileSync(path, body);
   return { path, commits, bytes: Buffer.byteLength(body) };
 }
