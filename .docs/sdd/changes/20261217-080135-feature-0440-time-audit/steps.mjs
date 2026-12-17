@@ -14,6 +14,8 @@ const DM_WORKTREES = 'D:/code/.worktrees/document-manager';
 const INTEGRATION = 'dev';
 const SINCE = '20261202';
 const UNTIL = '20261217';
+// document-manager sigue fusionando en `dev`: la muestra es la fusionada antes de arrancar el spike.
+const MERGED_BEFORE = Date.parse('2026-12-17T08:00:00Z');
 const DISPATCH_LAG_MS = 120 * 1000;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
@@ -54,7 +56,8 @@ export function sampleFeatures(kind = 'feature') {
       const id = folder.split('-')[3];
       const branch = timing?.branch ?? `${kind}/${folder.replace(/^\d{8}-\d{6}-\w+-/, '')}`;
       return { id, folder, version: versionOf(folder), branch, timing, worktree: `${DM_WORKTREES}/${branch.replace('/', '-')}`, merge: mergeOf(branch) };
-    });
+    })
+    .filter((item) => item.merge === null || item.merge.time < MERGED_BEFORE);
 }
 
 const parse = (text) => {
@@ -153,7 +156,7 @@ function zonesOf(marks) {
   const implement = firstTime(marks, 'sdd-implement', plan ?? -Infinity) ?? firstTime(marks, 'task');
   const lastTask = marks.filter((m) => m.kind === 'task').at(-1)?.time ?? implement ?? Infinity;
   const finalDispatch = marks.find((m) => m.kind === 'agent' && m.role === 'final')?.time ?? null;
-  const validate = Math.min(...[firstTime(marks, 'sdd-validate', lastTask), firstTime(marks, 'gate', implement ?? Infinity), finalDispatch].filter((t) => t !== null));
+  const validate = Math.min(...[firstTime(marks, 'sdd-validate', lastTask), firstTime(marks, 'gate', lastTask), finalDispatch].filter((t) => t !== null));
   const archive = firstTime(marks, 'sdd-archive', Number.isFinite(validate) ? validate : (implement ?? -Infinity));
   return { plan, implement: implement ?? Infinity, validate, archive: archive ?? Infinity };
 }
@@ -367,6 +370,20 @@ function stepSummaryRows(measured) {
   });
 }
 
+const otherShare = (m) => (100 * totalOf(m.families.otro)) / m.clockMillis;
+
+function cuadreSection(measured) {
+  const failing = measured.filter((m) => checkSum(m) !== null);
+  const high = measured.filter((m) => otherShare(m) >= 10);
+  return [
+    '## Cuadre y «otro»', '',
+    `- Pasos = reloj (±1 min): ${measured.length - failing.length} de ${measured.length}${failing.length ? ` · no cuadran: ${failing.map((m) => m.feature.id).join(', ')}` : ''}.`,
+    `- «otro», % del reloj de cada feature: mediana ${fmt(quantile(measured.map(otherShare), 0.5))} %.`,
+    `- Features con «otro» ≥ 10 % de su reloj: ${high.length === 0 ? 'ninguna' : high.map((m) => `${m.feature.id} (${round1(otherShare(m))} %)`).join(', ')}.`,
+    '',
+  ];
+}
+
 const CEREMONY_EXCLUDED = new Set(['task', 'sesión de revisión (hilo)']);
 
 function kindTotals(measured) {
@@ -414,7 +431,7 @@ function stepsReport(measured, misses) {
     if (group.length === 0) continue;
     lines.push(`## Resumen por paso — ${version} (n = ${group.length})`, '', ...SUMMARY_HEADER, ...stepSummaryRows(group), '');
   }
-  lines.push(...kindTotals(measured), ...stepShares(measured));
+  lines.push(...cuadreSection(measured), ...kindTotals(measured), ...stepShares(measured));
   lines.push('## Por feature (minutos activos por paso: modelo + herramientas)', '', `| Feature | Versión | Reloj | ${STEP_ORDER.join(' | ')} | Rondas spec | Rondas final |`, `| ${Array(STEP_ORDER.length + 5).fill('---').join(' | ')} |`);
   for (const m of measured) lines.push(`| ${m.feature.id} | ${m.feature.version} | ${round1(minutes(m.clockMillis))} | ${STEP_ORDER.map((f) => round1(minutes(m.families[f].agent + m.families[f].exec))).join(' | ')} | ${m.rounds.spec} | ${m.rounds.final} |`);
   lines.push('', '## Reloj de `clockOf` frente al reloj de pared', '', 'El reloj de `clockOf` suma la duración de cada transcript; el de pared une los que se solapan. La diferencia es la sesión de revisión headless (`entrypoint: sdk-cli`), que corre mientras el hilo la espera.', '', '| Feature | Versión | Reloj clockOf | Reloj de pared | Sesión headless |', '| --- | --- | --- | --- | --- |');
@@ -427,7 +444,9 @@ function stepsReport(measured, misses) {
 const PHASE_NAMES = ['apertura', 'implementacion', 'revision', 'cierre'];
 
 function phasesReport(features) {
-  const lines = ['# Fases por versión — `timing.json` de document-manager', '', 'Origen: `steps.mjs`. Minutos; reloj = modelo + herramientas + espera + inactivo. Las fases `measured: false` no entran en la mediana.', ''];
+  const unmeasured = features.filter((f) => f.timing && !f.timing.measured);
+  const reasons = [...new Set(unmeasured.map((f) => (f.timing.reason ?? 'sin motivo').replace(/ para \S+$/, ' en esta máquina')))].join('; ');
+  const lines = ['# Fases por versión — `timing.json` de document-manager', '', 'Origen: `steps.mjs`. Minutos; reloj = modelo + herramientas + espera + inactivo. Las fases `measured: false` no entran en la mediana.', '', `Features: ${features.length}; con \`timing.json\`: ${features.filter((f) => f.timing).length}; de ellas, sin medir entero (\`measured: false\`): ${unmeasured.length}${unmeasured.length ? ` (${unmeasured.map((f) => f.id).join(', ')}: ${reasons})` : ''}.`, ''];
   for (const version of ['3.0.6', '3.1.0', '3.2.x']) {
     const group = features.filter((f) => f.version === version && f.timing?.measured);
     lines.push(`## ${version} (n = ${group.length})`, '', '| Fase | Medidas | Reloj mediana | Modelo | Herramientas | Espera | Sin medir (motivos) |', '| --- | --- | --- | --- | --- | --- | --- |');

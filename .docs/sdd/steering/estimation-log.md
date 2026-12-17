@@ -393,6 +393,7 @@
 | 2026-12-15 | 0435 | docs | 2.5 | 1.6 | 0.64 | 59650k | 6690k | 5.4 | 27.56 | 20261214-195303-feature-0435-spec-writing-own |
 | 2026-12-15 | 0438 | infra/tooling | 3 | 3.55 | 1.18 | 65786k | 3736k | 39.79 | sin precio | 20261215-153423-feature-0438-validation-gate-and-diff-reviewers |
 | 2026-12-16 | 0439 | patch | 0.8 | 0.25 | 0.31 | — | — | no aplica | — | 20261216-140244-patch-0439-rename-end-release |
+| 2026-12-17 | 0440 | docs | — | 2.7 | — | 54391k | 5468k | no aplica | 23.28 | 20261217-080135-feature-0440-time-audit |
 
 **Factor de calibración** (ratio mediano real/estimado, 351 artefactos): **0.6** · media 0.74
 
@@ -447,7 +448,7 @@
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
-| sin publicar | 1 | 0.25 | 0.31 | — | — |
+| sin publicar | 2 | 2.95 | 0.31 | — | 23.28 |
 
 > Ver `estimation.md`.
 
@@ -455,12 +456,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 113 | 29.38 | 16.05 | 613.18 | 0 | 14 % | sí | 113 | 45.43 | 0.35 |
-| implementación | 113 | 141.18 | 99.24 | 768.64 | 3.04 | 75 % | no | 213.4 | 240.42 | 1.08 |
-| revisión | 67 | 8.3 | 21.81 | 44.48 | 0.81 | 9 % | sí | 27.2 | 30.11 | 0.94 |
-| cierre | 104 | 1.69 | 2.45 | 23.78 | 0.31 | 1 % | sí | 31.55 | 4.14 | 0.12 |
+| apertura | 114 | 41.85 | 16.12 | 613.89 | 0 | 17 % | sí | 113.5 | 57.96 | 0.46 |
+| implementación | 114 | 141.43 | 99.93 | 768.64 | 3.04 | 72 % | no | 215.2 | 241.36 | 1.08 |
+| revisión | 68 | 8.4 | 22.21 | 44.48 | 0.81 | 9 % | sí | 27.6 | 30.61 | 0.95 |
+| cierre | 105 | 1.69 | 2.45 | 23.78 | 0.31 | 1 % | sí | 31.85 | 4.14 | 0.12 |
 
-Ceremonia: 44 % del trabajo (60 tareas, 53 fuera por una fase sin eventos).
+Ceremonia: 50 % del trabajo (61 tareas, 53 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -471,4 +472,5 @@ Ceremonia: 44 % del trabajo (60 tareas, 53 fuera por una fase sin eventos).
 | 0435 | 11.8 M · 6.04 $ | 1 M · 0.52 $ | 19.2 M · 5.77 $ | 32.4 M · 14.73 $ | 10.8 M · 2.6 $ | 29.65 $ |
 | 0438 | 20.7 M · sin precio | 1.8 M · sin precio | 46.4 M · sin precio | — | 0.7 M · sin precio | sin precio |
 | 0439 | 5.5 M · 2.12 $ | — | 0.2 M · 0.04 $ | 1.3 M · 0.34 $ | 0.7 M · 0.23 $ | 2.75 $ |
-| **Mediana** | 11.8 M · 4.11 $ | 1.4 M · 0.52 $ | 19.2 M · 5.54 $ | 28.8 M · 12.71 $ | 10.8 M · 2.96 $ | 28.52 $ |
+| 0440 | 3.3 M · 3.11 $ | 0.7 M · 0.45 $ | 27.1 M · 9.5 $ | 27.2 M · 9.83 $ | 1.6 M · 0.4 $ | 23.28 $ |
+| **Mediana** | 8.6 M · 3.11 $ | 1 M · 0.49 $ | 23.2 M · 5.77 $ | 27.2 M · 10.68 $ | 6.2 M · 2.6 $ | 27.38 $ |

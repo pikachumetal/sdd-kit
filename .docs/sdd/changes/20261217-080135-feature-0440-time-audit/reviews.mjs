@@ -9,8 +9,8 @@ const OUT = join(HERE, 'out');
 const ESCAPES = join(OUT, 'escapes.md');
 const WINDOW_MS = 7 * 24 * 3600 * 1000;
 const SEVERITIES = ['Crítico', 'Importante', 'Menor'];
-const SHARED_FILE = /^\.docs\/|(^|\/)(package\.json|pnpm-lock\.yaml|package-lock\.json|.*\.csproj|Directory\.Packages\.props|moon\.yml)$|\.md$/;
-const FINDING = /^\s*[-*\d.]*\s*\*\*(Aceptad[oa]|Rechazad[oa])\*\*\s*[—:-]?\s*(.*)$/;
+const SHARED_FILE = /^\.docs\/|(^|\/)(package\.json|pnpm-lock\.yaml|package-lock\.json|.*\.csproj|Directory\.Packages\.props|moon\.yml|Dockerfile|patch-parity\.json)$|\.md$/;
+const FINDING = /^\s*[-*\d.]*\s*\*\*(Aceptad[oa]s?|Rechazad[oa]s?)(?: en parte)?(?: \(([^)]*)\))?\*\*\s*[—:-]?\s*(.*)$/;
 const VALIDATION_LINE = /^\s*-?\s*\**Validad[oa]\b(?! por el agente)/;
 const VALIDATION_FLAG = /falla|fallo|no funciona|rechaz|vuelta|roto|bug|no va\b|observ|no se ve|no sale|error|problema|captura|salvo|excepto|menos el|el resto|no hace|arregl|tras la Task/i;
 
@@ -27,13 +27,14 @@ function sectionKind(heading) {
 
 const severityOf = (text) => SEVERITIES.find((s) => new RegExp(`^\\W*${s}`, 'i').test(text) || new RegExp(`\\b${s}\\b`).test(text.slice(0, 40))) ?? 'sin severidad';
 
-export function reviewFindings(text) {
+export function reviewFindings(text, source = '') {
   const findings = [];
   let kind = 'ronda de spec 1';
   for (const line of text.split(/\r?\n/)) {
     if (/^##\s/.test(line)) kind = sectionKind(line);
     const match = FINDING.exec(line);
-    if (match) findings.push({ kind, accepted: /^Aceptad/.test(match[1]), severity: severityOf(match[2]) });
+    if (match) findings.push({ kind, accepted: /^Aceptad/.test(match[1]), severity: severityOf(`${match[2] ?? ''} ${match[3]}`.trim()) });
+    else if (/\*\*(Aceptad|Rechazad)/.test(line)) console.error(`sin casar (${source}): ${line.trim().slice(0, 100)}`);
   }
   return findings;
 }
@@ -66,8 +67,9 @@ export function finalReview(feature) {
 // «sin roturas nuevas» o «sin nuevos» no son hallazgos nuevos: se quitan antes de buscar «nuevo» o «rotura».
 function rereviewOutcome(line) {
   if (line === null) return 'sin re-revisión';
-  const affirmed = line.replace(/sin [^,;.()]*?(nuev\w*|rotur\w*)/gi, '');
-  if (/nuev|rotur/i.test(affirmed)) return 'hallazgos nuevos';
+  const affirmed = line.replace(/(sin|\b0) [^,;.()]*?(nuev\w*|rotur\w*)/gi, '');
+  if (/(cr[ií]tic|important|\bI\b)[^,;.]*(nuev|rotur)|(nuev|rotur)\w*[^,;.]*(cr[ií]tic|important)/i.test(affirmed)) return 'nuevos graves';
+  if (/nuev|rotur/i.test(affirmed)) return 'nuevos menores o sin severidad';
   return /limpi|resuelt|cerrad|atendid|ADDRESSED|sin fallos|sin hallazgos/i.test(line) ? 'limpia' : 'pendientes o sin detalle';
 }
 
@@ -97,7 +99,7 @@ export function escapeCandidates(features, patches) {
     const owner = ownerOf(patch, features);
     if (owner === null) continue;
     const days = ((patch.merge.time - owner.feature.merge.time) / 86400000).toFixed(1).replace('.', ',');
-    const why = [owner.cites ? 'cita la feature' : null, owner.shared.length ? `comparte ${owner.shared.length}: ${owner.shared.slice(0, 2).map((f) => `\`${f.split('/').pop()}\``).join(', ')}` : null].filter(Boolean).join('; ');
+    const why = [owner.cites ? 'cita la feature' : null, owner.shared.length ? `comparte ${owner.shared.length} fichero(s) de código` : null].filter(Boolean).join('; ');
     rows.push({ key: `${owner.feature.id}|${patch.id}`, cells: [owner.feature.id, patch.id, days, why] });
   }
   return rows;
@@ -142,7 +144,7 @@ function escapesReport(rows) {
 const KINDS = ['ronda de spec 1', 'ronda de spec 2', 'ronda de spec 3', 'enmienda de spec', 'revisión del plan', 'otra sección'];
 
 function reviewsReport(features) {
-  const perFeature = features.map((f) => ({ feature: f, findings: reviewFindings(read(join(DM_CHANGES, f.folder, 'review.md'))), final: finalReview(f) }));
+  const perFeature = features.map((f) => ({ feature: f, findings: reviewFindings(read(join(DM_CHANGES, f.folder, 'review.md')), f.id), final: finalReview(f) }));
   const withReview = perFeature.filter((p) => existsSync(join(DM_CHANGES, p.feature.folder, 'review.md')));
   const lines = ['# Lo que aporta cada revisión — document-manager', '', `Origen: \`reviews.mjs\`. Features: ${features.length}; con \`review.md\`: ${withReview.length}; con línea \`Revisión final:\` en \`tasks.md\` o el walkthrough: ${perFeature.filter((p) => p.final.recorded).length}.`, '', '## Revisión de spec (`review.md`)', '', '| Tipo | Features | Aceptados Crítico | Importante | Menor | Sin severidad | Rechazados | Aceptados por feature (mediana) | Features con algún Crítico o Importante aceptado |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'];
   for (const kind of KINDS) lines.push(kindRow(withReview, kind));
@@ -171,7 +173,7 @@ function finalRows(recorded) {
     `| Revisión final sin hallazgos («No», «limpia») | ${finals.filter((f) => f.clean).length} | ${finals.length} |`,
     `| Críticos / Importantes / Menores contados en la línea | ${sum((f) => f.critical)} / ${sum((f) => f.important)} / ${sum((f) => f.minor)} | ${counted((f) => f.important ?? f.critical ?? f.minor)} |`,
     `| Hallazgos arreglados en la pasada de fix (mediana, suma) | ${quantile(fixed, 0.5) ?? '—'}, ${fixed.reduce((a, b) => a + b, 0)} | ${fixed.length} |`,
-    `| Re-revisión con hallazgos nuevos / limpia / pendientes o sin detalle / sin re-revisión | ${['hallazgos nuevos', 'limpia', 'pendientes o sin detalle', 'sin re-revisión'].map((k) => finals.filter((f) => f.rereview === k).length).join(' / ')} | ${finals.length} |`,
+    `| Re-revisión con Crítico o Importante nuevo / otros nuevos (menores o sin severidad) / limpia / pendientes o sin detalle / sin re-revisión | ${['nuevos graves', 'nuevos menores o sin severidad', 'limpia', 'pendientes o sin detalle', 'sin re-revisión'].map((k) => finals.filter((f) => f.rereview === k).length).join(' / ')} | ${finals.length} |`,
     `| Re-revisión con commits «sin revisar» tras ella | ${recorded.filter((p) => /sin revisar/i.test(p.final.rereviewLine ?? '')).length} | ${finals.filter((f) => f.rereview !== 'sin re-revisión').length} |`,
   ];
 }

@@ -2,6 +2,8 @@
 
 Origen: `steps.mjs`. Minutos; reloj = modelo + herramientas + espera + inactivo. Las fases `measured: false` no entran en la mediana.
 
+Features: 144; con `timing.json`: 143; de ellas, sin medir entero (`measured: false`): 4 (1157, 1174, 1180, 1203: sin transcripts de Claude Code en esta máquina).
+
 ## 3.0.6 (n = 69)
 
 | Fase | Medidas | Reloj mediana | Modelo | Herramientas | Espera | Sin medir (motivos) |
@@ -22,12 +24,12 @@ Origen: `steps.mjs`. Minutos; reloj = modelo + herramientas + espera + inactivo.
 | cierre | 45/49 | 0,8 | 0,6 | 0,2 | 0 | 4 (sin eventos: su tiempo queda en implementacion) |
 | reloj total | 49 | 881 | — | — | — | — |
 
-## 3.2.x (n = 22)
+## 3.2.x (n = 21)
 
 | Fase | Medidas | Reloj mediana | Modelo | Herramientas | Espera | Sin medir (motivos) |
 | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 22/22 | 48,4 | 15,9 | 8,5 | 13,8 | 0 |
-| implementacion | 22/22 | 175,1 | 28,5 | 91,8 | 49,7 | 0 |
-| revision | 14/22 | 391,8 | 19,6 | 48,1 | 244,9 | 8 (sin eventos: su tiempo queda en implementacion) |
-| cierre | 22/22 | 0,6 | 0,5 | 0,1 | 0 | 0 |
-| reloj total | 22 | 778,8 | — | — | — | — |
+| apertura | 21/21 | 48,2 | 15,4 | 7,8 | 13,9 | 0 |
+| implementacion | 21/21 | 178,9 | 28,4 | 94,3 | 50,5 | 0 |
+| revision | 13/21 | 536 | 20,4 | 51,6 | 291,2 | 8 (sin eventos: su tiempo queda en implementacion) |
+| cierre | 21/21 | 0,6 | 0,5 | 0,2 | 0 | 0 |
+| reloj total | 21 | 797,7 | — | — | — | — |
