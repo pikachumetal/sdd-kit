@@ -35,6 +35,12 @@ const closing = (entry: Entry, reason = 'end_turn'): Entry => ({ ...entry, messa
 
 const onDay = (entry: Entry, day: string): Entry => ({ ...entry, timestamp: String(entry.timestamp).replace('2026-10-14', day) });
 
+// La respuesta que escribe el harness al volver a una sesión: no la genera el modelo.
+function synthetic(time: string, id: string): Entry {
+  const entry = closing(agent(time, id, branch, [{ type: 'text', text: 'No response requested.' }]), 'stop_sequence');
+  return { ...entry, message: { ...(entry.message as Entry), model: '<synthetic>' } };
+}
+
 const notification = (time: string): Entry => user(time, '<task-notification>tarea terminada</task-notification>');
 
 const firstSession: Entry[] = [
@@ -171,7 +177,7 @@ describe('session tokens descuenta los huecos sin actividad', () => {
     onDay(toolResult('21:01', 't3'), '2026-10-21'),
     onDay(agent('21:02', 'l1'), '2026-10-21'),
     onDay(user('21:03', [{ type: 'text', text: '[Request interrupted by user]' }]), '2026-10-21'),
-    onDay(closing(agent('06:48', 'l2', branch, [{ type: 'text', text: 'No response requested.' }]), 'stop_sequence'), '2026-10-22'),
+    onDay(synthetic('06:48', 'l2'), '2026-10-22'),
     onDay(user('06:50', 'sigue'), '2026-10-22'),
     onDay(closing(agent('07:00', 'l3')), '2026-10-22'),
   ];
@@ -193,6 +199,18 @@ describe('session tokens descuenta los huecos sin actividad', () => {
     const interrupted = [agent('10:00', 'n1'), user('10:01', [{ type: 'text', text: '[Request interrupted by user]' }]), notification('11:30'), closing(agent('11:35', 'n2'))];
     expect(await realLine(worktreeWith({ s17: interrupted }))).toBe(
       '- Esfuerzo real: 1,58 h — reloj de la sesión 1,58 h desde 2026-10-14T10:00Z, sin 0 min de espera al dev-lead (0 esperas)',
+    );
+  });
+
+  it('la entrada sintética del harness no reabre un turno ya cerrado', async () => {
+    const overnight = [
+      onDay(closing(agent('19:00', 'y1')), '2026-10-21'),
+      onDay(synthetic('07:00', 'y2'), '2026-10-22'),
+      onDay(user('07:30', 'sigue'), '2026-10-22'),
+      onDay(closing(agent('08:00', 'y3')), '2026-10-22'),
+    ];
+    expect(await realLine(worktreeWith({ s23: overnight }))).toBe(
+      '- Esfuerzo real: 0,50 h — reloj de la sesión 13,00 h desde 2026-10-21T19:00Z, sin 750 min de espera al dev-lead (1 espera)',
     );
   });
 

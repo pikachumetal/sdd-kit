@@ -173,6 +173,7 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 - THEN la cuarta línea es `- Esfuerzo real: 0,82 h — reloj de la sesión 1,15 h desde 2026-10-14T12:26Z, sin 20 min de espera al dev-lead (2 esperas)`
 - AND una espera va del cierre de turno del agente (una respuesta con `stop_reason` `end_turn` o `stop_sequence`) al siguiente mensaje tecleado, o de una llamada a `AskUserQuestion` a su resultado; un mensaje tecleado con el turno abierto no abre ni cierra una espera
 - AND el resumen de una compactación (`isCompactSummary`), una entrada `isMeta` o una etiqueta del harness no es un mensaje tecleado: no abre ni cierra una espera
+- AND con el turno ya cerrado, la respuesta sintética que escribe el harness al volver (`model` `<synthetic>`, «No response requested.») no lo cierra de nuevo: GIVEN el turno se cierra a las 19:00, la sintética llega a las 07:00 del día siguiente y el usuario escribe a las 07:30, THEN la espera va de las 19:00 a las 07:30
 - AND con dos transcripts de la rama, el reloj suma los dos, el inicio es el del más antiguo y la línea dice `reloj de 2 sesiones`
 - AND un transcript sin ninguna respuesta de la rama pedida no cuenta
 - AND `--json` lleva `real: { measured: true, hours: 0.82, clockHours: 1.15, start: "2026-10-14T12:26Z", waitMinutes: 20, waits: 2, idleMinutes: 0, idleGaps: 0 }`
