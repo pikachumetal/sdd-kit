@@ -3,7 +3,7 @@ import { join, dirname, basename, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DM, DM_CHANGES, DM_WORKTREES, measureFeature, labelAt, mergeOf, quantile, gateOf, agentRole, kindAt } from '../20261217-080135-feature-0440-time-audit/steps.mjs';
-import { defaultProjectsRoots } from '../../../../cli/src/session/transcripts.ts';
+import { defaultProjectsRoots, transcriptFolders } from '../../../../cli/src/session/transcripts.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SPIKE_START = Date.parse('2026-12-17T10:22:59Z');
@@ -39,12 +39,14 @@ const median = (values) => (values.length === 0 ? null : quantile(values, 0.5));
 
 function closingSkillLoads(roots) {
   const loads = new Map();
-  const folders = roots.filter(existsSync).flatMap((root) => readdirSync(root).filter((d) => d.includes('document-manager-feature-')).map((d) => join(root, d)));
-  for (const file of folders.flatMap((f) => readdirSync(f).filter((n) => n.endsWith('.jsonl')).map((n) => join(f, n)))) {
-    for (const line of readFileSync(file, 'utf8').split('\n')) {
-      const match = line.includes('Base directory for this skill') ? CLOSING_SKILL.exec(line) : null;
-      const branch = match ? parse(line)?.gitBranch : null;
-      if (branch) loads.set(branch, [...(loads.get(branch) ?? []), { skill: match[2], version: match[1] }]);
+  const folders = roots.filter(existsSync).flatMap((root) => readdirSync(root).filter((d) => d.includes('document-manager')).map((d) => join(root, d)));
+  for (const folder of folders) {
+    for (const file of readdirSync(folder).filter((n) => n.endsWith('.jsonl')).map((n) => join(folder, n))) {
+      for (const line of readFileSync(file, 'utf8').split('\n')) {
+        const match = line.includes('Base directory for this skill') ? CLOSING_SKILL.exec(line) : null;
+        const branch = match ? parse(line)?.gitBranch : null;
+        if (branch) loads.set(branch, [...(loads.get(branch) ?? []), { skill: match[2], version: match[1], folder: basename(folder) }]);
+      }
     }
   }
   return loads;
@@ -56,16 +58,19 @@ function sliceOf(loads) {
   return only321 ? '3.2.1' : '3.2.x';
 }
 
-function featureOf(branch) {
+// Una feature cerrada desde otro checkout tiene el transcript en la carpeta de ese checkout: su nombre ya es la clave de transcriptFolders.
+function featureOf(branch, loads, roots) {
   const slug = branch.slice(branch.indexOf('/') + 1);
   const folder = readdirSync(DM_CHANGES).find((name) => name.endsWith(`-feature-${slug}`)) ?? null;
-  return { id: slug.split('-')[0], folder, version: '3.2.x', branch, timing: null, worktree: `${DM_WORKTREES}/${branch.replace('/', '-')}`, merge: mergeOf(branch) };
+  const ownWorktree = `${DM_WORKTREES}/${branch.replace('/', '-')}`;
+  const worktree = transcriptFolders(ownWorktree, roots).length > 0 ? ownWorktree : loads[0].folder;
+  return { id: slug.split('-')[0], folder, version: '3.2.x', branch, timing: null, worktree, merge: mergeOf(branch) };
 }
 
 export function sampleOf(roots) {
   return [...closingSkillLoads(roots)]
     .filter(([branch]) => branch.startsWith('feature/'))
-    .map(([branch, loads]) => ({ feature: featureOf(branch), slice: sliceOf(loads) }))
+    .map(([branch, loads]) => ({ feature: featureOf(branch, loads, roots), slice: sliceOf(loads) }))
     .filter(({ feature, slice }) => slice !== null && feature.merge !== null && feature.merge.time < SPIKE_START)
     .sort((a, b) => a.feature.id.localeCompare(b.feature.id));
 }
@@ -358,8 +363,8 @@ function repeatedSection(results, family, slice) {
 
 function gateRows(result) {
   return result.orders.filter((o) => o.isGate).map((order, index) => {
-    const end = order.backgroundTo ?? order.foregroundTo ?? order.lineEnd;
     const background = order.launchedInBackground || order.backgroundTo !== null;
+    const end = order.backgroundTo ?? (background ? order.lineEnd : order.foregroundTo ?? order.lineEnd);
     const plane = background ? (order.backgroundTo === null ? 'segundo (sin aviso)' : 'segundo') : order.foregroundTo === null ? 'sin cierre' : 'primero';
     const wait = Object.values(order.shares).reduce((a, b) => a + b, 0);
     const steps = Object.keys(order.shares).filter((label) => order.shares[label] > 0);
@@ -372,12 +377,13 @@ function totalsSection(bySlice) {
   for (const family of STEPS) {
     for (const slice of SLICES) {
       const withStep = bySlice[slice].filter((r) => stepExec(r, family) > 0 || featureRows(r, family).size > 0);
-      const values = withStep.map((r) => minutes(stepExec(r, family)));
+      const counted = withStep.filter((r) => !NIGHT_GAP.has(r.feature.id));
+      const values = counted.map((r) => minutes(stepExec(r, family)));
       const ids = withStep.map((r) => `${r.feature.id}${NIGHT_GAP.has(r.feature.id) ? '†' : ''} ${fmt(minutes(stepExec(r, family)))}`).join(', ');
-      lines.push(`| ${family} | ${slice} | ${withStep.length} | ${fmt(median(values))} | ${values.length ? fmt(quantile(values, 0.9)) : '—'} | ${ids} |`);
+      lines.push(`| ${family} | ${slice} | ${counted.length} | ${fmt(median(values))} | ${values.length ? fmt(quantile(values, 0.9)) : '—'} | ${ids} |`);
     }
   }
-  return [...lines, '', '† La 1133 tiene una entrada `<synthetic>` tras 551 min de hueco (0442): sus totales por paso pueden contar ese hueco; sus órdenes, no.', ''];
+  return [...lines, '', '† La 1133 tiene una entrada `<synthetic>` tras 551 min de hueco (0442): va en «Features» con su cifra, fuera de n, mediana y p90; sus órdenes sí cuentan en las tablas por orden.', ''];
 }
 
 function checkSums(results) {
