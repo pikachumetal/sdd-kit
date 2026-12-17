@@ -150,6 +150,18 @@ describe('sdd spec size / sdd plan size (verbo)', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  it('plan size avisa del cuerpo sin la cabecera y sale con 0', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'plan-size-'));
+    const file = join(root, 'plan.md');
+    writeFileSync(file, [header(400), section('2. Tasks', 3300)].join('\n'));
+    const result = await sizeVerb('plan', '--artifact', file);
+    expect(result.code).toBe(0);
+    expect(result.out).toEqual([
+      'Aviso: el plan tiene 3300 palabras sin la cabecera; pasa del umbral medido de 3210: sus secciones más largas son «2. Tasks» (3300); recorta dentro de ellas',
+    ]);
+    rmSync(root, { recursive: true, force: true });
+  });
+
   it('un artefacto inexistente sale con 1; sin --artifact u opción desconocida, con 2', async () => {
     const missing = await sizeVerb('spec', '--artifact', join(tmpdir(), 'no-existe-spec.md'));
     expect(missing.out).toEqual([`no existe el artefacto: ${join(tmpdir(), 'no-existe-spec.md')}`]);
