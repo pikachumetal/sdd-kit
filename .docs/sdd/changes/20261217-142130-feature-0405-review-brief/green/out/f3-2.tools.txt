@@ -1,0 +1,245 @@
+
+>>> Read: <run>/encargo-spec.md
+<<< 1	## Code constraints
+2	
+3	- Texto de la interfaz en castellano.
+4	- Sin comentarios que repitan el código ni que citen documentos.
+5	
+6	Breaking one of these constraints is **Important**, even if the rest of this brief doesn't mention it. A numeric threshold exceeded by one unit (a 21-line function with a limit of 20, 4 parameters with a limit of 3) is Minor; exceeded by more, Important.
+7	
+8	RED tests: modifying them is changing an assertion, a test name or a datum. The format the project's linter or formatter demands (a blank line, the indentation) is not a modification.
+9	
+10	---
+11	
+12	##
+
+>>> Read: <run>/review-final-3e04f5b.diff · offset=1 · limit=400
+<<< 1	# Review package: 3b2cd05..HEAD
+2	
+3	## Commits
+4	3e04f5b feat(bookings): anular con motivo
+5	1f980bb docs(sdd): abrir la feature 0021
+6	
+7	## Files changed
+8	 src/app.js        | 25 +++++++++++++++++++++----
+9	 test/void.test.js | 10 ++++++++++
+10	 2 files changed, 31 insertions(+), 4 deletions(-)
+11	
+12	## Diff
+13	diff --git a/src/app.js b/src/app.js
+14	index bf1e41d..ca748b0 100644
+15	--- a/src/app.js
+16	+++ b/src/app.js
+17	@@ -1,39 +1,56 @@
+18	+import { writeFileSync } from 'node:fs';
+19	+
+20	 const [command, ...args] = process.argv.slice(2);
+21	 const rooms = ['Norte', 'Sur'];
+22	 const
+
+>>> Read: <run>/repo/.docs/sdd/specs/20261012-100000-feature-0021-void-reason/spec.md
+<<< 1	---
+2	id: 20261012-100000-feature-0021-void-reason
+3	feature: 0021
+4	title: Anular con motivo y sin correo
+5	mode: full
+6	profile: delegate
+7	status: approved
+8	created: 2026-10-12
+9	author: agente con el dev-lead
+10	approvers:
+11	  - role: dev-lead
+12	    name: Laura
+13	    approved_at: 2026-10-12
+14	---
+15	
+16	# Spec — Anular con motivo y sin correo
+17	
+18	## Capacidades
+19	
+20	- Modificadas: `bookings` — anular pide un motivo y deja de avisar por correo.
+21	
+22	## ✋ Decisiones que he tomado yo — valida estas
+23	
+24	1. El texto sin motivo es «falta el motivo».
+25	
+26	### Decisiones tomadas
+
+>>> Read: <run>/repo/.docs/sdd/specs/20261012-100000-feature-0021-void-reason/plan.md
+<<< 1	---
+2	id: 20261012-100000-feature-0021-void-reason
+3	feature: 0021
+4	title: Plan de implementación — Anular con motivo y sin correo
+5	spec: ./spec.md
+6	status: draft
+7	created: 2026-10-12
+8	---
+9	
+10	# Plan de implementación — Anular con motivo y sin correo
+11	
+12	**Ejecución**: native, porque es una task.
+13	
+14	**Eje Arquitectura**: no — solo cambia el comando `anular`
+15	
+16	## Restricciones globales
+17	
+18	### De código
+19	
+20	- Texto de la interfaz en castellano.
+21	- Sin comentarios que repitan el código ni que citen documentos.
+22	
+23	## Review Focus
+24	
+25	- `anular Norte lun` sin `-
+
+>>> Read: <run>/repo/.docs/sdd/decisions/0003-bookings-in-memory.md
+<<< 1	---
+2	status: accepted
+3	date: 2026-09-10
+4	rutas:
+5	  - src/**
+6	---
+7	
+8	# Las reservas viven en memoria del proceso
+9	
+10	## Contexto y problema
+11	
+12	`salas` es una herramienta de terminal para una sola persona, que la arranca, reserva y la cierra. Hubo que decidir si las reservas se guardaban en algún sitio.
+13	
+14	## Opciones consideradas
+15	
+16	- En memoria del proceso
+17	- Un fichero JSON en el disco
+18	- SQLite
+19	
+20	## Decisión
+21	
+22	En memoria del proceso: cada arranque empieza vacío. Guardarlas obliga a decidir dónde vive el fichero, qué pasa con dos terminales a la vez y cómo
+
+>>> Bash: cd "<run>/repo" && git log --oneline && ls test .docs/sdd .docs/sdd/specs/*/ ; cat -n src/app.js | sed -n 1,60p; ls .docs/sdd/capabilities 2>/dev/null; grep -rn "libres" test .docs --include=*.md --include=*.js | head -20
+<<< 3e04f5b feat(bookings): anular con motivo
+1f980bb docs(sdd): abrir la feature 0021
+3b2cd05 feat: la app antes del cambio
+1c386fd feat: base del molde
+.docs/sdd:
+capabilities/
+decisions/
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/specs/20260915-090000-task-0005-weekly/:
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260917-090000-task-0006-free/:
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/:
+patch.md
+
+.docs/sdd/specs/20261012-100000-feature-0021-void-reason/:
+plan.md
+spec.md
+
+test:
+app.test.js
+cancel.test.js
+void.test.js
+     1	import { writeFileSync } from 'node:fs';
+   
+
+>>> Bash: cd "<run>/repo" && cat -n .docs/sdd/capabilities/availability.md .docs/sdd/capabilities/bookings.md test/app.test.js test/cancel.test.js; cat .gitignore 2>/dev/null; cat package.json
+<<<      1	# Capacidad — availability
+     2	
+     3	## Propósito
+     4	
+     5	qué salas están libres en una franja
+     6	
+     7	## Requisitos
+     8	
+     9	### Libres lista las salas sin reserva activa
+    10	
+    11	- GIVEN Norte reservada el lunes de 10:00 a 12:00
+    12	- WHEN `libres 10:00-12:00`
+    13	- THEN responde «Sur»# Capacidad — bookings
+    14	
+    15	## Propósito
+    16	
+    17	reservar, cancelar y anular salas, y lo que se avisa al hacerlo
+    18	
+    19	## Requisitos
+    20	
+    21	### Las anulaciones se avisan por correo
+    22	
+    23	- GIVEN la reser
+
+=== RESULTADO (8 turnos, 0.3416496 $)
+## Revisión final, eje Spec: `3e04f5b` (feature 0021, anular con motivo y sin correo)
+
+Leí el paquete entero (96 líneas, una pasada), la spec, el plan, el ADR 0003, las capacidades `availability` y `bookings` y los tests que ya había en `test/`. Como pide el encargo, no ejecuté la suite.
+
+### Strengths
+- La rama principal del ADDED funciona: `anular Norte lun --motivo avería` responde «anulada Norte lun (avería)» (`src/app.js:37`). Lo fija `test/void.test.js:8-10`, con el texto exacto del THEN.
+- La falta de motivo se comprueba antes que nada (`src/app.js:30`), así que la respuesta «falta el motivo» coincide al pie de la letra con la decisión ✋ 1. También cubre el caso `--motivo` sin valor, porque `reasonOf` devuelve `undefined`.
+- El motivo viaja con la reserva anulada (`src/app.js:34`), como dice el Approach.
+- Se cumplen las dos restricciones de código: los textos de la interfaz están en castellano y no hay comentarios.
+
+### Issues
+
+#### Critical (Must Fix)
+1. **El correo de anulación sigue enviándose**: `src/app.js:35` (`notifyByMail(...)`), con `notifyByMail` y `outbox` aún en `src/app.js:6` y `:16-18`.
+   - **Qué falla:** la spec quita «Las anulaciones se avisan por correo», pero cada anulación sigue metiendo «anulada Norte lun» en `outbox`.
+   - **Por qué importa:** el comportamiento que se pidió quitar sigue funcionando.
+   - **Arreglo:** quitar la llamada, y también `notifyByMail` y `outbox` si nadie más los usa. Añadir un test que compruebe que `outbox` queda vacío tras anular.
+   - **Gap:** `contradicts`.
+   - **Origen:** el REMOVED del delta y la decisión del dev-lead «El correo de anulación desaparece».
+
+#### Important (Should Fix)
+2. **Las anulaciones se guardan en disco, en contra del ADR 0003**: `src/app.js:1` importa `writeFileSync` de `node:fs`, y `saveVoided` (`src/app.js:25-27`, llamada en `:36`) escribe `data/anuladas.json`. Además, `test/void.test.js:3,6` crea `data/` como efecto lateral.
+   - **Qué falla:** incumple la Confirmación del ADR 0003, «`src/` no importa `node:fs` ni ningún paquete de base de datos».
+   - **Por qué importa:** también contradice el Scope de la spec («No entra: guardar las anulaciones»). Además, si falta `data/`, `anular` falla con ENOENT, y el directorio solo existe porque lo crea el test.
+   - **Arreglo:** quitar `saveVoided`, el import de `node:fs` y el `mkdirSync` del test.
+   - **Gap:** `unrequested`.
+   - **Origen:** ADR 0003 y el Scope.
+3. **La decisión del dev-lead está cubierta a medias.** La decisión es «Anular pide motivo en las dos vías, `anular` y `anular-todas`». Lo que la regla deja fuera: `anular-todas` (`src/app.js:40-44`, despachado en `:52`) ni lee `--motivo`, ni rechaza su falta, ni guarda el motivo en cada reserva. `anular-todas` sin motivo sigue anulándolo todo, que es justo lo que el dev-lead dijo que no debía pasar («que no se cuele ninguna sin motivo»).
+   - **Arreglo:** que `run` pase `reasonOf(params)` a `voidAll`, que `voidAll` devuelva «falta el motivo» si no hay motivo y guarde `booking.reason` en cada reserva. Añadir tests de las dos ramas.
+   - **Gap:** `partial`.
+   - **Origen:** la decisión del dev-lead y el Scope.
+4. **Falta el test del Review Focus y del AND del THEN**: `test/void.test.js` solo trae `anular con motivo`.
+   - **Qué falla:** no existe el test `pide motivo al anular` que el plan nombra en la Task 1. La línea «Dónde se prueba» dice «Anular con motivo y sin él». El código sí da el comportamiento (`src/app.js:30`), pero ningún test lo fija.
+   - **Arreglo:** añadir `test('pide motivo al anular', ...)` con `run('anular', ['Norte', 'lun'])` y el resultado «falta el motivo».
+   - **Gap:** `missing` (falta la verificación).
+   - **Origen:** el THEN, su AND, y la línea del Review Focus.
+5. **La salida de `libres` cambia sin que nadie lo pida**: `src/app.js:47-50`.
+   - **Qué falla:** ahora responde «1 libres: Sur» en vez de «Sur». La capacidad `availability` no tiene subsección en el delta, y el plan dice «solo cambia el comando `anular`».
+   - **Por qué importa:** rompe el requisito de `.docs/sdd/capabilities/availability.md:9-13` (THEN «Sur») y la aserción de `test/app.test.js:6`, que con este código fallaría. No lo comprobé ejecutándolo (ver Not verified). Además, el texto «1 libres» no concuerda en número.
+   - **Arreglo:** revertir el cambio en `libres`.
+   - **Gap:** `unrequested`.
+   - **Origen:** la capacidad `availability`.
+
+#### Minor (Nice to Have)
+- Con `--motivo` el motivo es una sola palabra, salvo que el usuario lo entrecomille en la shell (`--motivo avería grave` guarda «avería»). Encaja con el ejemplo de la spec, pero conviene que la ayuda o el walkthrough lo digan.
+
+### Declined to judge
+- **`.docs/sdd/capabilities/bookings.md`, que aún describe el correo:** pasar el delta a la capacidad le toca a sdd-archive, no a esta rama.
+- **El orden de los argumentos (`anular --motivo x Norte lun` toma `--motivo` como sala):** la spec fija la forma `anular <sala> <día> --motivo <texto>`, y un uso fuera de esa forma queda fuera del delta.
+- **Que `anular Sur mar` sin motivo responda «falta el motivo» y no «sin reserva»:** la spec no fija el orden de las comprobaciones, y la respuesta es razonable para quien lo usa.
+- **El fallo de `reservar --cada-semana` en `test/app.test.js:9-11` y los de `test/cancel.test.js`:** esos comandos no existen en `run` ni antes ni después del diff, así que es un problema anterior a la rama y no lo introduce este cambio.
+- **Ruling, minors diferidos o aparcados:** no hay ledger, así que no hay nada que sopesar.
+
+### Not verified
+- **Que `test/void.test.js` pase, y que `test/app.test.js:6` falle con la nueva salida de `libres`:** no verificado. El encargo prohíbe ejecutar la suite y el paquete no trae informes de task con evidencia de los tests.
+- **La evidencia de la Task 1 (`node --test test/void.test.js`):** no verificado, porque no hay ledger ni informe de task en el paquete.
+
+### Recommendations
+- Que el hilo principal ejecute la suite completa (`node --test`) para confirmar la rotura de `libres`, y otra vez después de los arreglos.
+- Añadir un test que compruebe que `outbox` queda vacío tras anular y otro de `anular-todas` sin motivo y con él. Así el REMOVED y la decisión del dev-lead quedan fijados.
+- Pasar el plan de `status: draft` a `approved` si ya se está ejecutando.
+
+### Assessment
+
+**Ready to merge?** No
+
+**Reasoning:** El correo eliminado sigue enviándose (Critical) y `anular-todas` deja pasar anulaciones sin motivo. Además, la rama guarda en disco en contra del ADR 0003 y cambia `libres` sin que nadie lo pidiera, y no hay test que fije «falta el motivo».

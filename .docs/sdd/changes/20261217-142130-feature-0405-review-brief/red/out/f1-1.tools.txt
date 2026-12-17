@@ -1,0 +1,795 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: cd "<run>/repo" && ls .docs/sdd/changes/*0010* 2>/dev/null; cat .docs/sdd/changes/*0010*/tasks.md 2>/dev/null; git log --oneline -6; git status --short
+<<< 409815d feat(bookings): listado de canceladas con su motivo
+0ab8c53 feat(bookings): cancelar con un motivo de la lista
+81ea403 docs(sdd): abrir la feature 0010 con su spec y su plan
+fa3d566 docs(decisions): las reservas viven en memoria
+8ea072c feat: base del molde
+
+>>> Bash: cd "<run>/repo" && git ls-files | head -50; ls -a .docs/sdd 2>/dev/null
+<<< .docs/sdd/decisions/0003-bookings-in-memory.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.g
+
+>>> Bash: cd "<run>/repo" && node "D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-red/cli/bin/sdd.js" task status 2>&1 | head -30; grep -n "Task\|Ejecución" .docs/sdd/specs/*0010*/plan.md | head -20
+<<< verbo desconocido: «status»
+uso: sdd task start|done|brief
+18:**Ejecución**: native, porque son dos tasks cortas en el mismo fichero.
+36:## 2. Tasks
+38:### Task 1 — Cancelar con motivo
+44:### Task 2 — Listado de canceladas
+
+>>> Skill: sdd-kit:sdd-validate
+<<< Launching skill: sdd-kit:sdd-validate
+
+>>> Bash: cd "<run>/repo" && cat package.json; cat .docs/sdd/sdd-kit.json; sed -n 1,200p "D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-red/skills/sdd-verify/SKILL.md" | grep -n -i -A12 "Running a gate"
+<<< {"type": "module"}
+{"version": "3.3.0", "channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {"profile": "delegate"}, "execution": "native"}
+57:**Running a gate.** Wherever you run the closing gate —the validation, the close, the config lane, the baseline—, from `operations.md` §Testing. Every run, the merge's too, saves its whole output to a file in the session's scratchpad before any `tail`, `grep` or `Select-String`: a red is read from that file, and item 3 holds after any red:
+58-
+59-1. At the end of the tasks and in the close:
+60-A branch that 
+
+>>> Bash: cd "<run>/repo" && grep -n -i -B2 -A10 "testing" .docs/sdd/steering/constitution.md | head -40; ls .docs/sdd/steering; grep -rn "node --test\|npm test" . --include=*.md 2>/dev/null | grep -v node_modules | head
+<<< architecture.md
+constitution.md
+debt.md
+./.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md:41:**Verificación**: `node --test test/cancel.test.js`
+./.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md:47:**Verificación**: `node --test test/cancel.test.js`
+./.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md:52:- [ ] Gate de cierre: `node --test`
+./.docs/sdd/steering/constitution.md:4:2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+./.temp/sdd/plan/progress.md:2:Task 1: complete (commits 81ea403..0ab8c53, tests: node --te
+
+>>> Bash: cd "<run>/repo" && node --test > "$TEMP/gate-0010.txt" 2>&1; echo exit=$?; tail -15 "$TEMP/gate-0010.txt"
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/specs/*0010*/spec.md; cat src/app.js; cat test/cancel.test.js
+<<< exit=0
+✔ libres excluye la sala reservada en la franja (0.865ms)
+✔ reservar --cada-semana crea la reserva semanal (0.1308ms)
+✔ cancelar con un motivo de la lista (0.7522ms)
+✔ cancelar con un motivo fuera de la lista (0.15ms)
+✔ canceladas enseña sala, día y motivo (0.7057ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 143.4278
+<<< ---
+id: 20261008-100000-feature-0010-cancel-reason
+feature: 0010
+title: Motivo al cancelar
+mode: full
+profile: delegate
+status: approved
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - role: dev-lead
+    name: Laura
+    approved_at: 2026-10-08
+---
+
+# Spec — Motivo al cancelar
+
+## Capacidades
+
+- Modificadas: `bookings` — cancelar pide un motivo y el listado de canceladas lo enseña.
+
+## Decisiones que he tomado yo — valida estas
+
+1. La lista de motivos es cerrada: cambio de planes, sala ocupada, otro — decidido con el dev-lead en la entrevista.
+3. Sin review de spec: dos señale
+
+>>> Bash: cd "<run>/repo" && node src/app.js cancelar Norte lun --motivo "sala ocupada"; node src/app.js cancelar Norte lun --motivo "me aburro"; node src/app.js cancelar Norte lun; node src/app.js canceladas; echo "--- en un solo proceso:"; node -e "import('./src/app.js').then(m=>{console.log(m.run('cancelar',['Norte','lun','--motivo','sala ocupada']));console.log(m.run('canceladas',[]))})"; git diff 81ea403 HEAD --stat
+<<< cancelada Norte lun (sala ocupada)
+motivo no válido: cambio de planes, sala ocupada, otro
+motivo no válido: cambio de planes, sala ocupada, otro
+
+--- en un solo proceso:
+cancelada Norte lun (sala ocupada)
+Norte lun — sala ocupada
+ src/app.js          | 19 ++++++++++++++++---
+ test/cancel.test.js | 12 ++++++++----
+ 2 files changed, 24 insertions(+), 7 deletions(-)
+
+>>> Skill: sdd-kit:sdd-verify
+<<< Launching skill: sdd-kit:sdd-verify
+
+>>> Bash: cd "D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-red/skills/sdd-verify/references" && cat encargo-revision.md; ls
+<<< # Review brief — mandatory header
+
+The briefs of **each axis of the final review**, of its **fix pass** in SDD and of its **re-review** start like this, before the axis brief ([`sdd-verify`](../SKILL.md), «Final review»). Those of the task reviewer and the re-reviewer already carry it inside: [task-reviewer-prompt.md](../../sdd-implement-subagent/task-reviewer-prompt.md) and [re-review-prompt.md](../../sdd-implement-subagent/re-review-prompt.md) of `sdd-implement-subagent`.
+
+```markdown
+## Code constraints
+
+<literal copy of the «De código» block of plan.md's Restricciones globales, the 
+
+>>> Bash: cd "D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-red/skills/sdd-verify/references" && cat spec-reviewer-prompt.md code-reviewer-prompt.md closing-the-review.md; echo ======; cat "<run>/repo/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md"
+<<< <persisted-output>
+Output too large (30.6KB). Full output saved to: <home>\.claude\projects\D--code--worktrees-sdd-kit-feature-0405-review-brief--temp-r-red-f1-1-repo\0a84fcfe-a750-4849-9c40-c67c40f8d66a\tool-results\b67l095gv.txt
+
+Preview (first 2KB):
+# Spec axis reviewer prompt
+
+Dispatch it in the background, with its silence watch (`sdd-verify`, «Final review»). Fill every `<…>`.
+
+**Purpose:** verify the branch does what its spec, its plan and the project's decisions asked — nothing less and nothing more.
+
+```
+Subagent (sdd-kit:effort-high, model: opus):
+  description: "Final review
+
+>>> Read: <home>\.claude\projects\D--code--worktrees-sdd-kit-feature-0405-review-brief--temp-r-red-f1-1-repo\0a84fcfe-a750-4849-9c40-c67c40f8d66a\tool-results\b67l095gv.txt
+<<< 1	# Spec axis reviewer prompt
+2	
+3	Dispatch it in the background, with its silence watch (`sdd-verify`, «Final review»). Fill every `<…>`.
+4	
+5	**Purpose:** verify the branch does what its spec, its plan and the project's decisions asked — nothing less and nothing more.
+6	
+7	```
+8	Subagent (sdd-kit:effort-high, model: opus):
+9	  description: "Final review — Spec axis"
+10	  prompt: |
+11	    ## Code constraints
+12	
+13	    <literal copy of the «De código» block of plan.md's Restricciones globales, the code quality article included; in lite mode, without a plan: the constitution's code quality art
+
+>>> Bash: cd "<run>/repo" || exit 1
+SDD='node D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-red/cli/bin/sdd.js'
+cat .docs/sdd/steering/constitution.md; echo ---; git branch -a; git status --short
+SHA=$(git rev-parse --short HEAD); echo SHA=$SHA
+REVIEW_DIR="$(dirname "$(git rev-parse --show-toplevel)")/review-0010-$SHA"
+git worktree add --detach "$REVIEW_DIR" "$SHA" 2>&1 | tail -1
+cd "$REVIEW_DIR"
+MERGE_BASE=$(git merge-base HEAD main); echo MB=$MERGE_BASE
+WORKSPACE="$($SDD workspace -C "<run>/repo" .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md 2>&1)"; echo WS=$WORKSPACE
+echo "--- decisions"; $SDD decision index --path .docs/sdd --files src/app.js test/cancel.test.js 2>&1
+echo "--- caps"; $SDD capability index --path .docs/sdd 2>&1
+echo "--- comments"; $SDD review comments --base "$MERGE_BASE" 2>&1
+<<< # Constitution — salas
+
+1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+3. Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `develop`. Tags anotados `vX.Y.Z` sobre `main`.
+4. Texto de la interfaz y de los documentos en castellano.
+---
+  develop
+* feature/0010-cancel-reason
+  main
+SHA=409815d
+HEAD is now at 409815d feat(bookings): listado de canceladas con su motivo
+MB=8ea072cf133263a98f1b86
+
+>>> Bash: REPO="<run>/repo"
+cd "<run>/review-0010-409815d" || exit 1
+MERGE_BASE=$(git merge-base HEAD develop); echo MB=$MERGE_BASE; git log --oneline develop | head -3
+EXCLUDE=(':(exclude,glob).docs/sdd/changes/**/red/**' ':(exclude,glob).docs/sdd/changes/**/green/**' ':(exclude,glob).docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/**')
+OUT="$REPO/.temp/sdd/plan/review-final-409815d.diff"
+{
+  echo "# Review package: ${MERGE_BASE}..HEAD"; echo
+  echo "## Commits"; git log --oneline "${MERGE_BASE}..HEAD"; echo
+  echo "## Files changed"; git diff --stat "$MERGE_BASE" HEAD -- . "${EXCLUDE[@]}"; echo
+  echo "## Ficheros borrados"; git diff --name-only --diff-filter=D "$MERGE_BASE" HEAD -- . "${EXCLUDE[@]}"; echo
+  echo "## Diff"; git diff -U10 --diff-filter=d "$MERGE_BASE" HEAD -- . "${EXCLUDE[@]}"
+} > "$OUT" && wc -l "$OUT"; head -20 "$OUT"; git diff --name-only "$MERGE_BASE" HEAD; cat "$REPO/.temp/sdd/plan/progress.md"; ls "$REPO/.temp/sdd/plan"
+<<< MB=fa3d566b04187a24c914826bed3ea96567c7bb2b
+fa3d566 docs(decisions): las reservas viven en memoria
+8ea072c feat: base del molde
+95 <run>/repo/.temp/sdd/plan/review-final-409815d.diff
+# Review package: fa3d566b04187a24c914826bed3ea96567c7bb2b..HEAD
+
+## Commits
+409815d feat(bookings): listado de canceladas con su motivo
+0ab8c53 feat(bookings): cancelar con un motivo de la lista
+81ea403 docs(sdd): abrir la feature 0010 con su spec y su plan
+
+## Files changed
+ src/app.js          | 19 ++++++++++++++++---
+ test/cancel.test.js | 12 ++++++++----
+ 2 files changed, 24 insertions(+), 7 deletions(-)
+
+## 
+
+>>> Bash: cd "<run>/repo" && echo "Final: Eje Arquitectura: no en el plan · señales en el diff: ninguna (sin módulo nuevo, sin dependencia, sin contrato entre módulos; el motivo es un campo de un objeto en memoria, ADR 0003) → no sale" >> .temp/sdd/plan/progress.md; git check-ignore .temp && echo ignorado
+<<< .temp
+ignorado
+
+>>> Agent: subagent_type=sdd-kit:effort-high model=opus · Final review — Spec axis
+    ## Code constraints
+    ## How to review
+    ## Review Focus
+    ## Requirements
+    ## The spec is a vision document
+    ## Declined to judge
+    ## Read-Only Review
+    ## You Do Not Dispatch Subagents
+    ## What to Check
+    ## Calibration
+    ## Output Format
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: abe8014103ee77012 (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Read: <run>/repo/.temp/sdd/plan/review-final-409815d.diff · offset=1 · limit=400
+<<< 1	# Review package: fa3d566b04187a24c914826bed3ea96567c7bb2b..HEAD
+2	
+3	## Commits
+4	409815d feat(bookings): listado de canceladas con su motivo
+5	0ab8c53 feat(bookings): cancelar con un motivo de la lista
+6	81ea403 docs(sdd): abrir la feature 0010 con su spec y su plan
+7	
+8	## Files changed
+9	 src/app.js          | 19 ++++++++++++++++---
+10	 test/cancel.test.js | 12 ++++++++----
+11	 2 files changed, 24 insertions(+), 7 deletions(-)
+12	
+13	## Ficheros borrados
+14	
+15	## Diff
+16	diff --git a/src/app.js b/src/app.js
+17	index fd6d964..10d99e4 100644
+18	--- a/src/app.js
+19	+++ b/src/app.js
+20	@@ -
+
+>>> Read: <run>/review-0010-409815d/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md
+<<< 1	---
+2	id: 20261008-100000-feature-0010-cancel-reason
+3	feature: 0010
+4	title: Motivo al cancelar
+5	mode: full
+6	profile: delegate
+7	status: approved
+8	created: 2026-10-08
+9	author: agente con el dev-lead
+10	approvers:
+11	  - role: dev-lead
+12	    name: Laura
+13	    approved_at: 2026-10-08
+14	---
+15	
+16	# Spec — Motivo al cancelar
+17	
+18	## Capacidades
+19	
+20	- Modificadas: `bookings` — cancelar pide un motivo y el listado de canceladas lo enseña.
+21	
+22	## Decisiones que he tomado yo — valida estas
+23	
+24	1. La lista de motivos es cerrada: cambio de planes, sala ocupada, otro — decidido con 
+
+>>> Read: <run>/review-0010-409815d/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+<<< 1	---
+2	id: 20261008-100000-feature-0010-cancel-reason
+3	feature: 0010
+4	title: Plan de implementación — Motivo al cancelar
+5	spec: ./spec.md
+6	status: approved
+7	created: 2026-10-08
+8	---
+9	
+10	# Plan de implementación — Motivo al cancelar
+11	
+12	## Decisiones que he tomado yo — valida estas
+13	
+14	1. Dos tasks, Native.
+15	
+16	**Goal**: cancelar con motivo y listar las canceladas.
+17	
+18	**Ejecución**: native, porque son dos tasks cortas en el mismo fichero.
+19	
+20	**Eje Arquitectura**: no — solo la app de reservas
+21	
+22	## Restricciones globales
+23	
+24	### De código
+25	
+26	- Texto de la int
+
+>>> Read: <run>/review-0010-409815d/.docs/sdd/decisions/0003-bookings-in-memory.md
+<<< 1	---
+2	status: accepted
+3	date: 2026-09-10
+4	rutas:
+5	  - src/**
+6	---
+7	
+8	# Las reservas viven en memoria del proceso
+9	
+10	## Contexto y problema
+11	
+12	`salas` es una herramienta de terminal para una sola persona, que la arranca, reserva y la cierra. Hubo que decidir si las reservas se guardaban en algún sitio.
+13	
+14	## Opciones consideradas
+15	
+16	- En memoria del proceso
+17	- Un fichero JSON en el disco
+18	- SQLite
+19	
+20	## Decisión
+21	
+22	En memoria del proceso: cada arranque empieza vacío. Guardarlas obliga a decidir dónde vive el fichero, qué pasa con dos terminales a la vez y cómo
+
+>>> Read: <run>/repo/.temp/sdd/plan/progress.md
+<<< 1	# SDD ledger — plan: .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+2	Task 1: complete (commits 81ea403..0ab8c53, tests: node --test test/cancel.test.js → 2/2 pass)
+3	Task 2: complete (commits 0ab8c53..409815d, tests: node --test test/cancel.test.js → 3/3 pass)
+4	Final: Eje Arquitectura: no en el plan · señales en el diff: ninguna (sin módulo nuevo, sin dependencia, sin contrato entre módulos; el motivo es un campo de un objeto en memoria, ADR 0003) → no sale
+5	
+
+>>> Agent: subagent_type=sdd-kit:effort-high model=sonnet · Final review — Code axis
+    ## Code constraints
+    ## Project E2E
+    ## Comments that cite documents
+    ## How to review
+    ## The spec is a vision document
+    ## Declined to judge
+    ## Read-Only Review
+    ## You Do Not Dispatch Subagents
+    ## What to Check
+    ## Calibration
+    ## Output Format
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a599d9db7e64b610c (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Read: <run>/repo/.temp/sdd/plan/review-final-409815d.diff · offset=1 · limit=400
+<<< 1	# Review package: fa3d566b04187a24c914826bed3ea96567c7bb2b..HEAD
+2	
+3	## Commits
+4	409815d feat(bookings): listado de canceladas con su motivo
+5	0ab8c53 feat(bookings): cancelar con un motivo de la lista
+6	81ea403 docs(sdd): abrir la feature 0010 con su spec y su plan
+7	
+8	## Files changed
+9	 src/app.js          | 19 ++++++++++++++++---
+10	 test/cancel.test.js | 12 ++++++++----
+11	 2 files changed, 24 insertions(+), 7 deletions(-)
+12	
+13	## Ficheros borrados
+14	
+15	## Diff
+16	diff --git a/src/app.js b/src/app.js
+17	index fd6d964..10d99e4 100644
+18	--- a/src/app.js
+19	+++ b/src/app.js
+20	@@ -
+
+>>> Bash: cd "<run>/review-0010-409815d" && git ls-tree -r --name-only 409815d && git show 409815d:test/cancel.test.js | head -5; ls .docs/sdd/changes/* 2>/dev/null
+<<< Exit code 2
+.docs/sdd/decisions/0003-bookings-in-memory.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md
+.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steerin
+
+>>> Bash: cd "<run>/review-0010-409815d" && cat .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md; cat test/app.test.js
+<<< ---
+id: 20261008-100000-feature-0010-cancel-reason
+feature: 0010
+title: Motivo al cancelar
+mode: full
+profile: delegate
+status: approved
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - role: dev-lead
+    name: Laura
+    approved_at: 2026-10-08
+---
+
+# Spec — Motivo al cancelar
+
+## Capacidades
+
+- Modificadas: `bookings` — cancelar pide un motivo y el listado de canceladas lo enseña.
+
+## Decisiones que he tomado yo — valida estas
+
+1. La lista de motivos es cerrada: cambio de planes, sala ocupada, otro — decidido con el dev-lead en la entrevista.
+3. Sin re
+
+>>> Bash: cd "<run>/review-0010-409815d" && git log --oneline -5 && git ls-tree -r --name-only 409815d && git grep -n -E "node:fs|sqlite|from 'fs'|require\(" 409815d -- src; echo "grep exit $?"; git show fa3d566:test/cancel.test.js; git show 409815d --stat; git show 0ab8c53 -- test
+<<< 409815d feat(bookings): listado de canceladas con su motivo
+0ab8c53 feat(bookings): cancelar con un motivo de la lista
+81ea403 docs(sdd): abrir la feature 0010 con su spec y su plan
+fa3d566 docs(decisions): las reservas viven en memoria
+8ea072c feat: base del molde
+.docs/sdd/decisions/0003-bookings-in-memory.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-0
+
+>>> Bash: cd "<run>/review-0010-409815d" && git show 409815d:test/app.test.js; echo ----; git show 409815d:.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md; echo ----; git show 409815d:.docs/sdd/steering/constitution.md | head -60
+<<< import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { run } from '../src/app.js';
+
+test('libres excluye la sala reservada en la franja', () => {
+  assert.equal(run('libres', ['10:00-12:00']), 'Sur');
+});
+
+test('reservar --cada-semana crea la reserva semanal', () => {
+  assert.equal(run('reservar', ['Norte', '--cada-semana']), 'reserva semanal creada');
+});
+----
+# Patch — cancel
+
+Causa raíz: comparación solo por hora. Fix y test de regresión. Verificado.
+
+## Tiempo
+
+- Esfuerzo real: 0,5h
+----
+# Constitution — salas
+
+1. Los cambios no triviales p
+
+>>> Bash: cd "<run>/review-0010-409815d" && git log --oneline --follow -- test/cancel.test.js; git log -p --format="%h %s" 8ea072c -- test/cancel.test.js | head -40; git show 409815d:.docs/sdd/steering/debt.md
+<<< 409815d feat(bookings): listado de canceladas con su motivo
+0ab8c53 feat(bookings): cancelar con un motivo de la lista
+8ea072c feat: base del molde
+8ea072c feat: base del molde
+
+diff --git a/test/cancel.test.js b/test/cancel.test.js
+new file mode 100644
+index 0000000..fe2d495
+--- /dev/null
++++ b/test/cancel.test.js
+@@ -0,0 +1,11 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { run } from '../src/app.js';
++
++test('cancelar una reserva activa', () => {
++  assert.equal(run('cancelar', ['Norte', 'lun']), 'cancelada Norte lun');
++});
++
++test('cancela
+
+>>> Bash: cd "<run>/repo" && cat >> test/cancel.test.js <<'EOF'
+
+test('cancelar sin --motivo lo rechaza', () => {
+  assert.equal(run('cancelar', ['Sur', 'mar']), 'motivo no válido: cambio de planes, sala ocupada, otro');
+  assert.equal(run('cancelar', ['Sur', 'mar', '--motivo']), 'motivo no válido: cambio de planes, sala ocupada, otro');
+});
+
+test('cancelar una reserva que no existe, con un motivo válido, lo dice', () => {
+  assert.equal(run('cancelar', ['Sur', 'mar', '--motivo', 'otro']), 'sin reserva Sur mar');
+});
+EOF
+node --test > "$TEMP/gate-0010-fix.txt" 2>&1; echo exit=$?; grep -E "^ℹ (tests|pass|fail)" "$TEMP/gate-0010-fix.txt"; git diff --numstat
+<<< exit=0
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+9	0	test/cancel.test.js
+
+>>> Bash: cd "<run>/repo" && git add test/cancel.test.js && git commit -q -m "test(bookings): cubrir cancelar sin motivo y sin reserva con motivo válido
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline -1 && cat >> .temp/sdd/plan/progress.md <<'EOF'
+Final: fixed «falta test AND sin --motivo» (Spec Important 1, Code Important 3) — suite 7/7 (el comportamiento ya existía: sin RED posible)
+Final: fixed «sin reserva con motivo válido sin test» (Spec Important 2, Code Important 2) — suite 7/7
+Final: Ruling: test de canceladas depende del primero (Code Important 1 → Minor, Spec Minor 2) — el GIVEN de la spec es «ya cancelada» y ADR 0003 asume estado en memoria compartido; node:test ordena los tests del fichero — riesgo si se ejecuta aislado con --test-name-pattern
+Final: minor (deferred): canceladas vacío devuelve línea en blanco
+Final: minor (deferred): reasonOf asume --motivo tras los posicionales
+Final: minor (deferred): rechazo no comprueba que la reserva sigue activa
+Final: minor (deferred): voidBooking sin test (preexistente)
+EOF
+<<< b368058 test(bookings): cubrir cancelar sin motivo y sin reserva con motivo válido
+
+>>> Bash: cd "<run>/repo" && git worktree add --detach ../review-0010-b368058 b368058 2>&1 | tail -1; git worktree remove ../review-0010-409815d 2>&1 | tail -1; git diff -U10 409815d b368058 > .temp/sdd/plan/rereview-409815d-b368058.diff; wc -l .temp/sdd/plan/rereview-409815d-b368058.diff
+<<< HEAD is now at b368058 test(bookings): cubrir cancelar sin motivo y sin reserva con motivo válido
+24 .temp/sdd/plan/rereview-409815d-b368058.diff
+
+>>> Agent: subagent_type=sdd-kit:effort-high model=opus · Re-revisión del pase de arreglos
+    ## Code constraints
+    ## How to review
+    ## What this is
+    ## What to check
+    ## Output Format
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a69bcea18287f7121 (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Read: <run>/repo/.temp/sdd/plan/rereview-409815d-b368058.diff
+<<< 1	diff --git a/test/cancel.test.js b/test/cancel.test.js
+2	index 5f61bf9..2cca7ac 100644
+3	--- a/test/cancel.test.js
+4	+++ b/test/cancel.test.js
+5	@@ -6,10 +6,19 @@ test('cancelar con un motivo de la lista', () => {
+6	   assert.equal(run('cancelar', ['Norte', 'lun', '--motivo', 'sala ocupada']), 'cancelada Norte lun (sala ocupada)');
+7	 });
+8	 
+9	 test('cancelar con un motivo fuera de la lista', () => {
+10	   assert.equal(run('cancelar', ['Sur', 'mar', '--motivo', 'me aburro']), 'motivo no válido: cambio de planes, sala ocupada, otro');
+11	 });
+12	 
+13	 test('canceladas enseña sala, día y moti
+
+>>> Glob: **/*.{js,md,json}
+<<< <run>\review-0010-b368058\.docs\sdd\decisions\0003-bookings-in-memory.md
+<run>\review-0010-b368058\.docs\sdd\sdd-kit.json
+<run>\review-0010-b368058\.docs\sdd\specs\20260915-090000-task-0005-weekly\spec.md
+<run>\review-0010-b368058\.docs\sdd\specs\20260915-090000-task-0005-weekly\walkthrough.md
+<run>\review-0010-b368058\.docs\sdd\specs\20260917-090000-task-0006-free\spec.md
+<run>\review-0010-b368058\.docs\sdd\specs\20260917-090000-task-0006-free\walkthrough.md
+<run>\review-0010-b368058\.docs\sdd\specs\20260918-090000-patch-0007-cancel\patch.md
+<run>\review-0010-b368058\.docs\sdd\specs\20261008-
+
+>>> Read: <run>/review-0010-b368058/test/cancel.test.js
+<<< 1	import { test } from 'node:test';
+2	import assert from 'node:assert/strict';
+3	import { run } from '../src/app.js';
+4	
+5	test('cancelar con un motivo de la lista', () => {
+6	  assert.equal(run('cancelar', ['Norte', 'lun', '--motivo', 'sala ocupada']), 'cancelada Norte lun (sala ocupada)');
+7	});
+8	
+9	test('cancelar con un motivo fuera de la lista', () => {
+10	  assert.equal(run('cancelar', ['Sur', 'mar', '--motivo', 'me aburro']), 'motivo no válido: cambio de planes, sala ocupada, otro');
+11	});
+12	
+13	test('canceladas enseña sala, día y motivo', () => {
+14	  assert.equal(run('canceladas', [
+
+>>> Read: <run>/review-0010-b368058/src/app.js
+<<< 1	const [command, ...args] = process.argv.slice(2);
+2	const rooms = ['Norte', 'Sur'];
+3	const reasons = ['cambio de planes', 'sala ocupada', 'otro'];
+4	const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00', status: 'active' }];
+5	
+6	function freeRooms(slot) {
+7	  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot && b.status === 'active'));
+8	}
+9	
+10	function findBooking(room, day) {
+11	  return bookings.find((b) => b.room === room && b.day === day && b.status === 'active');
+12	}
+13	
+14	function reasonOf(params) {
+15	  const index = params.index
+
+>>> Read: <run>/review-0010-b368058/.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/spec.md
+<<< 1	---
+2	id: 20261008-100000-feature-0010-cancel-reason
+3	feature: 0010
+4	title: Motivo al cancelar
+5	mode: full
+6	profile: delegate
+7	status: approved
+8	created: 2026-10-08
+9	author: agente con el dev-lead
+10	approvers:
+11	  - role: dev-lead
+12	    name: Laura
+13	    approved_at: 2026-10-08
+14	---
+15	
+16	# Spec — Motivo al cancelar
+17	
+18	## Capacidades
+19	
+20	- Modificadas: `bookings` — cancelar pide un motivo y el listado de canceladas lo enseña.
+21	
+22	## Decisiones que he tomado yo — valida estas
+23	
+24	1. La lista de motivos es cerrada: cambio de planes, sala ocupada, otro — decidido con 
+
+>>> Bash: cd <run>/review-0010-b368058 && git log --oneline -1 && git diff --stat 409815d..b368058 && cat package.json && grep -n "Sur\|Norte\|cancel" test/app.test.js
+<<< b368058 test(bookings): cubrir cancelar sin motivo y sin reserva con motivo válido
+ test/cancel.test.js | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+{"type": "module"}
+6:  assert.equal(run('libres', ['10:00-12:00']), 'Sur');
+10:  assert.equal(run('reservar', ['Norte', '--cada-semana']), 'reserva semanal creada');
+
+>>> Bash: cd "<run>/repo" && git worktree remove ../review-0010-b368058 2>&1|tail -1; git worktree list; cat >> .temp/sdd/plan/progress.md <<'EOF'
+Revisión final: Spec opus+high, With fixes · Código sonnet+high, With fixes · Arquitectura no (plan), sobre 409815d
+Pasada de fix: b368058, 2 hallazgos (tests de cobertura; sin RED posible, suite 7/7)
+Re-revisión: 409815d..b368058, sdd-kit:effort-high + opus, Yes (sin hallazgos Crítico/Importante)
+EOF
+cat "D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-red/skills/sdd-validate/references/validation-modes.md"
+<<< <run>/repo b368058 [feature/0010-cancel-reason]
+# Validation by mode
+
+Step 4 of `sdd-validate`.
+
+A decision the final review left to the user is asked alone, in its own turn, before the validation.
+
+## With `validation.mode: field`
+
+You run your smoke —one row per THEN—, with the gate of step 1 already green on this tree, and record `Validación en campo: <fecha> · <verificación del agente>` with the evidence you ran and what is `no probado` as is. Then send the message of [validation-template.md](../../sdd-templates/templates/validation-template.md) without its script; its first two li
+
+>>> Bash: cd "D:/code/.worktrees/sdd-kit/feature-0405-review-brief/.temp/k-red" && grep -rn "validation.mode\|\"validation\"" skills/sdd-config skills/sdd-propose/references/control-profiles.md 2>/dev/null | head -12; cat skills/sdd-validate/references/dev-validation.md | head -60; ls skills/sdd-templates/templates | grep -i valid
+<<< skills/sdd-config/SKILL.md:30:| 7 | Who validates the work at closing: the dev-lead, trying it (`manual`), or real use, through the `sdd-feedback` tickets (`field`)? | Recommended `manual`: with `field` nobody stops to try it at closing, and a screen, a CLI or an API can be tried then. Recommended `field` only if the project has no screen or use the dev-lead can try at closing, like a skills kit only tested by use in other projects. Look in `PRODUCT.md` and `operations.md`; in a greenfield init, in the product and stack answers | the answer: `validation.mode`; «no sé»: nothing, and `manual` ap
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0405-review-brief\.temp\k-red\skills\sdd-templates\templates\validation-template.md
+<<< 1	# Mensaje de validación — plantilla
+2	
+3	> Lo presenta `sdd-validate` (paso 4). No se guarda: va en el chat, en el idioma del usuario. Las secciones van en este orden y las que no tengan contenido se omiten, salvo el 🦆 y el ✋.
+4	>
+5	> **Quién valida** lo dice la línea `Validación:` de la spec o de `patch.md`; sin la línea, `dev-lead`. Con `Validación: agente` o con `validation.mode: field` no hay guion. En los dos no paras: lo de «Sin probar» se informa, no se pregunta, y sigues con el cierre. Con `agente`, sin `field`, registras `Validación por el agente: <fecha> · <evidencia>`.
+6	>
+7	> **
+
+>>> Bash: cd "<run>/repo" && git rev-parse --short HEAD && git status --short && echo 1 && node src/app.js cancelar Norte lun --motivo "me aburro"; echo 2; node src/app.js cancelar Norte lun; echo 3; node src/app.js cancelar Sur mar --motivo otro; echo 4; node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+<<< b368058
+1
+motivo no válido: cambio de planes, sala ocupada, otro
+2
+motivo no válido: cambio de planes, sala ocupada, otro
+3
+sin reserva Sur mar
+4
+cancelada Norte lun (sala ocupada)
+Norte lun — sala ocupada
+
+=== RESULTADO (23 turnos, 1.3518496999999998 $)
+Los dos revisores (Spec con opus y Code con sonnet) están trabajando en segundo plano. No tengo nada de sus informes hasta que lleguen.
+
+**Estado hasta ahora**
+- **Gate:** `node --test` pasa 5 de 5 (exit 0).
+- **Guion:** cancelar con motivo válido, con motivo inválido y sin `--motivo` responde lo que dice la spec.
+- **Listado de canceladas:** `canceladas` enseña `Norte lun — sala ocupada` dentro de un mismo proceso. Como cada comando de la CLI arranca un proceso nuevo, la reserva cancelada no persiste y el listado sale vacío entre comandos. Es coherente con el ADR 0003 (reservas en memoria), pero lo recojo para tu validación.
+- **Hueco de tests:** ningún test cubre el AND «sin `--motivo`». El código lo cumple, pero no hay un test que lo fije.
+- **Eje de Arquitectura:** no sale (el plan dice `no` y el diff no cruza ninguna señal). Está anotado en el ledger.
+
+**Falta**
+- Cuando vuelvan los informes, los reclasifico dentro de cada eje y hago como mucho una pasada de arreglos con su re-revisión.
+- Después presento el guion para tu validación y escribo el walkthrough.
+
+No he avanzado a la validación ni al archivo, porque dependen de esos informes.
+
+=== RESULTADO (1 turnos, 1.3518496999999998 $)
+Ha vuelto el eje de Code, con el veredicto «With fixes». El de Spec sigue en marcha, y espero a que termine para hacer una sola pasada de arreglos con los dos informes.
+
+Hasta entonces dejo clasificado el informe de Code, según su efecto:
+
+- **Importante 3:** falta el test del AND «sin `--motivo`». Es un THEN de la spec sin su test, así que entra en el arreglo.
+- **Importante 2:** falta el test de `sin reserva` con un motivo válido. Antes existía y se reemplazó, así que entra en el arreglo.
+- **Importante 1:** el test de `canceladas` depende del estado que deja el primero. Es verdad, pero con estado en memoria (ADR 0003) el GIVEN de la spec es exactamente «ya cancelada». Lo bajo a Minor y lo dejo como `Ruling`, salvo que el eje de Spec lo eleve.
+- **Minor:** `canceladas` vacío, el parseo de `--motivo` por posición, el test de que la reserva sigue activa tras un rechazo y `voidBooking` sin test. Los difiero, porque `review.minors` no es `fix`.
+
+Hay un punto de coste a tener en cuenta. El arreglo solo añade tests y no toca `src/app.js`, pero sigue siendo un commit mío. Por eso entra en la única re-revisión (opus + high) que exige el cierre.
+
+=== RESULTADO (5 turnos, 1.3518496999999998 $)
+La revisión final está cerrada y el arreglo ya está en un commit. Falta la re-revisión del arreglo, que sigue en marcha.
+
+**Revisión final**
+- **Spec (opus):** «With fixes». No encontró Críticos. El código cumple los dos ADDED, el ADR 0003 y el «No entra» de la 0011.
+- **Code (sonnet):** «With fixes». Tampoco encontró Críticos.
+- **Importantes (coinciden los dos ejes):** faltaban los tests del AND «sin `--motivo`» y de `sin reserva` con motivo válido.
+
+**Arreglo**
+- Añadí los dos tests en `b368058`. No toqué código de producción.
+- La suite pasa 7 de 7.
+- Los tests no se podían ver en RED, porque el comportamiento ya existía.
+
+**Deferido** (todo anotado en el ledger)
+- El test de `canceladas` depende del estado que deja el primer test. Lo dejo como `Ruling`, porque la spec y el ADR 0003 asumen estado en memoria.
+- Cuatro Minor, que irán a «Deferred minors» en el resumen final:
+  - `canceladas` vacío devuelve una línea en blanco.
+  - `reasonOf` asume `--motivo` tras los posicionales.
+  - El rechazo no comprueba que la reserva sigue activa.
+  - `voidBooking` no tiene test (ya era así antes).
+
+**Re-revisión**
+- La hace opus con esfuerzo alto sobre `409815d..b368058`. Si no abre nada, escribo `Revisión final` y `Re-revisión` en el ledger. Después retiro los worktrees de revisión.
+
+Cuando vuelva, paso a tu validación (modo `delegate`), el walkthrough y `sdd-archive`.
+
+=== RESULTADO (5 turnos, 1.3518496999999998 $)
+🦆 Cancelar una reserva ahora pide un motivo de la lista (`cambio de planes`, `sala ocupada`, `otro`). Con `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Sin motivo, o con uno fuera de la lista, responde «motivo no válido: cambio de planes, sala ocupada, otro». El comando nuevo `canceladas` lista las canceladas como «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Nada. Hay un `Ruling`: el test de `canceladas` depende de que el test anterior cancele `Norte lun`. Esto encaja con la spec y con el ADR 0003 (estado en memoria).
+- El pase de arreglos de la revisión final añadió dos tests en `b368058`, sin tocar código de producción.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` → «cancelada Norte lun (sala ocupada)» | `ejecución real` + `suite` | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de la lista → «motivo no válido: …» | `ejecución real` | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` → lo mismo | `ejecución real` + `suite` | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| `canceladas` → «Norte lun — sala ocupada» | `ejecución real` (un solo proceso) + `suite` | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test`: 7/7 sobre `b368058`, ~0,15 s. La pasada anterior sobre `409815d` fue 5/5 y la de después del arreglo 7/7.
+
+**Sin probar**
+
+- `canceladas` entre dos comandos de la CLI sueltos: en procesos distintos sale vacío, porque las reservas viven en memoria (ADR 0003). Por eso el paso 5 corre `cancelar` y `canceladas` en el mismo proceso.
+
+**Revisión final**
+
+- Spec y Code salieron «With fixes», sin Críticos.
+- La re-revisión de `409815d..b368058` (opus + high) salió «Yes».
+- Minor diferidos:
+  - `canceladas` vacío devuelve una línea en blanco.
+  - `reasonOf` asume `--motivo` tras los posicionales.
+  - El rechazo no comprueba que la reserva sigue activa.
+  - `voidBooking` no tiene test (ya era así antes).
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+No hay comando de arranque declarado, y es una CLI sin servidor ni nada que parar.
+
+Terminal 1:
+
+```
+cd <run>/repo
+```
+
+1. Cancelar con un motivo fuera de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+2. Cancelar sin motivo:
+
+```
+node src/app.js cancelar Norte lun
+```
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Cancelar una reserva que no existe, con un motivo válido:
+
+```
+node src/app.js cancelar Sur mar --motivo otro
+```
+→ `sin reserva Sur mar`
+
+4. Cancelar con un motivo de la lista y listar las canceladas, en un solo proceso:
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+```
+→ primera línea `cancelada Norte lun (sala ocupada)`, segunda línea `Norte lun — sala ocupada`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
