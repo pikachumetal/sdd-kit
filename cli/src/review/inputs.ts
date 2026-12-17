@@ -45,6 +45,23 @@ export function architectureLineOf(planPath: string | null): string | null {
 export function e2eFields(root: string): string {
   const operations = readIfExists(join(root, '.docs', 'sdd', 'steering', 'operations.md'));
   const testing = operations === null ? null : sectionOf(operations, (title) => title.includes('Testing'));
-  const fields = linesOf(testing ?? '').filter((line) => E2E_FIELD.test(line));
+  const fields = fieldsWithChildren(linesOf(testing ?? ''));
   return fields.some((line) => FLOW_FIELD.test(line)) ? fields.join('\n') : 'sin E2E declarados';
+}
+
+const indentOf = (line: string) => line.length - line.trimStart().length;
+
+// La plantilla pone los flujos y los títulos heredados debajo de su campo, uno por línea.
+function fieldsWithChildren(lines: string[]): string[] {
+  const kept: string[] = [];
+  let fieldIndent: number | null = null;
+  for (const line of lines) {
+    if (E2E_FIELD.test(line)) fieldIndent = indentOf(line);
+    else if (fieldIndent === null || line.trim() === '' || indentOf(line) <= fieldIndent) {
+      fieldIndent = null;
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept;
 }

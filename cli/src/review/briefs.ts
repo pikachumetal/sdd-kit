@@ -127,7 +127,13 @@ function reReviewBrief(review: PreparedReview, inputs: BriefInputs, values: Reco
     '[HEAD_SHA]': review.sha,
     '[DIFF_FILE]': review.packagePath,
   };
-  return fill(inputs.templates['re-review'], values).replace(/\[[A-Z_]+\]/g, (name) => placeholders[name] ?? name);
+  const brief = fill(inputs.templates['re-review'], values).replace(/\[[A-Z_]+\]/g, (name) => placeholders[name] ?? name);
+  return `${brief}\n\n${fill(worktreeSentence(inputs.templates.spec), values)}`;
+}
+
+// re-review-prompt.md lo comparte la re-revisión por task, que no tiene worktree: la frase sale de las plantillas de eje.
+function worktreeSentence(axisTemplate: string): string {
+  return axisTemplate.split('\n').find((line) => line.includes('<REVIEW_DIR>')) ?? '';
 }
 
 function axisBrief(axis: ReviewAxis, inputs: BriefInputs, values: Record<HoleKey, string>): string {

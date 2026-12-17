@@ -231,7 +231,7 @@ The kit doesn't take `HEAD~1` nor one `general-purpose` reviewer: `sdd review br
 The models are those of the 0131 proposal: an axis changes model only with data of the constitution's Principle 5. Specify model and effort on every dispatch; an omitted model inherits the session's. These are the fresh contexts the whole run buys. Do not skip them, and do not replace them with your own read of the diff.
 
 <!-- kit: 0312 -->
-**The architecture axis.** The plan's header carries `Eje Arquitectura: sí — <frontier>` or `no — <reason>`. Before dispatching, check the diff against four signals: a new module, a new dependency in a manifest (`package.json`, `*.csproj`, `go.mod`…), a contract between modules, data. A manifest in the file list is not the check: for each one the diff touches, read its hunk in the package; an added line under its dependencies is a new dependency. Write what you found to the ledger first, also when the plan says `sí` and when you find nothing:
+**The architecture axis.** The plan's header carries `Eje Arquitectura: sí — <frontier>` or `no — <reason>`. Check the diff against four signals: a new module, a new dependency in a manifest (`package.json`, `*.csproj`, `go.mod`…), a contract between modules, data. A manifest in the file list is not the check: for each one the diff touches, read its hunk in the package; an added line under its dependencies is a new dependency. Write what you found to the ledger, also when the plan says `sí` and when you find nothing:
 
 <!-- kit: 0312 -->
 ```

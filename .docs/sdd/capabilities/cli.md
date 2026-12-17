@@ -10,7 +10,7 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 
 - GIVEN el plugin instalado y Node 22.18.0 o posterior en el `PATH`, sin pnpm, moon ni proto
 - WHEN se ejecuta `node "<raíz del plugin>/cli/bin/sdd.js" --help`
-- THEN lista cada verbo (`capability index|check|merge`, `decision check|index`, `roadmap check|publish|causes`, `id next|claim`, `merge`, `estimation log|report`, `init`, `upgrade`, `session tokens`, `watch subagent|command`, `hook session-start|session-end`, `task start|done|brief`, `review package|comments`, `workspace`, `ledger rulings`, `lock run`, `spec retired|words|measured|size`, `plan size`, `anchor words`) con una línea de ayuda, y sale con 0
+- THEN lista cada verbo (`capability index|check|merge`, `decision check|index`, `roadmap check|publish|causes`, `id next|claim`, `merge`, `estimation log|report`, `init`, `upgrade`, `session tokens`, `watch subagent|command`, `hook session-start|session-end`, `task start|done|brief`, `review package|comments|brief`, `workspace`, `ledger rulings`, `lock run`, `spec retired|words|measured|size`, `plan size`, `anchor words`) con una línea de ayuda, y sale con 0
 - AND `cli/package.json` no tiene `dependencies`, y el plugin no necesita `pnpm install` para ejecutar ningún verbo
 
 ### Node demasiado viejo se dice antes de ejecutar nada
@@ -403,6 +403,45 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 - AND un plan sin ninguna sección `##` cuenta 0 palabras sin la cabecera
 - AND `sdd plan size` no comprueba decisiones del ✋
 - AND con un artefacto que no existe escribe `no existe el artefacto: <ruta>` y sale con 1; sin `--artifact`, o con una opción desconocida, sale con 2 y el uso
+
+### `sdd review brief` deja worktree, paquete y encargos en una llamada
+
+- GIVEN la feature 0010 con `plan.md` (`Eje Arquitectura: no — solo la app de reservas`, un `## Review Focus` de dos líneas), su último commit `a1b2c3d` y `merge.into: develop`
+- WHEN se ejecuta `sdd review brief <plan.md>`
+- THEN crea el worktree desanclado `<padre del toplevel>/review-0010-a1b2c3d` en `a1b2c3d`, escribe en el workspace del plan `review-final-a1b2c3d.diff`, `review-spec-a1b2c3d.md` y `review-code-a1b2c3d.md`, y sale con 0
+- AND imprime `worktree: <ruta>`, `paquete: <ruta>`, `encargo spec: <ruta> · sdd-kit:effort-high + opus`, `encargo code: <ruta> · sdd-kit:effort-high + sonnet` y `al volver: git worktree remove "<ruta>"`
+- AND ningún encargo contiene un hueco `<…>` de los que rellena la orden, y cada uno lleva su valor: en todos, el bloque `### De código` del plan, literal; en Spec, las dos líneas del Review Focus, las rutas de `spec.md` y `plan.md`, la del ledger, las líneas de `sdd decision index --files` con los ficheros del diff (o `ninguna`) y la salida de `sdd capability index`; en Código, las líneas «Flujos core» (o «Camino crítico»), «Retries» y «Timeouts» de `operations.md` §Testing (o `sin E2E declarados`) y la salida de `sdd review comments`; en Arquitectura, la ruta de `architecture.md` (o `no existe`)
+- AND solo una línea `Eje Arquitectura` cuyo valor empieza por `sí` saca el eje; `<sí | no>` sin rellenar o cualquier otro valor cuenta como `no`
+- AND el modo sale del frontmatter de `spec.md` de la carpeta del plan, y la orden trabaja en el toplevel del directorio actual
+- AND con cambios sin commitear en ficheros con seguimiento (borradores de cierre incluidos), imprime `aviso: <n> ficheros sin commitear no entran en la revisión` y sigue
+- AND con `--architecture "Eje Arquitectura no → sí — dependencia nueva zod"` escribe también `review-architecture-a1b2c3d.md` con ese ruling, e imprime su línea con `opus`
+- AND con `mode: spike` en la spec solo escribe el encargo de Spec
+- AND con `review-0010-a1b2c3d` ya creado en `a1b2c3d` lo reutiliza y reescribe el paquete y los encargos de `a1b2c3d`
+- AND con `merge.into: main`, el merge-base sale de `main`; `--base <ref>` manda sobre `merge.into`
+- AND en modo lite, sin `plan.md`, con `<spec.md>`: el bloque «De código» es la primera sección de `constitution.md` cuyo encabezado contiene «Calidad de código» o «Code quality» (en este repo, «Art. X — Calidad de código»), hasta el siguiente encabezado de su nivel o superior; con `--constraints reglas.md` es el contenido de `reglas.md`, también si hay plan
+
+### `sdd review brief --re-review` prepara la re-revisión
+
+- GIVEN la 0010 revisada en `a1b2c3d`, la pasada de fix en `c7d8e9f` y los hallazgos abiertos en `hallazgos.md`
+- WHEN se ejecuta `sdd review brief <plan.md> --re-review a1b2c3d --findings hallazgos.md`
+- THEN crea `review-0010-c7d8e9f` en `c7d8e9f`, escribe `review-a1b2c3d..c7d8e9f.diff` y `re-review-c7d8e9f.md` con la cabecera de `encargo-revision.md`, `re-review-prompt.md` relleno y los hallazgos de `hallazgos.md` literales, e imprime `encargo re-review: <ruta> · sdd-kit:effort-high + opus`
+- AND el encargo lleva, tras los hallazgos, el «What to Check» de los ejes que salieron en la revisión final, copiado de sus plantillas con la regla de ejes de la orden
+- AND el paquete excluye lo mismo que el de la revisión final; la spec y el plan llegan por ruta
+- AND sin `--findings` (la re-revisión que abre un commit tras una revisión final limpia), el encargo dice `sin hallazgos abiertos` y lleva igual el «What to Check»
+
+### `sdd review brief` no toca nada si no puede prepararlo entero
+
+- GIVEN la 0010 con su último commit `a1b2c3d`
+- WHEN se ejecuta `sdd review brief <plan.md>` en cada uno de estos casos
+- THEN sale sin crear worktree, paquete ni encargo, con el código y el mensaje de cada caso:
+  - `review-0010-a1b2c3d` existe en `f0f0f0f`: 1, `el worktree <ruta> está en f0f0f0f, no en a1b2c3d`
+  - `review-0010-a1b2c3d` es una carpeta que no es un worktree: 1, `<ruta> existe y no es un worktree de este repo: no la toco`
+  - sin `merge.into` en `sdd-kit.json` ni `--base`: 2, `review brief: sin merge.into en sdd-kit.json; pasa --base <ref>`
+  - `--re-review f0f0f0f`, que no existe: 1, `no existe el commit f0f0f0f`; `--re-review` igual a `HEAD`: 1, `nada que re-revisar: a1b2c3d es HEAD`
+  - `--findings` o `--constraints` con un fichero que no existe: 2, `no existe el fichero: <ruta>`
+  - modo lite sin «Calidad de código» ni «Code quality» en `constitution.md` y sin `--constraints`: 1, `no encuentro el bloque «De código»: pásalo con --constraints <fichero>`
+  - `<plan.md>` no existe: 2, `no existe el plan: <ruta>`
+  - `--findings` sin `--re-review`, o `--architecture` con `--re-review` o con `mode: spike`: 2 y el uso
 
 ## Reglas de la capacidad
 

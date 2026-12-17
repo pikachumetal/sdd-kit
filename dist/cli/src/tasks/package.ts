@@ -16,7 +16,7 @@ export interface PackageRequest {
   cwd?: string;
 }
 
-interface Scope {
+export interface Scope {
   cwd: string;
   range: string;
   paths: string[];
@@ -42,7 +42,7 @@ async function defaultPath(request: PackageRequest): Promise<string> {
   return join(await workspaceFor(request.plan), name);
 }
 
-function sectionsOf({ range, paths, deleted }: Scope): [string, string[]][] {
+export function sectionsOf({ range, paths, deleted }: Scope): [string, string[]][] {
   const files = paths.length === 0 ? [] : ['--', ...paths];
   const removed: [string, string[]][] = deleted ? [['Ficheros borrados', ['diff', '--name-only', '--diff-filter=D', range, ...files]]] : [];
   const kept = deleted ? ['--diff-filter=d'] : [];
