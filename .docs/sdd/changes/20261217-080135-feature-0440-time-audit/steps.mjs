@@ -10,7 +10,7 @@ import { defaultProjectsRoots, transcriptFolders } from '../../../../cli/src/ses
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const DM = 'D:/code/gco/document-manager';
 export const DM_CHANGES = `${DM}/.docs/sdd/changes`;
-const DM_WORKTREES = 'D:/code/.worktrees/document-manager';
+export const DM_WORKTREES = 'D:/code/.worktrees/document-manager';
 const INTEGRATION = 'dev';
 const SINCE = '20261202';
 const UNTIL = '20261217';
@@ -119,14 +119,14 @@ const writesTo = (tool, name) => EDIT_TOOLS.has(tool.name) && String(tool.input?
 const editsRepo = (tool, folder) => EDIT_TOOLS.has(tool.name) && !/[\\/]\.temp[\\/]/.test(tool.input?.file_path ?? '') && !String(tool.input?.file_path ?? '').includes(folder);
 const runsFix = (tool) => SHELL_TOOLS.has(tool.name) && FIX_COMMAND.test(String(tool.input?.command ?? ''));
 
-function agentRole(description) {
+export function agentRole(description) {
   if (FINAL_AGENT.test(description)) return 'final';
   if (SPEC_AGENT.test(description)) return 'spec';
   return TASK_REVIEW_AGENT.test(description) && REVIEW_WORD.test(description) ? 'task-review' : 'other';
 }
 
 // La gate de cierre de document-manager cambió (backend:test-unit, root:critical-path, root:gate): vale la de la base de la feature.
-function gateOf(feature) {
+export function gateOf(feature) {
   const base = feature.merge?.first ?? INTEGRATION;
   const text = execFileSync('git', ['-C', DM, 'show', `${base}:.docs/sdd/steering/operations.md`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   return gateCall(GATE_LINE.exec(text)?.[1] ?? 'root:gate');
@@ -209,7 +209,7 @@ export function labelAt(time, ctx, tools = []) {
   return preImplementationLabel(time, ctx);
 }
 
-function kindAt(time, timeline) {
+export function kindAt(time, timeline) {
   const inside = (spans) => spans.some((s) => time >= s.from && time < s.to);
   if (inside(timeline.idleSpans)) return 'idle';
   if (inside(timeline.waitSpans)) return 'wait';
@@ -321,7 +321,7 @@ export function measureFeature(feature, { roots }) {
   addOutputs(assistants, ctx, steps);
   addSubagents(agentStats.filter((s) => s.from < (feature.merge?.time ?? Infinity)), ctx, steps);
   const headlessMillis = ctx.sessionWindows.reduce((total, w) => total + w.to - w.from, 0);
-  return { feature, steps, clockMillis: clockOf(session.timelines, selector).clockMillis, wallMillis: wallMillis(session.timelines), headlessMillis, writing: writingCost(lines, feature.folder), rounds: { spec: ctx.specRounds.length, final: ctx.finalRounds.length } };
+  return { feature, steps, ctx, lines, clockMillis: clockOf(session.timelines, selector).clockMillis, wallMillis: wallMillis(session.timelines), headlessMillis, writing: writingCost(lines, feature.folder), rounds: { spec: ctx.specRounds.length, final: ctx.finalRounds.length } };
 }
 
 function approvalStart(ctx, timelines) {
