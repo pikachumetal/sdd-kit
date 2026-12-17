@@ -78,6 +78,39 @@ Origen: `node .docs/sdd/changes/20261217-080135-feature-0440-time-audit/steps.mj
 | documentos | 9/9 | 14,5 | 29,2 | 4,1 | 10 | 0 | 0 | 19,2 | 0 | 0 |
 | otro | 8/9 | 2,1 | 38,1 | 0,9 | 0,9 | 0 | 0 | 4,3 | 0 | 0 |
 
+## Reparto del reloj por feature (medianas por feature)
+
+«Ceremonia» = minutos activos de todos los pasos menos las tasks y la espera del hilo a la sesión headless (que ya cuentan los pasos de la sesión).
+
+| Medida | Minutos (mediana) | % del reloj (mediana) |
+| --- | --- | --- |
+| Reloj | 363,4 | 100 |
+| Modelo | 53,9 | 15,2 |
+| Herramientas | 138,1 | 38,3 |
+| Espera a una persona | 115,2 | 36,5 |
+| Inactivo (> 1 h) | 0 | 0 |
+| Activo en las tasks | 48,9 | 9,5 |
+| Activo en la ceremonia | 136,1 | 37,6 |
+
+## Peso de cada paso en el tiempo activo (suma de las features con transcript)
+
+| Paso | Activo medio por feature (min) | % del activo total |
+| --- | --- | --- |
+| entrevista | 15,6 | 7,1 |
+| revisión de spec | 10,9 | 5 |
+| aprobación | 0,4 | 0,2 |
+| plan | 3,1 | 1,4 |
+| task | 66,2 | 30,1 |
+| revisión de task | 4 | 1,8 |
+| gate | 15,6 | 7,1 |
+| revisión final | 21,1 | 9,6 |
+| fix | 5,1 | 2,3 |
+| re-revisión | 14,7 | 6,7 |
+| sesión de revisión (hilo) | 8,5 | 3,8 |
+| guion | 23,4 | 10,7 |
+| documentos | 20,4 | 9,3 |
+| otro | 10,8 | 4,9 |
+
 ## Por feature (minutos activos por paso: modelo + herramientas)
 
 | Feature | Versión | Reloj | entrevista | revisión de spec | aprobación | plan | task | revisión de task | gate | revisión final | fix | re-revisión | sesión de revisión (hilo) | guion | documentos | otro | Rondas spec | Rondas final |

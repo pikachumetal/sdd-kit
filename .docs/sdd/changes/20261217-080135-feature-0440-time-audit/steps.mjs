@@ -367,6 +367,44 @@ function stepSummaryRows(measured) {
   });
 }
 
+const CEREMONY_EXCLUDED = new Set(['task', 'sesión de revisión (hilo)']);
+
+function kindTotals(measured) {
+  const per = measured.map((m) => {
+    const steps = Object.values(m.families);
+    const sum = (key) => minutes(steps.reduce((t, s) => t + s[key], 0));
+    const ceremony = minutes(Object.entries(m.families).filter(([f]) => !CEREMONY_EXCLUDED.has(f)).reduce((t, [, s]) => t + s.agent + s.exec, 0));
+    return { agent: sum('agent'), exec: sum('exec'), wait: sum('wait'), idle: sum('idle'), task: minutes(m.families.task.agent + m.families.task.exec), ceremony, clock: minutes(m.clockMillis) };
+  });
+  const med = (key) => fmt(quantile(per.map((p) => p[key]), 0.5));
+  const share = (key) => fmt(quantile(per.map((p) => (100 * p[key]) / p.clock), 0.5));
+  return [
+    '## Reparto del reloj por feature (medianas por feature)', '',
+    '«Ceremonia» = minutos activos de todos los pasos menos las tasks y la espera del hilo a la sesión headless (que ya cuentan los pasos de la sesión).', '',
+    '| Medida | Minutos (mediana) | % del reloj (mediana) |', '| --- | --- | --- |',
+    `| Reloj | ${med('clock')} | 100 |`,
+    `| Modelo | ${med('agent')} | ${share('agent')} |`,
+    `| Herramientas | ${med('exec')} | ${share('exec')} |`,
+    `| Espera a una persona | ${med('wait')} | ${share('wait')} |`,
+    `| Inactivo (> 1 h) | ${med('idle')} | ${share('idle')} |`,
+    `| Activo en las tasks | ${med('task')} | ${share('task')} |`,
+    `| Activo en la ceremonia | ${med('ceremony')} | ${share('ceremony')} |`,
+    '',
+  ];
+}
+
+function stepShares(measured) {
+  const activeOf = (step) => minutes(step.agent + step.exec);
+  const sums = STEP_ORDER.map((f) => measured.reduce((t, m) => t + activeOf(m.families[f]), 0));
+  const total = sums.reduce((a, b) => a + b, 0);
+  return [
+    '## Peso de cada paso en el tiempo activo (suma de las features con transcript)', '',
+    '| Paso | Activo medio por feature (min) | % del activo total |', '| --- | --- | --- |',
+    ...STEP_ORDER.map((f, i) => `| ${f} | ${round1(sums[i] / measured.length)} | ${round1((100 * sums[i]) / total)} |`),
+    '',
+  ];
+}
+
 const SUMMARY_HEADER = ['| Paso | Con el paso / n | Activo mediana | Activo p90 | Modelo | Herramientas | Espera | Inactivo | Salida hilo (k tok.) | Subagentes (min) | Salida subagentes (k tok.) |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |'];
 
 function stepsReport(measured, misses) {
@@ -376,6 +414,7 @@ function stepsReport(measured, misses) {
     if (group.length === 0) continue;
     lines.push(`## Resumen por paso — ${version} (n = ${group.length})`, '', ...SUMMARY_HEADER, ...stepSummaryRows(group), '');
   }
+  lines.push(...kindTotals(measured), ...stepShares(measured));
   lines.push('## Por feature (minutos activos por paso: modelo + herramientas)', '', `| Feature | Versión | Reloj | ${STEP_ORDER.join(' | ')} | Rondas spec | Rondas final |`, `| ${Array(STEP_ORDER.length + 5).fill('---').join(' | ')} |`);
   for (const m of measured) lines.push(`| ${m.feature.id} | ${m.feature.version} | ${round1(minutes(m.clockMillis))} | ${STEP_ORDER.map((f) => round1(minutes(m.families[f].agent + m.families[f].exec))).join(' | ')} | ${m.rounds.spec} | ${m.rounds.final} |`);
   lines.push('', '## Reloj de `clockOf` frente al reloj de pared', '', 'El reloj de `clockOf` suma la duración de cada transcript; el de pared une los que se solapan. La diferencia es la sesión de revisión headless (`entrypoint: sdk-cli`), que corre mientras el hilo la espera.', '', '| Feature | Versión | Reloj clockOf | Reloj de pared | Sesión headless |', '| --- | --- | --- | --- | --- |');

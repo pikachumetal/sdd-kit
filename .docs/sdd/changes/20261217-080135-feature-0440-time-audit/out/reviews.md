@@ -20,4 +20,5 @@ Origen: `reviews.mjs`. Features: 145; con `review.md`: 46; con línea `Revisión
 | Revisión final sin hallazgos («No», «limpia») | 19 | 115 |
 | Críticos / Importantes / Menores contados en la línea | 9 / 87 / 51 | 23 |
 | Hallazgos arreglados en la pasada de fix (mediana, suma) | 7, 572 | 71 |
-| Re-revisión limpia / con hallazgos / sin re-revisión | 5 / 91 / 19 | 115 |
+| Re-revisión con hallazgos nuevos / limpia / pendientes o sin detalle / sin re-revisión | 31 / 21 / 44 / 19 | 115 |
+| Re-revisión con commits «sin revisar» tras ella | 23 | 96 |

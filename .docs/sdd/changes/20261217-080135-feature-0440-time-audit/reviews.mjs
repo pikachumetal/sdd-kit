@@ -58,8 +58,17 @@ export function finalReview(feature) {
     minor: countIn(final, /(\d+)\s*(?:menor|M\b)/i),
     clean: final !== null && /\bNo\b(?! se)|sin hallazgos|limpi/i.test(final) && !/con (arreglos|correcciones|hallazgos)/i.test(final),
     fixed: countIn(fix, /(\d+)\s*hallazgo/i),
-    rereview: rereview === null ? 'sin re-revisión' : /sin (fallos nuevos|hallazgos)|limpi|0 hallazgos|todos los hallazgos.*atendidos/i.test(rereview) ? 'limpia' : 'con hallazgos',
+    rereview: rereviewOutcome(rereview),
+    rereviewLine: rereview,
   };
+}
+
+// «sin roturas nuevas» o «sin nuevos» no son hallazgos nuevos: se quitan antes de buscar «nuevo» o «rotura».
+function rereviewOutcome(line) {
+  if (line === null) return 'sin re-revisión';
+  const affirmed = line.replace(/sin [^,;.()]*?(nuev\w*|rotur\w*)/gi, '');
+  if (/nuev|rotur/i.test(affirmed)) return 'hallazgos nuevos';
+  return /limpi|resuelt|cerrad|atendid|ADDRESSED|sin fallos|sin hallazgos/i.test(line) ? 'limpia' : 'pendientes o sin detalle';
 }
 
 function diffFiles(merge) {
@@ -162,7 +171,8 @@ function finalRows(recorded) {
     `| Revisión final sin hallazgos («No», «limpia») | ${finals.filter((f) => f.clean).length} | ${finals.length} |`,
     `| Críticos / Importantes / Menores contados en la línea | ${sum((f) => f.critical)} / ${sum((f) => f.important)} / ${sum((f) => f.minor)} | ${counted((f) => f.important ?? f.critical ?? f.minor)} |`,
     `| Hallazgos arreglados en la pasada de fix (mediana, suma) | ${quantile(fixed, 0.5) ?? '—'}, ${fixed.reduce((a, b) => a + b, 0)} | ${fixed.length} |`,
-    `| Re-revisión limpia / con hallazgos / sin re-revisión | ${['limpia', 'con hallazgos', 'sin re-revisión'].map((k) => finals.filter((f) => f.rereview === k).length).join(' / ')} | ${finals.length} |`,
+    `| Re-revisión con hallazgos nuevos / limpia / pendientes o sin detalle / sin re-revisión | ${['hallazgos nuevos', 'limpia', 'pendientes o sin detalle', 'sin re-revisión'].map((k) => finals.filter((f) => f.rereview === k).length).join(' / ')} | ${finals.length} |`,
+    `| Re-revisión con commits «sin revisar» tras ella | ${recorded.filter((p) => /sin revisar/i.test(p.final.rereviewLine ?? '')).length} | ${finals.filter((f) => f.rereview !== 'sin re-revisión').length} |`,
   ];
 }
 
