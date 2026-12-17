@@ -13,6 +13,7 @@ export const DM_CHANGES = `${DM}/.docs/sdd/changes`;
 const DM_WORKTREES = 'D:/code/.worktrees/document-manager';
 const INTEGRATION = 'dev';
 const SINCE = '20261202';
+const UNTIL = '20261217';
 const DISPATCH_LAG_MS = 120 * 1000;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
@@ -47,7 +48,7 @@ const readJson = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, 'ut
 
 export function sampleFeatures(kind = 'feature') {
   return readdirSync(DM_CHANGES)
-    .filter((name) => name >= SINCE && name.includes(`-${kind}-`))
+    .filter((name) => name >= SINCE && name < UNTIL && name.includes(`-${kind}-`))
     .map((folder) => {
       const timing = readJson(join(DM_CHANGES, folder, 'timing.json'));
       const id = folder.split('-')[3];
