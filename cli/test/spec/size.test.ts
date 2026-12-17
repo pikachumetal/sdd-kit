@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -81,6 +81,18 @@ describe('specSizeReport', () => {
     expect(specSizeReport(markdown).some((l) => l.includes('decisión'))).toBe(false);
   });
 
+  it('en el umbral (4875) no avisa; justo encima (4876) sí', () => {
+    expect(specSizeReport(header(4875))[0]).toBe('Tamaño: la spec tiene 4875 palabras, no pasa de 4875,5');
+    expect(specSizeReport(header(4876))[0]).toContain('Aviso: la spec tiene 4876 palabras');
+  });
+
+  it('una decisión en el umbral (65) no avisa; en 66 sí', () => {
+    const noAvisa = [header(100), [`## ${DECISIONS}`, decision(1, 65)].join('\n')].join('\n');
+    expect(specSizeReport(noAvisa).some((l) => l.includes('decisión del ✋'))).toBe(false);
+    const avisa = [header(100), [`## ${DECISIONS}`, decision(1, 66)].join('\n')].join('\n');
+    expect(specSizeReport(avisa)).toContain('Aviso: la 1.ª decisión del ✋ tiene 66 palabras; pasa de 65: una línea por decisión');
+  });
+
   it('una línea ## dentro de un fence (``` o ~~~) no abre sección', () => {
     const closed = [header(4900), '## A', '```', '## B', '```', '~~~', '## D', '~~~', '## C'].join('\n');
     const line = specSizeReport(closed)[0];
@@ -131,9 +143,23 @@ describe('planSizeReport', () => {
   it('un plan sin ninguna sección ## cuenta 0 palabras sin la cabecera', () => {
     expect(planSizeReport(header(400))).toEqual(['Tamaño: el plan tiene 0 palabras sin la cabecera, no pasa de 3210']);
   });
+
+  it('justo encima del umbral (3211) avisa', () => {
+    const over = [header(400), section('2. Tasks', 3211)].join('\n');
+    expect(planSizeReport(over)[0]).toContain('Aviso: el plan tiene 3211 palabras sin la cabecera');
+  });
 });
 
 describe('sdd spec size / sdd plan size (verbo)', () => {
+  const roots: string[] = [];
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+  function tempRoot(prefix: string): string {
+    const root = mkdtempSync(join(tmpdir(), prefix));
+    roots.push(root);
+    return root;
+  }
   async function sizeVerb(noun: string, ...args: string[]) {
     const io = memoryIo();
     const code = await run([noun, 'size', ...args], io);
@@ -141,25 +167,21 @@ describe('sdd spec size / sdd plan size (verbo)', () => {
   }
 
   it('sale con 0 y avisa sobre un fichero real', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'spec-size-'));
-    const file = join(root, 'spec.md');
+    const file = join(tempRoot('spec-size-'), 'spec.md');
     writeFileSync(file, header(4900));
     const result = await sizeVerb('spec', '--artifact', file);
     expect(result.code).toBe(0);
     expect(result.out[0]).toContain('Aviso: la spec tiene 4900 palabras');
-    rmSync(root, { recursive: true, force: true });
   });
 
   it('plan size avisa del cuerpo sin la cabecera y sale con 0', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'plan-size-'));
-    const file = join(root, 'plan.md');
+    const file = join(tempRoot('plan-size-'), 'plan.md');
     writeFileSync(file, [header(400), section('2. Tasks', 3300)].join('\n'));
     const result = await sizeVerb('plan', '--artifact', file);
     expect(result.code).toBe(0);
     expect(result.out).toEqual([
       'Aviso: el plan tiene 3300 palabras sin la cabecera; pasa del umbral medido de 3210: sus secciones más largas son «2. Tasks» (3300); recorta dentro de ellas',
     ]);
-    rmSync(root, { recursive: true, force: true });
   });
 
   it('un artefacto inexistente sale con 1; sin --artifact u opción desconocida, con 2', async () => {
@@ -167,10 +189,8 @@ describe('sdd spec size / sdd plan size (verbo)', () => {
     expect(missing.out).toEqual([`no existe el artefacto: ${join(tmpdir(), 'no-existe-spec.md')}`]);
     expect(missing.code).toBe(1);
     expect((await sizeVerb('plan')).code).toBe(2);
-    const root = mkdtempSync(join(tmpdir(), 'plan-size-'));
-    const file = join(root, 'plan.md');
+    const file = join(tempRoot('plan-size-'), 'plan.md');
     writeFileSync(file, header(400));
     expect((await sizeVerb('plan', '--artifact', file, '--nope')).code).toBe(2);
-    rmSync(root, { recursive: true, force: true });
   });
 });

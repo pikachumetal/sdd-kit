@@ -29,7 +29,8 @@ function fenceMarker(line: string): '`' | '~' | null {
   return null;
 }
 
-function parse(markdown: string): Parsed {
+// Trocea el markdown en secciones `## `, respetando los fences: un `## ` dentro de un fence es contenido.
+function splitSections(markdown: string): { name: string; lines: string[] }[] {
   const header: string[] = [];
   const sections: { name: string; lines: string[] }[] = [];
   let fence: '`' | '~' | null = null;
@@ -43,8 +44,13 @@ function parse(markdown: string): Parsed {
       (sections.at(-1)?.lines ?? header).push(line);
     }
   }
-  const measured = sections.map((section) => ({ name: section.name, words: countWords(section.lines.join('\n')) }));
-  const decisions = sections.find((section) => section.name === DECISIONS_NAME);
+  return sections;
+}
+
+function parse(markdown: string): Parsed {
+  const raw = splitSections(markdown);
+  const measured = raw.map((section) => ({ name: section.name, words: countWords(section.lines.join('\n')) }));
+  const decisions = raw.find((section) => section.name === DECISIONS_NAME);
   return {
     whole: countWords(markdown),
     body: measured.reduce((sum, section) => sum + section.words, 0),
@@ -98,7 +104,7 @@ function sizeLine(view: SizeView): string {
 function decisionLines(text: string | null): string[] {
   if (text === null) return [];
   return decisionItems(text).flatMap((words, index) =>
-    words > DECISION_MAX ? [`Aviso: la ${index + 1}.ª decisión del ✋ tiene ${words} palabras; pasa de 65: una línea por decisión`] : [],
+    words > DECISION_MAX ? [`Aviso: la ${index + 1}.ª decisión del ✋ tiene ${words} palabras; pasa de ${DECISION_MAX}: una línea por decisión`] : [],
   );
 }
 
@@ -110,10 +116,10 @@ export function specSizeReport(markdown: string): string[] {
 
 export function planSizeReport(markdown: string): string[] {
   const parsed = parse(markdown);
-  return [sizeLine({ subject: 'el plan', suffix: ' sin la cabecera', count: parsed.body, max: PLAN_MAX, label: '3210', sections: parsed.sections })];
+  return [sizeLine({ subject: 'el plan', suffix: ' sin la cabecera', count: parsed.body, max: PLAN_MAX, label: String(PLAN_MAX), sections: parsed.sections })];
 }
 
-// Lee el artefacto de --artifact; null (y aviso) si no existe. Lo comparten los dos verbos de tamaño.
+// Lo comparten los dos verbos de tamaño.
 export function readArtifact(args: VerbArgs, io: Io): string | null {
   const artifact = requiredOption(args, 'artifact');
   if (existsSync(artifact)) return readFileSync(artifact, 'utf8');
