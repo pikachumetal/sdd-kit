@@ -130,7 +130,7 @@ function featureId(folder: string): string {
 
 async function ensureWorktree(root: string, path: string, range: Range): Promise<void> {
   if (!(await needsWorktree(root, path, range))) return;
-  const added = await git(root, ['worktree', 'add', '--detach', path, range.head]);
+  const added = await git(root, ['worktree', 'add', '--quiet', '--detach', path, range.head]);
   if (added.code !== 0) throw new DomainError(`git worktree add: ${added.stderr.trim()}`);
 }
 
