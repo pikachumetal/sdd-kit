@@ -2,5 +2,5 @@
 
 | Task | Estado | Commit |
 | --- | --- | --- |
-| 1 — `orders.mjs`: órdenes por paso, repeticiones y gate | pendiente | — |
-| 2 — `research.md`: tablas por paso y candidatos | pendiente | — |
+| 1 — `orders.mjs`: órdenes por paso, repeticiones y gate | hecha | `dd9b44d` |
+| 2 — `research.md`: tablas por paso y candidatos | hecha | (este commit) |
