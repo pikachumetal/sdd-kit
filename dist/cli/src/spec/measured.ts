@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { isAbsolute, join, relative } from 'node:path';
 import { MIN_LITERAL, RETIRED_HEADING, fileTokens, isNamed, retiredRows, sectionLines, sectionTable, splitCells } from './retired.ts';
 
 const PROVENANCE_HEADING = '## Procedencia de las reglas';
@@ -27,6 +27,8 @@ interface Touched {
   literals: string[];
 }
 
+type ReadText = (path: string) => string | null;
+
 interface ProvenanceRow {
   rule: string;
   origin: string;
@@ -48,14 +50,29 @@ function scopeEntraLines(specLines: string[]): string[] {
   return bullets.filter((line) => ENTRA_PREFIXES.some((prefix) => line.startsWith(prefix)));
 }
 
-function scopeSignal(specLines: string[], skillExists: (name: string) => boolean): Touched {
+const quotedTokens = (text: string) => [...text.matchAll(/`[^`]+`/g)].flatMap((match) => fileTokens(match[0])).map(slashed);
+const lineLiterals = (line: string) =>
+  [...line.matchAll(/«([^«»]+)»/g)].map((match) => normalize(match[1])).filter((literal) => literal.length >= MIN_LITERAL);
+
+// Lo que nombra el párrafo que la línea reescribe: una regla de otra batería puede vivir en ese texto (patch 0436).
+function rewrittenParagraphTokens(line: string, readText: ReadText): string[] {
+  const literals = lineLiterals(line);
+  if (!literals.length) return [];
+  return quotedTokens(line)
+    .filter(isPath)
+    .flatMap((path) => (readText(path) ?? '').split(/\r?\n[ \t]*\r?\n/))
+    .filter((paragraph) => literals.some((literal) => normalize(paragraph).includes(literal)))
+    .flatMap(quotedTokens);
+}
+
+function scopeSignal(specLines: string[], skillExists: (name: string) => boolean, readText: ReadText): Touched {
   const lines = scopeEntraLines(specLines);
-  const quoted = lines.flatMap((line) => [...line.matchAll(/`[^`]+`/g)].flatMap((match) => fileTokens(match[0]))).map(slashed);
-  const literals = lines.flatMap((line) => [...line.matchAll(/«([^«»]+)»/g)].map((match) => normalize(match[1])));
+  const quoted = lines.flatMap(quotedTokens);
+  const named = [...quoted, ...lines.flatMap((line) => rewrittenParagraphTokens(line, readText))];
   return {
     paths: quoted.filter(isPath),
-    skills: quoted.filter((token) => !isPath(token) && SKILL_NAME.test(token) && skillExists(token)),
-    literals: literals.filter((literal) => literal.length >= MIN_LITERAL),
+    skills: named.filter((token) => !isPath(token) && SKILL_NAME.test(token) && skillExists(token)),
+    literals: lines.flatMap(lineLiterals),
   };
 }
 
@@ -64,10 +81,10 @@ function oneEntryPerFile(paths: string[]): string[] {
   return unique.filter((path) => path.includes('/') || !unique.some((other) => other.endsWith(`/${path}`)));
 }
 
-function touchedBy(specLines: string[], skillExists: (name: string) => boolean): Touched | null {
+function touchedBy(specLines: string[], skillExists: (name: string) => boolean, readText: ReadText): Touched | null {
   const rows = retiredRows(specLines);
   if (!rows) return null;
-  const scope = scopeSignal(specLines, skillExists);
+  const scope = scopeSignal(specLines, skillExists, readText);
   const paths = oneEntryPerFile([...rows.flatMap((row) => row.tokens.map(slashed)), ...scope.paths]);
   const skills = [...new Set([...paths.flatMap((path) => SKILL_SEGMENT.exec(path)?.[1] ?? []), ...scope.skills])];
   return { paths, skills, literals: [...rows.flatMap((row) => row.literals.map(normalize)), ...scope.literals] };
@@ -98,8 +115,9 @@ export function measuredCandidates(
   specLines: string[],
   batteries: Battery[],
   skillExists: (name: string) => boolean = (name) => batteries.some((battery) => battery.skill === name),
+  readText: ReadText = () => null,
 ): MeasuredResult | null {
-  const touched = touchedBy(specLines, skillExists);
+  const touched = touchedBy(specLines, skillExists, readText);
   if (!touched) return null;
   const lines = [...batteries]
     .sort((a, b) => a.skill.localeCompare(b.skill))
@@ -122,6 +140,11 @@ function readBatteries(projectRoot: string): Battery[] {
 
 export function listMeasured(specPath: string, projectRoot: string): MeasuredResult {
   const skillExists = (name: string) => [join(projectRoot, 'skills', name), join(projectRoot, BATTERIES_FOLDER, name)].some((path) => existsSync(path));
-  const result = measuredCandidates(readFileSync(specPath, 'utf8').split('\n'), readBatteries(projectRoot), skillExists);
+  const readText = (path: string) => {
+    const file = join(projectRoot, path);
+    const inside = !isAbsolute(path) && !relative(projectRoot, file).startsWith('..');
+    return inside && existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : null;
+  };
+  const result = measuredCandidates(readFileSync(specPath, 'utf8').split('\n'), readBatteries(projectRoot), skillExists, readText);
   return result ?? { lines: [`${specPath}: falta la sección «${RETIRED_HEADING}»`], code: 1 };
 }
