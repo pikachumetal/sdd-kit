@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { measuredCandidates, type Battery } from '../../src/spec/measured.ts';
 import { runSdd } from '../capability/helpers.ts';
 
@@ -208,6 +208,56 @@ describe('sdd spec measured', () => {
     expect(await listing()).toMatchObject({ code: 0, lines: ['sin reglas medidas candidatas'] });
     mkdirSync(join(root, 'skills/sdd-validate'), { recursive: true });
     expect(await listing()).toMatchObject({ code: 0, lines: ['sdd-verify · mp1 · «Política de modelos: confirma antes de los ejes de sdd-validate»'] });
+  });
+
+  describe('the paragraph a Scope Entra line rewrites', () => {
+    const GRILLING = battery(
+      'sdd-grilling',
+      '| Descubrimiento abierto, sin recomendación, hipótesis ni menú | RED R5 4 de 4 | g2, g5 |',
+      '| Una decisión por turno | RED R1 | g1 |',
+    );
+    const OTHER = battery('sdd-other', '| Regla de otra skill | feature 0001 | o1 |');
+    mkdirSync(join(root, 'tests/batteries/sdd-grilling'), { recursive: true });
+    mkdirSync(join(root, 'tests/batteries/sdd-other'), { recursive: true });
+    mkdirSync(join(root, 'skills/sdd-spec-writing'), { recursive: true });
+    writeFileSync(join(root, 'tests/batteries/sdd-grilling/battery.md'), GRILLING.lines.join('\n'));
+    writeFileSync(join(root, 'tests/batteries/sdd-other/battery.md'), OTHER.lines.join('\n'));
+    writeFileSync(
+      join(root, 'skills/sdd-spec-writing/SKILL.md'),
+      [
+        '# sdd-spec-writing',
+        '',
+        '**Get them describing.** While the reason is unknown, keep every question open.',
+        "How each question is asked are `sdd-grilling`'s rules.",
+        '',
+        '**Show, don\'t tell.** How to show the rest is `sdd-other`\'s rule.',
+      ].join('\n'),
+    );
+    const listing = async (entra: string) => {
+      const scoped = join(root, 'paragraph.md');
+      writeFileSync(scoped, ['# Spec', '', '## Scope', '', entra, '', ...spec(PLACEHOLDER)].join('\n'));
+      return runSdd(['spec', 'measured', '--artifact', scoped, '--project-root', root]);
+    };
+
+    it('lists the batteries of the skills the paragraph names, and not those of other paragraphs', async () => {
+      const outcome = await listing('- Entra: `skills/sdd-spec-writing/SKILL.md`, el párrafo «Get them describing» reescrito');
+      expect(outcome).toMatchObject({
+        code: 0,
+        lines: ['sdd-grilling · g1 · «Una decisión por turno»', 'sdd-grilling · g2, g5 · «Descubrimiento abierto, sin recomendación, hipótesis ni menú»'],
+      });
+    });
+
+    it('does not read the file without a «» literal', async () => {
+      const outcome = await listing('- Entra: `skills/sdd-spec-writing/SKILL.md` reescrito');
+      expect(outcome).toMatchObject({ code: 0, lines: ['sin reglas medidas candidatas'] });
+    });
+
+    it('does not read a file outside the project root', async () => {
+      writeFileSync(join(root, '..', `${basename(root)}-outside.md`), "Get them describing: `sdd-grilling`'s rules.");
+      const outcome = await listing(`- Entra: \`../${basename(root)}-outside.md\`, «Get them describing»`);
+      rmSync(join(root, '..', `${basename(root)}-outside.md`));
+      expect(outcome).toMatchObject({ code: 0, lines: ['sin reglas medidas candidatas'] });
+    });
   });
 
   it('exits 1 without the section', async () => {
