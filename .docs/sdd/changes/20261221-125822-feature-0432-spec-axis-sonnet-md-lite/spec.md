@@ -58,7 +58,7 @@ Hoy el eje Spec de la revisión final va siempre en opus+high. En la 0411, una l
 
 ## Scope
 
-- Entra: el A/B (4 lites × 2 modelos) y su tabla en el walkthrough.
+- Entra: el A/B (4 lites × 2 modelos, salvo las que ya no pueden cambiar el veredicto) y su tabla en el walkthrough.
 - Entra, si el A/B lo sostiene: el predicado en `cli/src/review/` con su unitario, la celda de modelo del eje Spec en `skills/sdd-verify/SKILL.md`, la línea `Revisión final:` de `skills/sdd-verify/references/closing-the-review.md`, la frase de Art. IV de la constitution, la ADR que completa la 0015, el delta de `cli`, el escenario `f1l` con su RED y GREEN, y el control `f1`.
 - No entra: el eje Código, el eje Arquitectura, la re-revisión, la previsión de coste de la revisión final en la spec (la otra propuesta del ticket de la 0411, §1) y las lites sin revisión final registrada.
 
@@ -170,6 +170,8 @@ Si el RED ya despacha `sonnet` 2/2, la celda se cambia igual, por coherencia con
 | Suma | 8 despachos + 6 sujetos | ~22,6 |
 
 ## Enmiendas
+
+- 2026-12-21 — el A/B para cuando el veredicto ya no puede cambiar: la 0444 no se despacha — tras la 0395 (sonnet no cubre los 2 Important de opus) el resultado es «no sostiene» con cualquier resultado de la 0444; ahorra ~4 $ — aprobada: «1» (opción «Apruebo la enmienda»)
 
 ## Aprobaciones
 
