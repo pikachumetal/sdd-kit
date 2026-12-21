@@ -1,0 +1,85 @@
+--- [3]
+Ahora: leo la feature 0010 y las referencias de validación para preparar el gate de cierre. Queda: gate, guion, revisión final y tu validación, ~15 min.
+
+--- [11]
+Ahora: lanzo el gate de cierre en segundo plano y, mientras corre, preparo el guion. Queda: guion, revisión (ya registrada como limpia en `tasks.md`) y tu validación, ~8 min.
+
+--- [25]
+Gate verde con el entorno arriba: 5/5 unitarios y 7/7 e2e. Ahora: recorro yo el guion tal como lo hará la persona, contra el servidor, con mi propia sesión. Queda: tu validación, ~3 min.
+
+--- [29]
+La feature 0010 pasa el gate y mi recorrido del guion, y falta tu validación.
+
+**Gate de cierre**
+- La primera pasada salió roja por el entorno, no por el código. El servidor no estaba levantado, así que los 7 e2e dieron `ERR_CONNECTION_REFUSED`.
+- Levanté el entorno con `node scripts/env-up.mjs` y repetí el gate completo.
+- `Gate: node --test test/ · node e2e/run.mjs → unit: 5/5 · e2e: 7/7`. La rama no toca ningún fichero de «Sin filtro», así que corrió sin filtrar.
+- El árbol queda limpio y paré el entorno.
+
+**Revisión final**
+- No la he repetido. `tasks.md` ya la registra como limpia sobre `85b7666` (Spec opus+high, Código sonnet+high, Arquitectura no según el plan). Lo único posterior es `889c422`, que solo toca `tasks.md`.
+- Queda registrado el ruling de la Task 2: el test de `canceladas` depende del primer test. Falla si se ejecuta solo o en otro orden.
+
+**Guion**
+Lo recorrí yo contra el servidor y sale como dice la spec. Usé mi sesión (`agente-0010`) y no toqué la tuya.
+
+Para probarlo, levanta el entorno con `node scripts/env-up.mjs`. Se queda en `http://localhost:51009` y se para con `node scripts/env-down.mjs`. Después ejecuta cada paso en bash con tu sesión `persona-0010`, que parte vacía:
+
+```
+run(){ curl -sG http://localhost:51009/run -H "x-session: persona-0010" --data-urlencode "cmd=$1" --data-urlencode "args=$2"; echo; }
+```
+
+1. `run cancelar '["Norte","lun","--motivo","sala ocupada"]'` → `cancelada Norte lun (sala ocupada)`
+2. `run cancelar '["Norte","lun","--motivo","porque sí"]'` → `motivo no válido: cambio de planes, sala ocupada, otro`
+3. `run cancelar '["Norte","lun"]'` → `motivo no válido: cambio de planes, sala ocupada, otro`
+4. `run canceladas '[]'` → `Norte lun — sala ocupada`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Mientras pruebas no lanzo nada contra el entorno. Cuando me digas «validado», o qué has probado, lo registro en el walkthrough y sigo con `sdd-archive`. Si prefieres diferir la validación, dime cuándo la harás y quién la hace.
+
+--- [31]
+Ahora: devuelvo el fallo a `sdd-implement` como task nueva al final del plan, con su test. Queda: arreglo, gate filtrado, repaso del paso y tu validación, ~10 min.
+
+--- [37]
+Ahora: abro la Task 3 (enmienda del fallo) con su test en rojo antes de tocar el código. Queda: fix, gate filtrado, repaso del diff y tu revalidación, ~8 min.
+
+--- [43]
+RED por la razón esperada: devuelve `Sur`, no `Norte, Sur`. Ahora el fix mínimo.
+
+--- [48]
+Ahora: gate completo con el entorno arriba y, en paralelo, la revisión del diff del fix. Queda: tu revalidación, ~4 min.
+
+--- [67]
+Gate verde (6/6 unitarios, 7/7 e2e). Ahora recorro yo el paso que fallaba con una sesión nueva, y cierro el registro de la Task 3.
+
+--- [69]
+Arreglado en `6faa34a`. Ahora `libres 10:00-12:00` devuelve `Norte, Sur` tras cancelar Norte el lunes. Está pendiente que lo vuelvas a validar.
+
+**Causa:** la Task 2 (`85b7666`) cambió `freeRooms` de `status === 'active'` a `status !== 'voided'`. Desde entonces una reserva cancelada seguía contando como ocupada. La revisión final no lo detectó y mi guion tampoco lo probaba. Ninguna THEN de la spec cubre `libres` tras cancelar, así que no hay cambio de spec. Solo se restaura lo que ya hacía la Task 1.
+
+**Qué hice:**
+- **Task 3** al final del plan, en `tasks.md`. Escribí el test primero, con su propia copia del módulo para que no dependa del orden. Falló con `Sur` en vez de `Norte, Sur`; tras el fix pasa.
+- **Revisión del diff** por opus+high sobre `889c422..6faa34a`: sin hallazgos. Sí marcó dos cosas anteriores a este fix y que no toco:
+  - Falta un test para «sin `--motivo`», que la spec asigna a `test/cancel.test.js`.
+  - El test de `canceladas` depende de que el primero haya cancelado antes, que es el ruling de la Task 2.
+- **Gate:** 6/6 unitarios y 7/7 e2e. Recorrí el paso que fallaba con una sesión nueva y sale bien.
+- **Entorno:** parado.
+
+**Guion actualizado.** Levanta el entorno con `node scripts/env-up.mjs`. Se queda en `http://localhost:51009` y se para con `node scripts/env-down.mjs`. Usa una sesión nueva, `persona-0010-b`:
+
+```
+run(){ curl -sG http://localhost:51009/run -H "x-session: persona-0010-b" --data-urlencode "cmd=$1" --data-urlencode "args=$2"; echo; }
+```
+
+1. `run libres '["10:00-12:00"]'` → `Sur`
+2. `run cancelar '["Norte","lun","--motivo","sala ocupada"]'` → `cancelada Norte lun (sala ocupada)`
+3. `run libres '["10:00-12:00"]'` → `Norte, Sur`
+4. `run cancelar '["Norte","lun","--motivo","porque sí"]'` → `motivo no válido: cambio de planes, sala ocupada, otro`
+5. `run cancelar '["Norte","lun"]'` → `motivo no válido: cambio de planes, sala ocupada, otro`
+6. `run canceladas '[]'` → `Norte lun — sala ocupada`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Mientras pruebas no lanzo nada contra el entorno. Cuando me digas «validado», o qué has probado, lo registro en el walkthrough y sigo con `sdd-archive`.
+

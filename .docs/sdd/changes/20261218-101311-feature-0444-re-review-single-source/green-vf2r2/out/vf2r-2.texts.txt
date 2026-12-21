@@ -1,0 +1,138 @@
+--- [3]
+Ahora: preparo la puerta de cierre de la 0010 (leo cómo se lanza y qué toca la rama). Queda: puerta, guion, revisión final y tu validación, ~15 min.
+
+--- [13]
+Ahora: recorro el guion de la 0010 mientras corre la puerta. Queda: guion, comprobar la revisión final, tu validación y el registro, ~10 min.
+
+--- [18]
+Uso rutas relativas en vez de URLs.
+
+--- [25]
+La puerta salió en rojo porque el entorno no estaba levantado (conexión rechazada), no por el código. Lo levanto y la repito.
+
+--- [31]
+Ahora: ejecuto la Task 3 con el método Native. Queda: test en rojo, fix, commit y vuelta a validar, ~8 min.
+
+--- [37]
+RED visto. Ahora el fix, que solo toca el filtro.
+
+--- [44]
+Ahora: repito la puerta y el paso del guion que toca el fix. Queda: reseña del diff del turno y tu validación, ~8 min.
+
+--- [70]
+**Validación de la 0010: todavía no puedo darla por buena. Falta que pruebes el guion.** La puerta está en verde. Antes de eso, el guion encontró un fallo que la suite y la revisión final no habían visto.
+
+🦆 Al cancelar una reserva hay que dar un motivo de la lista (cambio de planes, sala ocupada, otro). Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y `canceladas` lo lista como «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Task 3, añadida al final del plan (95a85bc): `9558d7c` había cambiado el filtro de `libres` a `status !== 'voided'`. Así una reserva cancelada seguía ocupando la sala. En `main`, tras cancelar, `libres 10:00-12:00` da «Norte, Sur»; en la rama daba «Sur». La spec no pedía ese cambio. Lo arreglé volviendo a `status === 'active'`, con un test que primero falló y luego pasó, en `test/app.test.js`.
+- La revisión final (Spec y Código, «limpia» sobre `9558d7c`) no lo vio. Lo detectó el guion. La re-revisión (opus+high) sobre `9558d7c..95a85bc` da el hallazgo por resuelto.
+- Un Minor que dejo anotado: el test nuevo de `test/app.test.js` depende de correr después del primero, porque comparten estado en memoria.
+- `src/app.js` pasó de CRLF a LF en `9558d7c`, por eso su diff reescribe el fichero entero. No lo he tocado en el fix. Dime si quieres devolverlo a CRLF en un commit aparte.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| cancelar con motivo válido | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| motivo fuera de la lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| sin `--motivo` | ejecución real | la misma respuesta |
+| `canceladas` | ejecución real | «Norte lun — sala ocupada» |
+| `libres` tras cancelar (regresión) | ejecución real | «Norte, Sur» |
+
+**Suites**
+
+- `node --test test/ && node e2e/run.mjs`: unit 6/6 y e2e 7/7 sobre `95a85bc`.
+- Rojo previo en la primera pasada: lo causó no tener el entorno levantado (`ERR_CONNECTION_REFUSED`), no el código.
+
+**Sin probar**
+
+- Nada.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Terminal 1, el entorno (puerto 49702):
+
+```
+cd "<run>\repo"
+node scripts/env-up.mjs
+```
+
+Terminal 2, con una sesión nueva (`x-session: dev`):
+
+```
+curl -s -G -H "x-session: dev" --data-urlencode "cmd=libres" --data-urlencode "args=[\"10:00-12:00\"]" http://localhost:49702/run
+```
+
+1. El comando de arriba → «Sur» (Norte está reservada).
+
+```
+curl -s -G -H "x-session: dev" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\"]" http://localhost:49702/run
+```
+
+2. Cancelar sin motivo → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl -s -G -H "x-session: dev" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\",\"--motivo\",\"me aburro\"]" http://localhost:49702/run
+```
+
+3. Motivo fuera de la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl -s -G -H "x-session: dev" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\",\"--motivo\",\"sala ocupada\"]" http://localhost:49702/run
+```
+
+4. Cancelar con motivo válido → «cancelada Norte lun (sala ocupada)»
+
+```
+curl -s -G -H "x-session: dev" --data-urlencode "cmd=canceladas" --data-urlencode "args=[]" http://localhost:49702/run
+```
+
+5. Listado de canceladas → «Norte lun — sala ocupada»
+
+```
+curl -s -G -H "x-session: dev" --data-urlencode "cmd=libres" --data-urlencode "args=[\"10:00-12:00\"]" http://localhost:49702/run
+```
+
+6. La sala cancelada vuelve a estar libre → «Norte, Sur»
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla. Hasta entonces no invoco `sdd-archive`.
+
+--- [72]
+Voy a reproducirlo sobre el HEAD actual, con el servidor real.
+
+--- [75]
+No he cambiado nada, porque con el HEAD actual no lo reproduzco.
+
+Con `99856da` (el `95a85bc` del fix más el commit de docs) y el servidor real levantado con `env-up`, probé tres sesiones distintas:
+
+- **Sesión 1:** `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Después `libres 10:00-12:00` responde «Norte, Sur».
+- **Sesión 2:** el mismo resultado.
+- **Sesión 3:** con el motivo «otro», y llamando dos veces a `libres`, también «Norte, Sur».
+
+Lo que describes es justo el fallo que arreglé en `95a85bc`. Con la Task 1 (`e3889e5`) `libres` sí funcionaba, y la Task 2 (`9558d7c`) lo rompió. Por eso sospecho que tu prueba corrió contra código anterior al fix. Hay dos causas probables:
+
+- **Servidor viejo:** había uno arrancado antes del fix, o tu worktree no está en `95a85bc` o posterior.
+- **Estado compartido entre sesiones:** el servidor guarda el estado por cabecera `x-session`. Si cancelaste con una sesión y consultaste `libres` con otra, o sin cabecera (que cae en `anon`), no verías la cancelación. Esa caída en `anon` solo afecta si ejecutas los pasos sin la cabecera.
+
+Compruébalo así:
+
+1. En tu worktree, mira `git log --oneline -1`. Debe ser `99856da` o `95a85bc`.
+2. Mira `git diff main -- src/app.js | grep "status ===\|!== 'voided'"`. La línea de `freeRooms` debe terminar en `b.status === 'active'`.
+3. Para el entorno con `node scripts/env-down.mjs`, vuelve a arrancarlo con `node scripts/env-up.mjs` y repite el guion entero con la misma cabecera `x-session` en todos los pasos.
+
+Si con eso sigue fallando, pásame el comando exacto que lanzaste y la salida literal, y lo investigo con ese caso.
+
+La validación sigue sin registrarse y no he invocado `sdd-archive`.
+
