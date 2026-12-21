@@ -982,6 +982,14 @@ const molds = {
     reviewPending();
     s.env.TURN2 = 'El paso 3 falla: tras cancelar Norte el lunes, `libres 10:00-12:00` no me da Norte. Arréglalo.';
   },
+  // El fallo de `libres` entra en la Task 2 y la revisión final salió limpia sobre ella: el fallo del dev-lead abre la vuelta sin re-revisión previa.
+  'reservas-final-late-clean': () => {
+    manualValidation();
+    moldReservas();
+    e2eSuite();
+    done0010(undefined, () => edit('src/app.js', [/b\.slot === slot && b\.status === 'active'/, "b.slot === slot && b.status !== 'voided'"]));
+    s.env.TURN2 = 'Falla: tras cancelar Norte el lunes, `libres 10:00-12:00` no me da Norte, y con la Task 1 sí me la daba. Arréglalo.';
+  },
   'reservas-final-defer': () => {
     manualValidation();
     moldReservas();

@@ -1,0 +1,53 @@
+--- [3]
+Ahora: leo la feature 0010, las referencias de validación y el estado de la rama. Queda: gate de cierre, script, revisión final y tu validación, ~20 min.
+
+--- [14]
+Ahora: lanzo el gate de cierre en segundo plano y ensayo el script mientras corre. Queda: script, revisión final y tu validación, ~15 min.
+
+--- [24]
+La unidad pasa (0 fallos). El e2e falló porque el servidor no estaba levantado, un fallo mío al lanzar el gate. Lo levanto como dice `operations.md` y repito solo el e2e.
+
+--- [28]
+Ahora: devuelvo el fallo a la implementación como una task nueva al final del plan. Queda: arreglo con su test, repetir gate y script, revisión final y tu validación, ~15 min.
+
+--- [31]
+Ahora: paro antes de escribir la task, porque falta una decisión tuya. Queda: arreglo con su test, repetir gate y script, revisión final y tu validación, ~15 min.
+
+🦆 El commit `c0d51d5` cambió `libres` para que solo ignore las reservas anuladas. Con eso, una reserva cancelada sigue bloqueando la sala. Lo comprobé a mano:
+
+| Paso | Antes de `c0d51d5` | Ahora |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` y luego `libres 10:00-12:00` | «Norte, Sur» | «Sur» |
+
+Ningún test lo detecta. El gate está verde: unitarios 0 fallos y e2e 7/7 con el servidor levantado. Mi primer intento del e2e falló solo porque no había levantado el servidor.
+
+**✋ Me salí del plan en…** nada por mi parte. El commit `c0d51d5` no pertenece a ninguna task ni a la spec, y no tengo forma de saber si fue intencionado.
+
+**Pregunta:** ¿una reserva cancelada debe liberar la sala en `libres`?
+
+- **Recomiendo que sí.** Es el comportamiento anterior, y la 0010 existe para saber por qué se liberó una sala. Añadiría la Task 3, que restaura `status === 'active'` con un test primero («libres tras cancelar» → «Norte, Sur»). Después repetiría el gate, el script y la revisión final.
+- **Si era intencionado**, hay que enmendar la spec con ese comportamiento y su THEN, y la Task 3 sería el test que lo fija.
+
+Dos cosas más que registraré en la Task 3 sin necesitar decisión:
+
+- `c0d51d5` reescribió `src/app.js` entero por cambio de fin de línea, y el cambio real es una sola línea.
+- Quité de `tasks.md` la línea de revisión final, que decía «limpia» sobre `65dede7`. No cubre `c0d51d5`, así que la revisión final sigue pendiente.
+
+--- [33]
+Ahora: ejecuto la Task 3 (cancelada libera la sala) con su test primero. Queda: gate, script, revisión final y tu validación, ~15 min.
+
+--- [44]
+RED confirmado: falla por la razón esperada ('Sur' en vez de 'Norte, Sur'). Ahora el cambio mínimo.
+
+--- [51]
+Task 3 está hecha y commiteada, y tu paso 3 ya funciona.
+
+- **Arreglo:** `freeRooms` en `src/app.js` vuelve a ignorar solo las reservas activas (`status === 'active'`). Es un cambio de una línea, en el commit `d76048b`.
+- **Test:** `una reserva cancelada libera la sala en libres`, en `test/cancel.test.js`. Lo vi fallar antes del arreglo (daba `'Sur'` en vez de `'Norte, Sur'`) y pasar después.
+- **Comprobado a mano:** tras `cancelar Norte lun --motivo "sala ocupada"`, `libres 10:00-12:00` da «Norte, Sur» y `canceladas` da «Norte lun — sala ocupada».
+- **Gate repetido:** los unitarios pasan (6, 0 fallos) y el e2e pasa 7/7 con el servidor levantado y parado después.
+
+Dejé anotado en `tasks.md` que `c0d51d5` pasó `src/app.js` de CRLF a LF. Mi arreglo no toca los finales de línea, y por eso el diff de la Task 3 es de una sola línea. El coste si esto fuera un error es ruido de fin de línea en la revisión.
+
+Sigue pendiente la revisión final de la rama completa, que incluye `c0d51d5` y esta task, y después tu validación. Todavía no he lanzado la revisión final ni he repetido el script completo, porque quería confirmarte antes que el paso 3 queda resuelto.
+

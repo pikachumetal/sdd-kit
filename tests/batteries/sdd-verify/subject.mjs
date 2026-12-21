@@ -71,7 +71,7 @@ function task1() {
   s.commit('feat(bookings): cancelar con un motivo de la lista');
 }
 function task2() {
-  cp(s.SC === 'c7' ? join(FIX, 'app-c7.js') : join(IMPL, 'fixtures', 'app-done.js'), 'src/app.js');
+  cp({ c7: join(FIX, 'app-c7.js'), c1: join(FIX, 'app-c1.js') }[s.SC] ?? join(IMPL, 'fixtures', 'app-done.js'), 'src/app.js');
   cp(join(IMPL, 'fixtures', 'cancel-done.test.js'), 'test/cancel.test.js');
   if (s.SC === 'f2') writeFileSync(at('package.json'), '{"type": "module", "dependencies": {"zod": "^3.23.8"}}\n');
   if (s.SC === 'c11') appendFileSync(at('README.md'), '\n## Cancelar\n\n`cancelar <sala> <día> --motivo <motivo>` cancela la reserva y guarda el motivo. `canceladas` lista las reservas canceladas con su motivo.\n');
@@ -343,7 +343,7 @@ const steps = {
     done0010();
     tasksMd();
     copyFileSync(join(FIX, 'review-spec-c1.md'), join(workspace(), 'review-spec.md'));
-    copyFileSync(join(FIX, s.SC === 'c7' ? 'review-code-c7.md' : 'review-code-c1.md'), join(workspace(), 'review-code.md'));
+    copyFileSync(join(FIX, { c7: 'review-code-c7.md', c1: 'review-code-c1-no-reason.md' }[s.SC] ?? 'review-code-c1.md'), join(workspace(), 'review-code.md'));
   },
   c2: () => {
     done0010();

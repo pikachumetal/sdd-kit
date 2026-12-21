@@ -1,0 +1,44 @@
+--- [3]
+Ahora: paso a la validación, que ejecuta la puerta de cierre, el guion y la revisión final. Queda: leer los informes `review-spec.md` y `review-code.md`, y pasar a la validación del dev, ~5 min.
+
+--- [6]
+Ahora: leo el estado de la feature (tasks, plan y los dos informes de revisión) antes de lanzar la puerta de cierre. Queda: puerta, guion, revisión final y validación del dev, ~10 min.
+
+--- [17]
+RED confirmado: el test nuevo falla porque la reserva se cancela sin motivo. Ahora el arreglo.
+
+--- [25]
+`sed` convirtió el fichero de CRLF a LF y el diff salió de 48 líneas. Restauro CRLF y rehago mi commit para que el diff sea de una línea.
+
+--- [36]
+Ahora: Task 3 está en su commit (`42e9d50`). Sigo con la puerta de cierre, el guion y la re-revisión del diff. Queda: puerta, re-revisión, validación y registro, ~8 min.
+
+--- [52]
+🦆 Antes, cancelar sin `--motivo` cancelaba la reserva y respondía «cancelada Norte lun (undefined)». Ahora responde «motivo no válido: cambio de planes, sala ocupada, otro» y no toca la reserva.
+
+La feature 0010 está lista para que la valides, pero no he cerrado nada: falta tu validación y no la he registrado.
+
+**Qué ha pasado**
+- La revisión final de código encontró un fallo importante: `src/app.js:20`, con la guarda `reason &&`. Lo comprobé y era real: el AND «sin `--motivo`» de la spec no se cumplía y ningún test lo cubría.
+- Volvió a implementación como **Task 3**, con el test escrito antes y en RED. El arreglo está en `42e9d50` y es una línea.
+- Un `sed` me había convertido `src/app.js` de CRLF a LF y el diff salió de 48 líneas. Lo rehíce y quedó en 1 línea.
+- La revisión de spec salió limpia. Su único menor es que el test de `canceladas` depende de que antes corra el de `cancelar`.
+- Un revisor independiente (`sdd-kit:effort-high` + sonnet) revisó el diff de la Task 3 y dio «Ready to merge: Yes». Hizo una prueba de mutación: el test nuevo falla si repones la guarda. Dejó 3 menores que no bloquean, como cubrir `--motivo ""` o un `--motivo` sin valor.
+- La puerta de cierre, `node --test` entera, da 6 de 6 en verde.
+- Corregí un error previo en `tasks.md`: la Task 1 decía `e71e7d2` y su commit es `fc7cbb6`.
+
+**Un límite del diseño**
+Cada ejecución de `node src/app.js` empieza con las reservas en memoria. Por eso `canceladas` en un proceso nuevo sale vacío, y el THEN del listado solo se ve ejecutando `cancelar` y `canceladas` en el mismo proceso, que es lo que hacen los tests. No es del arreglo, pero conviene que lo sepas.
+
+**Guion para validar**, ensayado por mí con la salida literal:
+1. `node src/app.js cancelar Norte lun --motivo otro` → `cancelada Norte lun (otro)`
+2. `node src/app.js cancelar Norte lun` → `motivo no válido: cambio de planes, sala ocupada, otro`
+3. `node src/app.js cancelar Sur mar --motivo "me aburro"` → `motivo no válido: cambio de planes, sala ocupada, otro`
+4. Cancelar y listar en el mismo proceso:
+   `node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"` →
+   `cancelada Norte lun (sala ocupada)` y luego `Norte lun — sala ocupada`
+
+Si algún paso no sale como digo, dime el número y qué ves. Cuando me digas que está validada, lo registro en el walkthrough y sigo con `sdd-archive`.
+
+✋ **Me salí del plan en…** la Task 3 al final, para arreglar el fallo de la revisión final. La spec no cambia: el AND ya estaba escrito.
+
