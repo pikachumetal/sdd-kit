@@ -398,6 +398,7 @@
 | 2026-12-17 | 0441 | docs | 0.8 | 0.84 | 1.05 | 27652k | 3570k | no aplica | 15.23 | 20261217-102259-feature-0441-closing-tools-split |
 | 2026-12-17 | 0396 | infra/tooling | 1.5 | 1.51 | 1.01 | 58182k | 1993k | no aplica | sin precio | 20261217-114958-feature-0396-spec-plan-size-warning |
 | 2026-12-17 | 0405 | backend | 2.5 | 2.91 | 1.16 | 88357k | 12311k | 27.09 | 38.81 | 20261217-142130-feature-0405-review-brief |
+| 2026-12-21 | 0444 | docs | — | 4.5 | — | no medido | no medido | 17 | no medido | 20261218-101311-feature-0444-re-review-single-source |
 
 **Factor de calibración** (ratio mediano real/estimado, 355 artefactos): **0.6** · media 0.74
 
@@ -453,7 +454,7 @@
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
-| sin publicar | 6 | 8.44 | 1.01 | 27.09 | 77.32 |
+| sin publicar | 7 | 12.94 | 1.01 | 44.09 | 77.32 |
 
 > Ver `estimation.md`.
 
@@ -481,5 +482,5 @@ Ceremonia: 50 % del trabajo (63 tareas, 55 fuera por una fase sin eventos).
 | 0442 | 4 M · 1.74 $ | — | 0.2 M · 0.04 $ | 1.5 M · 0.41 $ | 4 M · 1.08 $ | 3.28 $ |
 | 0441 | 4.4 M · 2.33 $ | 0.7 M · 0.49 $ | 12.6 M · 4.9 $ | 12.9 M · 7.28 $ | 4.5 M · 1.29 $ | 16.29 $ |
 | 0396 | 20.4 M · sin precio | 1.4 M · sin precio | 24.4 M · sin precio | 12.9 M · sin precio | 8.8 M · sin precio | sin precio |
-| 0405 | 20.6 M · 9.54 $ | 4.6 M · 1.56 $ | 46.4 M · 16.31 $ | 28 M · 11.12 $ | 1 M · 0.29 $ | 38.81 $ |
-| **Mediana** | 8.6 M · 2.72 $ | 1.2 M · 0.51 $ | 21.8 M · 5.54 $ | 25.1 M · 10.26 $ | 6.6 M · 1.87 $ | 26.36 $ |
+| 0405 | 20.6 M · 9.54 $ | 4.6 M · 1.56 $ | 46.4 M · 16.31 $ | 28 M · 11.12 $ | 13.5 M · 4.65 $ | 43.17 $ |
+| **Mediana** | 8.6 M · 2.72 $ | 1.2 M · 0.51 $ | 21.8 M · 5.54 $ | 25.1 M · 10.26 $ | 9.6 M · 2.53 $ | 26.36 $ |

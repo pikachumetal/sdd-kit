@@ -110,7 +110,7 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 - AND si el commit es documentación de menos de 20 líneas, lo anota como `revisado en el hilo: <sha> · <ficheros> · <n> líneas`
 - AND si la revisión final volvió limpia y no hubo re-revisión, ese commit abre la única, sobre `a1b2c3d..HEAD`
 - AND mientras quede un `sin revisar` o un «no verificado» sin resolver, ni la línea `Validación en campo:` ni el walkthrough dicen que la revisión quedó limpia: dicen cuántos quedan («…, 1 sin revisar»)
-- AND una vuelta del bucle de la validación posterior a la revisión final (un arreglo tras un fallo del dev-lead o tras la re-revisión) no es un commit suelto: se revisa una vez sobre su diff con `sdd-kit:effort-high` + `sonnet`, apunta `Revisión de vuelta: <sha>..<sha>, sdd-kit:effort-high + sonnet, <veredicto>` y un hallazgo suyo que queda abierto va a ✋ como `sin revisar: <sha>`, sin otra revisión
+- AND una vuelta del bucle de la validación posterior a la re-revisión no es un commit suelto: se revisa una vez sobre su diff con `sdd-kit:effort-high` + `sonnet`, sin línea propia en `tasks.md`, y un hallazgo suyo que queda abierto va a ✋ como `sin revisar: <sha>`, sin otra revisión; antes de la re-revisión, la vuelta abre la única como cualquier commit
 
 ### `tasks.md` registra cada eje
 

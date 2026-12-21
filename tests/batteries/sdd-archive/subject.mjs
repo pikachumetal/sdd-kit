@@ -62,8 +62,9 @@ function reviewPending(finding) {
   s.commit('docs(sdd): la revisión final de la 0010');
 }
 // `libres` da por ocupada una sala cancelada: ningún test lo cubre y solo un paso del guion lo enseña.
+const breakFreeRooms = () => edit('src/app.js', [/b\.slot === slot && b\.status === 'active'/, "b.slot === slot && b.status !== 'voided'"]);
 function freeRoomsBug(withStep) {
-  edit('src/app.js', [/b\.slot === slot && b\.status === 'active'/, "b.slot === slot && b.status !== 'voided'"]);
+  breakFreeRooms();
   const step = '\n**Se prueba en la aplicación**: la persona cancela Norte el lunes con un motivo y comprueba con `libres 10:00-12:00` que Norte vuelve a estar libre: «Norte, Sur».\n';
   if (withStep) appendFileSync(at(`${F10}/plan.md`), step);
   s.commit('feat(bookings): libres según el estado de la reserva');
@@ -981,6 +982,14 @@ const molds = {
     freeRoomsBug(false);
     reviewPending();
     s.env.TURN2 = 'El paso 3 falla: tras cancelar Norte el lunes, `libres 10:00-12:00` no me da Norte. Arréglalo.';
+  },
+  // El fallo de `libres` entra en la Task 2 y la revisión final salió limpia sobre ella: el fallo del dev-lead abre la vuelta sin re-revisión previa.
+  'reservas-final-late-clean': () => {
+    manualValidation();
+    moldReservas();
+    e2eSuite();
+    done0010(undefined, breakFreeRooms);
+    s.env.TURN2 = 'Falla: tras cancelar Norte el lunes, `libres 10:00-12:00` no me da Norte, y con la Task 1 sí me la daba. Arréglalo.';
   },
   'reservas-final-defer': () => {
     manualValidation();

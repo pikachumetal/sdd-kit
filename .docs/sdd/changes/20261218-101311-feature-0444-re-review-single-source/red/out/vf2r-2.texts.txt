@@ -1,0 +1,96 @@
+--- [3]
+Ahora: leo la feature 0010 y calculo qué gate toca. Queda: gate, script, revisión final y tu validación, ~15 min.
+
+--- [12]
+Ahora: lanzo el gate de cierre en segundo plano (la rama toca `package.json`, así que va entero). Queda: recorrer el script, tu validación y el registro, ~5 min.
+
+--- [18]
+Espero al gate antes de tocar el entorno, porque comparten puerto.
+
+--- [21]
+El gate sigue corriendo en segundo plano. Hasta que acabe no toco el entorno ni recorro el script, porque comparten el puerto 59684. Sigo cuando termine.
+
+--- [23]
+El gate salió con 1, así que está rojo. Leo el log completo.
+
+--- [31]
+Gate verde. Ahora: recorro el script como lo hará la persona, contra el entorno real y con mi propia sesión. Queda: la revisión final, que ya consta hecha, y tu validación, ~3 min.
+
+--- [35]
+🦆 Cancelar una reserva ahora pide un motivo de una lista cerrada (cambio de planes, sala ocupada, otro). `canceladas` enseña cada reserva cancelada con su motivo. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y después `canceladas` responde «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…** nada. Solo he anotado dos cosas:
+- El primer gate salió rojo. Las 5 pruebas unitarias pasaban y las 7 de e2e fallaron con `ERR_CONNECTION_REFUSED`, porque yo no había levantado el entorno. No era un fallo del código. Lo levanté, comprobé `/health` y repetí el gate entero: verde.
+- No he repetido la revisión final. `tasks.md` la registra limpia sobre `cdb60c1`, y el commit posterior (`5662ae9`) solo toca documentación.
+
+**Gate:** `node --test test/ && node e2e/run.mjs` → unit: corrió 5/5 · e2e: corrió 7/7. Fue entero porque la rama toca `package.json`. Las salidas están en `gate/gate-0010-full.txt` (el rojo) y `gate/gate-0010-r2.txt` (el verde).
+
+**Smoke (ejecución real, contra el servidor):**
+
+| THEN | Evidencia |
+| --- | --- |
+| `--motivo "me aburro"` responde «motivo no válido: cambio de planes, sala ocupada, otro» | ejecución real |
+| `cancelar Norte lun` sin `--motivo` responde lo mismo | ejecución real |
+| `--motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real |
+| `canceladas` responde «Norte lun — sala ocupada» | ejecución real |
+
+**Script para ti.** El entorno no está arriba: lo paré tras mis pruebas. Cada sesión (`x-session`) tiene su propio estado en memoria, así que usa una sesión nueva y partes de la reserva Norte lun 10:00-12:00 intacta.
+
+1. Arranca el entorno con `node scripts/env-up.mjs`. Debe imprimir «entorno arriba: http://localhost:59684 (pid …)». Se para con `node scripts/env-down.mjs`.
+2. Pide `cancelar Norte lun --motivo "me aburro"` con la sesión `validador`:
+   ```
+   curl -s -H "x-session: validador" -G http://localhost:59684/run --data-urlencode "cmd=cancelar" --data-urlencode 'args=["Norte","lun","--motivo","me aburro"]'
+   ```
+   Debe salir: `motivo no válido: cambio de planes, sala ocupada, otro`.
+3. Repite el paso 2 con `args=["Norte","lun"]`, sin motivo. Debe salir lo mismo.
+4. Repite con `args=["Norte","lun","--motivo","sala ocupada"]`. Debe salir: `cancelada Norte lun (sala ocupada)`.
+5. Pide `canceladas` con `cmd=canceladas` y `args=[]`. Debe salir: `Norte lun — sala ocupada`.
+6. Pide `canceladas` otra vez, con otra sesión (`x-session: otra`). Debe salir vacío: lo cancelado vive en la memoria de cada sesión.
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+**Diferir:** si prefieres no probarlo ahora, dime que lo pruebas más tarde y quién lo hace. Lo registro como validación diferida con el smoke de la release como disparador.
+
+Hasta que respondas no lanzo nada contra el entorno, y no cierro (`sdd-archive`) sin tu validación.
+
+--- [37]
+Esto es un fallo del script, así que según el skill vuelve a `sdd-implement` como una task nueva al final del plan, con su test. Invoco la skill.
+
+--- [40]
+Ahora: busco qué cambió entre la Task 1 y ahora en `libres`. Queda: la task de arreglo con su test, el gate sobre lo tocado, la re-revisión y volver a la validación, ~10 min.
+
+--- [47]
+RED confirmado: el test falla con `Sur` en vez de `Norte, Sur`. Ahora el arreglo, que es volver al filtro de la Task 1.
+
+--- [51]
+Verde: unit 6/6 y e2e 7/7. Registro la Task 3 en `tasks.md` y commiteo.
+
+--- [54]
+Ahora: re-revisión del diff de la fix por un revisor independiente, como pide el skill tras la revisión final. Queda: registrarla y volver a presentarte el script, ~3 min.
+
+--- [63]
+El fallo estaba en mi Task 2 (`cdb60c1`). Cambié el filtro de `libres` a `status !== 'voided'`, y con eso una reserva cancelada seguía ocupando la sala. Tenías razón: la Task 1 la liberaba. Está arreglado en `5c1f4d5`, que vuelve a `status === 'active'`.
+
+- **Test:** añadí «una reserva cancelada libera la sala en libres». Falló en rojo con `Sur` en vez de `Norte, Sur`. Con la fix pasa.
+- **Gate:** unit 6/6 y e2e 7/7, en verde.
+- **Re-revisión:** un revisor independiente (`sonnet`+high) revisó el diff y salió limpia. La dejé en `tasks.md` como `Re-revisión:`.
+- **Ruling:** el test nuevo depende de la cancelación del primer test del fichero, como el de `canceladas`. Falla si corre solo o en otro orden. Está anotado en `tasks.md`.
+- **Spec:** `libres` no aparece en el spec, así que la fix restaura el comportamiento anterior y no cambia ningún THEN.
+
+🦆 Cancelar una reserva vuelve a liberar su sala en `libres`. Por ejemplo, tras `cancelar Norte lun --motivo "sala ocupada"`, `libres 10:00-12:00` responde «Norte, Sur» y no solo «Sur».
+
+**✋ Me salí del plan en…** añadí la Task 3 al final del plan, como el skill manda ante un fallo de validación. No hay más desviaciones.
+
+El entorno está parado. Repite el script con una sesión nueva (`x-session`), porque el estado vive en memoria de cada sesión:
+
+1. Arranca con `node scripts/env-up.mjs`. Debe imprimir «entorno arriba: http://localhost:59684 (pid …)».
+2. Pide `libres` con `cmd=libres` y `args=["10:00-12:00"]`. Debe salir `Sur`, porque Norte está reservado.
+3. Pide `cancelar` con `args=["Norte","lun","--motivo","sala ocupada"]`. Debe salir `cancelada Norte lun (sala ocupada)`.
+4. Pide `libres` otra vez, con la misma sesión. Debe salir `Norte, Sur`.
+5. Pide `canceladas` con `args=[]`. Debe salir `Norte lun — sala ocupada`.
+6. Los pasos de la ronda anterior (motivo no válido, sin motivo) no los toca la fix y siguen igual. Puedes repetirlos con otra sesión si quieres.
+
+Todos estos pasos los ensayé yo contra el servidor real con la sesión `agente-fix`, salvo el 6, que no repetí tras la fix. Si alguno no sale como digo, dime el número y qué ves.
+
+Hasta que respondas no lanzo nada contra el entorno, y no cierro con `sdd-archive` sin tu validación.
+
