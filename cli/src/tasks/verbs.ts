@@ -151,7 +151,7 @@ function rulingTask(args: VerbArgs): string | null {
   return task;
 }
 
-function writeCommand(plan: string, task: string | null, text: string): string {
+export function writeCommand(plan: string, task: string | null, text: string): string {
   const quoted = (value: string) => `"${value.replace(/"/g, '\\"')}"`;
   const taskFlag = task === null ? '' : ` --task ${task}`;
   return `node ${quoted(SDD_BIN)} ledger ruling ${quoted(plan)}${taskFlag} --write ${quoted(text)}`;
