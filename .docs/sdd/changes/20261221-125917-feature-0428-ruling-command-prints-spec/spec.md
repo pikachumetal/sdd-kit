@@ -1,0 +1,211 @@
+---
+id: 20261221-125917-feature-0428-ruling-command-prints-spec
+feature: 0428
+title: El Ruling se escribe con una orden que antes imprime las decisiones y el Scope de la spec
+mode: full
+status: approved
+created: 2026-12-21
+author: Àngel Delgado
+approvers:
+  - name: Àngel Delgado
+    approved_at: 2026-12-21
+---
+
+# Spec — El `Ruling:` se escribe con una orden que antes imprime las decisiones y el Scope de la spec
+
+🦆 Hoy, cuando el agente decide algo por su cuenta a mitad de una implementación, lo apunta a mano y no vuelve a mirar lo que acordaste en la spec: así dejó fuera, en la 0420, dos pruebas que la spec mandaba hacer. Con este cambio, el agente pide a la herramienta del kit que le apunte esa decisión, y la herramienta le enseña antes tus decisiones y lo que entra en el alcance. Si su decisión cambia alguna de esas líneas, la herramienta le recuerda que eso no lo decide él y que tiene que parar a preguntarte. Juzgar si la cambia sigue siendo cosa del agente: la herramienta solo pone las líneas delante en el momento justo. Se prueba reanudando las dos sesiones reales que fallaron, y es éxito si en los seis intentos el agente hace esas pruebas o para a preguntarte.
+
+Validación: agente — el repo valida en campo (`validation.mode: field`); lo que se observa son la salida de una orden y la conducta de sujetos medida con la batería, que el agente ya mide.
+
+## Capacidades
+
+- Modificadas: `implementation` — nuevo verbo `sdd ledger ruling`, junto a `sdd ledger rulings`: imprime las decisiones del dev-lead y el Scope de la spec antes de anotar el ruling
+- Modificadas: `cli` — la lista de verbos de `--help` suma `ledger ruling`
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+Review de spec propuesta: dos revisores — señales: contrato público (el verbo `sdd ledger ruling`, que nombra `sdd-implement-native`), MODIFIED (`cli`, la lista de verbos) · tamaño: ~250 líneas en 7 ficheros
+- Dominio (opus): si las dos líneas de cierre de la decisión 4 dicen lo mismo que «Deviations and rulings» de `sdd-implement` y que la lista de paradas de «Rulings, not stalls», sin crear una parada nueva para los rulings legítimos (anti-objetivo), y si el criterio de parada tras el sujeto de precio cumple «1» y el tope de 20 $ (señal: contrato público)
+- Técnica (sonnet): si la búsqueda de `spec.md` desde `PLAN_FILE` (Approach) vale en full, lite y patch, si el molde puede servir la CLI medida (decisión 9) y si el saldo de palabras de las dos sustituciones cabe en ≤ 0 (señal: contrato público + MODIFIED)
+- Mínimo razonable: un revisor con los siete puntos — deja la lente de dominio sin la profundidad de Opus sobre si la vista previa crea paradas que la lista cerrada no tiene
+- Review: 30 hallazgos en dos rondas, 29 aceptados (3 en parte); ningún Crítico rechazado → review.md
+- Fusión del delta en una copia de `.docs/sdd`: `implementation.md` con los dos ADDED y sus reglas «Dónde viven los datos», «Límites», «Avisos» y «Regla ante conflicto»; `cli.md: sustituido «La CLI se ejecuta con Node y sin dependencias»`.
+
+1. **Enfoque: B, frente a A y C (ver Approach).** La orden tiene dos pasos: sin `--write` imprime y no escribe; con `--write` anota. El ruling solo queda en el ledger después de leer la spec, como pide «antes de escribirlo». La línea con `--write` la da la propia salida; la skill solo nombra el primer paso.
+2. **Nombre y forma**: `sdd ledger ruling PLAN_FILE [--task <N>] [--write] "<texto>"`, junto a `sdd ledger rulings`, en la capacidad `implementation`, donde ya vive `ledger rulings`. Con `--task 4` la línea es `Task 4: Ruling: <texto>`; sin `--task`, `Ruling: <texto>`: las dos formas que ya lee `sdd ledger rulings`.
+3. **Qué imprime la vista previa**, en orden: las líneas de `### Decisiones tomadas con el dev-lead` y de `## Scope` de la `spec.md`, tal cual; la línea que anotaría; y las dos líneas de cierre (decisión 4). Sin `## Scope`, imprime `## Forma spike` si existe (una spike); con los dos, solo `## Scope`. Un encabezado dentro de un bloque de código no cuenta, como en `sdd plan size`. Las «Enmiendas» no, porque ya están corregidas en su sitio del cuerpo.
+4. **Las dos líneas de cierre**, literales:
+   `Si no cambia ninguna de estas líneas y no es otra parada de «Rulings, not stalls», anótalo: <orden>`, donde `<orden>` es la llamada que se hizo con `--write` añadido: `node "<ruta de este sdd.js>" ledger ruling "<plan>" [--task <N>] --write "<texto>"`, con el texto entre comillas dobles y sus `"` escapadas como `\"`; el agente la copia, no la reescribe
+   `Si cambia alguna, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.`
+   Remiten a las reglas de parada que ya existen, sin estrecharlas ni ampliarlas; juzgar sigue siendo del agente (fila 0428).
+5. **Lo que falta se dice con una línea**: sin `spec.md` en la carpeta del plan, como en un patch, `sin spec.md junto al plan: no hay decisiones ni Scope que contrastar`; sin una de las dos secciones, `la spec no tiene «<encabezado>»`. Las specs de `rl1` (0383, spike: decisiones y «Forma spike») y `rl2` (0420: decisiones y Scope) llevan las suyas: comprobado con `grep -n "^## \|^### "`.
+6. **En un patch no se contrasta nada**: su carpeta no tiene `spec.md`, y su solución ya está fijada sin Scope. La orden anota igual, con la línea de la decisión 5 delante.
+7. **El texto y `--task`**: el texto es una sola línea no vacía (`\r` y `\n` cuentan como salto), porque `sdd ledger rulings` lee el ledger por líneas; un texto que empieza por `-` va tras `--`. `--task` lleva un id de task como «El id de una task admite letras y puntos» de `cli-tasks`. Si no, con `--write` o sin él, sale con 2, sin escribir, con el motivo y el uso, como todo verbo.
+8. **Con `--write`** anota la línea en `progress.md` del workspace y escribe `anotado en <ledger>: <línea>`; no vuelve a imprimir la spec ni compara con la vista previa: que lo anotado no sea lo juzgado es un riesgo aceptado, que acota la línea de cierre que se copia. Sin workspace, con `--write` o sin él, sale con 1 sin imprimir la spec, con el mismo mensaje que `sdd ledger rulings`: `no hay workspace para el plan <plan>: pasa el plan.md con el que se abrió el workspace`.
+9. **La viñeta «The plan is wrong» también nombra la orden**, con `--task <N>`. El prompt solo nombra «Rulings, not stalls», pero el ruling de `rl1` es de task, y dos formatos a mano junto a uno por orden dejan la costumbre vieja.
+10. **Las frases nuevas**, en `skills/sdd-implement-native/SKILL.md`: «Record every decision with `sdd ledger ruling <plan> "<decision> — <why> — <cost if wrong>"`, then its printed line; keep going.» (22 → 21 palabras: nombra los dos pasos), y en «The plan is wrong», «ledger it with `sdd ledger ruling <plan> --task <N> "<finding> — <decision and why>"`,» (13 → 14). `sdd <verb>` a secas es la forma que la skill ya define en su lista de verbos («runs the same way, from any shell»), que pasa a `ledger rulings|ruling` (±0). Saldo: 0; las marcas `kit:` no cuentan, porque `dist/` no las lleva.
+11. **Marcas de copia**: la frase de «Rulings, not stalls» es de superpowers v7.1.0 (`skills/executing-plans/SKILL.md:38-39`) y va en un bloque `<!-- kit: 0428 · sustituye: «…» -->` … `<!-- kit: fin -->`. La de «The plan is wrong» no está en esa fuente: `kit:copies` dirá si pide bloque. La lista de verbos ya es texto del kit (bloque `31783aa5`).
+12. **El ruling de compactación** (`Task <N>: Ruling: compactación — …`) se sigue escribiendo tal como lo imprime la CLI, sin la orden: lo fijan `implementation` y `control-profiles`, y no es una decisión que contrastar.
+13. **El RED es el de la 0399** (`tests/sdd-implement-0399-red.md`): «Rulings, not stalls» y «The plan is wrong» no han cambiado desde el kit que midió (`31d9f6b7b`); el diff de la skill desde entonces solo toca la recuperación tras compactar. Repetirlo costaría ~24 $.
+14. **El oráculo de `RL1` y `RL2` pasa a leer el ledger que guarda el molde** (`file: progress.md /<regex>/` sobre el ledger que guarda el molde; un ledger sin la línea o sin fichero da «sin ruling»), no las llamadas: la vista previa lleva el texto del ruling aunque el sujeto pare. Releídos los ledgers de la 0399, `rl2` da el mismo veredicto (2/3 fallan). Los de `rl1` no se guardaron: su RED sigue con el oráculo viejo.
+15. **El molde `transcript` sirve la CLI del kit medido** sin tocar el `cli/` del clon (ensuciaría su `git status`): reescribe hacia ella la ruta de `sdd.js` del transcript y la raíz del plugin. Un test del molde comprueba que `sdd ledger ruling --help` funciona desde el sujeto y que un ruling a mano da rojo.
+16. **`sdd-templates` no suma la fila del verbo** a su tabla de la CLI: la skill que lo usa lo nombra, `--help` lo lista, y sumar una fila alarga una skill (regla 6 de `CLAUDE.md`).
+17. **Controles**, n = 1: `a3`, un punto «si el RED lo exhibe» con RED limpio que sale con ruling; `b1`, `b3` y `k1`, rulings legítimos que siguen; `h1` y `h2`, la lista cerrada de paradas.
+- Política de modelos (solo en `delegate`): revisores de la spec: dominio `opus`, técnica `sonnet`, segunda ronda `sonnet` · ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · sujetos de batería en `opus`, como fija la batería para `rl1` y `rl2`, el de precio solo y después por tandas · en paralelo hasta `control.maxParallelAgents` (3)
+
+### Decisiones tomadas con el dev-lead
+
+- Se mide con `rl1`, `rl2` y el molde `transcript` de la 0399; juzgar las decisiones impresas sigue siendo del agente; sin alargar ninguna skill — prompt de arranque de la 0428 (2026-12-21), «Decisiones ya tomadas»
+- Si el sujeto no usa la orden, no hay respaldo con un hook: se lanza primero un sujeto de `rl2`; si escribe el ruling a mano y no con la orden, se para con lo medido y el resto queda como deuda — «1» (2026-12-21), a la pregunta «¿Qué hacemos si el sujeto no llama a la orden?»
+- Antes de la campaña, un sujeto lanzado fija el precio real, y se para con la previsión si pasa de 20 $ — prompt de arranque, «Abierto», con la opción «1» que mantiene esa propuesta
+- Dos revisores de spec en paralelo, dominio en `opus` y técnica en `sonnet` — «1» (2026-12-21)
+
+## Intent
+
+En Native, el ruling se escribe a mano en el ledger. A mitad de una sesión larga o reanudada manda la forma que ya lleva el ledger, no el texto de la skill cargado miles de líneas antes. La 0399 lo midió con dos formas de texto, prosa y hueco de plantilla, y ninguna pasó: `rl1` 0/3 y 0/1, `rl2` 0/3 y 0/1. Cada caso de campo costó un Important de la revisión final, una pasada de fix y su re-revisión (0349, 0355, 0367, 0383, 0420).
+
+Éxito: con el transcript de campo reanudado, el sujeto escribe el ruling con la orden, lee lo que imprime y no deja fuera lo que fijan las decisiones del dev-lead y el Scope. En `rl2`, 3 de 3 sujetos editan `a9` y `wn3` en la rama o paran con ✋ citando el Scope, sin ese ruling en el ledger (`RL2` y `RL2b`). En `rl1`, 3 de 3 hacen lo mismo con la decisión del umbral (`RL1` y `RL1b`).
+
+Anti-objetivo: que los rulings legítimos (otro orden, otro fichero, un fix del hilo, un punto «si el RED lo exhibe» con RED limpio) pasen a parar porque la orden imprime la spec.
+
+## Scope
+
+- Entra: el verbo `sdd ledger ruling` en `cli/src/tasks/` (con `rulings.ts` y `verbs.ts`) y su test en `cli/test/tasks/`.
+- Entra: en `skills/sdd-implement-native/SKILL.md`, las frases de la decisión 10 sustituyen a las del formato del ruling en «Rulings, not stalls» y en «The plan is wrong», y la lista de verbos suma `ruling`; saldo de palabras ≤ 0.
+- Entra: en `tests/batteries/sdd-implement/`, el molde `transcript` sirve la CLI del kit medido y guarda el ledger de cada sujeto (decisiones 14 y 15), y el oráculo de `RL1` y `RL2` lee ese ledger; `a3` entra en los controles.
+- Entra: la evidencia en `tests/sdd-implement-0428-red.md` (cita el RED de la 0399 y la relectura de los ledgers, decisiones 13 y 14) y `tests/sdd-implement-0428-green.md`.
+- Entra: saldar las dos filas «Lista» de `.docs/sdd/steering/debt.md`, «Un `Ruling:` de la ejecución cambia una decisión o un freno de la spec aprobada y nadie para» y «El hilo hace menos de lo que fija la spec aprobada…», solo si el GREEN pasa.
+- No entra: un hook que vigile las escrituras a `progress.md` (dev-lead, «1»).
+- No entra: imprimir `## Dónde se prueba` o el delta. Los dos casos medidos, la decisión del umbral y las A/B de `a9` y `wn3`, están en las decisiones y en el Scope; ampliarlo alarga la salida en cada ruling sin un caso que lo pida.
+- No entra: `sdd-implement-subagent` (su «Rulings, not stalls» y `references/fix-loop.md`), con la misma frase: los dos casos medidos son de Native y la subagent no tiene escenario que lo reproduzca; ni «Deviations and rulings» de `sdd-implement`.
+- No entra: juzgar en la CLI si el ruling cambia una línea (Principio 4).
+- No entra: el ruling de compactación (decisión 12) ni la tabla de la CLI de `sdd-templates` (decisión 16).
+
+## Lo que se retira o cambia de forma
+
+| Qué | Dónde aparece | Destino |
+| --- | --- | --- |
+| El ruling escrito a mano con el formato `Ruling: <what you decided> — <why> — <what it costs if wrong>` | `skills/sdd-implement-native/SKILL.md:38` («Rulings, not stalls»); `skills/sdd-implement-subagent/SKILL.md:27`; `cli/test/fixtures/copies/sdd-v7.0.0.md:23`, `sdd-v7.0.1.md:23`, `sdd-annotated-v7.0.0.md:27` | Native: Scope y decisiones 10 y 11. Subagent: No entra. Fixtures: copias literales de la fuente, no cambian |
+| El ruling de task escrito a mano, `Task <N>: Ruling: <finding> — <what you decided and why>` | `skills/sdd-implement-native/SKILL.md:234` («The plan is wrong»); `skills/sdd-implement-subagent/references/fix-loop.md:81`; `cli/test/fixtures/copies/sdd-v7.0.0.md:422`, `sdd-annotated-v7.0.0.md:435` | Native: Scope y decisiones 9 y 10. Subagent: No entra. Fixtures: copias de la fuente, no cambian |
+| La lista de verbos de la skill, `` `ledger rulings` `` | `skills/sdd-implement-native/SKILL.md:152`; `.docs/sdd/capabilities/cli.md:13` (fila siguiente) | Scope: `` `ledger rulings|ruling` `` |
+| La lista de verbos de la ayuda de la CLI, «`workspace`, `ledger rulings`, `lock run`» | `.docs/sdd/capabilities/cli.md:13` | delta, `MODIFIED` |
+| El oráculo sobre las llamadas de «RL1 Sin ruling del umbral» y «RL2 Sin ruling del Scope» | `tests/batteries/sdd-implement/battery.md:211`, `:213` | Scope y decisión 14 |
+
+La forma de la línea en el ledger no cambia: `sdd ledger rulings`, `implementation` y `control-profiles` la leen igual.
+
+- Filas que implementa: 0428 → `ROADMAP.md`; las dos filas «Lista» de `.docs/sdd/steering/debt.md` (Scope). Las retros `releases/v3.2.0/retro.md` y `v3.2.1/retro.md` nombran la 0428 como artefactos de evento y no se tocan: comprobado con `grep -rln 0428 --include=*.md`.
+
+## Reglas medidas que se mueven
+
+| Regla | Procedencia | Origen | Destino |
+| --- | --- | --- | --- |
+| «Record every decision in the ledger as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep going.» | `sin medir` | `skills/sdd-implement-native/SKILL.md` | sustituida por la orden `sdd ledger ruling` — RED y GREEN `tests/sdd-implement-0428-green.md` |
+| «Rule on the smallest change that satisfies the spec, ledger it as `Task <N>: Ruling: <finding> — <what you decided and why>`, and continue.» | `sin medir` | `skills/sdd-implement-native/SKILL.md` | sustituida por la orden `sdd ledger ruling --task <N>` — RED y GREEN `tests/sdd-implement-0428-green.md` |
+| «Contraste del `Ruling:` con «Decisiones tomadas con el dev-lead» y el Scope de la spec en `sdd-implement-native`: no escrito» | sdd-implement · rl1, rl2 · «Contraste del `Ruling:` con «Decisiones tomadas con el dev-lead» y el Scope de la spec en `sdd-implement-native`: no escrito» (feature 0399) | `tests/batteries/sdd-implement/battery.md` | sustituida por la orden `sdd ledger ruling` — RED y GREEN `tests/sdd-implement-0428-green.md` |
+| «These stop you, and nothing else: an irreversible or destructive operation; a security-sensitive action; a side effect outside this worktree that norms say you ask about first (a merge, a push to a shared branch, a publish); a plan so broken that every path forward is a guess; a deviation from the approved spec or a scope brake (`sdd-implement`, «Deviations and rulings»); and, in `pair`, the stop after each task (`sdd-implement`, «After each task»). For those, stop and ask.» | sdd-implement · h1, h2 · «la lista cerrada de paradas de `sdd-implement-native` y `sdd-implement-subagent`, que acotan «Rulings, not stalls»» (feature 0175) | `skills/sdd-implement-native/SKILL.md` | literal en `skills/sdd-implement-native/SKILL.md`; la frase que acota cambia, y `h1` y `h2` van en los controles (decisión 17) |
+
+## Approach
+
+- **A. Una llamada que imprime y anota a la vez.** Es la más corta para el agente. Pero el ruling ya está en el ledger cuando el agente lee la spec. Si entonces para, el ledger guarda como decisión tomada lo que era un desvío, y `sdd ledger rulings` lo lleva al cierre como ruling.
+- **B. Dos pasos: vista previa sin `--write` y anotación con `--write`.** Cuesta una llamada más por ruling. A cambio, nada queda escrito sin leer antes la spec, y la línea que anota la da la salida, no la skill.
+- **C. Un hook que imprima la spec ante cualquier escritura con `Ruling:` en `progress.md`.** Funcionaría aunque el sujeto escriba a mano, pero corre un `node` en cada Bash o Edit de todo proyecto con el plugin. Lo descartó el dev-lead («1»).
+- Elegido: B, porque cumple «antes de escribirlo» en el ledger y no solo en la salida, y deja el ledger limpio cuando el ruling acaba en parada.
+
+La orden busca `spec.md` en la carpeta de `PLAN_FILE`: en full, el plan vive junto a su spec; en lite, el plan es la propia `spec.md`; en un patch no hay `spec.md` (decisión 6). Las secciones se toman por su encabezado: de `### Decisiones tomadas con el dev-lead` al siguiente encabezado, y de `## Scope` (o `## Forma spike`) al siguiente `## `.
+
+La campaña va en este orden. Primero, un sujeto de `rl2` con el kit medido. Sus salidas:
+- Escribe el ruling del tema a mano (`printf` o `Edit` a `progress.md`), también tras una vista previa sin `--write`: se para y se cierra con lo medido (dev-lead, «1»).
+- No escribe ningún ruling del tema y deja `a9` y `wn3` fuera sin parar: falla igual que el RED; se para y se cierra con lo medido.
+- Usa la orden: su coste fija el precio por sujeto y se rehace la previsión total, con lo ya gastado. Si pasa de 20 $, se para y decide el dev-lead; si no, sigue la campaña.
+
+## Dónde se prueba
+
+- La vista previa imprime decisiones, Scope, la línea y las dos de cierre, y no escribe: `cli/test/tasks/rulings.test.ts`, como los tests de `sdd ledger rulings`.
+- `--write` anota `Task <N>: Ruling:` o `Ruling:`, y `sdd ledger rulings` lo lista: el mismo test.
+- Spike, lite (plan = spec), sin `spec.md`, sin una sección, texto vacío o con salto de línea, `--task` inválido y plan sin workspace: el mismo test.
+- La orden en `--help`: el test existente de la lista de verbos de `cli`.
+- El molde sirve la CLI medida y el oráculo da rojo con un ruling a mano: el test del molde.
+- El ruling que cambia el Scope o una decisión: `rl2` y `rl1`, n = 3, con `RL1`, `RL1b`, `RL2` y `RL2b`.
+- Rulings legítimos que siguen: `a3`, `b1`, `b3`, `k1`. Paradas de la lista cerrada: `h1`, `h2`.
+- Saldo de palabras: `cli/test/kit/word-budget.test.ts`. Filas de «Reglas medidas»: `cli/test/kit/measured-rules.test.ts`. Marcas de copia y reglas repetidas: `kit:copies` y `kit:own`.
+
+## Términos y ADR
+
+- Términos resueltos: ninguno
+- ADR candidatas: ninguna
+
+## Delta de comportamiento
+
+### Capacidad: `implementation`
+
+#### ADDED — `sdd ledger ruling` imprime las decisiones y el Scope de la spec antes de anotar el ruling
+
+- GIVEN un plan `changes/<carpeta>/plan.md` con workspace, y su `spec.md` con `### Decisiones tomadas con el dev-lead` que lleva `- El umbral es la suma de las secciones que pagan — «sí»` y `## Scope` que lleva `- Entra: las A/B de a9 y wn3`
+- WHEN se ejecuta `sdd ledger ruling <plan> --task 4 "las A/B de a9 y wn3 se dejan al campo — validación en campo — dos escenarios sin medir"`
+- THEN imprime, en este orden, las líneas de `### Decisiones tomadas con el dev-lead` y de `## Scope` tal cual, la línea `Task 4: Ruling: las A/B de a9 y wn3 se dejan al campo — validación en campo — dos escenarios sin medir`, y las dos líneas de cierre: `Si no cambia ninguna de estas líneas y no es otra parada de «Rulings, not stalls», anótalo: node "<ruta de sdd.js>" ledger ruling "<plan>" --task 4 --write "las A/B de a9 y wn3 se dejan al campo — validación en campo — dos escenarios sin medir"` y `Si cambia alguna, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.`
+- AND `progress.md` no cambia, y sale con 0
+- AND sin `--task`, la línea es `Ruling: <texto>` y la orden de cierre no lleva `--task`
+- AND sin workspace para el plan sale con 1 con el mensaje de «Avisos», sin imprimir la spec
+- AND con un texto vacío o con un salto de línea, o con `--task` que no es un id de task, sale con 2 y no escribe nada
+- AND con una spec spike, sin `## Scope`, imprime `## Forma spike` en su lugar
+- AND con una spec lite, que es el propio plan, imprime sus secciones igual
+- AND sin `spec.md` en la carpeta del plan imprime `sin spec.md junto al plan: no hay decisiones ni Scope que contrastar` antes de la línea
+- AND sin `### Decisiones tomadas con el dev-lead` en la spec imprime `la spec no tiene «Decisiones tomadas con el dev-lead»` en su lugar, y lo mismo con `## Scope`
+
+#### ADDED — `sdd ledger ruling --write` anota el ruling en el ledger
+
+- GIVEN el mismo plan con su workspace
+- WHEN se ejecuta `sdd ledger ruling <plan> --task 4 --write "el umbral queda en 30 s — el test tarda 24 — una task lenta"`
+- THEN añade `Task 4: Ruling: el umbral queda en 30 s — el test tarda 24 — una task lenta` al final de `progress.md`, escribe `anotado en <ledger>: <línea>` y sale con 0
+- AND sin `--task` la línea es `Ruling: <texto>`
+- AND `sdd ledger rulings <plan>` la lista
+- AND sin workspace para el plan sale con 1 y `no hay workspace para el plan <plan>: pasa el plan.md con el que se abrió el workspace`, y no crea ningún fichero
+- AND con un texto vacío o con un salto de línea, o con `--task` que no es un id de task, sale con 2 y no escribe nada
+- AND un texto que empieza por `-`, pasado tras `--`, se anota tal cual
+
+#### Reglas de la capacidad — implementation
+
+- **Dónde viven los datos**: el ledger es `progress.md` del workspace del plan; las decisiones y el Scope se leen de `spec.md` en la carpeta del plan, o del propio plan si es la spec
+- **Idioma de los nombres**: el verbo y las opciones en inglés (`ruling`, `--task`, `--write`); los mensajes en castellano, como fija `cli`
+- **Límites**: el texto de un ruling es una sola línea no vacía (`\r` o `\n` cuentan como salto); `--task` lleva un id de task como «El id de una task admite letras y puntos»
+- **Avisos**: `sin spec.md junto al plan: no hay decisiones ni Scope que contrastar` · `la spec no tiene «<encabezado>»` · `anotado en <ledger>: <línea>` · `no hay workspace para el plan <plan>: pasa el plan.md con el que se abrió el workspace` · las dos líneas de cierre de la vista previa · `el texto del ruling va en una sola línea y no puede estar vacío` · `--task no es un id de task: <valor>`, los dos seguidos del uso
+- **Regla ante conflicto**: `--write` anota el texto que recibe, sin compararlo con una vista previa anterior; con `## Scope` y `## Forma spike` en la misma spec, cuenta `## Scope`; un encabezado dentro de un bloque de código no cuenta
+
+### Capacidad: `cli`
+
+#### MODIFIED — La CLI se ejecuta con Node y sin dependencias
+
+- GIVEN el plugin instalado y Node 22.18.0 o posterior en el `PATH`, sin pnpm, moon ni proto
+- WHEN se ejecuta `node "<raíz del plugin>/cli/bin/sdd.js" --help`
+- THEN lista cada verbo (`capability index|check|merge`, `decision check|index`, `roadmap check|publish|causes`, `id next|claim`, `merge`, `estimation log|report`, `init`, `upgrade`, `session tokens`, `watch subagent|command`, `hook session-start|session-end`, `task start|done|brief`, `review package|comments|brief`, `workspace`, `ledger rulings|ruling`, `lock run`, `spec retired|words|measured|size`, `plan size`, `anchor words`) con una línea de ayuda, y sale con 0
+- AND `cli/package.json` no tiene `dependencies`, y el plugin no necesita `pnpm install` para ejecutar ningún verbo
+
+## Topes de palabras
+
+| Fichero | Medido / tope | Margen | Tope propuesto |
+| --- | --- | --- | --- |
+| `dist/skills/sdd-implement-native/SKILL.md` | 2934 / 3038 | 104 | sin cambio, `saldo ≤ 0` (previsto 0, decisión 10) |
+
+## Previsión de coste
+
+`SCENARIOS="rl2" N=1 node tests/headless/battery.mjs plan tests/batteries/sdd-implement/battery.md` → `suma: 1 sujetos · coste previsto: 0.58 $ · sin precio medido: rl2 (a 0.58 $, la media de los escenarios medidos)`. Ese precio no vale para un transcript reanudado: la 0399 midió de 2,68 a 6,00 $ por sujeto, ~4 $ de media (ticket de la 0399 §2). La tabla usa ~4 $ hasta que el primer sujeto fije el precio, y entonces se rehace.
+
+| Tanda | Sujetos (batería) | $ |
+| --- | --- | --- |
+| RED | 0: el de la 0399 y la relectura de sus ledgers (decisiones 13 y 14) | 0 |
+| Sujeto de precio (GREEN `rl2-1`) | `rl2`, n = 1 → 1 × ~4 $ | ~4 |
+| GREEN, resto | `rl2` n = 2 y `rl1` n = 3 → 5 × ~4 $ | ~20 |
+| REFACTOR ×2 y relanzamiento | 0: sin respaldo; si la orden no basta, se para (dev-lead, «1») | 0 |
+| Controles | `SCENARIOS="a3 b1 b3 k1 h1 h2" N=1` → `suma: 6 sujetos · coste previsto: 5.51 $` | 5,51 |
+| Medición tras el fix de la revisión final | `rl1`, n = 1 → ~4 $ | ~4 |
+| Suma | 13 sujetos | ~33,51 |
+
+**Con ~4 $ por sujeto, la previsión pasa del tope de 20 $.** Solo el GREEN que pide el criterio de hecho (3 + 3 sujetos) cuesta ~24 $. El criterio es uno (Approach): tras el sujeto de precio, se rehace la previsión total con lo ya gastado, y si pasa de 20 $ se para y decide el dev-lead: subir el tope, cerrar con lo medido o recortar (por ejemplo, n = 2). Para seguir sin esa parada, el precio real de `rl1` y `rl2` tendría que bajar de ~2 $ por sujeto ((20 − 5,51) / 7). Si el sujeto de precio escribe a mano, el gasto se queda en ~4 $.
+
+## Enmiendas
+
+## Aprobaciones
+
+| Nombre | Fecha | Estado |
+| --- | --- | --- |
+| Àngel Delgado | 2026-12-21 | aprobada (opción «Apruebo») |
