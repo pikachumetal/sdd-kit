@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-21
 branch: patch/0436-measured-by-changed-text
-commit: <hash>
+commit: 3ace04532
 ---
 
 # Patch 0436 — `sdd spec measured` lee el párrafo que el Scope reescribe
@@ -16,7 +16,7 @@ Validación: dev-lead — en campo (`validation.mode: field`): el uso real de `s
 
 ## Capacidades
 
-- Modificadas: `cli` — «`sdd spec measured` lista las reglas medidas de las skills y ficheros que la spec toca»: una línea `- Entra:` con un fichero y un «literal» lista las baterías de las skills que nombra el párrafo de ese fichero que contiene el literal
+- Modificadas: `cli` — cambia «`sdd spec measured` lista las reglas medidas de las skills y ficheros que la spec toca»: una línea `- Entra:` con un fichero y un «literal» lista las baterías de las skills que nombra el párrafo de ese fichero que contiene el literal
 
 ## 1. Síntoma
 
@@ -42,6 +42,13 @@ Casar el texto del párrafo con las filas palabra a palabra no lo arregla: las `
 
 ## 4. Verificación
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 951/951 · cli:typecheck: corrió · cli:test: corrió 3105/3120 (15 skipped). Total: 242 s.
+
+Validación en campo: 2026-12-21 · THEN «con una spec cuyo Scope reescribe «Get them describing» de `skills/sdd-spec-writing/SKILL.md`, `sdd spec measured` lista «Descubrimiento abierto, sin recomendación, hipótesis ni menú» de `sdd-grilling`»: ejecución real sobre el repo con `dist/` de `3ace04532` (caso 3) y test «lists the batteries of the skills the paragraph names…» · `co9` de la 0415 sale: ejecución real (caso 4) · gate de cierre en verde · no probado: una spec real nueva que nombre el párrafo con «literal» en su Scope; lo prueba el próximo repaso de coherencia de una spec del kit, a través de `sdd-feedback`.
+
+- Fila propuesta: ninguna: el test es de `cli:test` (unitario), fuera del alcance del camino crítico
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → «sin tests de feature» · borrados: ninguno
+
 RED antes del fix: `pnpm exec vitest run test/spec/measured.test.ts` (en `cli/`) → «Tests 1 failed | 31 passed (32)»; falla «lists the batteries of the skills the paragraph names…» con `"sin reglas medidas candidatas"` en vez de las dos filas de `sdd-grilling`. «does not read the file without a «» literal» pasaba ya: es el control.
 
 | # | Caso | Resultado |
@@ -60,6 +67,9 @@ Revisor (sonnet, effort medium): causa raíz, fix y test correctos; ningún Crí
 
 - Estimación: 0,6 h + 0,07 h del gate de cierre (260 s, patch 0442)
 - Inicio: 2026-12-21T12:56Z
+- Esfuerzo real: 0,22 h — reloj de la sesión 0,22 h desde 2026-12-21T12:56Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −63 %, sin medir por huecos. La reproducción de los dos casos y la pregunta al dev-lead sobre cómo casar el texto se hicieron antes del Inicio, en `sdd-propose`, y no entran en el reloj; el fix es una función de una docena de líneas.
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 

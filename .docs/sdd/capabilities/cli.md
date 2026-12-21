@@ -368,6 +368,7 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 - AND la pertenencia a la batería de una skill tocada basta para listar una fila, nombre nada tocado o no
 - AND una fila casa por un token de fichero (basename, ruta o glob) de `Regla` u `Origen`, no por la prosa que lo rodea
 - AND una línea `- Entra:` del Scope cuenta como «Lo que se retira»: con «What is retired or changes form» entre «» lista la fila cuya `Regla` lo contiene; con `` `sdd-validate` `` (y `skills/sdd-validate/` en la raíz) lista la batería de `sdd-validate`; con `` `skills/x/guide.md` `` lista una fila cuyo `Origen` cita `` `guide.md` ``
+- AND una línea `- Entra:` con `` `skills/sdd-spec-writing/SKILL.md` `` y «Get them describing» lee ese fichero de la raíz: el párrafo que contiene el literal (líneas seguidas sin una en blanco) nombra `` `sdd-grilling` ``, y se lista la batería de `sdd-grilling`; la de una skill que solo nombra otro párrafo no sale, y sin «literal» en la línea, o con una ruta absoluta o fuera de la raíz, el fichero no se lee
 - AND lo que nombra una línea `- No entra:` no lista nada
 
 ### `sdd spec measured` sin candidatas, sin la sección y con usos mal formados
