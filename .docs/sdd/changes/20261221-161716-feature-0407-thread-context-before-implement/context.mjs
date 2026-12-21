@@ -37,8 +37,11 @@ function sampleOf(id) {
 }
 
 function branchCommits(branch) {
-  const merge = git('log', '--first-parent', '--merges', '--format=%P %s', 'develop').find((line) => line.endsWith(`merge: ${branch} en develop`));
-  if (merge === undefined) return [];
+  const merge = git('log', '--merges', '--format=%P %s', 'develop').find((line) => line.endsWith(`merge: ${branch} en develop`));
+  if (merge === undefined) {
+    process.stderr.write(`commits: ${branch} sin merge en develop; el inicio de la implementación sale solo de las skills y las tasks\n`);
+    return [];
+  }
   const [first, second] = merge.split(' ');
   const times = git('log', '--first-parent', '--no-merges', '--reverse', '--format=%ct', `${first}..${second}`);
   return times.map((t, index) => ({ time: Number(t) * 1000, closing: index === times.length - 1 }));
@@ -64,8 +67,10 @@ function threadLines(files, branch) {
   const lines = files.flatMap((file) => parseLines(readFileSync(file, 'utf8')))
     .filter((line) => line.timestamp && !line.isSidechain && (line.gitBranch === undefined || line.gitBranch === branch))
     .filter((line) => !line.uuid || (!seen.has(line.uuid) && seen.add(line.uuid)));
-  return lines.map((line, order) => ({ line, order, time: Date.parse(line.timestamp) }))
+  const sorted = lines.map((line, order) => ({ line, order, time: Date.parse(line.timestamp) }))
     .sort((a, b) => a.time - b.time || a.order - b.order);
+  const thread = sorted.find(({ line }) => isResponse(line))?.line.sessionId;
+  return sorted.filter(({ line }) => line.sessionId === undefined || line.sessionId === thread);
 }
 
 const contextOf = (usage) => (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
@@ -87,7 +92,7 @@ function relativePath(path, worktree) {
 
 function shellKey(command) {
   const body = command.trim().replace(SHELL_PREFIX, '');
-  const sdd = /\bsdd(?:\.js)?["']?\s+([a-z-]+)(?:\s+([a-z-]+))?/.exec(body);
+  const sdd = /\bsdd(?:\.js)?["']?\s+([a-z][a-z-]*)(?:\s+([a-z][a-z-]*))?/.exec(body);
   if (sdd) return `sdd ${sdd[1]}${sdd[2] ? ` ${sdd[2]}` : ''}`;
   const moon = /\bmoon\s+(run|ci)\s+([\w:-]+)/.exec(body);
   if (moon) return `moon ${moon[1]} ${moon[2]}`;
@@ -95,7 +100,7 @@ function shellKey(command) {
   if (gitSub) return `git ${gitSub[1]}`;
   const node = /\bnode\s+(?:-e|--eval)\b|\bnode\s+["']?[^\s"']*?([\w.-]+\.m?[jt]s)/.exec(body);
   if (node) return node[1] ? `node ${node[1]}` : 'node -e';
-  return body.split(/\s+/)[0] || 'shell';
+  return /^[A-Za-z][\w-]*(?=$|[\s(|;&])/.exec(body)?.[0] ?? 'shell (otro)';
 }
 
 function toolKey(call, worktree) {
@@ -160,24 +165,28 @@ function recordCalls(line, calls, time) {
   for (const block of line.message.content ?? []) if (block.type === 'tool_use') calls.set(block.id, { ...block, time });
 }
 
+function addResponse(responses, entry, { pending, worktree }) {
+  const { line } = entry;
+  const last = responses.at(-1);
+  if (last?.id === line.message.id) {
+    last.output.push(...outputBlocks(line, worktree));
+    return;
+  }
+  const blocks = [...(last?.output ?? []), ...pending.splice(0)];
+  responses.push({ id: line.message.id, time: entry.time, model: line.message.model, context: contextOf(line.message.usage), blocks, output: outputBlocks(line, worktree) });
+}
+
 function responsesOf(entries, worktree) {
   const responses = [];
   const calls = new Map();
-  let pending = [];
+  const pending = [];
   for (const entry of entries) {
-    const { line } = entry;
-    if (!isResponse(line)) {
+    if (!isResponse(entry.line)) {
       pending.push(...inputBlocks(entry, calls, worktree));
       continue;
     }
-    recordCalls(line, calls, entry.time);
-    const last = responses.at(-1);
-    if (last?.id === line.message.id) {
-      last.output.push(...outputBlocks(line, worktree));
-      continue;
-    }
-    responses.push({ id: line.message.id, time: entry.time, model: line.message.model, context: contextOf(line.message.usage), blocks: [...(last?.output ?? []), ...pending], output: outputBlocks(line, worktree) });
-    pending = [];
+    recordCalls(entry.line, calls, entry.time);
+    addResponse(responses, entry, { pending, worktree });
   }
   return responses;
 }
@@ -185,7 +194,7 @@ function responsesOf(entries, worktree) {
 function apportion(response, previous) {
   const growth = response.context - previous.context;
   const chars = response.blocks.reduce((sum, block) => sum + block.chars, 0);
-  if (growth <= 0 || chars === 0) return { pieces: [], adjustment: growth };
+  if (growth <= 0 || chars === 0) return { pieces: [], adjustment: growth, unassigned: growth !== 0 || chars > 0 };
   const minutesOf = (block) => (block.calledAt === undefined || block.launch || block.kind === 'skill' ? 0 : (response.time - block.calledAt) / 60000);
   const pieces = response.blocks.filter((block) => block.chars > 0)
     .map((block) => ({ ...block, tokens: (growth * block.chars) / chars, minutes: minutesOf(block), enteredAt: response.time }));
@@ -205,11 +214,12 @@ function windowOf(responses, { implementation, compactions }) {
 
 function piecesOf(responses, window) {
   const inside = responses.filter((r) => r.time >= window.from && r.time < window.to);
-  const result = { pieces: [], adjustment: 0, first: inside[0]?.context ?? 0, last: inside.at(-1)?.context ?? 0, count: inside.length };
+  const result = { pieces: [], adjustment: 0, unassigned: 0, first: inside[0]?.context ?? 0, last: inside.at(-1)?.context ?? 0, count: inside.length };
   for (let index = 1; index < inside.length; index++) {
-    const { pieces, adjustment } = apportion(inside[index], inside[index - 1]);
+    const { pieces, adjustment, unassigned } = apportion(inside[index], inside[index - 1]);
     result.pieces.push(...pieces);
     result.adjustment += adjustment;
+    if (unassigned) result.unassigned++;
   }
   return result;
 }
@@ -244,7 +254,9 @@ function measureFeature(id, { prices, capabilities }) {
   const { folders, files } = threadFiles(feature);
   const commits = branchCommits(feature.branch);
   const starts = phaseStarts(kitEvents(readSession(folders, { branch: feature.branch }).timelines, commits));
-  const responses = responsesOf(threadLines(files, feature.branch), feature.worktree);
+  const entries = threadLines(files, feature.branch);
+  const responses = responsesOf(entries, feature.worktree);
+  const synthetic = entries.filter(({ line }) => line.type === 'assistant' && line.message?.model === '<synthetic>').length;
   const compactions = compactionsOf(files);
   const window = windowOf(responses, { implementation: starts.implementacion, compactions });
   const measured = piecesOf(responses, window);
@@ -254,7 +266,7 @@ function measureFeature(id, { prices, capabilities }) {
     const index = indexTokens(piece, capabilities);
     return { ...piece, ...cost, index, saving: index === null ? 0 : ((piece.tokens - index) * cost.toClose) / piece.tokens, text: undefined };
   });
-  return { feature, window, measured, pieces, responsesToClose: responses.filter((r) => r.time >= window.from).length };
+  return { feature, window, measured, pieces, synthetic, responsesToClose: responses.filter((r) => r.time >= window.from).length };
 }
 
 function squareOf(m) {
@@ -282,7 +294,7 @@ function groupBy(items, keyOf) {
 
 function summed(pieces) {
   return [...groupBy(pieces, (p) => p.key)].map(([key, list]) => ({
-    key, kind: list[0].kind, source: list[0].source ?? '', times: list.filter((p) => !p.launch).length || list.length,
+    key, kind: list[0].kind, source: [...new Set(list.map((p) => p.source).filter(Boolean))].join(', '), times: list.filter((p) => !p.launch).length || list.length,
     tokens: list.reduce((s, p) => s + p.tokens, 0), minutes: list.reduce((s, p) => s + p.minutes, 0),
     toClose: list.reduce((s, p) => s + p.toClose, 0), toReview: list.reduce((s, p) => s + p.toReview, 0),
     index: list.some((p) => p.index !== null) ? list.reduce((s, p) => s + (p.index ?? p.tokens), 0) : null,
@@ -309,19 +321,20 @@ function featureTable(results) {
 
 function piecesTable(m) {
   const rows = summed(m.pieces).filter((p) => p.tokens >= 500).map((p) =>
-    `| ${p.key.replace(/\|/g, '\\|')}${p.source ? ` (${p.source})` : ''} | ${p.kind} | ${p.times} | ${k(p.tokens)} | ${min(p.minutes)} | ${usd(p.toClose)} | ${usd(p.toReview)} |`);
+    `| ${p.key.replace(/\|/g, '\\|')} | ${p.kind} | ${p.source || '—'} | ${p.times} | ${k(p.tokens)} | ${min(p.minutes)} | ${usd(p.toClose)} | ${usd(p.toReview)} |`);
   const header = `### ${m.feature.id}${mark(m)} (${m.feature.lane}) — piezas de 0,5 k o más`;
-  return [header, '', '| Pieza | Clase | Veces | Tokens (k) | Min | $ hasta el cierre | $ hasta la revisión |', '| --- | --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
+  return [header, '', '| Pieza | Clase | Origen de la skill | Veces | Tokens (k) | Min | $ hasta el cierre | $ hasta la revisión |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
 }
 
 function classTable(results) {
   const kinds = [...new Set(results.flatMap((m) => m.pieces.map((p) => p.kind)))];
-  const tokensOf = (m, kind) => m.pieces.filter((p) => p.kind === kind).reduce((s, p) => s + p.tokens, 0);
+  const sumOf = (m, kind, field) => m.pieces.filter((p) => p.kind === kind).reduce((s, p) => s + p[field], 0);
   const rows = kinds.map((kind) => {
-    const byLane = LANES.map((lane) => k(median(results.filter((m) => m.feature.lane === lane).map((m) => tokensOf(m, kind)))));
-    return `| ${kind} | ${byLane.join(' | ')} | ${k(median(results.map((m) => tokensOf(m, kind))))} |`;
+    const byLane = LANES.map((lane) => k(median(results.filter((m) => m.feature.lane === lane).map((m) => sumOf(m, kind, 'tokens')))));
+    const n = results.filter((m) => m.pieces.some((p) => p.kind === kind)).length;
+    return `| ${kind} | ${byLane.join(' | ')} | ${k(median(results.map((m) => sumOf(m, kind, 'tokens'))))} | ${n} | ${usd(median(results.map((m) => sumOf(m, kind, 'toClose'))))} |`;
   });
-  return ['| Clase | lite | full | patch | spike | mediana (k) |', '| --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
+  return ['| Clase | lite | full | patch | spike | mediana (k) | n | $/feature hasta el cierre (mediana) |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
 }
 
 function aggregate(results) {
@@ -330,7 +343,8 @@ function aggregate(results) {
     key, kind: list[0].kind, n: list.length, total: list.reduce((s, p) => s + p.tokens, 0),
     tokens: median(list.map((p) => p.tokens)), toClose: median(list.map((p) => p.toClose)),
     index: median(list.filter((p) => p.index !== null).map((p) => p.index)), saving: median(list.filter((p) => p.index !== null).map((p) => p.saving)),
-    rereads: median(list.map((p) => p.rereads)), candidates: list.filter((p) => p.index !== null).length,
+    rereads: median(list.filter((p) => p.index !== null).map((p) => p.rereads)), candidates: list.filter((p) => p.index !== null).length,
+    candidateTokens: median(list.filter((p) => p.index !== null).map((p) => p.tokens)),
   })).sort((a, b) => b.total - a.total);
 }
 
@@ -346,7 +360,7 @@ function pieceTable(rows) {
 
 function candidateTable(rows) {
   const candidates = rows.filter((p) => p.candidates > 0).sort((a, b) => b.saving - a.saving);
-  const lines = candidates.map((p) => `| ${p.key.replace(/\|/g, '\\|')} | ${p.candidates} | ${k(p.tokens)} | ${k(p.index)} | ${p.rereads === null ? '—' : min(p.rereads)} | ${usd(p.saving)} |`);
+  const lines = candidates.map((p) => `| ${p.key.replace(/\|/g, '\\|')} | ${p.candidates} | ${k(p.candidateTokens)} | ${k(p.index)} | ${p.rereads === null ? '—' : min(p.rereads)} | ${usd(p.saving)} |`);
   return ['| Pieza | n | Tokens (k) | Índice (k) | Relecturas (mediana) | Ahorro $/feature (mediana) |', '| --- | --- | --- | --- | --- | --- |', ...lines].join('\n');
 }
 
@@ -370,6 +384,28 @@ function cutGroupTable(results) {
   return [`| Grupo | ${ids.join(' | ')} | mediana |`, `| --- |${' --- |'.repeat(ids.length + 1)}`, ...rows].join('\n');
 }
 
+function laneOfFolder(folder) {
+  if (folder.includes('-patch-')) return 'patch';
+  try {
+    return /^mode:\s*(\w+)/m.exec(readFileSync(join(CHANGES, folder, 'spec.md'), 'utf8'))?.[1] ?? 'full';
+  } catch {
+    return null;
+  }
+}
+
+function estimationTable() {
+  const rows = readFileSync(join(REPO, '.docs/sdd/steering/estimation-log.md'), 'utf8').split('\n')
+    .filter((line) => /^\| 2026-1[12]-/.test(line)).map((line) => line.split('|').map((cell) => cell.trim()))
+    .map((cells) => ({ lane: laneOfFolder(cells[11]), hours: Number(cells[5]), usd: Number(cells[10]) }));
+  const lines = LANES.map((lane) => {
+    const list = rows.filter((r) => r.lane === lane);
+    const hours = list.filter((r) => Number.isFinite(r.hours) && r.hours > 0);
+    const costs = list.filter((r) => Number.isFinite(r.usd) && r.usd > 0);
+    return `| ${lane} | ${min(median(hours.map((r) => r.hours)))} (n = ${hours.length}) | ${usd(median(costs.map((r) => r.usd)))} (n = ${costs.length}) |`;
+  });
+  return ['| Carril | Real (h), mediana | Sesión ($), mediana |', '| --- | --- | --- |', ...lines].join('\n');
+}
+
 function render(results) {
   const rows = aggregate(results);
   return [
@@ -380,6 +416,7 @@ function render(results) {
     '## Por pieza (90 % de los tokens)', '', pieceTable(rows), '',
     '## Candidatas a leerse por índice', '', candidateTable(rows), '',
     '## Candidatas por grupo de recorte (tokens que no entrarían, k · ahorro $, cota alta)', '', cutGroupTable(results), '',
+    '## Coste por carril (`estimation-log.md`, filas de noviembre y diciembre de 2026, carril por el `mode` de su spec)', '', estimationTable(), '',
     '## Piezas por feature', '', ...results.flatMap((m) => [piecesTable(m), '']),
   ].join('\n');
 }
@@ -393,7 +430,10 @@ function main() {
   const off = results.filter((m) => !squareOf(m).ok);
   off.forEach((m) => process.stderr.write(`cuadre: ${m.feature.id} difiere en ${Math.round(squareOf(m).difference)} tokens\n`));
   const compacted = results.filter((m) => m.window.compactedAt !== null).length;
-  console.log(`features: ${results.length} · cuadre: ${off.length} diferencias > 1 % · compactadas en la ventana: ${compacted}`);
+  const unassigned = results.reduce((s, m) => s + m.measured.unassigned, 0);
+  const synthetic = results.reduce((s, m) => s + m.synthetic, 0);
+  if (synthetic > 0) process.stderr.write(`respuestas <synthetic> saltadas: ${synthetic}\n`);
+  console.log(`features: ${results.length} · cuadre: ${off.length} diferencias > 1 % · compactadas en la ventana: ${compacted} · respuestas sin reparto: ${unassigned} · <synthetic>: ${synthetic}`);
 }
 
 main();

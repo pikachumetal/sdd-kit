@@ -401,19 +401,20 @@
 | 2026-12-21 | 0444 | docs | — | 4.5 | — | no medido | no medido | 17 | no medido | 20261218-101311-feature-0444-re-review-single-source |
 | 2026-12-21 | 0436 | patch | 0.6 | 0.22 | 0.37 | — | — | no aplica | — | 20261221-125637-patch-0436-measured-by-changed-text |
 | 2026-12-21 | 0432 | infra/tooling | 3 | 1.11 | 0.37 | 28927k | 14443k | no aplica | 18.11 | 20261221-125822-feature-0432-spec-axis-sonnet-md-lite |
+| 2026-12-21 | 0407 | docs | 0.8 | 0.6 | 0.75 | 26866k | 6272k | no aplica | 15.14 | 20261221-161716-feature-0407-thread-context-before-implement |
 
-**Factor de calibración** (ratio mediano real/estimado, 357 artefactos): **0.6** · media 0.74
+**Factor de calibración** (ratio mediano real/estimado, 358 artefactos): **0.6** · media 0.74
 
 - p25–p75: 0.37–0.91
-- p80: 1.02 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
+- p80: 1.01 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 26 % · sobreestimadas: 64 % · infraestimadas: 11 %
-- Error absoluto (h): media 1.19 · mediana 0.69
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.77
+- Error absoluto (h): media 1.19 · mediana 0.68
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.7
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 132 | 37 % |
-| 0.5–0.8 | 109 | 31 % |
+| 0.5–0.8 | 110 | 31 % |
 | 0.8–1.25 | 78 | 22 % |
 | 1.25–2 | 27 | 8 % |
 | ≥2 | 11 | 3 % |
@@ -422,7 +423,7 @@
 | --- | --- | --- | --- |
 | backend | 1 | 1.16 | — |
 | chore | 1 | 0.67 | — |
-| docs | 132 | 0.61 | 0.43–0.87 |
+| docs | 133 | 0.61 | 0.43–0.87 |
 | infra/tooling | 116 | 0.56 | 0.37–0.94 |
 | migration | 1 | 0.66 | — |
 | patch | 104 | 0.59 | 0.31–0.93 |
@@ -456,7 +457,7 @@
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
-| sin publicar | 9 | 14.27 | 0.46 | 44.09 | 95.43 |
+| sin publicar | 10 | 14.87 | 0.61 | 44.09 | 110.57 |
 
 > Ver `estimation.md`.
 
@@ -464,12 +465,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 120 | 42.98 | 16.61 | 615.46 | 0 | 17 % | sí | 116.9 | 59.59 | 0.46 |
-| implementación | 120 | 142.46 | 103.17 | 768.69 | 3.04 | 72 % | no | 223 | 245.63 | 1.06 |
-| revisión | 71 | 8.69 | 22.82 | 44.48 | 0.81 | 9 % | sí | 28.4 | 31.5 | 0.94 |
-| cierre | 111 | 1.72 | 2.47 | 23.78 | 0.31 | 1 % | sí | 32.85 | 4.19 | 0.11 |
+| apertura | 121 | 43.06 | 16.65 | 615.66 | 0 | 17 % | sí | 117.3 | 59.71 | 0.46 |
+| implementación | 121 | 142.58 | 103.23 | 768.69 | 3.04 | 72 % | no | 223.8 | 245.82 | 1.06 |
+| revisión | 72 | 8.75 | 23.04 | 44.48 | 0.81 | 9 % | sí | 28.7 | 31.79 | 0.94 |
+| cierre | 112 | 1.72 | 2.47 | 23.78 | 0.31 | 1 % | sí | 33.15 | 4.19 | 0.11 |
 
-Ceremonia: 50 % del trabajo (64 tareas, 56 fuera por una fase sin eventos).
+Ceremonia: 50 % del trabajo (65 tareas, 56 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -486,5 +487,6 @@ Ceremonia: 50 % del trabajo (64 tareas, 56 fuera por una fase sin eventos).
 | 0396 | 20.4 M · sin precio | 1.4 M · sin precio | 24.4 M · sin precio | 12.9 M · sin precio | 8.8 M · sin precio | sin precio |
 | 0405 | 20.6 M · 9.54 $ | 4.6 M · 1.56 $ | 46.4 M · 16.31 $ | 28 M · 11.12 $ | 13.5 M · 4.65 $ | 43.17 $ |
 | 0436 | 0.1 M · 0.05 $ | — | 4.7 M · 2.11 $ | 2.2 M · 0.59 $ | 4.3 M · 1.21 $ | 3.96 $ |
-| 0432 | 8.6 M · 4.28 $ | — | 22.3 M · 9.27 $ | 11.8 M · 4.35 $ | 0.7 M · 0.21 $ | 18.11 $ |
-| **Mediana** | 7 M · 2.72 $ | 1.2 M · 0.51 $ | 20.8 M · 5.54 $ | 12.9 M · 8.55 $ | 6.6 M · 1.87 $ | 21.72 $ |
+| 0432 | 8.6 M · 4.28 $ | — | 22.3 M · 9.27 $ | 11.8 M · 4.35 $ | 9.6 M · 2.42 $ | 20.32 $ |
+| 0407 | 4.2 M · 2.38 $ | 1.3 M · 0.59 $ | 10.7 M · 3.87 $ | 16.5 M · 6.97 $ | 0.5 M · 1.34 $ | 15.14 $ |
+| **Mediana** | 5.5 M · 2.38 $ | 1.3 M · 0.52 $ | 19.2 M · 5.32 $ | 14.7 M · 7.28 $ | 8.8 M · 2.42 $ | 20.32 $ |
