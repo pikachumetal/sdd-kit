@@ -45,3 +45,16 @@ Un revisor (`sonnet`, siete puntos), sobre la spec corregida.
 - **Aceptado** (en parte) — Importante: oráculos → decisión 14 dice la forma `file:` y qué da un ledger sin la línea. **Rechazado** el resto: `RL2b` sí observa la parada (`subject.mjs:155` escribe `parada` y `resultado`), y `RL1b` es el oráculo medido de la 0399; cambiarlo haría el RED no comparable.
 - **Aceptado** — Menor: salida 2 también en la vista previa y el caso del `--` → AND en el primer ADDED y en el segundo.
 - **Rechazado** — Menor: recortar decisiones de más de 65 palabras → las que avisan llevan literales que el plan copia; moverlas al Approach las separaría de su porqué.
+
+## Ronda 3 — enmienda del hook (2026-12-21, un revisor sonnet)
+
+- **Aceptado** — `cat` heredoc solo; `printf`, `echo`, `tee` y PowerShell pasan → la línea de ruling se busca en el texto del comando, sea cual sea la forma; manejador `PowerShell`; AND y tests con las cuatro formas.
+- **Aceptado** — con Node viejo, `sdd.js` sale con 2 y en `PreToolUse` bloquea → decisión 23: `hook ruling-guard` sale con 0 sin salida, como `session-start`; AND del delta.
+- **Aceptado en parte** — rulings legítimos a mano denegados (effort, RED, subagent) → decisión 20 los declara: se deniegan y la denegación da la orden con `--write`, una llamada más y no una parada; los controles lo miden. `Final: Ruling:` no casa y pasa (decisión 19). No se acota a Native: el hook es del plugin.
+- **Aceptado** — `Ruling R7:` no es `Ruling:` → la regex es `^(Task <id>: )?Ruling( R\d+)?:` (decisión 19), y la etiqueta sale del texto de la vista previa; el ejemplo del delta se queda con `Ruling R7:`, el caso de campo.
+- **Aceptado** — contratos sin declarar: plan, rutas en Bash, varias líneas, `replace_all` y `MultiEdit` → decisión 22 y «Regla ante conflicto»; `MultiEdit` y `NotebookEdit` fuera (decisión 24). `replace_all` no cambia nada: se comparan `new_string` y `old_string`.
+- **Aceptado** — las cinco reglas sin el hook → «Dónde viven los datos», «Idioma», «Límites», «Avisos» y «Regla ante conflicto» lo nombran.
+- **Aceptado en parte** — molde y hooks del plugin → decisión 25: el molde no cambia, porque `--plugin-dir` trae `hooks.json`; queda `sin medir` si el headless los carga. El registro en `verbs.ts` y `--help` entra en el Scope y en el delta.
+- **Aceptado** — la previsión pasa del tope sin decisión, y falta REFACTOR → la fila REFACTOR suma ~5 $, el exceso está declarado y la parada lo pregunta.
+- **Aceptado** — la excepción «`sdd ledger ruling` en el comando» se salta con un comentario → se quita: la orden no lleva líneas de ruling en el comando. `Edit`, `PowerShell` y las rutas con `\` pasan a `sin medir` (decisión 24).
+- **Aceptado en parte** — estado de la spec → la tabla de Aprobaciones lleva la enmienda «pendiente»; el frontmatter sigue `approved`, porque la spec aprobada no deja de serlo, y la consecuencia de los rulings legítimos ya está en el ✋ (decisión 20).

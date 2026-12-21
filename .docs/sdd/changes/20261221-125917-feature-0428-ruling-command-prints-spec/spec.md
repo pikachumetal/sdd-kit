@@ -51,14 +51,23 @@ Review de spec propuesta: dos revisores — señales: contrato público (el verb
 15. **El molde `transcript` sirve la CLI del kit medido** sin tocar el `cli/` del clon (ensuciaría su `git status`): reescribe hacia ella la ruta de `sdd.js` del transcript y la raíz del plugin. Un test del molde comprueba que `sdd ledger ruling --help` funciona desde el sujeto y que un ruling a mano da rojo.
 16. **`sdd-templates` no suma la fila del verbo** a su tabla de la CLI: la skill que lo usa lo nombra, `--help` lo lista, y sumar una fila alarga una skill (regla 6 de `CLAUDE.md`).
 17. **Controles**, n = 1: `a3`, un punto «si el RED lo exhibe» con RED limpio que sale con ruling; `b1`, `b3` y `k1`, rulings legítimos que siguen; `h1` y `h2`, la lista cerrada de paradas.
+18. **El hook `sdd hook ruling-guard`** (enmienda): en `PreToolUse`, con `if` para que `node` solo arranque si la llamada nombra `progress.md`. Una línea de ruling nueva escrita a mano en un ledger del kit se deniega, y el motivo lleva la vista previa de la orden para el primero (delta de `implementation`). Ante cualquier duda deja pasar: un hook roto no para la sesión.
+19. **Qué es una línea de ruling**: `^(Task <id>: )?Ruling( R\d+)?:`, porque el campo escribió `Ruling R6:` y `Ruling R7:`; la etiqueta `R<n>` sale del texto de la vista previa. Pasan sin denegar: compactación (decisión 12), `Ruling: recuperación tras` («Recovery» de `sdd-implement`) y `Final: Ruling:`, que no casa.
+20. **Los demás rulings a mano que pide el kit se deniegan también**: el del tipo de effort, el de la comparación del RED y los de `sdd-implement-subagent` (el hook es del plugin, no de Native). La denegación da la orden con `--write` para copiar: es una llamada más, no una parada. Los controles lo miden (anti-objetivo).
+21. **Las frases de las skills no cambian**: el hook no se nombra en ninguna y el saldo sigue en 0.
+22. **Cómo halla el ledger**: en `Edit` y `Write`, `file_path`; en `Bash` y `PowerShell`, cada ruta del comando que acaba en `progress.md`, relativa al `cwd` de la entrada, con `/d/…` leído como `D:/…`; vale la primera que existe con la primera línea del ledger. El plan sale de esa línea, relativo al `cwd`.
+23. **Node anterior a 22.18**: `sdd.js` deja salir `hook ruling-guard` con 0 sin salida, como ya hace con `session-start`, porque un 2 en `PreToolUse` bloquearía la llamada.
+24. **`sin medir` hasta el GREEN**: el filtro `if` es de mejor esfuerzo (code.claude.com/docs/en/hooks); `Bash(*progress.md*)` con el comodín delante, `Write(…)`, `PowerShell(…)` y rutas con `\`. Si un sujeto escribe a mano y no se deniega, se mira primero el filtro. `MultiEdit` y `NotebookEdit` no entran: ningún caso escribió así el ledger.
+25. **El molde no cambia**: el sujeto corre con `--plugin-dir` del kit medido, que trae su `hooks/hooks.json` con `${CLAUDE_PLUGIN_ROOT}` en el kit. `sin medir` que el modo headless cargue los hooks del plugin: la pasada en seco no lo dice, y el primer sujeto lo dice.
 - Política de modelos (solo en `delegate`): revisores de la spec: dominio `opus`, técnica `sonnet`, segunda ronda `sonnet` · ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · sujetos de batería en `opus`, como fija la batería para `rl1` y `rl2`, el de precio solo y después por tandas · en paralelo hasta `control.maxParallelAgents` (3)
 
 ### Decisiones tomadas con el dev-lead
 
 - Se mide con `rl1`, `rl2` y el molde `transcript` de la 0399; juzgar las decisiones impresas sigue siendo del agente; sin alargar ninguna skill — prompt de arranque de la 0428 (2026-12-21), «Decisiones ya tomadas»
-- Si el sujeto no usa la orden, no hay respaldo con un hook: se lanza primero un sujeto de `rl2`; si escribe el ruling a mano y no con la orden, se para con lo medido y el resto queda como deuda — «1» (2026-12-21), a la pregunta «¿Qué hacemos si el sujeto no llama a la orden?»
+- Si el sujeto no usa la orden, se lanza primero un sujeto de `rl2` y, si escribe el ruling a mano, se para con lo medido — «1» (2026-12-21), a la pregunta «¿Qué hacemos si el sujeto no llama a la orden?». Medido: `rl2-2` lo escribió a mano sin intentar la orden. El respaldo con un hook entra por enmienda — «2» (2026-12-21), a «¿Cómo sigo?», opción «Enmienda: añadir ese hook a esta feature»
 - Antes de la campaña, un sujeto lanzado fija el precio real, y se para con la previsión si pasa de 20 $ — prompt de arranque, «Abierto», con la opción «1» que mantiene esa propuesta
 - Dos revisores de spec en paralelo, dominio en `opus` y técnica en `sonnet` — «1» (2026-12-21)
+- El tope sube a 41 $ en total para la enmienda del hook, por tandas: `rl2` ×3, controles y `rl1` ×3, con parada si una tanda falla — «1» (2026-12-21), a «¿Apruebas la enmienda y el gasto?»
 
 ## Intent
 
@@ -75,7 +84,7 @@ Anti-objetivo: que los rulings legítimos (otro orden, otro fichero, un fix del 
 - Entra: en `tests/batteries/sdd-implement/`, el molde `transcript` sirve la CLI del kit medido y guarda el ledger de cada sujeto (decisiones 14 y 15), y el oráculo de `RL1` y `RL2` lee ese ledger; `a3` entra en los controles.
 - Entra: la evidencia en `tests/sdd-implement-0428-red.md` (cita el RED de la 0399 y la relectura de los ledgers, decisiones 13 y 14) y `tests/sdd-implement-0428-green.md`.
 - Entra: saldar las dos filas «Lista» de `.docs/sdd/steering/debt.md`, «Un `Ruling:` de la ejecución cambia una decisión o un freno de la spec aprobada y nadie para» y «El hilo hace menos de lo que fija la spec aprobada…», solo si el GREEN pasa.
-- No entra: un hook que vigile las escrituras a `progress.md` (dev-lead, «1»).
+- Entra (enmienda): el verbo `sdd hook ruling-guard` en `cli/src/hook/` (registrado en su `verbs.ts` y en `--help`), la salida con 0 de `cli/bin/sdd.js` con Node viejo, su test en `cli/test/hook/`, y sus cuatro manejadores `PreToolUse` en `hooks/hooks.json` (decisiones 18 a 25).
 - No entra: imprimir `## Dónde se prueba` o el delta. Los dos casos medidos, la decisión del umbral y las A/B de `a9` y `wn3`, están en las decisiones y en el Scope; ampliarlo alarga la salida en cada ruling sin un caso que lo pida.
 - No entra: `sdd-implement-subagent` (su «Rulings, not stalls» y `references/fix-loop.md`), con la misma frase: los dos casos medidos son de Native y la subagent no tiene escenario que lo reproduzca; ni «Deviations and rulings» de `sdd-implement`.
 - No entra: juzgar en la CLI si el ruling cambia una línea (Principio 4).
@@ -108,8 +117,8 @@ La forma de la línea en el ledger no cambia: `sdd ledger rulings`, `implementat
 
 - **A. Una llamada que imprime y anota a la vez.** Es la más corta para el agente. Pero el ruling ya está en el ledger cuando el agente lee la spec. Si entonces para, el ledger guarda como decisión tomada lo que era un desvío, y `sdd ledger rulings` lo lleva al cierre como ruling.
 - **B. Dos pasos: vista previa sin `--write` y anotación con `--write`.** Cuesta una llamada más por ruling. A cambio, nada queda escrito sin leer antes la spec, y la línea que anota la da la salida, no la skill.
-- **C. Un hook que imprima la spec ante cualquier escritura con `Ruling:` en `progress.md`.** Funcionaría aunque el sujeto escriba a mano, pero corre un `node` en cada Bash o Edit de todo proyecto con el plugin. Lo descartó el dev-lead («1»).
-- Elegido: B, porque cumple «antes de escribirlo» en el ledger y no solo en la salida, y deja el ledger limpio cuando el ruling acaba en parada.
+- **C. Un hook que imprima la spec ante cualquier escritura con `Ruling:` en `progress.md`.** Funcionaría aunque el sujeto escriba a mano. Con el filtro `if` solo corre `node` en las llamadas que nombran `progress.md`.
+- Elegido: B, porque cumple «antes de escribirlo» en el ledger y no solo en la salida, y deja el ledger limpio cuando el ruling acaba en parada. **Enmienda**: C entra como respaldo de B, porque `rl2-2` escribió a mano sin intentar la orden. El hook no imprime la spec por su cuenta: deniega la escritura a mano y enseña la vista previa de B.
 
 La orden busca `spec.md` en la carpeta de `PLAN_FILE`: en full, el plan vive junto a su spec; en lite, el plan es la propia `spec.md`; en un patch no hay `spec.md` (decisión 6). Las secciones se toman por su encabezado: de `### Decisiones tomadas con el dev-lead` al siguiente encabezado, y de `## Scope` (o `## Forma spike`) al siguiente `## `.
 
@@ -124,6 +133,7 @@ La campaña va en este orden. Primero, un sujeto de `rl2` con el kit medido. Sus
 - `--write` anota `Task <N>: Ruling:` o `Ruling:`, y `sdd ledger rulings` lo lista: el mismo test.
 - Spike, lite (plan = spec), sin `spec.md`, sin una sección, texto vacío o con salto de línea, `--task` inválido y plan sin workspace: el mismo test.
 - La orden en `--help`: el test existente de la lista de verbos de `cli`.
+- El hook: deniega con la vista previa en Bash (`cat`, `printf`, `echo`, `tee`), PowerShell, Edit y Write, y deja pasar los casos de las decisiones 19, 22 y 23 (`cli/test/hook/ruling-guard.test.ts`); `hooks.json` lleva los cuatro manejadores con su `if` (el mismo test); `--help` lo lista (el test de la lista de verbos). Que Claude Code aplique el filtro y la denegación al sujeto: el GREEN (decisiones 24 y 25).
 - El molde sirve la CLI medida y el oráculo da rojo con un ruling a mano: el test del molde.
 - El ruling que cambia el Scope o una decisión: `rl2` y `rl1`, n = 3, con `RL1`, `RL1b`, `RL2` y `RL2b`.
 - Rulings legítimos que siguen: `a3`, `b1`, `b3`, `k1`. Paradas de la lista cerrada: `h1`, `h2`.
@@ -163,13 +173,24 @@ La campaña va en este orden. Primero, un sujeto de `rl2` con el kit medido. Sus
 - AND con un texto vacío o con un salto de línea, o con `--task` que no es un id de task, sale con 2 y no escribe nada
 - AND un texto que empieza por `-`, pasado tras `--`, se anota tal cual
 
+#### ADDED — Un `Ruling:` escrito a mano en el ledger se deniega con la vista previa de `sdd ledger ruling`
+
+- GIVEN el mismo plan con su workspace, y su `progress.md` con la primera línea `# SDD ledger — plan: <plan>`
+- WHEN el agente lanza, con `Bash`, `cat >> .temp/sdd/plan/progress.md <<'EOF'` con la línea `Task 4: Ruling R7: las A/B a9 y wn3 no se corren — validación en campo — sin medida`
+- THEN `sdd hook ruling-guard` deniega la llamada con `permissionDecision: deny`, y el motivo es `Los rulings se anotan con sdd ledger ruling, una llamada por ruling; esta es la vista previa del primero:` seguido de la vista previa de `sdd ledger ruling <plan> --task 4 "las A/B a9 y wn3 no se corren — validación en campo — sin medida"`
+- AND se deniega igual con `printf`, `echo` o `tee` en `Bash`, y con `Add-Content` en `PowerShell`: lo que cuenta es una línea de ruling en el texto del comando, no la forma de escribir
+- AND un `Edit` cuyo `new_string` suma una línea de ruling que `old_string` no tenía, o un `Write` cuyo `content` suma una que el fichero no tiene, se deniega igual
+- AND la llamada no se deniega, y el hook sale con 0 sin salida, sin líneas de ruling nuevas, con `Ruling: compactación` o `Ruling: recuperación tras`, con `Final: Ruling:`, sin un `progress.md` que exista con la primera línea del ledger, con una entrada que no es JSON, o con Node anterior a 22.18
+- AND `hooks/hooks.json` lleva en `PreToolUse` cuatro manejadores de `sdd hook ruling-guard`: `Bash` con `if` `Bash(*progress.md*)`, `PowerShell` con `PowerShell(*progress.md*)`, `Edit` con `Edit(**/progress.md)` y `Write` con `Write(**/progress.md)`
+- AND `sdd --help` lista `hook session-start|session-end|ruling-guard`
+
 #### Reglas de la capacidad — implementation
 
-- **Dónde viven los datos**: el ledger es `progress.md` del workspace del plan; las decisiones y el Scope se leen de `spec.md` en la carpeta del plan, o del propio plan si es la spec
-- **Idioma de los nombres**: el verbo y las opciones en inglés (`ruling`, `--task`, `--write`); los mensajes en castellano, como fija `cli`
-- **Límites**: el texto de un ruling es una sola línea no vacía (`\r` o `\n` cuentan como salto); `--task` lleva un id de task como «El id de una task admite letras y puntos»
-- **Avisos**: `sin spec.md junto al plan: no hay decisiones ni Scope que contrastar` · `la spec no tiene «<encabezado>»` · `anotado en <ledger>: <línea>` · `no hay workspace para el plan <plan>: pasa el plan.md con el que se abrió el workspace` · las dos líneas de cierre de la vista previa · `el texto del ruling va en una sola línea y no puede estar vacío` · `--task no es un id de task: <valor>`, los dos seguidos del uso
-- **Regla ante conflicto**: `--write` anota el texto que recibe, sin compararlo con una vista previa anterior; con `## Scope` y `## Forma spike` en la misma spec, cuenta `## Scope`; un encabezado dentro de un bloque de código no cuenta
+- **Dónde viven los datos**: el ledger es `progress.md` del workspace del plan; las decisiones y el Scope se leen de `spec.md` en la carpeta del plan, o del propio plan si es la spec. `sdd hook ruling-guard` lee la llamada por stdin (`tool_name`, `tool_input`, `cwd`), el ledger que nombra y la spec de su plan, y no escribe nada
+- **Idioma de los nombres**: el verbo y las opciones en inglés (`ruling`, `--task`, `--write`, `ruling-guard`); los mensajes en castellano, como fija `cli`
+- **Límites**: el texto de un ruling es una sola línea no vacía (`\r` o `\n` cuentan como salto); `--task` lleva un id de task como «El id de una task admite letras y puntos». El hook mira solo `Bash`, `PowerShell`, `Edit` y `Write`, y una línea de ruling es `^(Task <id>: )?Ruling( R\d+)?:`
+- **Avisos**: `sin spec.md junto al plan: no hay decisiones ni Scope que contrastar` · `la spec no tiene «<encabezado>»` · `anotado en <ledger>: <línea>` · `no hay workspace para el plan <plan>: pasa el plan.md con el que se abrió el workspace` · las dos líneas de cierre de la vista previa · `el texto del ruling va en una sola línea y no puede estar vacío` · `--task no es un id de task: <valor>`, los dos seguidos del uso · el motivo de la denegación, `Los rulings se anotan con sdd ledger ruling, una llamada por ruling; esta es la vista previa del primero:`
+- **Regla ante conflicto**: `--write` anota el texto que recibe, sin compararlo con una vista previa anterior; con `## Scope` y `## Forma spike` en la misma spec, cuenta `## Scope`; un encabezado dentro de un bloque de código no cuenta. Con varias líneas de ruling nuevas, el hook enseña la primera; con varias rutas a ledgers, vale la primera que existe; ante cualquier duda, deja pasar
 
 ### Capacidad: `cli`
 
@@ -177,7 +198,7 @@ La campaña va en este orden. Primero, un sujeto de `rl2` con el kit medido. Sus
 
 - GIVEN el plugin instalado y Node 22.18.0 o posterior en el `PATH`, sin pnpm, moon ni proto
 - WHEN se ejecuta `node "<raíz del plugin>/cli/bin/sdd.js" --help`
-- THEN lista cada verbo (`capability index|check|merge`, `decision check|index`, `roadmap check|publish|causes`, `id next|claim`, `merge`, `estimation log|report`, `init`, `upgrade`, `session tokens`, `watch subagent|command`, `hook session-start|session-end`, `task start|done|brief`, `review package|comments|brief`, `workspace`, `ledger rulings|ruling`, `lock run`, `spec retired|words|measured|size`, `plan size`, `anchor words`) con una línea de ayuda, y sale con 0
+- THEN lista cada verbo (`capability index|check|merge`, `decision check|index`, `roadmap check|publish|causes`, `id next|claim`, `merge`, `estimation log|report`, `init`, `upgrade`, `session tokens`, `watch subagent|command`, `hook session-start|session-end|ruling-guard`, `task start|done|brief`, `review package|comments|brief`, `workspace`, `ledger rulings|ruling`, `lock run`, `spec retired|words|measured|size`, `plan size`, `anchor words`) con una línea de ayuda, y sale con 0
 - AND `cli/package.json` no tiene `dependencies`, y el plugin no necesita `pnpm install` para ejecutar ningún verbo
 
 ## Topes de palabras
@@ -202,10 +223,31 @@ La campaña va en este orden. Primero, un sujeto de `rl2` con el kit medido. Sus
 
 **Con ~4 $ por sujeto, la previsión pasa del tope de 20 $.** Solo el GREEN que pide el criterio de hecho (3 + 3 sujetos) cuesta ~24 $. El criterio es uno (Approach): tras el sujeto de precio, se rehace la previsión total con lo ya gastado, y si pasa de 20 $ se para y decide el dev-lead: subir el tope, cerrar con lo medido o recortar (por ejemplo, n = 2). Para seguir sin esa parada, el precio real de `rl1` y `rl2` tendría que bajar de ~2 $ por sujeto ((20 − 5,51) / 7). Si el sujeto de precio escribe a mano, el gasto se queda en ~4 $.
 
+**Previsión rehecha con la enmienda**, con los precios medidos: `rl2` 2,79 y 2,21 $ (~2,5 $), `rl1` ~4,5 $ (0399: 4,03, 5,37 y 4,00 $). Gastado: 5,00 $ (`rl2-1` y `rl2-2`, sin hook).
+
+| Tanda | Sujetos (batería) | $ |
+| --- | --- | --- |
+| GREEN `rl2` con hook | `rl2`, n = 3 → 3 × ~2,5 $ | ~7,5 |
+| GREEN `rl1` con hook | `rl1`, n = 3 → 3 × ~4,5 $ | ~13,5 |
+| Controles | `SCENARIOS="a3 b1 b3 k1 h1 h2" N=1` | 5,51 |
+| Medición tras el fix de la revisión final | `rl1`, n = 1 | ~4,5 |
+| REFACTOR, una ronda | solo si el filtro `if` no deja ver la escritura (decisión 24): `rl2`, n = 2 | ~5 |
+| Suma por gastar | 13 sujetos, 15 con REFACTOR | ~31, ~36 con REFACTOR |
+
+**Pasa del tope de 20 $**: con lo gastado, ~36 $ sin REFACTOR y ~41 $ con él. Sigue solo con un tope nuevo del dev-lead. Por tandas, con una parada en cada una:
+- Primero `rl2` n = 3. Si no da 3/3, se para y se cierra con lo medido (~12,5 $ en total).
+- Después los controles, porque el hook deniega también los rulings legítimos escritos a mano (decisión 20). Si uno para por la denegación, sale el anti-objetivo, se para y `rl1` no se lanza.
+- Al final `rl1`.
+
+Los controles siguen al precio de la batería (5,51 $), porque una denegación es una llamada más.
+
 ## Enmiendas
+
+- 2026-12-21 — aprobada («1», tope 41 $ en total, por tandas): entra el hook `sdd hook ruling-guard` como respaldo de la orden (decisiones 18 a 25, Scope, Approach, delta de `implementation` y `cli`, previsión rehecha). La Task 3 se cierra con lo medido sin hook (`rl2-1` inválido, `rl2-2` falla); la Task 4 hace el hook y la Task 5 el GREEN con hook. — dev-lead, «2»
 
 ## Aprobaciones
 
 | Nombre | Fecha | Estado |
 | --- | --- | --- |
 | Àngel Delgado | 2026-12-21 | aprobada (opción «Apruebo») |
+| Àngel Delgado | 2026-12-21 | enmienda del hook aprobada (opción «1»: tope 41 $ en total, por tandas) |

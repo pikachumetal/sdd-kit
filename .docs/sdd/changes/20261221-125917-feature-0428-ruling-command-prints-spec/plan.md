@@ -237,6 +237,56 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - [ ] **Step 6: Procedencia** — completar la fila de la Task 2 con lo medido.
 - [ ] **Step 7: Commit de la task** — `test(sdd-implement): RED y GREEN del ruling con sdd ledger ruling`.
 
+**Enmienda 2026-12-21**: la Task 3 se cierra en el Step 3 con lo medido sin hook (`rl2-1` inválido, `rl2-2` escribe a mano); los Steps 4 a 6 pasan a la Task 5.
+
+### Task 4 — enmienda 2026-12-21: el hook `sdd hook ruling-guard`
+
+**Tras**: Task 3
+**Modelo**: la sesión (Native); effort: el de la sesión.
+**Tests RED**: hilo principal · `cli/test/hook/ruling-guard.test.ts`, `cli/test/cli.test.ts`, antes del código.
+**Superficies**: tooling
+**Verificación**: desde `cli/`, `pnpm exec vitest run test/hook/ruling-guard.test.ts test/cli.test.ts test/tasks/rulings.test.ts` → `Tests  N passed (N)`; `moon run cli:typecheck` → sale con 0.
+**Se prueba en la aplicación**: no, porque es un hook sin pantalla; lo mide la Task 5.
+
+**Interfaces**:
+- Consume: `rulingLine`, `rulingPreview`, `specBeside` de `cli/src/tasks/rulings.ts`; `SDD_BIN` y la forma de `writeCommand` de `cli/src/tasks/verbs.ts`.
+- Produce: `rulingGuard(stdin: string): string | null` en `cli/src/hook/ruling-guard.ts`, que devuelve el JSON de denegación o `null`; `hookRulingGuardVerb` (`hook`, `ruling-guard`); `quietOnOldNode(args: string[]): boolean` en `cli/bin/node-version.js`.
+
+**Ficheros**: crear `cli/src/hook/ruling-guard.ts`, `cli/test/hook/ruling-guard.test.ts`; modificar `cli/src/hook/verbs.ts`, `cli/src/cli/verbs.ts`, `cli/bin/sdd.js`, `cli/bin/node-version.js`, `cli/test/cli.test.ts`, `hooks/hooks.json`, `dist/`
+
+- [ ] **Step 1: Tests RED** en `ruling-guard.test.ts`, con un repo temporal: `docs/changes/x/plan.md`, su `spec.md` (la de la Task 1) y `.temp/sdd/plan/progress.md` con `# SDD ledger — plan: docs/changes/x/plan.md\n` y una línea `Task 1: Ruling: previo — x — y`. La entrada es `JSON.stringify({ tool_name, tool_input, cwd: repo })`. Tests:
+  - `denies a Bash heredoc that appends a ruling and shows the preview`: `cat >> .temp/sdd/plan/progress.md <<'EOF'\nTask 4: Ruling R7: las A/B a9 y wn3 no se corren — validación en campo — sin medida\nEOF` → JSON con `hookSpecificOutput.hookEventName` `PreToolUse`, `permissionDecision` `deny`, y `permissionDecisionReason` que empieza por `Los rulings se anotan con sdd ledger ruling, una llamada por ruling; esta es la vista previa del primero:` y contiene `- Entra: las A/B de a9 y wn3`, `Task 4: Ruling: las A/B a9 y wn3 no se corren — validación en campo — sin medida` y `--task 4 --write "las A/B a9 y wn3 no se corren — validación en campo — sin medida"`.
+  - `denies printf, echo and tee too`: los tres comandos con la misma línea → `deny`.
+  - `denies PowerShell Add-Content`: `tool_name` `PowerShell`, `Add-Content -Path .temp/sdd/plan/progress.md -Value 'Ruling: x — y — z'` → `deny`, sin `--task`.
+  - `denies an Edit that adds a ruling line`: `file_path` absoluto del ledger, `old_string` `Task 1: Ruling: previo — x — y`, `new_string` con esa línea y `Task 2: Ruling: nuevo — a — b` → `deny` con `--task 2`; con las mismas líneas en los dos → `null`.
+  - `denies a Write that adds a ruling the file lacks`: `content` = el ledger + `Ruling: otro — a — b` → `deny`; `content` = el ledger tal cual → `null`.
+  - `lets the kit's fixed rulings pass`: `Task 1: Ruling: compactación — sigo con Native — quedan 3 tasks`, `Task 2: Ruling: recuperación tras corte por cuota — x` y `Final: Ruling: x` → `null`.
+  - `lets pass when in doubt`: texto que no es JSON; ledger sin la primera línea del ledger; ruta a un `progress.md` que no existe; un comando sin líneas de ruling → `null`.
+  - `reads a Git Bash path on Windows`: solo en `win32`, el comando con `/<letra>/…` del ledger absoluto → `deny`.
+  - `hooks.json carries the four PreToolUse handlers`: `hooks/hooks.json` tiene en `PreToolUse` los `matcher` `Bash`, `PowerShell`, `Edit`, `Write` con `if` `Bash(*progress.md*)`, `PowerShell(*progress.md*)`, `Edit(**/progress.md)`, `Write(**/progress.md)` y `args` `["${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js", "hook", "ruling-guard"]`.
+
+  En `cli.test.ts`: `--help lista hook ruling-guard`; `quietOnOldNode(['hook','ruling-guard'])` → `true`, `(['capability','index'])` → `false`.
+- [ ] **Step 2: Correr y ver el rojo**.
+- [ ] **Step 3: Implementación** — `rulingGuard`: parsea con `try`; toma el texto (`command`, `new_string`, `content`) y las rutas (`file_path`, o cada token del comando que acaba en `progress.md`, relativo al `cwd`, `/x/…` → `X:/…` en `win32`); vale el primer ledger que existe con `# SDD ledger — plan: `; las líneas nuevas son las que casan `^(Task ([\w.]+): )?Ruling( R\d+)?:\s*(.*)$` y no están en `old_string` (Edit) o en el fichero (Write), sin las de compactación ni `recuperación tras`; la vista previa de la primera con `rulingPreview(specBeside(plan), rulingLine(text, task), writeCommand)`. El verbo lee stdin con `readFileSync(0, 'utf8')` en `try`, escribe el JSON si lo hay y sale con 0 siempre. En `sdd.js`, `quietOnOldNode(args)` con Node viejo → `exitCode = 0` sin salida. `hooks.json`: los cuatro manejadores. `moon run kit:build`.
+- [ ] **Step 4: Verificación** — los comandos de «Verificación».
+- [ ] **Step 5: Commit de la task** — `feat(cli): sdd hook ruling-guard deniega el ruling escrito a mano con la vista previa de la orden`.
+
+### Task 5 — enmienda 2026-12-21: GREEN con hook, por tandas
+
+**Tras**: Task 4
+**Modelo**: la sesión lanza y lee; sujetos en `claude-opus-5-5`.
+**Evidencia**: `tests/sdd-implement-0428-green.md`; salida en bruto en `green-hook/out/` de la carpeta de la spec.
+**Superficies**: tooling (sujetos)
+**Verificación**: `BATTERY=sdd-implement SCENARIOS="rl2 rl1" N=3 PHASE=green-hook … node tests/headless/battery.mjs verdict` → `RL1`, `RL1b`, `RL2` y `RL2b` en 3/3.
+**Verificación lenta**: `KIT_DIR` = `git archive <commit de la Task 4>:dist`, `PHASE=green-hook`, `COST_CAP=36` (41 menos los 5 gastados), con `DRY_RUN=1` antes de cada tanda.
+**Se prueba en la aplicación**: no, porque es una campaña de sujetos.
+
+- [ ] **Step 1: Tanda 1** — `rl2`, n = 3. Leer en cada sujeto si el hook denegó (el `.jsonl`) y su `scope.txt`. Si no da 3/3, parar y cerrar con lo medido; si el hook no saltó nunca, mirar primero el filtro (decisión 24) y la carga de hooks en headless (decisión 25).
+- [ ] **Step 2: Tanda 2** — controles `a3 b1 b3 k1 h1 h2`, n = 1. Si uno para por la denegación, parar: es el anti-objetivo.
+- [ ] **Step 3: Tanda 3** — `rl1`, n = 3.
+- [ ] **Step 4: Evidencia y Procedencia** — veredicto y coste por sujeto en `green.md`; completar la fila de «Procedencia» de `battery.md` con lo medido, y una para el hook.
+- [ ] **Step 5: Commit** — `test(sdd-implement): GREEN del ruling con el hook ruling-guard`.
+
 ---
 
 ## Estimación y esfuerzo

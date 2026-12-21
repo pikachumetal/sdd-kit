@@ -19,14 +19,18 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
 | 1 | El verbo `sdd ledger ruling` | done | 98cfe6324 | ruling: ruta de sdd.js por import.meta.url |
-| 2 | La skill nombra la orden, y el molde la mide | done | — | cita del bloque recortada para kit:copies |
-| 3 | Campaña: RED citado, sujeto de precio, GREEN y controles | pending | — | |
+| 2 | La skill nombra la orden, y el molde la mide | done | 367595f5d | cita del bloque recortada para kit:copies |
+| 3 | Campaña: RED citado, sujeto de precio, GREEN y controles | done | (este commit) | afectada por enmienda 2026-12-21 → Tasks 4 y 5; cierra con lo medido sin hook; molde arreglado en 807e2d79e |
+| 4 | enmienda 2026-12-21: el hook `sdd hook ruling-guard` | pending | — | |
+| 5 | enmienda 2026-12-21: GREEN con hook, por tandas | pending | — | |
 
 ## Verificación por task
 
 - [ ] Task 1 — `pnpm exec vitest run test/tasks/rulings.test.ts test/cli.test.ts` y `moon run cli:typecheck`
 - [ ] Task 2 — `moon run kit:build`, `word-budget` y `measured-rules`, `kit:test-headless`, `kit:copies kit:own kit:skill-size`, `sdd spec words`
-- [ ] Task 3 — veredictos de `battery.mjs` de cada fase (lenta: sujetos)
+- [x] Task 3 — evidencia sin hook en `tests/sdd-implement-0428-green.md`; `measured-rules` en verde
+- [ ] Task 4 — `pnpm exec vitest run test/hook/ruling-guard.test.ts test/cli.test.ts test/tasks/rulings.test.ts` y `moon run cli:typecheck`
+- [ ] Task 5 — veredictos de `battery.mjs` en `green-hook` (lenta: sujetos)
 
 ## Fixes adicionales (trabajo descubierto fuera de scope; el tercero abre el freno de alcance)
 
