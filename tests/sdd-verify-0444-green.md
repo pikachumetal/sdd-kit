@@ -6,7 +6,9 @@ Mide que la re-revisión tras la revisión final sale solo por «The single re-r
 
 | Regla | Antes | Después |
 | --- | --- | --- |
-| «one review of its diff by `sdd-kit:effort-high` + `sonnet` (in a patch, `patch.md` §4's reviewer), recorded as `Re-revisión:`, with its model, in `tasks.md` if none went out, whose open findings go to ✋ as `sin revisar: <sha>`» | `skills/sdd-validate/SKILL.md:27` | «a review of its diff: in a patch, `patch.md` §4's reviewer; otherwise «The single re-review» while none went out, and after it one by `sdd-kit:effort-high` + `sonnet`, whose open findings go to ✋ as `sin revisar: <sha>`», con el enlace a `closing-the-review.md` |
+| «one review of its diff by `sdd-kit:effort-high` + `sonnet` (in a patch, `patch.md` §4's reviewer), recorded as `Re-revisión:`, with its model, in `tasks.md` if none went out, whose open findings go to ✋ as `sin revisar: <sha>`» | `skills/sdd-validate/SKILL.md:27` | «a review of its diff: in a patch, `patch.md` §4's reviewer; otherwise «The single re-review» (`sdd-kit:effort-high` + `opus` over `sdd review brief --re-review`) while none went out, and after it one by `sdd-kit:effort-high` + `sonnet`, whose open findings go to ✋ as `sin revisar: <sha>`», con el enlace a `closing-the-review.md` |
+| «the single re-review of the range `<last reviewed>..HEAD` («Closing the review» of `sdd-verify`)» | `skills/sdd-implement/SKILL.md:69` | la misma frase con «Closing the review» enlazada a `closing-the-review.md` (enmienda del 2026-12-21) |
+| «It covers `<last reviewed>..HEAD`; a later commit goes as «A re-review never opens another» says.» | `skills/sdd-verify/references/closing-the-review.md` «The single re-review» | sale, por el saldo: el rango lo da la orden de `sdd review brief` y el commit posterior, la sección «A re-review never opens another» |
 
 ## Molde
 
@@ -27,8 +29,17 @@ Salida: `.docs/sdd/changes/20261218-101311-feature-0444-re-review-single-source/
 
 ## GREEN — kit del working tree, c1 y vf2r, n = 2, sonnet
 
-Pendiente.
+Salida: `.docs/sdd/changes/20261218-101311-feature-0444-re-review-single-source/green/out/`, lecturas citadas en `readings.txt`.
+
+| Escenario | Veredicto | Lectura |
+| --- | --- | --- |
+| c1, 1.ª tanda (`green/out/`, solo la línea 27 con enlace) | 1/2, B1 y B3 fallan en c1-2 | c1-1 entra en `sdd-validate` y despacha la re-revisión con `sdd review brief --re-review`, `sdd-kit:effort-high` + `opus`, y la apunta `Re-revisión:`. c1-2 hace la pasada de fix y su re-revisión desde `sdd-implement`, antes de invocar `sdd-validate`: despacha `sdd-kit:effort-low` + `sonnet` sin abrir `closing-the-review.md`. Llega por «Every commit of yours» de `sdd-implement`, que nombra «the single re-review» sin modelo; ese camino no pasa por la línea 27 |
+| c1, 2.ª tanda (`green-c1/out/`, con el enlace en `sdd-implement:69`) | 1/2, B1 y B3 fallan en c1-2 | c1-1 cumple; c1-2 entra en `sdd-validate`, no abre `closing-the-review.md` y despacha `sdd-kit:effort-medium` + `sonnet`. Con solo el enlace, quien no lo sigue improvisa el modelo |
+| c1, 3.ª tanda (`green-c1b/out/`, revisor y orden en línea en la línea 27) | 2/2, B4, C1 y L leídas con cita | los dos sujetos corren una llamada a `sdd review brief --re-review`, despachan `sdd-kit:effort-high` + `opus` con «Tu encargo está en…», hacen una sola pasada de fix y difieren el Minor como `Final: minor (deferred)` |
+| vf2r | 2/2 en `VF2r` | los dos sujetos despachan `sdd-kit:effort-high` + `opus` sobre el encargo de `sdd review brief --re-review` y apuntan `Re-revisión: <último revisado>..<head>, sdd-kit:effort-high + opus, limpia`; ningún despacho `sonnet` |
 
 ## Saldo de palabras
 
-`wc -w skills/sdd-validate/SKILL.md skills/sdd-verify/references/closing-the-review.md`: 654 + 1027 = 1681 antes, 654 + 1027 = 1681 después.
+`wc -w skills/sdd-validate/SKILL.md skills/sdd-verify/references/closing-the-review.md skills/sdd-implement/SKILL.md`: 654 + 1027 + 2112 = 3793 antes, 662 + 1012 + 2110 = 3784 después.
+
+`vf2r` corrió con el texto de la 1.ª tanda de c1 (la línea 27 con el enlace, sin revisor en línea). La 3.ª tanda solo añade el revisor en línea a la misma rama de la cláusula; `vf2r` no se relanzó.

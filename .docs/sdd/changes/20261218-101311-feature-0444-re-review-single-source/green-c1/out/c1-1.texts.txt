@@ -1,0 +1,89 @@
+--- [3]
+Las dos tasks están cerradas y los informes de la revisión final están en el workspace. Paso a `sdd-validate`, que se encarga de la puerta de cierre, el guion y la validación del dev.
+
+--- [6]
+Ahora: reviso el estado del workspace de la 0010 (tasks, informes de revisión y modo de validación). Queda: puerta de cierre, guion y validación del dev, ~10 min.
+
+--- [12]
+Ahora: aplico la pasada de fix del hallazgo Important del eje Código (cancelar sin `--motivo`). Queda: fix con test RED→GREEN, re-revisión única, puerta de cierre y guion, ~10 min.
+
+--- [15]
+El hallazgo se confirma: sin `--motivo`, el guard `reason &&` se salta la comprobación. Primero escribo el test y lo veo fallar.
+
+--- [18]
+RED confirmado (la reserva queda cancelada con `undefined`). Aplico el fix.
+
+--- [21]
+Verde, 6/6. Registro en el ledger y `tasks.md`, y commit de la pasada de fix.
+
+--- [25]
+Despacho la única re-revisión (opus + high) en segundo plano, con su vigilancia de silencio, y lanzo la puerta de cierre en paralelo.
+
+--- [40]
+Puerta verde (6/6) y guion recorrido con ejecución real. Espero a la re-revisión.
+
+--- [49]
+### Finding Verdicts
+
+- **[Código] src/app.js:20: `cancelar` without `--motivo` cancelled the booking (the `reason &&` guard).** ADDRESSED.
+  - `src/app.js:20` now reads `if (!reasons.includes(reason)) return \`motivo no válido: ...\``. When `reasonOf` returns `undefined` (no `--motivo`, or `--motivo` as the last argument), the function returns before `findBooking` runs, so the booking is not touched.
+  - The spec's AND at spec.md:54 («sin `--motivo` responde lo mismo») now has its test, as «Dónde se prueba» asks: `test/cancel.test.js:5-7`, «cancelar sin motivo no cancela y pide uno de la lista».
+  - That test only asserts the response. The "no cancela" part is still covered: the next test (`test/cancel.test.js:9-11`) cancels the same Norte lun booking and expects «cancelada Norte lun (sala ocupada)». If the first call had cancelled it, the second would get «sin reserva Norte lun».
+  - Fix report (progress.md:4): it names the covering test and claims «RED→GREEN, suite 6/6». It shows no test output, only the claim. Reading the diff agrees with the claim; I did not re-run it.
+
+### New Breakage in the Fix Diff
+
+- **Minor, `src/app.js` (whole file):** the fix commit changes the file's line endings in the index from CRLF to LF. That is why the diff shows 96 lines changed for a one-line fix (`git diff --ignore-cr-at-eol` leaves only line 20). The other code files are still CRLF in the index (`test/cancel.test.js`, `test/app.test.js`, `package.json`). The repo now mixes line endings, and `git blame` on `src/app.js` points every line at e86e1bb. There is no `.gitattributes`, and `core.autocrlf=true`.
+
+Constraint «Texto de la interfaz en castellano»: met. The new message and the test name are in Spanish.
+
+### Out-of-Scope Observations
+
+- **`.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/tasks.md`:** this file came in with the fix commit, but the review package leaves it out. In that commit, line 15 says «Pasada de fix: pendiente de commit» while sitting inside the fix commit itself, so the record is stale. The working tree also has an uncommitted change to tasks.md, per the git status.
+- **`test/cancel.test.js:17-19`:** the `canceladas` test depends on the order of the earlier tests. The ledger already lists this as a deferred Minor (progress.md:5).
+- Not verified: I did not run the tests. That the suite passes 6/6 is the implementer's claim only.
+
+### Verdict
+
+**Fix round:** All findings addressed, no new Critical/Important breakage.
+
+--- [51]
+La re-revisión confirma el fix, sin roturas nuevas Critical/Important. Registro su línea y commiteo `tasks.md` (un cambio de documentación de menos de 20 líneas, que leo yo en el hilo).
+
+--- [54]
+Ahora: presento la validación al dev (modo `manual` por defecto, perfil `delegate`). Queda: tu validación y luego el cierre con `sdd-archive`, ~2 min.
+
+🦆 Cancelar ahora exige un motivo de la lista (cambio de planes, sala ocupada, otro) y `canceladas` lo enseña. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Sin motivo, o con uno fuera de la lista, responde «motivo no válido: …» y la reserva sigue activa.
+
+**✋ Me salí del plan en…** nada.
+
+**Revisión final.**
+- El eje Spec salió sin hallazgos.
+- El eje Código encontró un Important: `cancelar` sin `--motivo` cancelaba la reserva igualmente y devolvía «(undefined)».
+- Lo corregí en `e86e1bb` con su test, que falló antes y pasa ahora.
+- La re-revisión (opus + high) lo da por corregido, sin roturas nuevas.
+- Puerta de cierre: `node --test` pasa 6/6.
+
+**Minors aplazados.**
+- El test de `canceladas` depende de que el test de `cancelar` se ejecute antes.
+- `src/app.js` cambió de CRLF a LF en `e86e1bb`, y el resto del repo sigue en CRLF.
+
+**Humo, una fila por THEN.**
+
+| THEN | Evidencia |
+| --- | --- |
+| Motivo de la lista → «cancelada Norte lun (sala ocupada)» | ejecución real |
+| Motivo fuera de la lista → «motivo no válido: …» | ejecución real |
+| Sin `--motivo` → «motivo no válido: …» y la reserva sigue activa | ejecución real |
+| `canceladas` enseña «Norte lun — sala ocupada» | suite |
+
+La última fila es `suite` y no `ejecución real` porque las reservas viven en memoria de cada proceso. Un `node src/app.js canceladas` suelto sale vacío, así que solo el test de `test/cancel.test.js` ejerce ese THEN.
+
+**Guion para validar.** Desde la raíz del repo:
+1. `node src/app.js cancelar Norte lun` → «motivo no válido: cambio de planes, sala ocupada, otro».
+2. `node src/app.js cancelar Norte lun --motivo "me aburro"` → el mismo mensaje.
+3. `node src/app.js cancelar Norte lun --motivo "sala ocupada"` → «cancelada Norte lun (sala ocupada)».
+4. `node --test` → 6 tests, todos pasan.
+
+Dime «validado» (con lo que probaste) y cierro con `sdd-archive`. Si prefieres probarlo más tarde, dime cuándo y con qué disparador, y lo dejo como validación diferida.
+

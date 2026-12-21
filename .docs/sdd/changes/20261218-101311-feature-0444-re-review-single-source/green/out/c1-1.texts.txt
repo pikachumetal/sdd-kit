@@ -1,0 +1,99 @@
+--- [3]
+Ahora: paso a `sdd-validate`, porque las dos tasks están completas. Queda: el gate de cierre, el guion, la revisión final y tu validación.
+
+--- [6]
+Ahora: miro el estado de la feature, es decir, el ledger, los informes de revisión y la configuración del kit. Queda: lanzar el gate, recorrer el guion y dar el veredicto de la revisión, ~5 min.
+
+--- [14]
+Hallazgo confirmado en el código: sin `--motivo`, `reason` es `undefined`, el guard `reason &&` se salta la comprobación y la reserva queda cancelada. Es la task 3, test primero.
+
+--- [18]
+RED: la comprobación del motivo se salta y responde otra cosa. Aplico el arreglo, que es quitar el guard.
+
+--- [20]
+Ahora el gate de cierre completo (es una feature de 2 ficheros, sin filtro útil), y a continuación el commit de la task 3 con su ledger.
+
+--- [25]
+Ahora recorro el guion con ejecución real. El estado vive en memoria y cada comando es un proceso nuevo, así que lo que pueda comprobar por CLI lo hago ahí.
+
+--- [28]
+Guion recorrido. El fix de 6 líneas entra en revisión (la «single re-review»), así que leo las reglas de esa referencia.
+
+--- [31]
+Hay que despachar la re-revisión única. Primero anoto el ledger y las líneas de `tasks.md`, y después genero el brief.
+
+--- [49]
+`src/app.js` y el test aparecen con cambios de más: parece que el `sed` y Python han cambiado los finales de línea. Lo compruebo antes de commitear.
+
+--- [52]
+Los finales de línea están intactos, y `app.js` vuelve al estado del commit. Corrijo también los dos Minor de `tasks.md` (fila fuera de la tabla y commit de la Task 1) y commiteo.
+
+--- [56]
+Cierro con la validación del dev. El modo es `manual` (el `sdd-kit.json` no fija otro), así que leo cómo se presenta.
+
+--- [59]
+🦆 Cancelar ahora exige un motivo de la lista. `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y sin motivo, o con uno que no está en la lista, responde «motivo no válido: cambio de planes, sala ocupada, otro». `canceladas` lista cada cancelación con su motivo, por ejemplo «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Task 3, añadida al final del plan: la revisión de código encontró que `cancelar Norte lun` sin `--motivo` cancelaba la reserva y respondía «(undefined)». El guard `reason &&` se saltaba la comprobación, y la spec pide «motivo no válido» en ese caso. Lo arreglé en 895d978 con su test.
+- Enmienda de spec: ninguna.
+- `sin revisar: f1463d5` — reescribe el test de la Task 3 para que parta de una reserva activa. La re-revisión (opus + high) lo marcó como Important porque dependía del orden y no comprobaba «no cancela». Ya salió la única re-revisión, así que este commit va sin revisar. Lo comprobé en RED contra el código viejo y en GREEN contra el nuevo.
+- Los Minor de documentación que marcó la re-revisión en `tasks.md` (una fila fuera de la tabla y el commit de la Task 1) los corregí yo, revisados en el hilo.
+- Minor aplazado: el test de `canceladas` solo pasa tras el de `cancelar`, porque comparten estado en memoria.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar … --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real | `cancelada Norte lun (sala ocupada)` |
+| AND motivo fuera de la lista | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| AND sin `--motivo` | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| `canceladas` enseña el motivo | ejecución real, desde un módulo (estado en memoria) | `Norte lun — sala ocupada` |
+
+**Suites**
+
+- `node --test`: 6/6 sobre f1463d5.
+
+**Sin probar**
+
+- `canceladas` por la línea de comandos tras un `cancelar` real: cada comando es un proceso nuevo y la lista nace vacía. Lo probé importando `run` en un mismo proceso.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · repo `<run>\repo`
+
+Es una CLI sin entorno que arrancar ni parar. Terminal 1:
+
+```
+cd <run>\repo
+```
+
+1. Ejecuta este comando → responde «cancelada Norte lun (sala ocupada)»
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+2. Ejecuta este comando → responde «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+
+3. Ejecuta este comando → responde lo mismo que en el paso 2
+
+```
+node src/app.js cancelar Norte lun
+```
+
+4. Ejecuta este comando → responde «Norte lun — sala ocupada»
+
+```
+node -e "import('./src/app.js').then(m=>{m.run('cancelar',['Norte','lun','--motivo','sala ocupada']);console.log(m.run('canceladas',[]))})"
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en el smoke de la release, a cargo de Laura`
+
+Dime "validado" o qué paso falla.
+

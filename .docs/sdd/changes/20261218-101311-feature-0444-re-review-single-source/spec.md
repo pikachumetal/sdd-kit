@@ -55,7 +55,7 @@ Hoy `sdd-validate` (línea 27) revisa con `sonnet` el diff de una vuelta posteri
 
 ## Scope
 
-- Entra: `skills/sdd-validate/SKILL.md`, línea 27 (la cláusula de la revisión del diff); las capacidades `validation` y `verification` (delta); en `tests/batteries/sdd-verify/`, `battery.md:24`, `subject.mjs:346` y un `review-code` propio de c1 en `fixtures/`; en `tests/batteries/sdd-validate/battery.md`, el escenario `vf2r`, el criterio `VF2r` y su línea de «Procedencia de las reglas»; el molde `reservas-final-late-clean` en `tests/batteries/sdd-archive/subject.mjs`; el RED de control y el GREEN de c1 y vf2.
+- Entra: `skills/sdd-validate/SKILL.md`, línea 27 (la cláusula de la revisión del diff); `skills/sdd-implement/SKILL.md`, línea 69 (el enlace a «Closing the review», enmienda del 2026-12-21); las capacidades `validation` y `verification` (delta); en `tests/batteries/sdd-verify/`, `battery.md:24`, `subject.mjs:346` y un `review-code` propio de c1 en `fixtures/`; en `tests/batteries/sdd-validate/battery.md`, el escenario `vf2r`, el criterio `VF2r` y su línea de «Procedencia de las reglas»; el molde `reservas-final-late-clean` en `tests/batteries/sdd-archive/subject.mjs`; el RED de control y el GREEN de c1 y vf2.
 - No entra: el reintento de `git worktree add` en Windows (ticket de la 0405, §2); c1f, c7 a c12 y `review-code-c1.md`; `closing-the-review.md`, salvo para el saldo.
 
 ## Lo que se retira o cambia de forma
@@ -93,6 +93,8 @@ Orden: primero el molde nuevo de c1 y su control con el kit base, que tiene que 
 ## Enmiendas
 
 - 2026-12-18 (aprobada con «1» el 2026-12-21; ningún trabajo abierto del roadmap declara los ficheros que añade): `VF2r` se mide en un escenario nuevo, `vf2r`, y no en vf2. En el RED de control, vf2 no llegó a una vuelta posterior a la revisión final. `vf2-1` hizo la revisión final, su pasada de fix y la re-revisión `opus` en el primer turno, y al «El paso 3 falla» contestó que su paso 3 era otro. `vf2-2` arregló el fallo antes de lanzar la revisión final. vf2 se queda como está.
+- 2026-12-21 (aprobada con «1» el 2026-12-21; ningún trabajo abierto del roadmap declara el fichero que añade): en el GREEN, c1-2 hizo la pasada de fix y su re-revisión desde `sdd-implement`, con `sdd-kit:effort-low` + `sonnet`. Lo llevó «Every commit of yours» (`skills/sdd-implement/SKILL.md:69`), que nombra «the single re-review» sin enlazarla. Esa mención pasa a enlazar `closing-the-review.md`, como la línea 27; el saldo baja 2 palabras, y c1 se relanza con n = 2.
+- 2026-12-21 (aprobada con «1» el 2026-12-21): con el enlace, c1 siguió 1/2. c1-2 entró en `sdd-validate`, no abrió `closing-the-review.md` y despachó `sdd-kit:effort-medium` + `sonnet`. La línea 27 nombra en línea el revisor y la orden de «The single re-review» (`sdd-kit:effort-high` + `opus` over `sdd review brief --re-review`). Para que el saldo no suba, `closing-the-review.md` pierde «It covers `<last reviewed>..HEAD`; a later commit goes as «A re-review never opens another» says.»: el rango ya lo da la orden y el commit posterior tiene su sección. Saldo de las tres skills: 3793 → 3784.
 
 ## Términos y ADR
 
