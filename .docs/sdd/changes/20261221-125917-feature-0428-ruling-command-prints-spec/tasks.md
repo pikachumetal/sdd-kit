@@ -1,0 +1,38 @@
+---
+id: 20261221-125917-feature-0428-ruling-command-prints-spec
+title: Tasks — El Ruling se escribe con una orden que antes imprime las decisiones y el Scope de la spec
+spec: ./spec.md
+plan: ./plan.md
+created: 2026-12-21
+---
+
+# Tasks — El `Ruling:` se escribe con una orden que antes imprime las decisiones y el Scope de la spec (registro vivo)
+
+- **Spec**: `./spec.md`
+- **Plan**: `./plan.md`
+- **Rama**: `feature/0428-ruling-command-prints-spec`
+
+## Estado de las tasks
+
+Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una task cerrada que cambia por una enmienda no se reabre: lleva en «Notas» `afectada por enmienda <fecha> → Task N`, y la Task N nueva hace el trabajo; si la enmienda solo cambia la task en curso, sigue en ella con la nota.
+
+| # | Task | Status | Commit | Notas |
+| --- | --- | --- | --- | --- |
+| 1 | El verbo `sdd ledger ruling` | done | — | ruling: ruta de sdd.js por import.meta.url |
+| 2 | La skill nombra la orden, y el molde la mide | pending | — | |
+| 3 | Campaña: RED citado, sujeto de precio, GREEN y controles | pending | — | |
+
+## Verificación por task
+
+- [ ] Task 1 — `pnpm exec vitest run test/tasks/rulings.test.ts test/cli.test.ts` y `moon run cli:typecheck`
+- [ ] Task 2 — `moon run kit:build`, `word-budget` y `measured-rules`, `kit:test-headless`, `kit:copies kit:own kit:skill-size`, `sdd spec words`
+- [ ] Task 3 — veredictos de `battery.mjs` de cada fase (lenta: sujetos)
+
+## Fixes adicionales (trabajo descubierto fuera de scope; el tercero abre el freno de alcance)
+
+| Descubierto | Causa raíz | Decisión | Commit |
+| --- | --- | --- | --- |
+
+## Rulings
+
+_Ninguno_

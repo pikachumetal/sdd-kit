@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { UsageError } from '../cli/args.ts';
 import type { Verb, VerbArgs } from '../cli/verbs.ts';
 import { wrapLine } from '../cli/wrap.ts';
@@ -7,7 +8,7 @@ import { COMPACTION_EXIT, compactionStopped } from './compaction.ts';
 import { finishTask } from './done.ts';
 import { writePackage } from './package.ts';
 import { DIRECTORY_OPTION, enterDirectory, requireRepo } from './repo.ts';
-import { listRulings, resumeTask } from './rulings.ts';
+import { appendRuling, listRulings, resumeTask, rulingLine, rulingPreview, specBeside } from './rulings.ts';
 import { existingWorkspace, workspaceFor } from './workspace.ts';
 
 function positional(args: VerbArgs, index: number, usage: string): string {
@@ -130,6 +131,47 @@ export const ledgerRulingsVerb: Verb = {
     if (args.values.json) io.json(rulings);
     else if (rulings.length === 0) io.out('Sin rulings');
     else rulings.flatMap((line) => wrapLine(line)).forEach((line) => io.out(line));
+    return 0;
+  },
+};
+
+const SDD_BIN = fileURLToPath(new URL('../../bin/sdd.js', import.meta.url));
+const RULING_USAGE ='sdd ledger ruling PLAN_FILE [--task <N>] [--write] [--] TEXT';
+
+function rulingText(args: VerbArgs): string {
+  const [, text] = exactly(args, 2, RULING_USAGE);
+  if (text.trim() === '' || /[\r\n]/.test(text)) throw new UsageError('el texto del ruling va en una sola línea y no puede estar vacío');
+  return text;
+}
+
+function rulingTask(args: VerbArgs): string | null {
+  const task = args.values.task;
+  if (typeof task !== 'string') return null;
+  if (!isTaskId(task)) throw new UsageError(`--task no es un id de task: ${task}`);
+  return task;
+}
+
+function writeCommand(plan: string, task: string | null, text: string): string {
+  const quoted = (value: string) => `"${value.replace(/"/g, '\\"')}"`;
+  const taskFlag = task === null ? '' : ` --task ${task}`;
+  return `node ${quoted(SDD_BIN)} ledger ruling ${quoted(plan)}${taskFlag} --write ${quoted(text)}`;
+}
+
+export const ledgerRulingVerb: Verb = {
+  noun: 'ledger',
+  verb: 'ruling',
+  summary: 'Enseña las decisiones y el Scope de la spec y anota un ruling en el ledger de un plan',
+  options: { task: { type: 'string' }, write: { type: 'boolean' } },
+  positionals: ['PLAN_FILE', 'TEXT'],
+  async run(args, io) {
+    const [plan] = exactly(args, 2, RULING_USAGE);
+    const text = rulingText(args);
+    const task = rulingTask(args);
+    const workspace = await existingWorkspace(plan);
+    if (workspace === null) throw new Error(`no hay workspace para el plan ${plan}: pasa el plan.md con el que se abrió el workspace`);
+    const line = rulingLine(text, task);
+    if (args.values.write) io.out(`anotado en ${appendRuling(workspace, line)}: ${line}`);
+    else rulingPreview(specBeside(plan), line, writeCommand(plan, task, text)).forEach((out) => io.out(out));
     return 0;
   },
 };

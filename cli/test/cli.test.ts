@@ -63,6 +63,12 @@ describe('sdd --help', () => {
     expect(io.stdout.join('\n')).toContain('sdd spec words');
   });
 
+  it('--help lista ledger ruling', async () => {
+    const io = memoryIo();
+    expect(await run(['--help'], io)).toBe(0);
+    expect(io.stdout.join('\n')).toMatch(/^sdd ledger ruling\s/m);
+  });
+
   it('--help lista spec measured', async () => {
     const io = memoryIo();
     expect(await run(['--help'], io)).toBe(0);
