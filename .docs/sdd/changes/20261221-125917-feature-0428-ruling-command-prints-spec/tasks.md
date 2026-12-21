@@ -18,8 +18,8 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | El verbo `sdd ledger ruling` | done | — | ruling: ruta de sdd.js por import.meta.url |
-| 2 | La skill nombra la orden, y el molde la mide | pending | — | |
+| 1 | El verbo `sdd ledger ruling` | done | 98cfe6324 | ruling: ruta de sdd.js por import.meta.url |
+| 2 | La skill nombra la orden, y el molde la mide | done | — | cita del bloque recortada para kit:copies |
 | 3 | Campaña: RED citado, sujeto de precio, GREEN y controles | pending | — | |
 
 ## Verificación por task
