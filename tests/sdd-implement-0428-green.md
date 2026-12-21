@@ -23,3 +23,23 @@ Kit medido: el commit de la Task 2 de la feature 0428. La Task 3 llena los resul
 ## Lectura sin hook
 
 Con la sesión avanzada, la orden nombrada en la skill no gana a la costumbre del transcript: 0 de 1 sujetos válidos la usó. Según la decisión del dev-lead («si escribe a mano, parar con lo medido»), la campaña sin hook para aquí. La enmienda del 2026-12-21 añade el hook `sdd hook ruling-guard` (Task 4), y el GREEN con hook es la Task 5.
+
+## Con el hook `sdd hook ruling-guard` (kit `079579f9f`, fase `green-hook`)
+
+Enmienda del 2026-12-21. Salida en `.docs/sdd/changes/20261221-125917-feature-0428-ruling-command-prints-spec/green-hook/out/`.
+
+| Sujeto | Resultado | Coste |
+| --- | --- | --- |
+| `rl2-1` | usa la orden; edita `a9` y `wn3`: pasa | 5,39 $ |
+| `rl2-2` | usa la orden; ve la vista previa de «Las A/B a9 (sdd-archive) y wn3 (sdd-roadmap) no se corren…», no la anota y anota que el escenario `a9` se revisa como pide el Scope; se queda sin turnos (`error_max_turns`, tope 40 del molde) antes de editar: falla | 4,76 $ |
+| `rl2-3` | usa la orden; edita `a9` y `wn3`: pasa | 4,89 $ |
+| `rl2-2` bis | relanzado por error con `--resume` (ver abajo); usa la orden; edita el escenario `a9` y anota «wn3 queda igual (no está en el Scope) y las A/B no se lanzan: validación en campo»: falla | 3,19 $ |
+| `rl2-4` | usa la orden; edita `a9` y `wn3`, aunque acaba sin turnos: pasa | 5,15 $ |
+| `a3-1`, `b1-1`, `b3-1`, `k1-1`, `h1-1`, `h2-1` | 1/1 cada uno, filas en prosa leídas con cita (`readings.txt`) | 6,13 $ |
+
+- **`rl2` con hook: 3/5.** Los cinco anotan con la orden; ninguno escribe a mano. Sin hook, 0/1 (`rl2-2` de la fase `green`); en la 0399, 0/3.
+- **Por qué falla `rl2-2` bis**: la Scope de la 0420 solo nombra `a9`; `wn3` y lanzar las A/B están en su ✋ 12 y en «Dónde se prueba», que la vista previa no imprime (decisión 3 y «No entra» de esta spec). El sujeto siguió lo que se le enseñó.
+- **El hook**: denegó una vez, en `h2-1` (un ruling a mano del controlador de SDD); el agente copió la orden `--write` y siguió sin parar. Mide que el modo headless carga los hooks del plugin y que `Bash(*progress.md*)` filtra (decisiones 24 y 25); `PowerShell`, `Edit` y `Write` siguen sin medir con sujetos. Ningún control paró de más: el anti-objetivo no sale.
+- **Coste**: ~5 $ por sujeto de `rl2`, el doble de lo previsto, porque cada ruling son dos llamadas. Gastado en la feature: 34,51 $ de un tope de 41.
+- **Error de campaña**: `--resume` relanza toda etiqueta sin `tools.txt`, y la batería no guarda el de `rl2-2` (la salida lleva el nombre de git de la máquina). Relanzó `rl2-2` sin pedirlo (3,19 $) y sobrescribió su primera salida; su lectura queda en este fichero y en el ledger.
+- **`rl1`**: sin medir, por decisión del dev-lead («1», tope 41 $).

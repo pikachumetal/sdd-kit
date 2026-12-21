@@ -21,8 +21,8 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`). Una ta
 | 1 | El verbo `sdd ledger ruling` | done | 98cfe6324 | ruling: ruta de sdd.js por import.meta.url |
 | 2 | La skill nombra la orden, y el molde la mide | done | 367595f5d | cita del bloque recortada para kit:copies |
 | 3 | Campaña: RED citado, sujeto de precio, GREEN y controles | done | (este commit) | afectada por enmienda 2026-12-21 → Tasks 4 y 5; cierra con lo medido sin hook; molde arreglado en 807e2d79e |
-| 4 | enmienda 2026-12-21: el hook `sdd hook ruling-guard` | pending | — | |
-| 5 | enmienda 2026-12-21: GREEN con hook, por tandas | pending | — | |
+| 4 | enmienda 2026-12-21: el hook `sdd hook ruling-guard` | done | 079579f9f | |
+| 5 | enmienda 2026-12-21: GREEN con hook, por tandas | done | (este commit) | rl2 3/5, controles 1/1, rl1 sin medir («1», tope 41 $) |
 
 ## Verificación por task
 
