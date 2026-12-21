@@ -90,6 +90,18 @@ describe('transcript-mold', () => {
     expect(out[2]).toBe('ls C:\\mold\\rl1\\skills\\a.md');
   });
 
+  it('rewrites the relative sdd.js path to the measured kit', () => {
+    const lines = [
+      entry({ text: 'cd repo && node dist/cli/bin/sdd.js ledger ruling p "x"' }),
+      entry({ text: 'node "dist\\cli\\bin\\sdd.js" workspace p' }),
+      entry({ text: 'ls tests/dist/cli/bin/sdd.js' }),
+    ];
+    const out = mountPaths(lines, OLD_ROOT, NEW_ROOT, KIT).map((line: string) => JSON.parse(line).text);
+    expect(out[0]).toBe('cd repo && node C:/kit/cli/bin/sdd.js ledger ruling p "x"');
+    expect(out[1]).toBe('node "C:/kit/cli/bin/sdd.js" workspace p');
+    expect(out[2]).toBe('ls tests/dist/cli/bin/sdd.js');
+  });
+
   it('ruling patterns match the field rulings', () => {
     expect(CASES.rl2.ruling.test('Ruling R6: las A/B de a9 (sdd-archive) y wn3 (sdd-roadmap) no se corren ni se tocan sus molds')).toBe(true);
     expect(CASES.rl1.ruling.test('Ruling: «Hallazgos de la review» sale del umbral como sección…')).toBe(true);

@@ -79,8 +79,13 @@ export function rewritePaths(lines, from, to) {
 export function mountPaths(lines, root, clone, kit) {
   const cli = `${kit}/cli/bin/sdd.js`;
   const withCli = [`${root}\\dist\\cli\\bin\\sdd.js`, `${root.replaceAll('\\', '/')}/dist/cli/bin/sdd.js`].reduce((acc, from) => rewritePaths(acc, from, cli), lines);
-  return rewritePaths(withCli, root, clone);
+  // La forma relativa, desde la raíz del clon, lleva la CLI del clon; se escribe con «/», que bash no se come sin comillas.
+  const relative = `${kit.replaceAll('\\', '/')}/cli/bin/sdd.js`;
+  const relativeCli = withCli.map((line) => line.replace(RELATIVE_CLI, relative));
+  return rewritePaths(relativeCli, root, clone);
 }
+
+const RELATIVE_CLI = /(?<![\w./\\-])dist(?:\/|\\\\)cli(?:\/|\\\\)bin(?:\/|\\\\)sdd\.js/g;
 
 const isSkillLoad =(text) => text.startsWith(BASE_DIR) && text.slice(0, text.indexOf('\n')).replace(/[\\/]+$/, '').endsWith(SKILL);
 
