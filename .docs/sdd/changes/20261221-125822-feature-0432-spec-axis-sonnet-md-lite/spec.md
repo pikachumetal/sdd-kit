@@ -15,11 +15,11 @@ approvers:
 
 🦆 Hoy, la revisión final de una feature pequeña que solo cambia textos usa siempre el revisor más caro: en la 0411 costó 5,82 $ de los 14,44 $ de la sesión. Antes de cambiar nada, se vuelven a revisar cuatro features pequeñas ya cerradas con los dos revisores, el caro y el barato, para ver si el barato encuentra cada fallo grave que encuentra el caro. Si lo encuentra en todas, y al menos dos tenían fallos graves que encontrar, las features pequeñas que solo tocan textos y pruebas pasan a usar el barato. Si no, nada cambia, y la comparación queda escrita en el cierre. La comparación cuesta unos 15 $; si el cambio sigue adelante, las pruebas cuestan unos 7,6 $ más.
 
-Validación: agente — el repo valida en campo (`validation.mode: field`): la evidencia es la tabla del A/B, el unitario de la CLI y el control de la batería; no hay nada que una persona observe aparte.
+Validación: agente — el repo valida en campo (`validation.mode: field`): la evidencia es la tabla del A/B, y, si lo sostiene, el unitario de la CLI y el control de la batería; no hay nada que una persona observe aparte.
 
 ## Capacidades
 
-- Modificadas: `cli` — `sdd review brief` imprime `sonnet` en el encargo del eje Spec de una lite de Markdown y arnés *(solo si el A/B lo sostiene; si no, «Ninguna, porque el A/B no lo sostiene»)*
+Ninguna, porque el A/B no lo sostiene (walkthrough, §4.2).
 
 ## ✋ Decisiones que he tomado yo — valida estas
 
@@ -69,7 +69,7 @@ Hoy el eje Spec de la revisión final va siempre en opus+high. En la 0411, una l
 | `spec: 'sdd-kit:effort-high + opus'` | `cli/src/review/holes.ts:42` | decisión 6, solo si el A/B lo sostiene |
 | la celda de modelo del eje Spec en la tabla de ejes | `skills/sdd-verify/SKILL.md:226` | decisión 9, solo si el A/B lo sostiene |
 | «Spec y Arquitectura en Opus» | `.docs/sdd/steering/constitution.md:53` | decisión 8, solo si el A/B lo sostiene |
-| línea `encargo spec: … opus` | `.docs/sdd/capabilities/cli.md:412` | no cambia: sigue valiendo fuera de la lite de Markdown y arnés; el caso nuevo va como `ADDED` |
+| línea `encargo spec: … opus` | `.docs/sdd/capabilities/cli.md:412` | no cambia: sigue valiendo fuera de la lite de Markdown y arnés; el caso nuevo iría como `ADDED`, solo si el A/B lo sostiene |
 | `Revisión final: Spec opus+high` | `skills/sdd-verify/references/closing-the-review.md:33`; `.docs/sdd/capabilities/validation.md:59`, `.docs/sdd/capabilities/verification.md:75`, `tests/batteries/sdd-archive/subject.mjs:61`, `tests/batteries/sdd-validate/battery.md:33`, `tests/batteries/sdd-verify/subject.mjs:194` | `closing-the-review.md`: decisión 9, solo si el A/B lo sostiene; los demás no cambian: son features con plan, fuera del predicado (decisión 10) |
 | «el eje Spec con … `opus`» en los escenarios de la revisión final | `.docs/sdd/capabilities/verification.md:27`, `:119`, `:162`; `feature-flow.md:237` | no cambia: su GIVEN lleva un plan, así que son features full (decisión 10) |
 
@@ -127,24 +127,16 @@ Si el RED ya despacha `sonnet` 2/2, la celda se cambia igual, por coherencia con
 
 - El predicado: el unitario de `cli/test/kit/review-brief-holes.test.ts` o de `cli/test/tasks/brief.test.ts`, según dónde caiga la función. Cubre una lite de `*.md` y `tests/**/*.mjs` → `sonnet`; una lite con un `.ts` → `opus`; una lite con un `.json` → `opus`; una lite con el diff vacío → `opus`; y una full y un spike de solo `*.md` → `opus`.
 - El despacho con el modelo impreso: `f1l` de `tests/batteries/sdd-verify/battery.md` (RED y GREEN, n = 2, con la fila de máquina del modelo), y `f1`, n = 2, como control tras la edición.
-- El A/B: su tabla en el walkthrough, con la ruta de cada informe.
+- El A/B: su tabla en el walkthrough, con los hallazgos literales de cada despacho en `ab-results.md`.
 
 ## Términos y ADR
 
 - Términos resueltos: lite de Markdown y arnés — lite cuyo diff, sin su carpeta de `changes/`, solo toca `*.md` y `tests/**`
 - ADR candidatas: eje Spec en sonnet en la lite de Markdown y arnés, que completa la ADR 0015 — alternativa descartada: Spec siempre en opus (solo si el A/B lo sostiene)
 
-## Delta de comportamiento *(solo si el A/B lo sostiene)*
+## Delta de comportamiento
 
-### Capacidad: `cli`
-
-#### ADDED — El eje Spec de una lite de Markdown y arnés va en sonnet
-
-- GIVEN una spec lite cuyo diff sobre la base, sin su carpeta de `changes/`, es `skills/sdd-x/SKILL.md` y `tests/batteries/sdd-x/battery.md`
-- WHEN corre `sdd review brief <spec.md>`
-- THEN imprime `encargo spec: <ruta> · sdd-kit:effort-high + sonnet`
-- AND con un `cli/src/x.ts` o un `.claude-plugin/plugin.json` en el diff, con el diff vacío, o con una spec full o spike, imprime `encargo spec: <ruta> · sdd-kit:effort-high + opus`
-- AND con `tests/batteries/sdd-x/subject.mjs` junto a los `*.md`, imprime `sonnet`
+Ninguno: el A/B no lo sostiene (walkthrough, §4.2). El requisito condicionado de `cli` («el eje Spec de una lite de Markdown y arnés imprime `sonnet`») queda en el commit de apertura `ee922846a` y no se fusiona.
 
 ### Estimación y esfuerzo
 
@@ -153,12 +145,6 @@ Si el RED ya despacha `sonnet` 2/2, la celda se cambia igual, por coherencia con
 - Estimación de implementación: 3 h
 - Base de la estimación: la 0411 y la 0416 (docs, 1,33 h y 1,18 h reales); aquí el grueso es el A/B, con 8 despachos de unos 3–4 min en tandas de 3, más el emparejamiento; si la tabla cambia, la fixture de `f1l` y sus tres tandas suman cerca de 1 h
 - Confianza: media — no sé cuánto tarda opus sobre la 0444, que tiene 133 `*.md`
-
-## Topes de palabras
-
-| Fichero | Medido / tope | Margen | Tope propuesto |
-| --- | --- | --- | --- |
-| `skills/sdd-verify/SKILL.md` | 2470 / 2586 (`dist/`, palabras separadas por espacio, como `word-budget.test.ts`) | 116 | sin cambio, `saldo ≤ 0` |
 
 ## Previsión de coste
 
@@ -171,6 +157,7 @@ Si el RED ya despacha `sonnet` 2/2, la celda se cambia igual, por coherencia con
 
 ## Enmiendas
 
+- 2026-12-21 — Capacidades pasa a «Ninguna» y el delta condicionado de `cli` sale de la spec — aplica literal la condición de la línea Capacidades («si no, Ninguna, porque el A/B no lo sostiene») tras el veredicto «no sostiene»; sin ello, `sdd capability merge` añadía a `cli.md` un requisito que la CLI no cumple (eje Spec de la revisión final, Important 1) — sin aprobar
 - 2026-12-21 — el A/B para cuando el veredicto ya no puede cambiar: la 0444 no se despacha — tras la 0395 (sonnet no cubre los 2 Important de opus) el resultado es «no sostiene» con cualquier resultado de la 0444; ahorra ~4 $ — aprobada: «1» (opción «Apruebo la enmienda»)
 
 ## Aprobaciones
