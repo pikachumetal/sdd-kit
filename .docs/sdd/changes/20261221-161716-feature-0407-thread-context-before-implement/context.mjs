@@ -299,9 +299,12 @@ function featureTable(results) {
   const rows = results.map((m) => {
     const square = squareOf(m);
     const cost = m.pieces.reduce((s, p) => s + p.toClose, 0);
-    return `| ${m.feature.id}${mark(m)} | ${m.feature.lane} | ${k(m.measured.first)} | ${k(m.measured.last)} | ${m.measured.count} | ${m.responsesToClose} | ${usd(cost)} | ${square.ok ? 'sí' : `no (${k(square.difference)})`} · ajuste ${k(m.measured.adjustment)} |`;
+    const candidates = m.pieces.filter((p) => p.index !== null);
+    const candidateTokens = candidates.reduce((s, p) => s + p.tokens, 0);
+    const saving = candidates.reduce((s, p) => s + p.saving, 0);
+    return `| ${m.feature.id}${mark(m)} | ${m.feature.lane} | ${k(m.measured.first)} | ${k(m.measured.last)} | ${m.measured.count} | ${m.responsesToClose} | ${usd(cost)} | ${k(candidateTokens)} | ${usd(saving)} | ${square.ok ? 'sí' : `no (${k(square.difference)})`} · ajuste ${k(m.measured.adjustment)} |`;
   });
-  return ['| Feature | Carril | Primer turno (k) | Apertura de la implementación (k) | Respuestas en la ventana | Respuestas hasta el cierre | $ de lo que entra, hasta el cierre | Cuadre |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
+  return ['| Feature | Carril | Primer turno (k) | Apertura de la implementación (k) | Respuestas en la ventana | Respuestas hasta el cierre | $ de lo que entra, hasta el cierre | Candidatas (k) | Ahorro de las candidatas ($, cota alta) | Cuadre |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
 }
 
 function piecesTable(m) {
@@ -347,6 +350,26 @@ function candidateTable(rows) {
   return ['| Pieza | n | Tokens (k) | Índice (k) | Relecturas (mediana) | Ahorro $/feature (mediana) |', '| --- | --- | --- | --- | --- | --- |', ...lines].join('\n');
 }
 
+const CUT_GROUPS = [
+  ['documentos de anclaje', /^Read (PRODUCT\.md|ROADMAP\.md|\.docs\/sdd\/steering\/|\.docs\/sdd\/capabilities\/)/],
+  ['plantillas', /^Read (dist\/)?skills\/sdd-templates\/templates\//],
+  ['artefactos de otras features', /^Read (changes\/<otra>\/|\.docs\/sdd\/field-reports\/)/],
+  ['skills cargadas', /^skill /],
+  ['ficheros de skills leídos', /^Read (dist\/)?skills\//],
+];
+const cutGroupOf = (key) => CUT_GROUPS.find(([, pattern]) => pattern.test(key))?.[0] ?? 'otros';
+
+function cutGroupTable(results) {
+  const savingOf = (m, group) => m.pieces.filter((p) => p.index !== null && cutGroupOf(p.key) === group).reduce((s, p) => s + p.saving, 0);
+  const tokensOf = (m, group) => m.pieces.filter((p) => p.index !== null && cutGroupOf(p.key) === group).reduce((s, p) => s + p.tokens - p.index, 0);
+  const rows = [...CUT_GROUPS.map(([name]) => name), 'otros'].map((group) => {
+    const perFeature = results.map((m) => `${k(tokensOf(m, group))} · ${usd(savingOf(m, group))}`);
+    return `| ${group} | ${perFeature.join(' | ')} | ${k(median(results.map((m) => tokensOf(m, group))))} · ${usd(median(results.map((m) => savingOf(m, group))))} |`;
+  });
+  const ids = results.map((m) => `${m.feature.id} (${m.feature.lane})`);
+  return [`| Grupo | ${ids.join(' | ')} | mediana |`, `| --- |${' --- |'.repeat(ids.length + 1)}`, ...rows].join('\n');
+}
+
 function render(results) {
   const rows = aggregate(results);
   return [
@@ -356,6 +379,7 @@ function render(results) {
     '## Por clase y carril (tokens, mediana por feature)', '', classTable(results.filter((m) => m.window.compactedAt === null)), '',
     '## Por pieza (90 % de los tokens)', '', pieceTable(rows), '',
     '## Candidatas a leerse por índice', '', candidateTable(rows), '',
+    '## Candidatas por grupo de recorte (tokens que no entrarían, k · ahorro $, cota alta)', '', cutGroupTable(results), '',
     '## Piezas por feature', '', ...results.flatMap((m) => [piecesTable(m), '']),
   ].join('\n');
 }

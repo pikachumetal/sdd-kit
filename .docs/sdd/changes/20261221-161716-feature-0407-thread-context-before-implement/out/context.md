@@ -4,15 +4,15 @@ Origen: `node .docs/sdd/changes/20261221-161716-feature-0407-thread-context-befo
 
 ## Features
 
-| Feature | Carril | Primer turno (k) | Apertura de la implementación (k) | Respuestas en la ventana | Respuestas hasta el cierre | $ de lo que entra, hasta el cierre | Cuadre |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 0411 | lite | 68,3 | 197,4 | 59 | 197 | 5,49 | sí · ajuste 0 |
-| 0416 | lite | 68,3 | 170,3 | 40 | 171 | 3,94 | sí · ajuste 0 |
-| 0405 | full | 69,5 | 365,9 | 100 | 408 | 5,71 | sí · ajuste 0 |
-| 0420 | full | 68,3 | 345,7 | 58 | 443 | 4,40 | sí · ajuste 0 |
-| 0436 | patch | 69,4 | 111,9 | 21 | 90 | 1,03 | sí · ajuste 0 |
-| 0442 | patch | 69,2 | 88,3 | 10 | 80 | 0,44 | sí · ajuste 0 |
-| 0441 | spike | 69,7 | 185,1 | 40 | 152 | 2,82 | sí · ajuste 0 |
+| Feature | Carril | Primer turno (k) | Apertura de la implementación (k) | Respuestas en la ventana | Respuestas hasta el cierre | $ de lo que entra, hasta el cierre | Candidatas (k) | Ahorro de las candidatas ($, cota alta) | Cuadre |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0411 | lite | 68,3 | 197,4 | 59 | 197 | 5,49 | 19,8 | 0,76 | sí · ajuste 0 |
+| 0416 | lite | 68,3 | 170,3 | 40 | 171 | 3,94 | 31,7 | 1,14 | sí · ajuste 0 |
+| 0405 | full | 69,5 | 365,9 | 100 | 408 | 5,71 | 85,3 | 1,85 | sí · ajuste 0 |
+| 0420 | full | 68,3 | 345,7 | 58 | 443 | 4,40 | 101,9 | 1,72 | sí · ajuste 0 |
+| 0436 | patch | 69,4 | 111,9 | 21 | 90 | 1,03 | 7,1 | 0,14 | sí · ajuste 0 |
+| 0442 | patch | 69,2 | 88,3 | 10 | 80 | 0,44 | 4,8 | 0,08 | sí · ajuste 0 |
+| 0441 | spike | 69,7 | 185,1 | 40 | 152 | 2,82 | 52 | 1,17 | sí · ajuste 0 |
 
 ## Por clase y carril (tokens, mediana por feature)
 
@@ -124,6 +124,17 @@ Origen: `node .docs/sdd/changes/20261221-161716-feature-0407-thread-context-befo
 | skill sdd-parallel-agents | 2 | 3 | 0,1 | 37,5 | 0,04 |
 | skill sdd-plan-writing | 3 | 4,5 | 0,5 | 12 | 0,04 |
 | Read skills/sdd-archive/references/records.md (entero) | 1 | 2,2 | 0,1 | 56 | 0,04 |
+
+## Candidatas por grupo de recorte (tokens que no entrarían, k · ahorro $, cota alta)
+
+| Grupo | 0411 (lite) | 0416 (lite) | 0405 (full) | 0420 (full) | 0436 (patch) | 0442 (patch) | 0441 (spike) | mediana |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| documentos de anclaje | 0 · 0,00 | 0 · 0,00 | 25,5 · 0,69 | 42,8 · 0,82 | 0 · 0,00 | 0 · 0,00 | 6,8 · 0,19 | 0 · 0,00 |
+| plantillas | 0 · 0,00 | 0 · 0,00 | 13,3 · 0,21 | 14,8 · 0,21 | 0 · 0,00 | 0 · 0,00 | 6,9 · 0,14 | 0 · 0,00 |
+| artefactos de otras features | 0 · 0,00 | 10,6 · 0,42 | 8,9 · 0,23 | 3,2 · 0,06 | 0 · 0,00 | 0 · 0,00 | 16,6 · 0,40 | 3,2 · 0,06 |
+| skills cargadas | 17,2 · 0,76 | 18,1 · 0,72 | 21,6 · 0,43 | 29 · 0,49 | 3,4 · 0,09 | 3,4 · 0,08 | 18 · 0,44 | 18 · 0,44 |
+| ficheros de skills leídos | 0 · 0,00 | 0 · 0,00 | 10,9 · 0,29 | 7 · 0,14 | 2,2 · 0,06 | 0 · 0,00 | 0 · 0,00 | 0 · 0,00 |
+| otros | 0 · 0,00 | 0 · 0,00 | 0 · 0,00 | 0 · 0,00 | 0 · 0,00 | 0 · 0,00 | 0 · 0,00 | 0 · 0,00 |
 
 ## Piezas por feature
 
