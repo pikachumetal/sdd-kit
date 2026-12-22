@@ -1,9 +1,11 @@
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { isAlive, killProcess } from '../../../../tests/headless/lib.mjs';
+import { killProcess } from '../../../../tests/headless/lib.mjs';
 import { cleanGitEnv, kitRoot } from '../process.ts';
 
 // Cada escenario monta un molde con git init y sus commits, y la batería lanza un sujeto real por escenario.
@@ -17,10 +19,14 @@ const kit = join(root, 'kit');
 const runs = join(root, 'runs');
 const spec = join(root, 'spec');
 const out = join(runs, 'dry', 'battery', 'out');
+const hungRepo = join(runs, 'battery', 'colgado-1', 'repo');
 const lib = pathToFileURL(join(kitRoot, 'tests', 'headless', 'lib.mjs')).href;
 
 const MARKER = `node -e "require('fs').writeFileSync('ran.txt','');console.log('hola');process.exit(2)"`;
-const HANG = `node -e "require('fs').writeFileSync('hang.pid',String(process.pid));setInterval(()=>{},1e3)"`;
+const BEAT_MS = 200;
+// Holgado frente al latido: con la máquina cargada, un colgado vivo puede tardar en escribir el siguiente.
+const BEAT_WAIT_MS = 3_000;
+const HANG = `node -e "const fs=require('fs');fs.writeFileSync('hang.pid',String(process.pid));const beat=()=>fs.appendFileSync('hang.beat','.');beat();setInterval(beat,${BEAT_MS})"`;
 
 const SUBJECT = `import { initSubject } from '${lib}';
 const s = initSubject(process.argv.slice(2), 'toy');
@@ -75,6 +81,24 @@ function filesNamed(dir: string, name: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith(name));
 }
 
+const hungPid = (repo: string) => Number(readFileSync(join(repo, 'hang.pid'), 'utf8'));
+
+// Windows da pronto a otro proceso el PID de uno que terminó: que siga vivo lo dice su latido, no su PID.
+async function hungIsAlive(repo: string): Promise<boolean> {
+  const beats = () => statSync(join(repo, 'hang.beat')).size;
+  const before = beats();
+  const deadline = Date.now() + BEAT_WAIT_MS;
+  while (Date.now() < deadline) {
+    await sleep(BEAT_MS);
+    if (beats() > before) return true;
+  }
+  return false;
+}
+
+async function killHung(repo: string): Promise<void> {
+  if (existsSync(join(repo, 'hang.beat')) && (await hungIsAlive(repo))) killProcess(hungPid(repo), true);
+}
+
 const lineOf = (id: string) => result.output.split(/\r?\n/).find((line) => line.startsWith(`${id} · `)) ?? '';
 
 beforeAll(() => {
@@ -99,9 +123,8 @@ beforeAll(() => {
 });
 
 // Si el tope no mató el árbol, el proceso colgado no sobrevive a la tanda de tests.
-afterAll(() => {
-  const pidFile = join(runs, 'battery', 'colgado-1', 'repo', 'hang.pid');
-  if (existsSync(pidFile)) killProcess(Number(readFileSync(pidFile, 'utf8')), true);
+afterAll(async () => {
+  await killHung(hungRepo);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -130,13 +153,44 @@ describe('el ensayo en seco ejecuta lo que el molde deja', () => {
     expect(lineOf('ausente'), result.output).toBe('ausente · 1/1 · umbral 1/1 · verde');
   });
 
-  it('un comando que no termina da molde roto al tope y no deja vivo el proceso que lanzó', () => {
+  it('un comando que no termina da molde roto al tope y no deja vivo el proceso que lanzó', async () => {
     expect(lineOf('colgado'), result.output).toContain(`molde roto en colgado-1: molde roto: «${HANG}» no terminó en 5 s`);
-    const pid = Number(readFileSync(join(runs, 'battery', 'colgado-1', 'repo', 'hang.pid'), 'utf8'));
-    expect(isAlive(pid)).toBe(false);
+    expect(await hungIsAlive(hungRepo)).toBe(false);
   });
 
   it('una fila mold: que no casa deja pasar el escenario', () => {
     expect(lineOf('nocasa'), result.output).toBe('nocasa · 1/1 · umbral 1/1 · verde');
+  });
+});
+
+describe('el proceso colgado se reconoce aunque su PID ya sea de otro', () => {
+  it('con el PID en manos de un proceso ajeno, no lo da por vivo ni mata al ajeno', async () => {
+    const repo = join(root, 'reused');
+    mkdirSync(repo);
+    const stranger = spawn(process.execPath, ['-e', 'setInterval(()=>{},1e3)'], { stdio: 'ignore', windowsHide: true });
+    const closed = once(stranger, 'close');
+    writeFileSync(join(repo, 'hang.pid'), String(stranger.pid));
+    writeFileSync(join(repo, 'hang.beat'), '...');
+    try {
+      expect.soft(await hungIsAlive(repo)).toBe(false);
+      await killHung(repo);
+      expect(await Promise.race([closed.then(() => 'muerto'), sleep(1_000, 'vivo')])).toBe('vivo');
+    } finally {
+      stranger.kill();
+      await closed;
+    }
+  });
+
+  it('un colgado que sigue vivo sale vivo, y la limpieza lo mata', async () => {
+    const repo = join(root, 'hung');
+    mkdirSync(repo);
+    const closed = once(spawn(HANG, { cwd: repo, shell: true, stdio: 'ignore', windowsHide: true }), 'close');
+    try {
+      await vi.waitFor(() => expect(existsSync(join(repo, 'hang.beat'))).toBe(true), { timeout: 30_000 });
+      expect(await hungIsAlive(repo)).toBe(true);
+    } finally {
+      await killHung(repo);
+      await closed;
+    }
   });
 });
