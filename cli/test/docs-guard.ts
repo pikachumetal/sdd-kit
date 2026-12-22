@@ -52,3 +52,8 @@ export function unlistedError(testFile: string, reads: string[]): string | undef
   if (reads.length === 0 || docsTests.includes(test)) return undefined;
   return `\`${test}\` lee \`${reads[0]}\`, que es documentación, y no está en \`cli/test/docs-tests.ts\`: añádelo`;
 }
+
+export function assertListed(testFile: string): void {
+  const error = unlistedError(testFile, takeDocsReads());
+  if (error) throw new Error(error);
+}

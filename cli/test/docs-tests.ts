@@ -14,6 +14,7 @@ export const docsTests: readonly string[] = [
   'kit/release-rename.test.ts',
   'kit/root-docs-links.test.ts',
   'kit/skills.test.ts',
+  'kit/subject-output-privacy.test.ts',
   'kit/word-budget.test.ts',
   'kit/workflow-docs.test.ts',
 ];

@@ -160,6 +160,18 @@ Qué viaja en el plugin instalado, cómo sale de la fuente y de dónde salen los
 - AND la orden de ese `hooks.json`, lanzada por el shell del sistema en la carpeta instalada con un `cwd` con `.docs/sdd/` en stdin, escribe el `injectSteps` de «El hook de sesión responde a Antigravity con `--harness agy`» y sale con 0
 - AND repetir `agy plugin install` con una versión nueva sustituye la instalada, sin dejar ficheros que ya no viajan
 
+### Un commit que solo toca documentación corre los tests que leen documentación
+
+- GIVEN un clon con `core.hooksPath` en `.githooks` y staged solo `.docs/sdd/field-reports/x.md`
+- WHEN se ejecuta `git commit`
+- THEN el pre-commit corre `cli:test-docs`, `kit:roadmap`, `kit:own` y `kit:skill-size`, y no `cli:typecheck` ni `cli:test`, y sin otra suite en la máquina tarda menos de 20 s
+- AND con un enlace roto staged en `README.md` o con `THIRD_PARTY_NOTICES.md` editado a mano, el commit no entra
+- AND con `ROADMAP.md` y `cli/src/x.ts` staged, con un `.ts` movido a `.docs/`, sin ficheros, o en un merge con conflicto o sin él que solo traiga `.docs/`, corre lo mismo que un commit de código
+- AND un commit de cierre corre además `kit:critical-path`
+- AND con un test que lee, lista o comprueba si existe `PRODUCT.md` y no está en `cli/test/docs-tests.ts`, `cli:test` falla con «`<test>` lee `<fichero>`, que es documentación, y no está en `cli/test/docs-tests.ts`: añádelo»
+- AND un test que lee el `.docs/` de un repo de juguete en un temporal no da ese rojo
+- AND con `kit/no-existe.test.ts` en la lista, `cli:test` falla y lo nombra
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: la versión de cada fuente de terceros, solo en `upstream.json`, en la raíz del repo, que no viaja, y en los avisos que salen de él; nunca en el texto de una skill. También vive allí si cada fichero de `skills/` es copia o propia (`own`) y qué ficheros de la carpeta de una copia no se copian (`notCopied`). La versión del plugin, solo en `.claude-plugin/plugin.json` de la raíz; `dist/.claude-plugin/plugin.json` es su copia generada, y `dist/.antigravity-plugin/plugin.json` la toma de ella. El manifest y el `hooks.json` de Antigravity, en `build/dist.ts`, que los genera. Lo que viaja, en `dist/`, generado desde `skills/` y la lista blanca. Qué frase de una copia es del kit, solo en las marcas de su fuente anotada en `skills/`. Una regla que necesitan dos skills, solo en `includes/<nombre>.md`, en la raíz, que no viaja: el build la pone en cada skill que la incluye; una copia la incluye dentro de un bloque del kit. Los clones de las fuentes que lee `kit:copies`, en la carpeta de `SDD_UPSTREAM_DIR`, fuera del repo; en la CI, `$RUNNER_TEMP/upstream`.

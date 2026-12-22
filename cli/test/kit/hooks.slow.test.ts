@@ -35,7 +35,7 @@ git('commit', '-q', '--allow-empty', '-m', 'ajeno');
 
 describe('.githooks/pre-commit y el entorno de git', () => {
   const shell = 'taskOptions:\n  shell: false\n';
-  const noop = 'command: node\n    args: [--version]\n    options:\n      cache: false';
+  const moonTask = (task: string, args: string) => `  ${task}:\n    command: node\n    args: [${args}]\n    options:\n      cache: false\n`;
   const tmp = mkdtempSync(join(tmpdir(), 'pre-commit-env-'));
   const hookEnv = withoutMoonTask(cleanGitEnv);
   const gitIn = (dir: string, ...args: string[]) => run('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env: hookEnv });
@@ -53,15 +53,13 @@ describe('.githooks/pre-commit y el entorno de git', () => {
     copyFileSync(join(kitRoot, '.githooks', 'pre-merge-commit'), join(common, '.githooks', 'pre-merge-commit'));
     writeFileSync(join(common, '.gitignore'), '.moon/cache\n');
     writeFileSync(join(common, '.moon', 'workspace.yml'), 'projects:\n  cli: cli\n  kit: .\nvcs:\n  client: git\n  defaultBranch: main\n');
-    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => `  ${task}:\n    ${noop}\n`).join('');
-    const criticalPathTask = '  critical-path:\n    command: node\n    args: [critical-path.cjs]\n    options:\n      cache: false\n';
+    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => moonTask(task, `cli/mark.cjs, ${task}`)).join('');
     writeFileSync(join(common, 'critical-path.cjs'), criticalPath);
-    writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}${criticalPathTask}`);
+    writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}${moonTask('critical-path', 'critical-path.cjs')}`);
     writeFileSync(join(common, 'cli', 'gate.cjs'), gate);
     writeFileSync(join(common, 'cli', 'mark.cjs'), "console.log('corre:' + process.argv[2]);\n");
     writeFileSync(join(common, 'cli', 'x.ts'), 'export const x = 1;\n');
-    const cliTask = (task: string, args: string) => `  ${task}:\n    command: node\n    args: [${args}]\n    options:\n      cache: false\n`;
-    const cliTasks = cliTask('typecheck', 'mark.cjs, typecheck') + cliTask('test', 'gate.cjs') + cliTask('test-docs', 'mark.cjs, test-docs');
+    const cliTasks = moonTask('typecheck', 'mark.cjs, typecheck') + moonTask('test', 'gate.cjs') + moonTask('test-docs', 'mark.cjs, test-docs');
     writeFileSync(join(common, 'cli', 'moon.yml'), `${shell}tasks:\n${cliTasks}`);
     run('git', ['init', '-q', '-b', 'main', common], { env: hookEnv });
     gitIn(common, 'add', '.');
@@ -132,7 +130,7 @@ describe('.githooks/pre-commit y el entorno de git', () => {
     gitIn(dir, 'add', path);
   };
   const expectDocsChecks = (output: string): void => {
-    expect(output).toContain('corre:test-docs');
+    ['test-docs', 'roadmap', 'own', 'skill-size'].forEach((task) => expect(output).toContain(`corre:${task}`));
     expect(output).not.toContain('corre:typecheck');
     expect(output).not.toContain('corre:suite');
   };

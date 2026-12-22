@@ -3,7 +3,7 @@ import { access, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { takeDocsReads, unlistedError } from '../docs-guard.ts';
+import { assertListed, takeDocsReads, unlistedError } from '../docs-guard.ts';
 import { docsTests } from '../docs-tests.ts';
 import { repoRoot } from './kit-files.ts';
 
@@ -64,6 +64,17 @@ describe('vigilancia de lecturas de documentación', () => {
 
     expect(unlistedError(listed, ['PRODUCT.md'])).toBeUndefined();
     expect(unlistedError(resolve(import.meta.dirname, 'nuevo.test.ts'), [])).toBeUndefined();
+  });
+
+  it('pone rojo el fichero de un test sin apuntar que ha leído documentación', () => {
+    attempt(() => readFileSync(inRepo('no-existe.md')));
+
+    expect(() => assertListed(resolve(import.meta.dirname, 'nuevo.test.ts'))).toThrow('añádelo');
+  });
+
+  // Solo lee documentación con evidencia staged: ni la medida ni la vigilancia lo ven en una pasada normal.
+  it('el control de fugas de la evidencia está en la lista', () => {
+    expect(docsTests).toContain('kit/subject-output-privacy.test.ts');
   });
 
   // vitest ignora en silencio un include que no existe.
