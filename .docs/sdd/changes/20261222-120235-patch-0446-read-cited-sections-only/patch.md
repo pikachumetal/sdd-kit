@@ -7,12 +7,16 @@ solution: dev-lead
 status: done
 created: 2026-12-22
 branch: patch/0446-read-cited-sections-only
-commit:
+commit: cbbff6aef
 ---
 
 # Patch 0446 — leer solo las secciones citadas
 
-Validación: agente, «Está hecho cuando un sujeto con un prompt que cita dos secciones de un research.md largo de otra feature lee esas secciones y no el fichero entero, en 2 de 2» — lo que cambia es una línea de una plantilla y lo mide un sujeto.
+Validación: dev-lead — se valida en campo (`validation.mode: field`).
+
+## Capacidades
+
+Ninguna, porque ninguna capacidad describe la cabecera de las lecturas del prompt de arranque.
 
 ## 1. Síntoma
 
@@ -44,6 +48,10 @@ Los casos de campo son sesiones largas que un sujeto recién arrancado no reprod
 
 El GREEN es un control: no prueba que la cabecera nueva arregle las sesiones largas. Eso se ve en uso.
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 960/960 · cli:typecheck: en verde · cli:test: corrió 3164/3179 (15 saltados por la suite)
+
+Validación en campo: 2026-12-22 · gate en verde; smoke de «lee las secciones citadas y no el fichero entero»: `ls1` 3/3 con la plantilla nueva (ejecución real, `out/green-*`); en sesiones largas, no probado
+
 **Revisor** (Sonnet, effort medium), sin hallazgos en la solución:
 
 1. Importante, LS-L pasaba con cualquier orden que nombrara `research.md` — arreglado: exige `Read` con `offset` o `limit`, o `sed -n`.
@@ -59,5 +67,5 @@ Veredicto con las filas nuevas sobre las salidas guardadas: `ls1` 3/3 en `red2` 
 
 - Estimación: 0,4 h (0,3 h y 5 min del gate de cierre)
 - Inicio: 2026-12-22T11:50Z
-- Esfuerzo real:
+- Esfuerzo real: 0,49 h — reloj de la sesión 0,49 h desde 2026-12-22T11:52Z, sin 1 min de espera al dev-lead (1 espera)
 - Coste de sujetos: 2,06 $ en 8 sujetos sonnet — RED 1,26 $; GREEN ~0,8 $
