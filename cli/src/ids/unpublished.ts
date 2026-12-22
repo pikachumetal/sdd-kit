@@ -33,5 +33,5 @@ export async function unpublishedReservations(worktree: string, remoteRef: strin
 }
 
 export async function refIds(worktree: string, ref: string): Promise<Set<string>> {
-  return new Set(await branchContentIds(worktree, ref));
+  return new Set(await branchContentIds(worktree, [ref]));
 }
