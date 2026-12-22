@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,13 +45,17 @@ function sentTexts(body) {
   return { model, texts: texts.filter((text) => /<skills_instructions>|using-sdd|Código inicial/.test(text)) };
 }
 
+const hookLog = join(scratch, 'tmp', 'hook-log');
+rmSync(hookLog, { recursive: true, force: true });
+const { stdout: version } = await codex({ scratch, variant, cwd: scratch }, ['--version']);
 const cwd = createProject(scratch, `capture-${label}`, kitVersion);
 const server = await listen();
 const args = ['exec', '--json', '-m', 'gpt-6.2-sol', ...extra, ...providerOptions(server.address().port), 'hola'];
 const { code, stdout, stderr } = await codex({ scratch, variant, cwd }, args);
 server.close();
 const { model, texts } = requests.length ? sentTexts(requests[0]) : { model: '—', texts: [] };
-const header = `$ codex ${args.join(' ')}\n[código ${code}] peticiones: ${requests.length}; modelo: ${model}\n`;
+const hookRecords = existsSync(hookLog) ? readdirSync(hookLog).map((file) => readFileSync(join(hookLog, file), 'utf8')) : ['sin registro'];
+const header = `${version.trim()}\n$ codex ${args.join(' ')}\n[código ${code}] peticiones: ${requests.length}; modelo: ${model}\n`;
 mkdirSync(join(here, 'out'), { recursive: true });
-writeFileSync(join(here, 'out', `capture-${label}.txt`), redact([header, stdout, stderr, ...texts].join('\n-----\n'), scratch));
+writeFileSync(join(here, 'out', `capture-${label}.txt`), redact([header, stdout, stderr, `registro del hook:\n${hookRecords.join('')}`, ...texts].join('\n-----\n'), scratch));
 console.log(`${label}: ${requests.length} peticiones, ${texts.length} textos con el kit`);

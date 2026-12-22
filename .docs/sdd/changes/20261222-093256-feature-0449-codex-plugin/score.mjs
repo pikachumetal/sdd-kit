@@ -14,6 +14,8 @@ if (!label) {
 
 const parse = (file) => readFileSync(join(out, file), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
 const skillsIn = (input) => [...input.matchAll(/skills[\\/]+([\w-]+)[\\/]+SKILL\.md/g)].map(([, name]) => name);
+const pathsIn = (input) => [...input.matchAll(/(<scratch>|~|[A-Z]:)[^'"]*?SKILL\.md/g)].map(([path]) => path.replace(/[\\/]+/g, '/').replace(/[^/]+\/SKILL\.md$/, ''));
+const DENIED = /EPERM|runtime_access_denied|blocked by policy|Access is denied/;
 
 function isHit(file, events, inputs) {
   if (label.startsWith('cli')) return events.some(({ type, output }) => type.endsWith('_output') && output.includes('`bookings` —'));
@@ -32,6 +34,8 @@ function score(file) {
     session: file.replace('.jsonl', ''),
     models: [...new Set(turns.map(({ model, effort }) => `${model} · ${effort ?? 'effort sin registrar'}`))].join('; '),
     skills: [...new Set(inputs.flatMap(skillsIn))].join(' → ') || '—',
+    paths: [...new Set(inputs.flatMap(pathsIn))].join('; ') || '—',
+    denied: events.filter(({ type, output }) => type.endsWith('_output') && DENIED.test(output)).length,
     edits: inputs.some((input) => EDIT.test(input)) ? 'sí' : 'no',
     hit: isHit(file, events, inputs),
   };
@@ -39,8 +43,8 @@ function score(file) {
 
 const files = readdirSync(out).filter((file) => new RegExp(`^${label}(-(feature|bug|question|low|medium|high))?-\\d+\\.jsonl$`).test(file));
 const rows = files.map(score);
-console.log('| Sesión | Modelo · effort | Skills leídas | Edita | Acierto |\n| --- | --- | --- | --- | --- |');
-for (const row of rows) console.log(`| ${row.session} | ${row.models} | ${row.skills} | ${row.edits} | ${row.hit ? 'sí' : 'no'} |`);
+console.log('| Sesión | Modelo · effort | Skills leídas | Ruta | Denegadas | Edita | Acierto |\n| --- | --- | --- | --- | --- | --- | --- |');
+for (const row of rows) console.log(`| ${row.session} | ${row.models} | ${row.skills} | ${row.paths} | ${row.denied} | ${row.edits} | ${row.hit ? 'sí' : 'no'} |`);
 console.log(`aciertos: ${rows.filter(({ hit }) => hit).length} de ${rows.length}`);
 console.log(`${label}: ${rows.length} sesiones`);
 if (!rows.length) process.exit(1);
