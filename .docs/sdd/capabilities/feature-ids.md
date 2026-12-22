@@ -52,6 +52,8 @@ La numeración del trabajo: cómo un proyecto decide sus ids de feature y de pat
 - AND no hace `git fetch`: lee las referencias tal como están en el repositorio
 - AND `0000` no cuenta como id ocupado: un proyecto cuyo histórico es todo `0000` recibe `0001`
 - AND un id heredado con sufijo alfabético (`…-task-0006a-slug`) sí cuenta
+- AND los procesos de git que lanza no crecen con el número de ramas: los mismos con dos ramas que con nueve
+- AND si git falla al listar las ramas o a mitad de leer su contenido, sale con error, no propone ni reserva un id y el contador no cambia
 
 ### El script avisa si el proyecto no está en modo secuencia
 
@@ -205,6 +207,7 @@ La numeración del trabajo: cómo un proyecto decide sus ids de feature y de pat
 - AND si otra rama, una carpeta de otro worktree o una carpeta de `origin/develop` tiene `0176`, toma el siguiente libre (`0180`), renombra la rama a `patch/0180-fast-suite-budget` como en «Si otro publicó antes el mismo id…» y escribe `id: la 0176 ya la tiene otro en origin/develop; la 0176 pasa a 0180`, sin commit en `develop`
 - AND si `origin/develop` tiene una fila `| 0176 | Validar la franja horaria | ⏳ |` que tu `develop` no tiene, escribe `id: 0176 ya estaba en origin/develop («Validar la franja horaria»); nada que publicar` y no renumera; si esa fila es la única `⏳` de la 0176 en Next o Now del `ROADMAP.md` 3.0, además la marca como en «Al arrancar, la fila de la tarea pasa a `🔄` en Now de la integración», y la línea `id:` va sin «; nada que publicar»
 - AND relanzado con la carpeta `patch-0176-fast-suite-budget` ya creada en el worktree de la tarea, vuelve a escribir `id: 0176 libre en origin/develop`
+- AND los procesos de git con los que lee las demás ramas no crecen con su número, y si git falla a mitad de esa lectura, sale con error sin dar el id por libre
 
 ### El script avisa de un id duplicado y sigue
 

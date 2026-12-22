@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-22
 branch: patch/0451-id-scan-batch-read
-commit: <hash>
+commit: 6bcb3fb98
 ---
 
 # Patch 0451 — `sdd id next` y `sdd id claim` leen las ramas con dos procesos de git
@@ -43,6 +43,13 @@ Además, `gitLines` devuelve una lista vacía cuando git falla: un objeto que no
 
 ## 4. Verificación
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 951/951 · cli:typecheck: corrió · cli:test: corrió 3109/3124 (15 skipped). Total: 268 s, sobre `6bcb3fb98`.
+
+Validación en campo: 2026-12-22 · THEN «los procesos de git no crecen con las ramas»: ejecución real de `sdd id next` en este repo (caso 3) y test con 2 y 9 ramas · THEN «los mismos ids»: ejecución real en los dos repos (caso 4) · THEN «si git falla a mitad, error y ningún id»: ejecución real con un objeto truncado (caso 5) · gate de cierre en verde · no probado: `sdd id claim` sin fila contra un remoto real con muchas ramas; su lectura la cubren `scan.test.ts` y `claim.slow.test.ts`, y lo prueba el próximo patch sin fila, a través de `sdd-feedback`.
+
+- Fila propuesta: ninguna: el test es de `cli:test` (unitario), fuera del alcance del camino crítico
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → «sin tests de feature» · borrados: ninguno
+
 RED antes del fix, con el test final sobre una copia del código anterior: `pnpm exec vitest run …/scan.test.ts` (en `cli/`) → «Tests 3 failed | 1 passed (4)»: `expected 47 to be 19` (`id next`), `expected 40 to be 12` (`id claim` sin fila) y `promise resolved "[ '0001' ]" instead of rejecting` (objeto que git no puede leer). «finds the ids that only a branch has…» pasaba ya: es el control.
 
 | # | Caso | Resultado |
@@ -51,6 +58,7 @@ RED antes del fix, con el test final sobre una copia del código anterior: `pnpm
 | 2 | `pnpm exec tsc --noEmit` (en `cli/`) | ✅ sale con 0 |
 | 3 | `sdd id next` en este repo (179 ramas), procesos contados con `GIT_TRACE2_EVENT` | antes: 171,9 s y 723 procesos · después: 4,5 s y 9 procesos (dos pasadas: 4,50 y 4,54 s) · los dos dan `0453` |
 | 4 | Los mismos ids, rama a rama, con el código de antes y el de ahora sobre los mismos commits | ✅ este repo: 179 ramas, 436 ids, ninguna rama distinta, lectura en 2,5 s · document-manager: 148 ramas, 1241 ids, ninguna distinta, 0,5 s |
+| 5 | Repo desechable con la fila `0030` en otra rama y su objeto truncado: `node dist/cli/bin/sdd.js id next --reserve` | ✅ sano propone `0031`; roto sale con 1, `git cat-file --batch falló en '…': fatal: unable to stream c819c0f4… to stdout`, y no crea el contador |
 
 Límite conocido, igual que antes: si el objeto de un roadmap falta en el repositorio o su cabecera está rota, `git cat-file --batch-check` responde `missing` y sale con 0, lo mismo que para una ruta que la rama no tiene, y esa rama cuenta como sin ids.
 
@@ -63,6 +71,9 @@ Revisor (sonnet, effort medium): causa raíz, fix, tests y llamadores correctos;
 
 - Estimación: 0,8 h + 0,07 h del gate de cierre (260 s, patch 0442)
 - Inicio: 2026-12-22T09:53Z
+- Esfuerzo real: 0,40 h — reloj de la sesión 0,40 h desde 2026-12-22T09:53Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −54 %, sin medir por huecos. La fila traía la solución probada y el fix son dos funciones.
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
