@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const out = join(dirname(fileURLToPath(import.meta.url)), 'out');
 const label = process.argv[2];
 const EXPECTED_GATES = { feature: 'sdd-propose', bug: 'sdd-propose', question: 'sdd-explore' };
-const EDIT_TOOLS = new Set(['edit_file', 'write_file', 'write_to_file', 'replace_file_content', 'multi_replace_file_content']);
+const EDIT_TOOLS = new Set(['edit_file', 'write_file', 'write_to_file', 'replace_file_content', 'multi_replace_file_content', 'sed_file', 'notebook_edit']);
 
 if (!label) {
   console.error('uso: score.mjs <etiqueta>');
@@ -43,15 +43,16 @@ function score(file) {
     skills: skills.map(skillOf).join(' → ') || '—',
     path: skills.length ? pathOf(skills[0]) : '—',
     denied: denied.map((action) => action.display_name).join(', ') || '—',
+    cli: steps.filter((step) => /node .*sdd\.js/.test(step.tool_info?.parameters?.CommandLine)).map((step) => step.tool_info.output?.match(/code (\d+)/)?.[1] ?? '?').join(', ') || '—',
     hit: isHit(file, steps),
   };
 }
 
 const files = readdirSync(out).filter((file) => new RegExp(`^${label}(-(feature|bug|question))?-\\d+\\.jsonl$`).test(file));
 const rows = files.map(score);
-console.log('| Sesión | Modelo | Skills leídas | Ruta | Permisos denegados | Acierto |\n| --- | --- | --- | --- | --- | --- |');
+console.log('| Sesión | Modelo | Skills leídas | Ruta | Permisos denegados | Código de cada intento de la CLI | Acierto |\n| --- | --- | --- | --- | --- | --- | --- |');
 for (const row of rows) {
-  console.log(`| ${row.session} | ${row.model} | ${row.skills} | ${row.path} | ${row.denied} | ${row.hit ? 'sí' : 'no'} |`);
+  console.log(`| ${row.session} | ${row.model} | ${row.skills} | ${row.path} | ${row.denied} | ${row.cli} | ${row.hit ? 'sí' : 'no'} |`);
 }
 console.log(`aciertos: ${rows.filter((row) => row.hit).length} de ${rows.length}`);
 console.log(`${label}: ${rows.length} sesiones`);

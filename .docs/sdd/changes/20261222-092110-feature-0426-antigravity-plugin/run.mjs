@@ -60,7 +60,7 @@ function withoutDeltas(stdout) {
 }
 
 function saveSession(name, code, output) {
-  const header = JSON.stringify({ event: 'run', agy: version, label, prompt, code, stderr: output.stderr });
+  const header = JSON.stringify({ event: 'run', agy: version, label, prompt, settings, code, stderr: output.stderr });
   const lines = [header, ...withoutDeltas(output.stdout), ...transcriptEvents(output.stdout)];
   writeFileSync(join(here, 'out', `${name}.jsonl`), redact(`${lines.join('\n')}\n`));
   return `${name}: código ${code}`;
