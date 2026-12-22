@@ -31,9 +31,9 @@ between tasks. `sdd-implement` chose inline execution to spend less, not to answ
 
 **Rulings, not stalls.** Conflicts, ambiguities, plan defects — decide them.
 The spec is the binding authority, the plan is its argument, and your
-judgment settles what neither answers. Record every decision in the ledger
-as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
-going. Deviating from the plan without a ledgered ruling is a decision made
+judgment settles what neither answers. Record every decision with
+`sdd ledger ruling <plan> '<decision> — <why> — <cost if wrong>'`, then its
+printed line; keep going. Deviating from the plan without a ledgered ruling is a decision made
 in secret.
 
 These stop you, and nothing else: an irreversible or destructive operation; a security-sensitive action; a side effect outside this worktree that norms say you ask about first (a merge, a push to a shared branch, a publish); a plan so broken that every path forward is a guess; a deviation from the approved spec or a scope brake (`sdd-implement`, «Deviations and rulings»); and, in `pair`, the stop after each task (`sdd-implement`, «After each task»). For those, stop and ask.
@@ -115,7 +115,7 @@ The workspace and ledger are shared with `sdd-implement-subagent`
 — same directory, same format — so a plan can change executors mid-flight
 and the new one resumes from the same ledger.
 
-- Each plan owns a workspace: run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" workspace <plan>`; it also prints, for the user, the `Workspace del plan:` line; the path it prints is the plan's git-ignored directory, home to every artifact for THIS plan: ledger, briefs, reports, review packages. Another plan's directory is never yours to read or write. The `sdd <verb>` of this skill (`workspace`, `task start|done|brief`, `review package`, `ledger rulings`) runs the same way, from any shell.
+- Each plan owns a workspace: run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" workspace <plan>`; it also prints, for the user, the `Workspace del plan:` line; the path it prints is the plan's git-ignored directory, home to every artifact for THIS plan: ledger, briefs, reports, review packages. Another plan's directory is never yours to read or write. The `sdd <verb>` of this skill (`workspace`, `task start|done|brief`, `review package`, `ledger rulings|ruling`) runs the same way, from any shell.
 - Check for this plan's ledger at `<workspace>/progress.md`. If its first
   line names your plan file, tasks with a `Task <N>: complete` line are
   DONE — do not redo them; resume at the first task without one. Their
@@ -183,7 +183,7 @@ read its output, and compare. Three outcomes:
 - **The plan is wrong** — a step contradicts the spec, an interface from an
   earlier task doesn't match what this task consumes, a command that
   cannot work. Rule on the smallest change that satisfies the spec, ledger
-  it as `Task <N>: Ruling: <finding> — <what you decided and why>`, and
+  it with `sdd ledger ruling <plan> --task <N> '<finding> — <decision and why>'`, and
   continue. The ruling is carried, not remembered: later tasks that touch
   the same interface read it from the ledger.
 
