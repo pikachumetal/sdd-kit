@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { normalize, resolve } from 'node:path';
 
@@ -72,6 +72,67 @@ function parseBatch(output: Buffer, count: number): (string | null)[] {
 export function catFileBatch(cwd: string, objects: string[]): (string | null)[] | null {
   const output = gitBatchSync(cwd, ['cat-file', '--batch'], objects.map((object) => `${object}\n`).join(''));
   return output === null ? null : parseBatch(output, objects.length);
+}
+
+export interface GitObject {
+  type: string;
+  lines: string[];
+}
+
+function presentObjects(cwd: string, names: string[]): string[] {
+  const output = gitBatchSync(cwd, ['cat-file', '--batch-check'], names.map((name) => `${name}\n`).join(''));
+  if (output === null) throw new Error(`git cat-file --batch-check falló en '${cwd}'`);
+  const found = output.toString('utf8').split('\n').flatMap((line) => /^([0-9a-f]+) (?:blob|tree) \d+$/.exec(line)?.[1] ?? []);
+  return [...new Set(found)];
+}
+
+// Cada entrada de un tree es `<modo> <nombre>\0<hash en binario>`.
+function treeFolders(content: Buffer, hashBytes: number): string[] {
+  const folders: string[] = [];
+  let offset = 0;
+  while (offset < content.length) {
+    const end = content.indexOf(0, offset);
+    const [mode, name] = content.subarray(offset, end).toString('utf8').split(/ (.*)/s);
+    if (mode === '40000') folders.push(name!);
+    offset = end + 1 + hashBytes;
+  }
+  return folders;
+}
+
+function takeObject(pending: Buffer): { object: GitObject; rest: Buffer } | null {
+  const headerEnd = pending.indexOf(0x0a);
+  if (headerEnd < 0) return null;
+  const [hash = '', type = '', size] = pending.subarray(0, headerEnd).toString('utf8').split(' ');
+  if (size === undefined) throw new Error(`git cat-file --batch no encuentra el objeto ${hash}`);
+  const end = headerEnd + 1 + Number(size);
+  if (pending.length <= end) return null;
+  const content = pending.subarray(headerEnd + 1, end);
+  const lines = type === 'tree' ? treeFolders(content, hash.length / 2) : content.toString('utf8').split(/\r?\n/);
+  return { object: { type, lines }, rest: pending.subarray(end + 1) };
+}
+
+async function* batchChunks(cwd: string, hashes: string[]): AsyncGenerator<Buffer> {
+  const child = spawn('git', ['cat-file', '--batch'], { cwd, env: isolatedEnv(), windowsHide: true });
+  let stderr = '';
+  child.stderr.on('data', (chunk) => (stderr += chunk));
+  const closed = new Promise<number | null>((done) => child.on('error', () => done(null)).on('close', done));
+  // Si git muere sin leer toda la entrada, lo dice su código de salida.
+  child.stdin.on('error', () => {});
+  child.stdin.end(hashes.map((hash) => `${hash}\n`).join(''));
+  yield* child.stdout;
+  if ((await closed) !== 0) throw new Error(`git cat-file --batch falló en '${cwd}': ${stderr.trim()}`);
+}
+
+// El contenido se lee según llega porque junto pasa de MAX_OUTPUT_BYTES. Lanza si git falla.
+export async function* readObjects(cwd: string, names: string[]): AsyncGenerator<GitObject> {
+  let pending: Buffer = Buffer.alloc(0);
+  for await (const chunk of batchChunks(cwd, presentObjects(cwd, names))) {
+    pending = Buffer.concat([pending, chunk]);
+    for (let taken = takeObject(pending); taken !== null; taken = takeObject(pending)) {
+      pending = taken.rest;
+      yield taken.object;
+    }
+  }
 }
 
 export async function gitLines(cwd: string, args: string[]): Promise<string[]> {
