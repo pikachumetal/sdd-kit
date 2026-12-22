@@ -17,14 +17,14 @@ created: 2026-12-22
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
 | 1 | El hook responde a Antigravity con `--harness agy` | done | 13d514e8a | |
-| 2 | `dist/` se instala en Antigravity | done | — | |
-| 3 | La documentación dice cómo se instala | pending | — | |
+| 2 | `dist/` se instala en Antigravity | done | 958d45e8c | |
+| 3 | La documentación dice cómo se instala | done | — | |
 
 ## Verificación por task
 
 - [x] Task 1 — tests del hook y `tsc`
 - [x] Task 2 — `dist.test.ts`, `install.mjs` y `claude plugin validate`
-- [ ] Task 3 — `spec words`, `decision check` y tests de `test/kit`
+- [x] Task 3 — `spec words`, `decision check` y tests de `test/kit`
 
 ## Fixes adicionales (trabajo descubierto fuera de scope; el tercero abre el freno de alcance)
 
