@@ -17,14 +17,14 @@ created: 2026-12-22
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
 | 1 | Qué carga `agy` y si la CLI funciona | done | 33d473c0b | |
-| 2 | Entrada por la puerta y hook `SessionStart` | done | — | |
-| 3 | Subagentes, avisos, otros kits y `research.md` | pending | — | |
+| 2 | Entrada por la puerta y hook `SessionStart` | done | b5e529dec | |
+| 3 | Subagentes, avisos, otros kits y `research.md` | done | — | despacho no medido |
 
 ## Verificación por task
 
 - [x] Task 1 — `score.mjs cli`
 - [x] Task 2 — `score.mjs entry`
-- [ ] Task 3 — `score.mjs agents` y `agy plugin list`
+- [x] Task 3 — `score.mjs agents-denied` (7 sesiones) y `agy plugin list` sin `sdd-kit`
 
 ## Fixes adicionales
 
