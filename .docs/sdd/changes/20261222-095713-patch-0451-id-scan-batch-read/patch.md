@@ -50,7 +50,7 @@ Validación en campo: 2026-12-22 · THEN «los procesos de git no crecen con las
 - Fila propuesta: ninguna: el test es de `cli:test` (unitario), fuera del alcance del camino crítico
 - Tests de feature: `moon run kit:critical-path -- --extras --run` → «sin tests de feature» · borrados: ninguno
 
-RED antes del fix, con el test final sobre una copia del código anterior: `pnpm exec vitest run …/scan.test.ts` (en `cli/`) → «Tests 3 failed | 1 passed (4)»: `expected 47 to be 19` (`id next`), `expected 40 to be 12` (`id claim` sin fila) y `promise resolved "[ '0001' ]" instead of rejecting` (objeto que git no puede leer). «finds the ids that only a branch has…» pasaba ya: es el control.
+RED antes del fix, con el test anterior al ajuste de plazos sobre una copia del código anterior: `pnpm exec vitest run …/scan.test.ts` (en `cli/`) → «Tests 3 failed | 1 passed (4)»: `expected 47 to be 19` (`id next`), `expected 40 to be 12` (`id claim` sin fila) y `promise resolved "[ '0001' ]" instead of rejecting` (objeto que git no puede leer). «finds the ids that only a branch has…» pasaba ya: es el control.
 
 | # | Caso | Resultado |
 | --- | --- | --- |
@@ -66,6 +66,8 @@ Revisor (sonnet, effort medium): causa raíz, fix, tests y llamadores correctos;
 
 - Importante, `git.ts` (`readObjects`): el comentario repetía la firma. **Arreglado**: queda solo el porqué de leer según llega y que lanza.
 - Menor, `git.ts` (`batchChunks`): el error no decía qué objeto falla. **Arreglado**: el mensaje lleva el stderr de git.
+
+Rojo tras integrar la base (`a8eba7327`), de la rama: los dos tests de conteo pasaron del plazo de 20 s en `cli:test` (20,7 y 22,9 s) con la CPU al 99 % por otras sesiones; la CI de ese mismo sha, en verde. Medido: ningún proceso colgado, unos 200 ms fijos por proceso de git. **Arreglado** en un commit posterior al cierre, sin juntar porque el tramo lleva un merge y ya está publicado: dos procesos menos por test y un plazo propio de 60 s, el doble del peor caso medido (29 s).
 
 ## 5. Tiempo (ligero)
 

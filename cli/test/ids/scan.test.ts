@@ -6,7 +6,7 @@ import type { Io } from '../../src/cli/io.ts';
 import { isolatedEnv } from '../../src/git/git.ts';
 import { nextIds } from '../../src/ids/next.ts';
 import { idsOutsideTask } from '../../src/ids/scan.ts';
-import { commit, counterOf, git, tempDir } from './helpers.ts';
+import { counterOf, git, tempDir } from './helpers.ts';
 
 type BranchFile = [file: string, text: string];
 
@@ -17,14 +17,13 @@ function sequenceRepo(): string {
   mkdirSync(join(repo, '.docs/sdd'), { recursive: true });
   writeFileSync(join(repo, '.docs/sdd/sdd-kit.json'), '{ "ids": { "mode": "sequence" } }');
   git(repo, ['init', '-q', '-b', 'main']);
-  commit(repo, 'fixture');
   return repo;
 }
 
 // Una rama por fichero, todas con un solo proceso de git.
 function addBranches(repo: string, prefix: string, files: BranchFile[]): void {
   const commits = files.map(([file, text], index) => {
-    const header = [`commit refs/heads/${prefix}-${index}`, 'committer Fixture <fixture@local> 0 +0000', 'data 0', 'from refs/heads/main'];
+    const header = [`commit refs/heads/${prefix}-${index}`, 'committer Fixture <fixture@local> 0 +0000', 'data 0'];
     return [...header, `M 100644 inline ${file}`, `data ${Buffer.byteLength(text)}`, text, ''].join('\n');
   });
   execFileSync('git', ['fast-import', '--quiet'], { cwd: repo, env: isolatedEnv(), input: commits.join('\n') });
@@ -48,7 +47,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('id scan over the branches', () => {
+// Cada test lanza una veintena de procesos de git: 4-7 s suelto y hasta 29 s con la CPU llena de otros gates.
+describe('id scan over the branches', { timeout: 60_000 }, () => {
   it.each([
     ['id next', (repo: string) => next(repo)],
     ['id claim without a row', (repo: string) => idsOutsideTask(repo)],
