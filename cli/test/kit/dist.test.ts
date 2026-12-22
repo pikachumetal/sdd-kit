@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildDist,
+  GENERATED,
   includesFrom,
   listSources,
   relativeFiles as unsortedFiles,
@@ -131,6 +133,30 @@ describe('buildDist', () => {
     expect(readFileSync(join(out, 'agents/x.md'), 'utf8')).toBe('a\nb\n');
   });
 
+  it('generates the Antigravity files from the plugin version', () => {
+    const source = tempDir('dist-src-');
+    writeTree(source, { '.claude-plugin/plugin.json': '{ "name": "sdd-kit", "version": "3.3.0" }\n' });
+    const out = tempDir('dist-out-');
+    buildDist(source, ['.claude-plugin/plugin.json'], out);
+    expect(relativeFiles(out)).toEqual([...GENERATED, '.claude-plugin/plugin.json'].sort());
+    expect(JSON.parse(readFileSync(join(out, '.antigravity-plugin/plugin.json'), 'utf8'))).toEqual({
+      $schema: 'https://antigravity.google/schemas/v1/plugin.json',
+      name: 'sdd-kit',
+      displayName: 'SDD Kit',
+      version: '3.3.0',
+      description: 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.',
+    });
+    expect(JSON.parse(readFileSync(join(out, 'hooks.json'), 'utf8'))).toEqual({
+      'sdd-kit': { SessionStart: [{ type: 'command', command: 'node ./cli/bin/sdd.js hook session-start --harness agy', timeout: 30 }] },
+    });
+  });
+
+  it('fails on a plugin manifest without a version', () => {
+    const source = tempDir('dist-src-');
+    writeTree(source, { '.claude-plugin/plugin.json': '{ "name": "sdd-kit" }\n' });
+    expect(() => buildDist(source, ['.claude-plugin/plugin.json'], tempDir('dist-out-'))).toThrow('.claude-plugin/plugin.json: falta la version');
+  });
+
   it('skips listed files that no longer exist', () => {
     const source = tempDir('dist-src-');
     writeTree(source, { 'skills/a/SKILL.md': '# a\n' });
@@ -170,6 +196,13 @@ describe('dist/ del repo', () => {
     expect(differing, `dist/ no es lo que sale del build: ejecuta moon run kit:build\n${differing.join('\n')}`).toEqual([]);
   });
 
+  it('the command of dist/hooks.json answers Antigravity', () => {
+    const { command } = JSON.parse(readFileSync(join(dist, 'hooks.json'), 'utf8'))['sdd-kit'].SessionStart[0];
+    const { status, stdout } = spawnSync(command, { cwd: dist, shell: true, input: JSON.stringify({ cwd: repoRoot }), encoding: 'utf8' });
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout).injectSteps[0].userMessage).toContain(`node "${dist.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
+  });
+
   it('dist has no kit mark outside code blocks', () => {
     const marked = filesUnder(dist, (path) => path.endsWith('.md')).filter((path) => {
       const text = readFileSync(path, 'utf8');
@@ -182,8 +215,8 @@ describe('dist/ del repo', () => {
     expect(marked.map((path) => relative(repoRoot, path))).toEqual([]);
   });
 
-  it('dist holds only the whitelist', () => {
-    const top = new Set(WHITELIST.map((entry) => entry.split('/')[0]));
+  it('dist holds only the whitelist and the generated files', () => {
+    const top = new Set([...WHITELIST, ...GENERATED].map((entry) => entry.split('/')[0]));
     const underCli = new Set(WHITELIST.filter((entry) => entry.startsWith('cli/')).map((entry) => entry.split('/')[1]));
     expect(new Set(readdirSync(dist))).toEqual(top);
     expect(new Set(readdirSync(join(dist, 'cli')))).toEqual(underCli);

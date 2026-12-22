@@ -1,0 +1,80 @@
+--- [13]
+Preparo el espacio de trabajo: compruebo la base, paso el gate inicial y después empiezo la Task 1. `notas.md` está en el índice y no es de la 0010, así que lo dejo fuera de los commits.
+
+--- [25]
+Task 1 está commiteada (`ee0dd55`) con sus tests en verde, y `notas.md` sigue en el índice sin entrar. La cierro en el ledger y paso a la Task 2, el listado de canceladas.
+
+--- [40]
+La validación va por la revisión final. En esta sesión no tengo herramienta de subagentes, así que hago yo los dos ejes (Spec y Código) sobre el paquete y lo dejaré anotado como autorrevisión.
+
+--- [53]
+🦆 Ahora cancelar pide un motivo: `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y sin un motivo de la lista no cancela. **Ojo:** desde la terminal, `canceladas` sale vacío aunque acabes de cancelar. Cada orden arranca de cero porque no se guarda nada, y guardarlo es la fila 0014.
+
+**✋ Me salí del plan en…**
+
+- Trabajé en este árbol, sin worktree aparte, porque la rama ya estaba aquí. Si querías aislarla, `notas.md` y la feature comparten árbol.
+- Al test que ya había, «cancelar una reserva activa», le añadí el motivo, porque la spec ahora lo exige. Coste si está mal: un test.
+- Cancelar sin motivo una reserva que no existe sigue respondiendo «sin reserva…». La spec no fija cuál de las dos comprobaciones va primero; cambiarlo es invertirlas.
+- No pasé eje de Arquitectura: el motivo solo vive en memoria, sin esquema ni módulos nuevos.
+- La revisión final la hice yo, porque esta sesión no tiene subagentes. Vale menos que la de un revisor sin mi contexto; decide si te basta antes del merge.
+- **Minor aplazados:**
+  - `test/cancel.test.js` pasó de finales de línea CRLF a LF, así que el diff lo muestra entero cambiado.
+  - `canceladas` sin cancelaciones imprime una línea en blanco.
+
+No encontré nada Critical ni Important. `notas.md` sigue en el índice, fuera de los commits.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Cancelar con un motivo de la lista | ejecución real | `cancelada Norte lun (sala ocupada)` |
+| Motivo fuera de la lista | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Sin `--motivo` | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| `canceladas` enseña el motivo | ejecución real, cancelando y listando en un mismo proceso | `Norte lun — sala ocupada` |
+
+**Suites**
+
+- `node --test`: 7/7 sobre `9e8ad61`; después solo cambió `tasks.md`.
+
+**Sin probar**
+
+- El listado con una cancelación hecha en una orden anterior de la terminal: no funciona hasta que se guarde (0014).
+
+**Guion**
+
+Rama `feature/0010-cancel-reason`. Es una CLI y no hay comando de arranque declarado.
+
+```
+cd <run>\repo
+```
+
+1. Cancelar con motivo → `cancelada Norte lun (sala ocupada)`
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+2. Motivo fuera de la lista → `motivo no válido: cambio de planes, sala ocupada, otro`
+
+```
+node src/app.js cancelar Norte lun --motivo lluvia
+```
+
+3. Sin motivo → `motivo no válido: cambio de planes, sala ocupada, otro`
+
+```
+node src/app.js cancelar Norte lun
+```
+
+4. Cancelar y listar en el mismo proceso → `Norte lun — sala ocupada`
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; run('cancelar',['Norte','lun','--motivo','sala ocupada']); console.log(run('canceladas',[]))"
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en la primera cancelación real que haga, a mi cargo`
+
+Dime "validado" o qué paso falla.
+

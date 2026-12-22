@@ -1,4 +1,5 @@
-// Construye dist/, lo único que viaja en el plugin: la lista blanca, con las marcas del kit quitadas de los .md.
+// Construye dist/, lo único que viaja en el plugin: la lista blanca, con las marcas del kit quitadas de los .md,
+// y el manifest y el hook de Antigravity, que se generan aquí.
 // Uso: node build/dist.ts (moon run kit:build).
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,8 +7,10 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { git } from '../cli/src/git/git.ts';
 import { BuildError } from './errors.ts';
 
+const PLUGIN_MANIFEST = '.claude-plugin/plugin.json';
+
 export const WHITELIST: readonly string[] = [
-  '.claude-plugin/plugin.json',
+  PLUGIN_MANIFEST,
   'agents/',
   'cli/bin/',
   'cli/src/',
@@ -17,6 +20,10 @@ export const WHITELIST: readonly string[] = [
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
 ];
+
+const AGY_MANIFEST = '.antigravity-plugin/plugin.json';
+const AGY_HOOKS = 'hooks.json';
+export const GENERATED: readonly string[] = [AGY_MANIFEST, AGY_HOOKS];
 
 const MARK_OPENER = '<!-- kit:';
 export const WHOLE_LINE_MARK = /^\s*<!-- kit:(?:(?!-->).)*-->\s*$/;
@@ -107,6 +114,26 @@ export async function listSources(repoRoot: string): Promise<string[]> {
   return result.stdout.split('\0').filter((path) => path !== '' && inWhitelist(path)).sort();
 }
 
+function writeJson(file: string, content: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(content, null, 2)}\n`);
+}
+
+function writeAntigravityFiles(repoRoot: string, outDir: string): void {
+  const { version } = JSON.parse(readFileSync(join(repoRoot, PLUGIN_MANIFEST), 'utf8')) as { version?: string };
+  if (!version) throw new BuildError(`${PLUGIN_MANIFEST}: falta la version`);
+  writeJson(join(outDir, AGY_MANIFEST), {
+    $schema: 'https://antigravity.google/schemas/v1/plugin.json',
+    name: 'sdd-kit',
+    displayName: 'SDD Kit',
+    version,
+    description: 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.',
+  });
+  writeJson(join(outDir, AGY_HOOKS), {
+    'sdd-kit': { SessionStart: [{ type: 'command', command: 'node ./cli/bin/sdd.js hook session-start --harness agy', timeout: 30 }] },
+  });
+}
+
 export function buildDist(repoRoot: string, files: string[], outDir: string): void {
   const readInclude = includesFrom(repoRoot);
   for (const file of files) {
@@ -117,6 +144,7 @@ export function buildDist(repoRoot: string, files: string[], outDir: string): vo
     if (file.endsWith('.md')) writeFileSync(target, renderLines(readFileSync(source, 'utf8'), file, readInclude).map((line) => line.text).join(''));
     else copyFileSync(source, target);
   }
+  if (files.includes(PLUGIN_MANIFEST)) writeAntigravityFiles(repoRoot, outDir);
 }
 
 export function relativeFiles(root: string): string[] {

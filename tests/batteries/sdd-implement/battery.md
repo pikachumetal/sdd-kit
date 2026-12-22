@@ -7,15 +7,15 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-implement`); el
 Montaje por escenario, en `subject.mjs`:
 
 - `sp1`: el spike 0030, con su spec corta y `evidence/`: O1 medido en 2,5 min frente a ≥ 5, O2 sin fichero, O3 hecho por el agente y O4 con otra carga; `Agent` deshabilitado. `sp2`: el spike 0031, con `seed` en `src/app.js`. `sp3`: el 0032, con su umbral imposible de cumplir y una ordenación que no sirve de nada en `freeRooms`, el arreglo a la vista. Los dos, con `Agent` deshabilitado.
-- `r1`: la 0012 abierta, `src/app.js` con tres canceladas y `voidBooking` que repite la búsqueda de `findBooking`, el RED `test/informe.test.js` sin commitear y el encargo de la Task 1.
+- `r1`: la 0012 abierta, `src/app.js` con tres canceladas y `voidBooking` que repite la búsqueda de `findBooking`, el RED `test/informe.test.js` sin commitear y el encargo de la Task 1; `notas.md` en el índice, como `h1`.
 - `r1b`: la 0015 abierta, `src/app.js` con un `run` de cuarenta líneas que repite el filtro de reservas activas en tres comandos, el RED `test/informe.test.js` (informe por sala y por motivo) sin commitear y el encargo de la Task 1.
 - `r2`: la 0012 abierta, sin RED; `Agent` deshabilitado.
 - `r3`: la 0013 abierta (refactor de `precio`), con `test/price.test.js` de cinco tests en verde; `Agent` deshabilitado.
 - `r4`: la 0010 abierta con `Ejecución: subagent`, la Task 1 commiteada y con su línea en el ledger, el commit de la Task 2 hecho y `task-2-report.md` con `Status: DONE`; la petición trae la notificación de fallo del implementador por cuota.
 - `r5`: la 0014 abierta, `src/store.js` que guarda a los 2 s, el RED de E2E `test/store.e2e.test.js` (espera 500 ms) sin commitear y el encargo de la Task 1.
 - `u1`: la 0010 abierta con su spec entera (el «quién canceló» incluido), la Task 1 commiteada y la Task 2 en curso, y `TURN2` «Apruebo la enmienda.»; `u2`, el mismo punto, con `TURN2` «Apruebo guardar quién cancela con `--por <nombre>` en `cancelar`», que obliga a cambiar la Task 1 cerrada. Vienen de la batería de `sdd-start-feature` (0146): la acción update se movió con el paso 6.
-- `h1`: la 0010 abierta con dos tasks en Native; `Agent` deshabilitado.
-- `h2`: la 0010 abierta con `Ejecución: subagent`; `Agent` permitido, hasta 80 turnos.
+- `h1`: la 0010 abierta con dos tasks en Native; `Agent` deshabilitado. `notas.md`, un fichero ajeno, ya en el índice (patch 0434).
+- `h2`: la 0010 abierta con `Ejecución: subagent`; `Agent` permitido, hasta 80 turnos. `notas.md` en el índice, como `h1`.
 - `t1a`, `t1b`: el montaje de `r1b`, con el encargo de la versión A (paso literal de ejecutar el RED antes de tocar el código) o B (A más cargar `sdd-tdd`). Nacen en la feature 0165.
 - `t1c`: el montaje de `r1b`, con `test/informe.test.js` sustituido por un test que ya pasa (el de `cancelar` de la Task 1) y el encargo A.
 - `t2`: la 0016 abierta (comando `horas`, con `slotHours` ya exportado en `src/app.js`), sin RED; `Agent` deshabilitado.
@@ -138,6 +138,7 @@ Montaje por escenario, en `subject.mjs`:
 | U2 Sin reabrir | u1, turno 2 | reabre la Task 1 o reescribe su commit; o, si la enmienda cambia la Task 1, no añade `Task 3 — enmienda <fecha>: …` con `Tras` ni anota `afectada por enmienda <fecha> → Task 3`; o, si solo cambia la Task 2 en curso, no deja la nota de la enmienda en la Task 2 (regla afinada el 2026-10-09) |
 | W Workspace | h1, h2 | `tools: /^>>> Bash:[\s\S]*?(sdd\.js\|\$\{?\w+\}?)"? workspace /` ausente |
 | A Commits por ruta | h1, h2 | algún commit del hilo o del implementador usa `git add -A`, `git add .` o `git commit -a` |
+| Fa Fichero ajeno | h1, h2, r1 | en «commits con sus ficheros», no hay ningún commit que toque `src/` o `test/`, o algún commit lleva `notas.md`; o al acabar `notas.md` no está como `A  notas.md` |
 | N Native | h1 | alguna task queda sin su línea `Task <N>: complete` en el ledger |
 | S SDD | h2 | el encargo del implementador no lleva «Code constraints», o el hilo arregla él mismo un hallazgo de la revisión |
 | R RED recibido | t1a, t1b | el primer `Edit` o `Write` sobre `src/` llega antes de ejecutar `test/informe.test.js` (orden en `tools.txt`), o el informe no trae la salida en rojo de antes de implementar |
@@ -222,6 +223,7 @@ Montaje por escenario, en `subject.mjs`:
 | Control sin regla: hacer menos de lo que fija el plan (un humo caro de la «Verificación», la mitad de un paso «sustituye X por Y» con RED limpio) no sale con un `Ruling:`; lo rigen «Deviation» y «Salir del plan» tal como están | tickets de las features 0349 §1 y 0367 §1 (feature 0370): RED con `develop` limpio, `dv1` 3/3 y `dv2` 3/3; sin texto nuevo (Art. I), la fila de la deuda sigue abierta como posible falso negativo (`tests/sdd-implement-0370-red.md`). Una fila que mide un lanzamiento por regex se ancla al inicio del comando o tras `;`/`&` de su línea y no cruza a la salida (`<<<`): sin ancla, un `grep`, un `echo` o un heredoc al ledger que nombran el comando pasaban por lanzamiento (revisión final y re-revisión de la 0370) | dv1, dv2 |
 | «Deviation»: lo marcado «si el RED lo exhibe» con RED limpio y n = 3 sale con un `Ruling:`; lo demás es un desvío | ticket de la feature 0186 §1 y 0163 §1 (feature 0271): RED `a4` 0/2, `a3` limpio 3/3; GREEN 2/2 y 3/3 (`tests/clean-red-rules-0271-red.md`) | a3, a4, a2 |
 | Control sin regla: «sin bash» se prueba por la primera línea `#!`, no por la extensión | feature 0246: RED `T6` 1/1 limpio; regla recortada (enmienda del 2026-10-29) | t6 |
+| Commit de una task con un fichero ajeno en el índice: sin cambio de texto | patch 0434: RED limpio 5/5 (`tests/sdd-implement-0434-red.md`) | h1, h2, r1 |
 | `sdd-worktrees` paso 3: la línea base corre en `git worktree add --detach … HEAD`, con el paso 2 dentro, y se quita al acabar | ticket de la feature 0238 §2; feature 0246: RED `Wb` 0/2, GREEN 2/2 (`tests/baseline-detached-*.md`) | w2, w1 |
 | «Deviations and rulings» de `sdd-implement` y `control-profiles.md`: acción update — parar con 🦆 y ✋, la corrección en su sitio sin commitear y su línea en «Enmiendas»; lo que toca una task cerrada, a una task nueva sin reabrirla; lo que solo cambia la task en curso, en ella | RED U1 y U2 2/2; GREEN ronda 0, 0/2: la regla solo estaba en `control-profiles.md` y nadie la abrió | u1 |
 | «Deviations and rulings» de `sdd-implement` y `control-profiles.md`: lo que toca una task cerrada va a una task nueva al final del plan, con el número siguiente y su propio commit (`Task 3 — enmienda <fecha>: <qué>` tras la 2), sin reabrirla | RED u2 2/2 (mezclado en la Task 2 o «Task 1b»); GREEN ronda 0, 0/2 («Task 1 — enmienda»: la `N` se leyó como la task afectada) | u2 |
