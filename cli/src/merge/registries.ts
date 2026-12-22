@@ -4,6 +4,7 @@ import { DomainError } from '../cli/args.ts';
 import { estimationLogPath } from '../cli/layout.ts';
 import { generateEstimationLog, writeEstimationLog } from '../estimation/log.ts';
 import { git } from '../git/git.ts';
+import { sortRoadmap } from '../roadmap/sort.ts';
 import type { MergeAttempt } from './attempt.ts';
 import { dedupeRows, idColumn, mergeKeyedHunk, TABLE_SEPARATOR, tableHeaders, type KeyedMerge } from './keyed.ts';
 import { MARKER, mergirafRuns, solveWithMergiraf } from './mergiraf.ts';
@@ -78,11 +79,26 @@ function columnBefore(content: string, index: number): number {
   return 0;
 }
 
+const headingBefore = (content: string, index: number) => content.slice(0, index).split(/\r?\n/).findLast((line) => line.startsWith('## '));
+
 function mergeHunkById(attempt: MergeAttempt, hunk: RegExpMatchArray, conflict: Conflict): KeyedMerge | null {
   const [, ours, base, theirs] = hunk;
   const [first, second] = inDestinationOrder(attempt, ours, theirs);
-  const context = { headers: conflict.headers, column: columnBefore(conflict.content, hunk.index ?? 0) };
+  const at = hunk.index ?? 0;
+  // Solo ROADMAP.md lo ordena «roadmap sort»: en los demás registros no se mueve ninguna fila.
+  const above = conflict.path === join(attempt.worktree, 'ROADMAP.md') ? headingBefore(conflict.content, at) : undefined;
+  const context = { headers: conflict.headers, column: columnBefore(conflict.content, at), above };
   return mergeKeyedHunk({ ours: toLines(first), base: toLines(base), theirs: toLines(second) }, context);
+}
+
+// null: «roadmap sort» no puede con el fichero unido, y decide una persona.
+function sortedRoadmap(text: string): string | null {
+  try {
+    return sortRoadmap(text.split('\n')).join('\n');
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
 }
 
 async function mergeRowsById(attempt: MergeAttempt, file: string): Promise<boolean> {
@@ -92,8 +108,9 @@ async function mergeRowsById(attempt: MergeAttempt, file: string): Promise<boole
   const resolved = merges.filter((merge): merge is KeyedMerge => merge !== null);
   if (resolved.length !== merges.length) return false;
   let next = 0;
-  const merged = conflict.content.replace(HUNK, () => linesToText(resolved[next++].lines));
-  if (!writeMerged(conflict.path, merged)) return false;
+  const joined = conflict.content.replace(HUNK, () => linesToText(resolved[next++].lines));
+  const merged = resolved.some((merge) => merge.reordered) ? sortedRoadmap(joined) : joined;
+  if (merged === null || !writeMerged(conflict.path, merged)) return false;
   reportDuplicates(attempt, file, resolved.flatMap((merge) => merge.duplicates));
   return true;
 }

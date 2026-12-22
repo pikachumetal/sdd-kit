@@ -10,6 +10,8 @@ export interface Hunk {
 export interface KeyedMerge {
   lines: string[];
   duplicates: string[];
+  // La otra rama movió filas de Now: el resultado hay que volver a ordenarlo.
+  reordered?: true;
 }
 
 interface Entry {
@@ -26,7 +28,12 @@ export const ID_COLUMNS = ['#', 'id'];
 export interface KeyContext {
   headers: Set<string>;
   column: number;
+  // El título «## » por encima del trozo; solo lo trae ROADMAP.md.
+  above?: string;
 }
+
+const NOW_TITLE = /^## Now\b/;
+const STATE_CELL = 3;
 
 const NO_CONTEXT: KeyContext = { headers: new Set(), column: 0 };
 
@@ -124,16 +131,23 @@ interface Sides {
   theirs: Map<string, string>;
 }
 
+// Una fila de Now que cambia de estado la mueve «roadmap sort»; sin cambio de estado, su orden es la prioridad.
+function movedBySort(id: string, side: Map<string, string>, base: Map<string, string>, above: string): boolean {
+  const section = id.split('\u0000')[1] || above;
+  const state = (rows: Map<string, string>) => cells(rows.get(id) ?? '')[STATE_CELL];
+  return NOW_TITLE.test(section) && state(side) !== state(base);
+}
+
 // La unión sigue el orden de la rama destino: si la otra rama reordena filas de la base, decide una persona.
-function keepsBaseOrder(side: Map<string, string>, base: Map<string, string>): boolean {
-  const kept = [...side.keys()].filter((id) => base.has(id));
-  return sameLines(kept, [...base.keys()].filter((id) => side.has(id)));
+function keepsBaseOrder(side: Map<string, string>, base: Map<string, string>, above = ''): boolean {
+  const fixed = (id: string) => side.has(id) && base.has(id) && !movedBySort(id, side, base, above);
+  return sameLines([...side.keys()].filter(fixed), [...base.keys()].filter(fixed));
 }
 
 function sides({ ours, base, theirs }: Hunk, context: KeyContext): Sides | null {
   const [oursById, baseById, theirsById] = [ours, base, theirs].map((lines) => byIdentity(lines, context));
   if (oursById === null || baseById === null || theirsById === null) return null;
-  if (!keepsBaseOrder(theirsById, baseById)) return null;
+  if (!keepsBaseOrder(theirsById, baseById, context.above)) return null;
   return sameLines(plainLines(ours, context), plainLines(theirs, context)) ? { ours: oursById, base: baseById, theirs: theirsById } : null;
 }
 
@@ -207,5 +221,6 @@ export function mergeKeyedHunk(hunk: Hunk, context: KeyContext = NO_CONTEXT): Ke
   if (byId === null) return null;
   const merged = { entries: [] as Entry[], duplicates: [] as string[] };
   if (!placeOurs(byId, merged) || !placeTheirs(byId, merged.entries)) return null;
-  return { lines: merged.entries.map((entry) => entry.line), duplicates: merged.duplicates };
+  const result: KeyedMerge = { lines: merged.entries.map((entry) => entry.line), duplicates: merged.duplicates };
+  return keepsBaseOrder(byId.theirs, byId.base) ? result : { ...result, reordered: true };
 }
