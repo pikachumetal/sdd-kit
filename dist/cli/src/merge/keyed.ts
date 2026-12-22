@@ -132,15 +132,17 @@ interface Sides {
 }
 
 // Una fila de Now que cambia de estado la mueve «roadmap sort»; sin cambio de estado, su orden es la prioridad.
-function movedBySort(id: string, side: Map<string, string>, base: Map<string, string>, above: string): boolean {
+function movedBySort(id: string, { side, base }: Record<'side' | 'base', Map<string, string>>, above: string): boolean {
   const section = id.split('\u0000')[1] || above;
   const state = (rows: Map<string, string>) => cells(rows.get(id) ?? '')[STATE_CELL];
   return NOW_TITLE.test(section) && state(side) !== state(base);
 }
 
 // La unión sigue el orden de la rama destino: si la otra rama reordena filas de la base, decide una persona.
-function keepsBaseOrder(side: Map<string, string>, base: Map<string, string>, above = ''): boolean {
-  const fixed = (id: string) => side.has(id) && base.has(id) && !movedBySort(id, side, base, above);
+function keepsBaseOrder(side: Map<string, string>, base: Map<string, string>, above?: string): boolean {
+  // Sin «above» el fichero no es ROADMAP.md, o se pregunta por el orden estricto: no se mueve ninguna fila.
+  const moves = (id: string) => above !== undefined && movedBySort(id, { side, base }, above);
+  const fixed = (id: string) => side.has(id) && base.has(id) && !moves(id);
   return sameLines([...side.keys()].filter(fixed), [...base.keys()].filter(fixed));
 }
 

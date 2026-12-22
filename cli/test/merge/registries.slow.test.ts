@@ -75,14 +75,31 @@ describe('ROADMAP.md con filas de Now movidas al cerrar', () => {
     expect(await run(['roadmap', 'check', '--project-root', wt], io), [...io.stdout, ...io.stderr].join('\n')).toBe(0);
   });
 
-  it('sin filas movidas no ordena', async () => {
-    const unsorted = roadmap([row('0901'), row('0902', '✅'), row('0903')]);
-    const one = roadmap([row('0901', '✅'), row('0902', '✅'), row('0903')]);
-    const two = roadmap([row('0901'), row('0902', '✅'), row('0903', '✅')]);
-    const { fx, result } = await closeBoth('sin-mover', [unsorted, one, two]);
+  const deferredState = '🧪 validación diferida a la release';
+  const deferring = roadmap([row('0903', deferredState), row('0901'), row('0902'), row('0904')]);
+
+  it('sin filas perdonadas también ordena', async () => {
+    const { fx, result } = await closeBoth('sin-mover', [base, first, deferring]);
 
     expect(result.code, result.text).toBe(0);
-    expect(fileAt(fx, 'ROADMAP.md')).toBe(roadmap([row('0901', '✅'), row('0902', '✅'), row('0903', '✅')]).trim());
+    expect(fileAt(fx, 'ROADMAP.md')).toBe(roadmap([row('0901', '✅'), row('0903', deferredState), row('0902'), row('0904')]).trim());
+  });
+
+  it('sin exención, un fichero que sort rechaza se escribe sin ordenar', async () => {
+    const { fx, result } = await closeBoth('sin-sort', [broken(base), broken(first), broken(deferring)]);
+
+    expect(result.code, result.text).toBe(0);
+    expect(fileAt(fx, 'ROADMAP.md')).toContain('## Luego');
+  });
+
+  it('la misma fila movida por los dos lados es conflicto y no avisa de duplicada', async () => {
+    const short = [row('0901'), row('0902'), row('0903')];
+    const moved = (state: string) => roadmap([row('0902', state), row('0901'), row('0903')]);
+    const { result } = await closeBoth('movida-dos-veces', [roadmap(short), moved('✅'), moved(deferredState)], ['--sync']);
+
+    expect(result.code, result.text).not.toBe(0);
+    expect(result.text).toContain('conflicto en ROADMAP.md');
+    expect(result.text).not.toContain('dos filas distintas');
   });
 
   it('la misma celda en los dos lados es conflicto', async () => {

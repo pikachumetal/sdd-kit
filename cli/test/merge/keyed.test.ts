@@ -90,6 +90,18 @@ describe('mover en Now filas que cambiaron de estado', () => {
     expect(mergeKeyedHunk({ base, ours, theirs }, under(title))).toBeNull();
   });
 
+  it('con el título dentro del trozo y sin título de ROADMAP.md, mover filas es conflicto', () => {
+    const titled = (rows: string[]) => ['## Now', ...rows];
+
+    expect(mergeKeyedHunk({ base: titled(base), ours: titled(ours), theirs: titled(theirs) })).toBeNull();
+  });
+
+  it('con el título dentro del trozo también avisa de que reordenó', () => {
+    const titled = (rows: string[]) => ['## Now', ...rows];
+
+    expect(mergeKeyedHunk({ base: titled(base), ours: titled(ours), theirs: titled(theirs) }, under(''))?.reordered).toBe(true);
+  });
+
   it('mover una fila sin cambiar su estado es conflicto', () => {
     expect(mergeKeyedHunk({ base, ours: base, theirs: [now('0902'), now('0901'), now('0903')] }, under('## Now'))).toBeNull();
   });
