@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { agySessionStartOutput, harnessOf, runAgySessionStart, sessionMarkerPath } from '../../bin/session-start.js';
+import { gitBashTmpPath, repairGitBashTmp } from '../../bin/git-bash-tmp.js';
+import { agySessionStartOutput, harnessOf, runAgySessionStart, runSessionStart, sessionMarkerPath } from '../../bin/session-start.js';
+
+vi.mock('../../bin/git-bash-tmp.js', async (original) => ({
+  ...(await original<typeof import('../../bin/git-bash-tmp.js')>()),
+  gitBashTmpPath: vi.fn(() => ''),
+  repairGitBashTmp: vi.fn(() => ''),
+}));
 
 const fixtures = fileURLToPath(new URL('../fixtures/hook/', import.meta.url));
 const sdd = fileURLToPath(new URL('../../bin/sdd.js', import.meta.url));
@@ -117,6 +124,34 @@ describe('sdd hook session-start --harness agy', () => {
     const id = `agy-${process.pid}`;
     run(pluginRoot, JSON.stringify({ cwd: project('up-to-date'), session_id: id, conversationId: id }));
     expect(existsSync(sessionMarkerPath(id))).toBe(false);
+  });
+
+  it('does not repair the /tmp of Git Bash', () => {
+    vi.mocked(gitBashTmpPath).mockClear();
+    vi.mocked(repairGitBashTmp).mockClear();
+    run(pluginRoot, JSON.stringify({ cwd: project('up-to-date') }));
+    expect(gitBashTmpPath).not.toHaveBeenCalled();
+    expect(repairGitBashTmp).not.toHaveBeenCalled();
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    runSessionStart(pluginRoot, () => '');
+    expect(repairGitBashTmp).toHaveBeenCalledOnce();
+  });
+
+  it('reads the harness as the rest of the CLI: = form, and the last one wins', () => {
+    expect(harnessOf(['--harness=agy'])).toBe('agy');
+    expect(harnessOf(['--harness=otro'])).toBe('');
+    expect(harnessOf(['--harness', 'otro', '--harness', 'agy'])).toBe('agy');
+    expect(harnessOf(['--harness', 'agy', '--harness', 'otro'])).toBe('');
+  });
+
+  it('reads the harness in a Node without Array.prototype.at', () => {
+    const { at } = Array.prototype;
+    Reflect.deleteProperty(Array.prototype, 'at');
+    try {
+      expect(harnessOf(['--harness', 'agy'])).toBe('agy');
+    } finally {
+      Object.defineProperty(Array.prototype, 'at', { value: at, writable: true, configurable: true });
+    }
   });
 
   it('reads the harness only from its value', () => {

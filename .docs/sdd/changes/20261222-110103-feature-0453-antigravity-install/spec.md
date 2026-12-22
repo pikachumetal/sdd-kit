@@ -37,7 +37,7 @@ Review de spec propuesta: dos revisores — señales: contrato público (`--harn
 2. **Texto de la CLI en el contexto**: «La CLI del kit se lanza con `node "<raíz>/cli/bin/sdd.js" <verbo>`: donde una skill escriba `${CLAUDE_PLUGIN_ROOT}`, pon `<raíz>`. Ejecútala siempre fuera del sandbox (`BypassSandbox: true`), desde el primer intento: dentro, `node` puede no arrancar.»
 3. **Orden de actualizar**: «Actualiza con `agy plugin install https://github.com/pikachumetal/sdd-kit/tree/main/dist` y abre una conversación nueva.» `agy` 1.6.2 no tiene `plugin update`. Medido hoy: reinstalar encima sustituye los ficheros y borra los que ya no vienen.
 4. **Los avisos piden que el agente te los cuente**: tras el último va «Cuenta estos avisos al usuario en tu primera respuesta: en Antigravity solo los ves tú.» Vale para el de versión, el de migraciones, el de template y el de Node viejo.
-5. **Regla de permiso del README, opcional**: `command(regex:node .*sdd-kit.cli.bin.sdd.js\"?)`. Sale de la documentación de permisos. Queda `sin probar`, y el README lo dice.
+5. **El README no da ninguna regla de permiso**: `agy` puede pedir confirmación para lanzar la CLI. Una regla que cubra sus verbos cubre también `sdd lock run`, que lanza cualquier programa fuera del sandbox.
 6. **Manifest y `hooks.json`**: los literales del delta. Sin logo: `validate` lo anota sin contarlo como aviso. El tope de 30 s es el de defecto de `agy`, escrito.
 7. **Un aviso de `validate` se queda**: `hooks/hooks.json` no se carga en `agy`. Es el de Claude Code; la documentación lo da por esperado en un repo con varias herramientas.
 8. **El contexto entra como `userMessage`**: es lo que la 0426 vio llegar en 10 de 10 sesiones. `systemMessage` está documentado, pero sin medir.
@@ -212,6 +212,8 @@ Contrato de `agy` en que se apoya:
 | `PRODUCT.md` | 1797 / 1799 | 2 | sin cambio |
 
 ## Enmiendas
+
+- 2026-12-22 · decisión 5 y la regla opcional de «Decisiones tomadas con el dev-lead»: se retira del README `command(regex:node .*sdd-kit.cli.bin.sdd.js\"?)`. En Windows no casa con ninguna orden con verbo, y deja pasar `node -e "<código>" sdd-kit/cli/bin/sdd.js`. Aprobada por el dev-lead: «ok, adelanmte».
 
 ## Aprobaciones
 

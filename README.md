@@ -92,7 +92,7 @@ Instala las mismas skills y un hook que, solo en proyectos con `.docs/sdd/`, da 
 
 - **Actualizar**: repite la misma orden y abre una conversación nueva. `agy` 1.6.2 no tiene orden de actualizar, y la instalación nueva sustituye a la anterior.
 - **Quitar**: `agy plugin uninstall sdd-kit`.
-- **Permisos**: el agente lanza la CLI fuera del sandbox, porque dentro `node` puede no arrancar, y `agy` puede pedirte permiso cada vez. Para no confirmarlo siempre, añade a tus permisos la regla `command(regex:node .*sdd-kit.cli.bin.sdd.js\"?)`. Sale de la documentación de Antigravity y está sin probar.
+- **Permisos**: el agente lanza la CLI fuera del sandbox, porque dentro `node` puede no arrancar, así que `agy` puede pedirte confirmación. No añadas una regla que la apruebe siempre: `sdd lock run` lanza cualquier programa, y la regla lo permitiría también.
 - **Un aviso esperado**: `agy plugin validate` dice que `hooks/hooks.json` no se carga. Es el hook de Claude Code.
 - **Subagentes**: se instalan los tres `effort-*`, pero `agy` no documenta un effort por agente y su despacho está sin probar.
 

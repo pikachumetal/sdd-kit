@@ -27,6 +27,7 @@ Un solo `dist/` se instala en los dos programas. `build/dist.ts` genera `.antigr
 
 - Una versión nueva del kit llega a los dos programas con el mismo build. Quien añada un hook al kit decide si va también al `hooks.json` de Antigravity.
 - Las skills siguen nombrando `${CLAUDE_PLUGIN_ROOT}`, que `agy` no sustituye: el contexto de arranque dice qué ruta va en su lugar y que la CLI se lanza fuera del sandbox.
+- El README no da una regla de permiso para la CLI: la que cubra todos sus verbos aprueba también `sdd lock run`, que lanza cualquier programa fuera del sandbox.
 - En Antigravity los avisos solo los ve el agente, así que el contexto le pide contarlos.
 - `agy` 1.6.2 no tiene orden de actualizar: se instala otra vez encima.
 - `agy plugin validate` da siempre un aviso por `hooks/hooks.json`, que es el de Claude Code.

@@ -255,7 +255,15 @@ export function runAgySessionStart(pluginRoot, readInput = () => readFileSync(0,
   return 0;
 }
 
+// a mano y no con parseArgs, que no existe en un Node anterior al 18.3 y cortaría el arranque
 export function harnessOf(args) {
-  const at = args.indexOf('--harness');
-  return at >= 0 && args[at + 1] === 'agy' ? 'agy' : '';
+  const values = args.flatMap((arg, i) => {
+    if (arg === '--harness') return [args[i + 1]];
+    return arg.startsWith('--harness=') ? [arg.slice('--harness='.length)] : [];
+  });
+  return values.pop() === 'agy' ? 'agy' : '';
+}
+
+export function sessionStartFor(harness) {
+  return harness === 'agy' ? runAgySessionStart : runSessionStart;
 }

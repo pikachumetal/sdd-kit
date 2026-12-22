@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -193,6 +194,13 @@ describe('dist/ del repo', () => {
       .filter((path) => !expected.includes(path) || !actual.includes(path) || lf(readFileSync(join(out, path), 'utf8')) !== lf(readFileSync(join(dist, path), 'utf8')))
       .map((path) => `dist/${path}`);
     expect(differing, `dist/ no es lo que sale del build: ejecuta moon run kit:build\n${differing.join('\n')}`).toEqual([]);
+  });
+
+  it('the command of dist/hooks.json answers Antigravity', () => {
+    const { command } = JSON.parse(readFileSync(join(dist, 'hooks.json'), 'utf8'))['sdd-kit'].SessionStart[0];
+    const { status, stdout } = spawnSync(command, { cwd: dist, shell: true, input: JSON.stringify({ cwd: repoRoot }), encoding: 'utf8' });
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout).injectSteps[0].userMessage).toContain(`node "${dist.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
   });
 
   it('dist has no kit mark outside code blocks', () => {
