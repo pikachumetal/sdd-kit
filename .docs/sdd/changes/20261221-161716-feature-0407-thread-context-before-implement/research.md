@@ -135,3 +135,18 @@ El coste esperado sale de las medianas de `estimation-log.md` desde noviembre de
   - **Ahorro**: 0,19 $ de mediana donde aplica (0,10–0,69 $ en full, 0,19 $ en el spike), sin contar las lecturas del objeto de la feature.
   - **Coste**: carril feature (paso de una skill de entrada, batería completa), ~1,6 h, ~24 $. Con la mediana se paga en ~125 features full o spike; con la 0405, en ~35.
   - **Evidencia**: §3.3 → 0448.
+
+## Adenda (2026-12-22) — la R1 se retira
+
+La 0445, que salía de la R1, se retira antes de su spec (dev-lead, 2026-12-22). El ahorro de §3.3 cuenta cada skill entera menos su índice, pero casi todo su texto se usa en todos los carriles y perfiles. Contado por bloques sobre `dist/skills/` (022a30be9):
+
+| Skill | Palabras | De un solo carril o perfil | Qué es |
+| --- | --- | --- | --- |
+| `sdd-spec-writing` | 3.146 | ~450 | presentar el diseño por secciones (301) y parte del mensaje de enfoques (de 209), en `pair` |
+| `sdd-propose` | 2.287 | ~280 | el anuncio de feature y spike |
+
+- **Ahorro estimado**: ~730 palabras, ~1,5 k tokens y ~0,03 $ por feature entre las dos, por regla de tres con §3.3, no los 0,25 $ de la cota. Con los 24 $ previstos se paga en ~700 features, no en ~55.
+- **Coste**: la batería de `sdd-propose` tiene 76 escenarios; a n = 1 y ~0,75 $ por sujeto (campaña de la 0359), ~57 $ por kit probado.
+- **Límites**: qué bloque es de un solo carril es juicio de lectura, sin sujetos. No se ha medido si una skill más corta se cumple mejor.
+
+**La 0447 y la 0448 salen de la misma cota alta**: antes de arrancarlas se cuenta qué parte de lo que leen sobra de verdad.
