@@ -5,6 +5,7 @@ import { join } from 'node:path';
 const BRAIN = join(homedir(), '.gemini', 'antigravity-cli', 'brain');
 const OUT = join(import.meta.dirname, 'out');
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/g;
+const EFFORT = /-(low|medium|high|xhigh)$/;
 const LOCAL_ROOT = /[A-Za-z]:[^\s"']*?(?=scratchpad|\.gemini)/g;
 const USER_HOME = /[A-Za-z]:[\\/]+Users[\\/]+[^\\/"\s]+/g;
 
@@ -44,7 +45,10 @@ const unquote = (value) => value?.replaceAll('"', '');
 
 const callsOf = (steps) => steps.flatMap((step) => step.tool_calls ?? []);
 
-const modelsOf = (steps) => [...new Set(steps.map((step) => step.model).filter(Boolean))].join(', ') || 'sin registro';
+const withEffort = (model) => (EFFORT.test(model) ? model : `${model} (sin effort en el registro)`);
+
+const modelsOf = (steps) =>
+  [...new Set(steps.map((step) => step.model).filter(Boolean))].map(withEffort).join(', ') || 'sin registro';
 
 const requestedModel = (steps, role) =>
   unquote(callsOf(steps).find((call) => unquote(call.args.Role) === role)?.args.Model) ?? '—';
