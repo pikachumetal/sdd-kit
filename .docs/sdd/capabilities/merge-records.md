@@ -18,6 +18,7 @@ Cómo une `sdd merge` los registros que solo añaden líneas (roadmap, deuda, es
 - WHEN el cierre de la segunda ejecuta `sdd merge`
 - THEN el script resuelve el conflicto en su worktree —con `--verify`, al integrar la base en la rama del cambio, fuera del cerrojo; sin él, dentro del cerrojo—: deja las líneas de la rama destino y después las de la rama, regenera `estimation-log.md` y fusiona sin intervención
 - AND si en algún trozo los dos lados cambian una línea que ya existía y ni la unión por id de los registros, ni la de los `THEN` y `AND` de un requisito de una capacidad, ni Mergiraf lo resuelven, o los dos crean el mismo fichero, aborta y falla con `merge: conflicto en` y la lista de ficheros, sin tocar la rama destino; si el conflicto sale al integrar la base en la rama, falla con `base: conflicto en` y la rama del cambio vuelve a su commit, sin `MERGE_HEAD`
+- AND en `ROADMAP.md`, unido por id, el orden «primero la rama destino» vale dentro de cada grupo que deja `sdd roadmap sort` (estado y persona): `sort` puede recolocar las filas
 
 ### Un conflicto solo en los registros se resuelve con un merge de sincronización
 
@@ -53,6 +54,7 @@ Cómo une `sdd merge` los registros que solo añaden líneas (roadmap, deuda, es
 - AND si los dos lados añaden prefijos de cierre distintos a la misma fila, es conflicto
 - AND si el merge se aborta después por otro fichero en conflicto, la salida no dice `registros: …`
 - AND la cabecera de una tabla no es una fila con id, aunque el trozo la separe de su separador: si las dos ramas añaden la misma tabla (`| Id | Tarea | Estado |`) con filas distintas, queda una tabla con la cabecera una vez y las dos filas seguidas, sin aviso
+- AND en `ROADMAP.md`, unido por id, el orden «primero la rama destino» vale dentro de cada grupo que deja `sdd roadmap sort` (estado y persona): `sort` puede recolocar las filas
 
 ### Mergiraf resuelve lo que queda si está instalado
 
@@ -87,3 +89,29 @@ Cómo une `sdd merge` los registros que solo añaden líneas (roadmap, deuda, es
 - AND un trozo en el que los dos lados solo añaden líneas, sin ninguna de la base, se une como en «El merge del cierre une los registros que solo añaden líneas»: primero las de la rama destino
 - AND si alguna línea del trozo, en cualquiera de los tres lados, no empieza por `- THEN ` ni por `- AND ` (un `- GIVEN`, un `- WHEN`, un título `###`, prosa o una línea en blanco), sigue siendo conflicto
 - AND fuera de `.docs/sdd/capabilities/` esta unión no se aplica
+
+### Una rama que reordena Now no da conflicto en ROADMAP.md
+
+- GIVEN `Now` de `ROADMAP.md` con las filas `0901`, `0902`, `0903` y `0904` en `🔄`, `develop` que cierra la `0901`, y una rama que cierra la `0902` y la `0904` y sube las dos a la cabeza
+- WHEN el cierre de la rama ejecuta `sdd merge --sync` (o `sdd merge`)
+- THEN `ROADMAP.md` queda unido sin conflicto, con las filas en el orden `0901` (`✅`), `0902` (`✅`), `0904` (`✅`), `0903`
+- AND siempre que `ROADMAP.md` se une por id se aplica `sdd roadmap sort` a todo el fichero, también sobre el orden «destino primero», y, si los dos lados pasaban `sdd roadmap check`, el resultado también
+- AND si la rama cambia en `Now` el orden de filas de la base cuyo Estado no ha cambiado, dentro de un trozo en conflicto, sigue siendo conflicto
+- AND si las dos cambian la misma celda de la misma fila, sigue siendo conflicto, también cuando las dos la mueven y git reparte el movimiento en varios trozos
+- AND si la rama que se fusiona cambia el orden de filas de la base en `Next` o `Later` dentro de un trozo en conflicto, sigue siendo conflicto, aunque el trozo empiece en `Now`
+- AND si `sdd roadmap sort` rechaza el fichero unido y algún trozo se unió gracias a la exención de `Now`, es conflicto
+- AND sin exención, el fichero que `sort` rechaza se escribe unido y sin ordenar
+
+### Un ROADMAP.md unido por id queda ordenado
+
+- GIVEN `Now` con las filas `0901` a `0904` en `🔄`, `develop` que cierra la `0901` como `✅` y una rama que deja la `0903` en `🧪` y la sube a la cabeza
+- WHEN el cierre de la rama ejecuta `sdd merge --sync` (o `sdd merge`)
+- THEN `ROADMAP.md` queda con las filas en el orden `0901` (`✅`), `0903` (`🧪`), `0902`, `0904`
+
+## Reglas de la capacidad
+
+- **Dónde viven los datos**: en los registros del repositorio; esta exención, solo en `ROADMAP.md`
+- **Idioma de los nombres**: `Now`, `Next` y `Later`, en inglés, como fija la capacidad `roadmap`
+- **Límites**: en la tabla `Now` solo pueden moverse las filas cuyo Estado ha cambiado
+- **Avisos**: no aplica
+- **Regla ante conflicto**: la misma celda, un orden cambiado sin cambio de estado, un reordenado en `Next` o `Later` o, si hubo exención, un fichero que `sort` rechaza los decide una persona
