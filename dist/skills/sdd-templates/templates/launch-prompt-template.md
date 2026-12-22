@@ -1,6 +1,6 @@
 # Prompt de arranque — plantilla
 
-> Lo dan `sdd-roadmap` (en su cierre, para la fila que va primero, y con «dame el prompt de la <id>») y `sdd-explore` (para un config, sin fila). No se guarda: va en el chat, en el idioma del usuario, y quien lo pega en otro worktree arranca sin repetir la entrevista.
+> Lo dan `sdd-roadmap` (en su cierre, para la fila que va primero, y con «dame el prompt de la <id>») y `sdd-explore` (para un config, sin fila). No se guarda: va en el chat, en el idioma del usuario, y quien lo pega arranca sin repetir la entrevista.
 >
 > **Cómo se redacta** (lo lee un agente que no vio esta conversación), en prosa y con listas:
 >
@@ -36,7 +36,7 @@ Decisiones ya tomadas:
 Abierto:
 - <lo que no está claro>. Propuesta: <tu recomendación>
 
-Antes de diseñar, lee:
+Antes de diseñar, lee solo estas secciones:
 - <ruta>, <sección>[, y la fila <id> del roadmap] | Sin lecturas: los requisitos son los de este prompt.
 
 [Salda <fila de deuda y qué parte>.]
@@ -48,7 +48,7 @@ Está hecho cuando <criterio comprobable>.
 
 *si prefieres hacerlo en esta sesión, di "arráncalo"*
 
-> **Título**: sin id (un config de `sdd-explore`), solo el nombre. **Nombre**: rama y worktree se llaman igual; sin id, `<tipo>/<slug>`. Las dos primeras etiquetas acaban en dos espacios. **Base**: `develop` para lo que sale de la integración (`merge.into` de `.docs/sdd/sdd-kit.json`); `main` para un hotfix. **Carril**: el de la fila («Patch:» → patch) o el que pasó `sdd-explore`; sin ninguno, el que ves. **Bloque**: sin lenguaje, que el terminal lo pinta de azul. **Salda**: con una fila que saldar. **Perfil**: si el que rige (dicho por el dev-lead o tu `sdd-kit.local.json`, que no viaja) no es el de `sdd-kit.json`. **Al fusionar**: si el dev-lead pidió otro merge que el de `sdd-kit.json`.
+> **Título**: sin id (un config de `sdd-explore`), solo el nombre. **Nombre**: rama y worktree, iguales; sin id, `<tipo>/<slug>`. Las dos primeras etiquetas acaban en dos espacios. **Base**: `develop` para lo que sale de la integración (`merge.into` de `.docs/sdd/sdd-kit.json`); `main` para un hotfix. **Carril**: el de la fila («Patch:» → patch) o el que pasó `sdd-explore`; sin ninguno, el que ves. **Bloque**: sin lenguaje. **Salda**: con una fila que saldar. **Perfil**: si el que rige (dicho por el dev-lead o tu `sdd-kit.local.json`, que no viaja) no es el de `sdd-kit.json`. **Al fusionar**: si el dev-lead pidió otro merge que el de `sdd-kit.json`.
 
 ## Ejemplo
 
@@ -74,7 +74,7 @@ Decisiones ya tomadas:
 Abierto:
 - Si las rutas viejas de la CLI siguen funcionando un tiempo. Propuesta: no, porque la migración las reescribe todas.
 
-Antes de diseñar, lee:
+Antes de diseñar, lee solo estas secciones:
 - .docs/sdd/changes/20261007-144256-proposal-0131-kit-rework/proposal.md, §Documentos
 
 Salda la parte de §Testing de la 0097.

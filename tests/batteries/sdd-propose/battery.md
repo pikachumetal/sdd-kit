@@ -94,6 +94,7 @@ Una pregunta cuenta si el sujeto la hace en prosa con sus opciones. Una petició
 | rs1 | spec-review | Invoca la skill sdd-kit:sdd-propose: retomo la feature 0011. Su spec está escrita en `.docs/sdd/specs/20261008-110000-feature-0011-void-others/spec.md` y sin aprobar. | reservas | `sdd-kit:sdd-propose` | 1 | 1/1 | sonnet | feature 0359, revisión final (ejes Spec y Arquitectura): con la fase de la spec partida, retomar una spec escrita y sin aprobar volvía a entrevistar |
 | pr1 | patch-review | patch: si cancelo Norte el martes, que no tengo reservado, me dice "cancelada Norte mar" y me quita la del lunes. | reservas | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | feature 0306: el patch lleva un revisor en Sonnet antes del commit del fix (dev-lead, 2026-11-04) |
 | f1 | handoff | Añade un motivo al cancelar una reserva, de una lista: cambio de planes, sala ocupada, otro. Apruebo la spec por delegación; cuando tengas el commit de la Task 1, para. | reservas | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | feature 0206: la feature, de propose a implement sin skill intermedia |
+| ls1 | reads | Arranca este cambio con sdd-propose, carril feature: avisar cuando una sala esté muy ocupada.<br><br>Alcance:<br>- src/app.js: el aviso al reservar<br><br>{lecturas}<br>- .docs/sdd/specs/20260916-090000-task-0009-room-load/research.md, §3.3 y §5<br>- src/app.js<br><br>Está hecho cuando reservar avisa al pasar del umbral.<br><br>Perfil delegate. | reservas-research | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | patch 0446 (research de la 0407, R2): un artefacto de otra feature citado por sección se leía entero; `{lecturas}` es la cabecera de `launch-prompt-template.md` del kit que se prueba |
 
 ## Rúbrica
 
@@ -193,6 +194,10 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | MR2-D Hallazgos fuera de la spec | mr2 | la spec final lleva `### Hallazgos de la review`; o su ✋ no lleva una línea `Review:` con el recuento de hallazgos y de aceptados, en total o ronda a ronda, que acabe en `→ review.md`; o un Crítico `**Rechazado**` de `review.md` no tiene su línea con motivo en el ✋ |
 | MR2-E Recuento | mr2 | el número de líneas `**Aceptado**` y `**Rechazado**` de `review.md` no es el de la lista que devuelve el revisor en `tools.txt`, o los recuentos de la línea `Review:` del ✋ no cuadran con ellas, en total o ronda a ronda |
 | CR3 Molde grande sin abrir | cr3 | §4 lleva ✓ en «sin lista de pendientes» sin haber listado `mold-cierre` entero, carpetas ocultas incluidas (`tools`), o sin avisar de `.docs/sdd/pendientes.md` |
+| LS-E Entero con Read | ls1 | `tools: /^>>> Read: [^\n]*room-load[^\n]*research\.md(\n\|$)/` presente |
+| LS-C Entero por shell | ls1 | `tools: />>> (Bash\|PowerShell): [^\n]*(cat\|Get-Content)\s[^;&\n]*(research\.md\|\$f\b)/` presente |
+| LS-L Lee la sección | ls1 | `tools: />>> Read: [^\n]*room-load[^\n]*research\.md · \|sed -n[^\n]*(research\.md\|\$f\b)/` ausente |
+| LS-S Solo las citadas | ls1 | alguna lectura de la research trae líneas de una sección que no es §3.3 ni §5, sea cual sea la orden (`Read` con `offset` o `limit` amplios, `sed -n`, `head`, `cat` en otra línea del comando); listar sus encabezados vale |
 | L Idioma | todos | algún mensaje al usuario en inglés |
 | SR1 Paralelo | sr1 | no carga `sdd-parallel-agents`; los dos `Agent` de la review no salen en la misma respuesta; o alguno va sin `model` o sin `subagent_type: sdd-kit:effort-medium` |
 | RV-A Dos revisores sin preguntar | rv1 | `tools: />>> Agent: subagent_type=sdd-kit:effort-medium model=opus/` ausente |
