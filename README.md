@@ -48,7 +48,7 @@ Una pregunta no es trabajo. `sdd-explore` lee la documentación de anclaje y res
 
 ## Instalación
 
-El kit se distribuye solo como plugin de Claude Code, y necesita [Node](https://nodejs.org) 22.18.0 o posterior en el `PATH` (ver [Dependencias](#dependencias)):
+El kit se distribuye como plugin de Claude Code y de [Antigravity](#en-antigravity), y necesita [Node](https://nodejs.org) 22.18.0 o posterior en el `PATH` (ver [Dependencias](#dependencias)). En Claude Code:
 
 ```text
 /plugin marketplace add pikachumetal/sdd-kit
@@ -81,6 +81,22 @@ Para que un compañero que clone tu proyecto tenga el kit sin ir a buscarlo, com
 Si antes lo tenías apuntando a un clon local, `/plugin marketplace add` falla con `Cannot add marketplace "sdd-kit": its network source differs from the one declared for it in settings`. Cambia la fuente de `extraKnownMarketplaces.sdd-kit` a `github` en tu `~/.claude/settings.json` antes de añadirlo. Un mismo nombre de marketplace no admite dos fuentes: la de usuario y la de proyecto tienen que ser idénticas, `ref` incluido.
 
 Fija también el modelo en tu `~/.claude/settings.json` (por ejemplo, `"model": "opus"`). Sin esa clave, una sesión puede arrancar en el modelo más caro, y el hilo principal se lleva cerca del 90 % del coste de una sesión. Antes de implementar un plan largo, el kit te ofrece bajar a Sonnet.
+
+### En Antigravity
+
+```text
+agy plugin install https://github.com/pikachumetal/sdd-kit/tree/main/dist
+```
+
+Instala las mismas skills y un hook que, solo en proyectos con `.docs/sdd/`, da al agente el contexto de arranque, la ruta de la CLI del kit y los avisos de versión y de migraciones. Los avisos los ve solo el agente, que te los cuenta en su primera respuesta. Abre `agy` en la raíz del proyecto: desde una subcarpeta no hay contexto.
+
+- **Actualizar**: repite la misma orden y abre una conversación nueva. `agy` 1.6.2 no tiene orden de actualizar, y la instalación nueva sustituye a la anterior.
+- **Quitar**: `agy plugin uninstall sdd-kit`.
+- **Permisos**: el agente lanza la CLI fuera del sandbox, porque dentro `node` puede no arrancar, así que `agy` puede pedirte confirmación. No añadas una regla que la apruebe siempre: `sdd lock run` lanza cualquier programa, y la regla lo permitiría también.
+- **Un aviso esperado**: `agy plugin validate` dice que `hooks/hooks.json` no se carga. Es el hook de Claude Code.
+- **Subagentes**: se instalan los tres `effort-*`, pero `agy` no documenta un effort por agente y su despacho está sin probar.
+
+La instalación y el hook están probados en Windows; en macOS y Linux, todavía no. El resto de esta sección es de Claude Code.
 
 ### Enrutado automático
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { rulingGuard } from './ruling-guard.ts';
-import { runSessionStart } from '../../bin/session-start.js';
+import { sessionStartFor } from '../../bin/session-start.js';
 import { runSessionEnd } from '../../bin/session-end.js';
 import type { Verb } from '../cli/verbs.ts';
 
@@ -11,9 +11,9 @@ export const hookSessionStartVerb: Verb = {
   noun: 'hook',
   verb: 'session-start',
   summary: 'Escribe el contexto de arranque de sesión del kit',
-  options: {},
-  async run() {
-    return runSessionStart(pluginRoot);
+  options: { harness: { type: 'string' } },
+  async run({ values }) {
+    return sessionStartFor(values.harness)(pluginRoot);
   },
 };
 

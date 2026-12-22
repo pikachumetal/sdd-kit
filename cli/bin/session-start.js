@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { gitBashTmpPath, repairGitBashTmp, withSystemMessage } from './git-bash-tmp.js';
 import { nodeVersionProblem } from './node-version.js';
 
@@ -68,9 +68,17 @@ function controlProfile(projectDir) {
 }
 
 // un kit que ya trae la migración de la versión del proyecto sabe leerlo, aunque su plugin.json vaya detrás
-function versionWarning(loaded, wanted, migrations) {
-  if (!loaded || !wanted || !isOlder(loaded, wanted) || migrations.includes(wanted)) return [];
-  return [`AVISO sdd-kit: esta sesión carga el kit ${loaded} y el proyecto pide el ${wanted} (.docs/sdd/sdd-kit.json), así que las skills pueden ser las de una versión vieja. Actualiza con \`claude plugin update sdd-kit@sdd-kit --scope project\` y reinicia Claude Code: /reload-plugins no aplica una actualización de ámbito proyecto.`];
+function isKitOutdated(loaded, wanted, migrations) {
+  return Boolean(loaded && wanted) && isOlder(loaded, wanted) && !migrations.includes(wanted);
+}
+
+const CLAUDE_UPDATE_ORDER = 'Actualiza con `claude plugin update sdd-kit@sdd-kit --scope project` y reinicia Claude Code: /reload-plugins no aplica una actualización de ámbito proyecto.';
+const AGY_UPDATE_ORDER = 'Actualiza con `agy plugin install https://github.com/pikachumetal/sdd-kit/tree/main/dist` y abre una conversación nueva.';
+const AGY_TELL_ORDER = 'Cuenta estos avisos al usuario en tu primera respuesta: en Antigravity solo los ves tú.';
+const AGY_NOTHING = '{}\n';
+
+function versionWarning(loaded, wanted) {
+  return `AVISO sdd-kit: esta sesión carga el kit ${loaded} y el proyecto pide el ${wanted} (.docs/sdd/sdd-kit.json), así que las skills pueden ser las de una versión vieja.`;
 }
 
 // la marca citada con un backtick delante o dentro de un bloque vallado es documentación, no un hueco del template
@@ -127,24 +135,53 @@ function migrationWarning(wanted, latest) {
   return [`AVISO sdd-kit: el proyecto tiene aplicado el kit ${wanted} (.docs/sdd/sdd-kit.json) y el kit cargado trae migraciones hasta la ${latest}. Para aplicarlas, pide «actualízame al kit».`];
 }
 
-export function sessionStartOutput(projectDir, pluginRoot, nodeVersion) {
-  if (!existsSync(join(projectDir, '.docs', 'sdd'))) return '';
+function migrationNotice(projectDir, wanted, latest) {
+  const pending = migrationWarning(wanted, latest);
+  if (pending.length === 0) return { warnings: [], order: [] };
+  const template = templatePendingFile(projectDir);
+  if (template) return { warnings: [templateWarning(template, latest)], order: [] };
+  return { warnings: pending, order: [migrationOrder(wanted, latest, controlProfile(projectDir) === 'unattended')] };
+}
+
+function nodeWarning(nodeVersion) {
+  const problem = nodeVersionProblem(nodeVersion);
+  return problem ? [problem.replace(/^sdd /, 'sdd-kit ')] : [];
+}
+
+function sessionContext({ projectDir, pluginRoot, nodeVersion, updateOrder }) {
+  if (!existsSync(join(projectDir, '.docs', 'sdd'))) return null;
   const loaded = readJsonVersion(join(pluginRoot, '.claude-plugin', 'plugin.json'));
   const wanted = readJsonVersion(join(projectDir, '.docs', 'sdd', 'sdd-kit.json'));
   const migrations = join(pluginRoot, 'skills', 'sdd-upgrade', 'references', 'migrations');
-  const latest = latestMigration(migrations, loaded);
-  const pending = migrationWarning(wanted, latest);
-  const template = pending.length > 0 ? templatePendingFile(projectDir) : '';
-  const migration = template ? [] : pending;
-  const warnings = [...versionWarning(loaded, wanted, migrationVersions(migrations)), ...migration, ...(template ? [templateWarning(template, latest)] : [])];
-  const nodeProblem = nodeVersionProblem(nodeVersion);
-  if (nodeProblem) warnings.push(nodeProblem.replace(/^sdd /, 'sdd-kit '));
-  const joined = warnings.join('\n\n');
-  const skill = readFileSync(join(pluginRoot, 'skills', 'using-sdd', 'SKILL.md'), 'utf8').replace(/\n+$/, '');
-  const order = migration.length > 0 ? [migrationOrder(wanted, latest, controlProfile(projectDir) === 'unattended')] : [];
-  const context = [...(joined ? [joined] : []), ...order, skill].join('\n\n');
+  const outdated = isKitOutdated(loaded, wanted, migrationVersions(migrations));
+  const migration = migrationNotice(projectDir, wanted, latestMigration(migrations, loaded));
+  return {
+    warnings: [...(outdated ? [`${versionWarning(loaded, wanted)} ${updateOrder}`] : []), ...migration.warnings, ...nodeWarning(nodeVersion)],
+    order: migration.order,
+    skill: readFileSync(join(pluginRoot, 'skills', 'using-sdd', 'SKILL.md'), 'utf8').replace(/\n+$/, ''),
+  };
+}
+
+export function sessionStartOutput(projectDir, pluginRoot, nodeVersion) {
+  const session = sessionContext({ projectDir, pluginRoot, nodeVersion, updateOrder: CLAUDE_UPDATE_ORDER });
+  if (!session) return '';
+  const joined = session.warnings.join('\n\n');
+  const context = [...session.warnings, ...session.order, session.skill].join('\n\n');
   const systemMessage = joined ? `  "systemMessage": "${escapeForJson(joined)}",\n` : '';
   return `{\n${systemMessage}  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "${escapeForJson(context)}"\n  }\n}\n`;
+}
+
+function agyCliText(pluginRoot) {
+  const root = resolve(pluginRoot).split(sep).join('/');
+  return `La CLI del kit se lanza con \`node "${root}/cli/bin/sdd.js" <verbo>\`: donde una skill escriba \`\${CLAUDE_PLUGIN_ROOT}\`, pon \`${root}\`. Ejecútala siempre fuera del sandbox (\`BypassSandbox: true\`), desde el primer intento: dentro, \`node\` puede no arrancar.`;
+}
+
+export function agySessionStartOutput(projectDir, pluginRoot, nodeVersion) {
+  const session = sessionContext({ projectDir, pluginRoot, nodeVersion, updateOrder: AGY_UPDATE_ORDER });
+  if (!session) return AGY_NOTHING;
+  const warnings = session.warnings.length > 0 ? [...session.warnings, AGY_TELL_ORDER] : [];
+  const userMessage = [...warnings, ...session.order, agyCliText(pluginRoot), session.skill].join('\n\n');
+  return `${JSON.stringify({ injectSteps: [{ userMessage }] })}\n`;
 }
 
 function gitBashTmpNotice() {
@@ -200,4 +237,33 @@ export function runSessionStart(pluginRoot, readInput = () => readFileSync(0, 'u
     // el hook nunca debe romper el arranque de la sesión
   }
   return 0;
+}
+
+function agyOutput(pluginRoot, readInput) {
+  try {
+    const cwd = JSON.parse(readInput())?.cwd;
+    // agy lanza el hook en la raíz del plugin: un cwd vacío resolvería a ella, no al proyecto
+    if (typeof cwd !== 'string' || !cwd) return AGY_NOTHING;
+    return agySessionStartOutput(resolve(cwd), pluginRoot, process.versions.node);
+  } catch {
+    return AGY_NOTHING;
+  }
+}
+
+export function runAgySessionStart(pluginRoot, readInput = () => readFileSync(0, 'utf8')) {
+  process.stdout.write(Buffer.from(agyOutput(pluginRoot, readInput), 'utf8'));
+  return 0;
+}
+
+// a mano y no con parseArgs, que no existe en un Node anterior al 18.3 y cortaría el arranque
+export function harnessOf(args) {
+  const values = args.flatMap((arg, i) => {
+    if (arg === '--harness') return [args[i + 1]];
+    return arg.startsWith('--harness=') ? [arg.slice('--harness='.length)] : [];
+  });
+  return values.pop() === 'agy' ? 'agy' : '';
+}
+
+export function sessionStartFor(harness) {
+  return harness === 'agy' ? runAgySessionStart : runSessionStart;
 }
