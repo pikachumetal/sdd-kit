@@ -1,6 +1,74 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { linesOf, sectionOf } from '../review/markdown.ts';
 import { planTaskIds } from './brief.ts';
+
+const DECISIONS = 'Decisiones tomadas con el dev-lead';
+const SCOPE = 'Scope';
+const SPIKE_FORM = 'Forma spike';
+const NO_SPEC = 'sin spec.md junto al plan: no hay decisiones ni Scope que contrastar';
+const DEVIATION_LINE =
+  'Si cambia alguna, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.';
+const FENCE = /^\s*(```|~~~)/;
+const FENCED = '\0';
+const SDD_BIN = fileURLToPath(new URL('../../bin/sdd.js', import.meta.url));
+
+export function specBeside(plan: string): string | null {
+  const spec = basename(plan) === 'spec.md' ? plan : join(dirname(plan), 'spec.md');
+  return existsSync(spec) ? readFileSync(spec, 'utf8') : null;
+}
+
+// Un encabezado dentro de un bloque de código es un ejemplo, no una sección: la marca impide que se lea como encabezado.
+function markFences(lines: string[]): string[] {
+  let inside = false;
+  return lines.map((line) => {
+    if (FENCE.test(line)) inside = !inside;
+    return inside || FENCE.test(line) ? FENCED + line : line;
+  });
+}
+
+function section(lines: string[], title: string): string | null {
+  return sectionOf(lines, (heading) => heading === title);
+}
+
+export function specSections(spec: string | null): string[] {
+  if (spec === null) return [NO_SPEC];
+  const lines = markFences(linesOf(spec));
+  const scopeTitle = section(lines, SCOPE) === null && section(lines, SPIKE_FORM) !== null ? SPIKE_FORM : SCOPE;
+  return [DECISIONS, scopeTitle].flatMap((title) => {
+    const body = section(lines, title);
+    return body === null ? [`la spec no tiene «${title}»`] : linesOf(body.replaceAll(FENCED, ''));
+  });
+}
+
+// La orden de cierre va entre comillas simples; PowerShell también cierra la cadena con ‘ ’ ‚ ‛, y ʼ (U+02BC) es literal en las dos shells.
+const withoutApostrophe = (text: string): string => text.replace(/['‘’‚‛]/g, 'ʼ');
+
+export function rulingLine(text: string, task: string | null): string {
+  const ruling = `Ruling: ${withoutApostrophe(text)}`;
+  return task === null ? ruling : `Task ${task}: ${ruling}`;
+}
+
+export function writeCommand(plan: string, task: string | null, text: string): string {
+  const taskFlag = task === null ? '' : ` --task ${task}`;
+  const separator = text.startsWith('-') ? ' --' : '';
+  return `node '${SDD_BIN}' ledger ruling '${plan}'${taskFlag} --write${separator} '${withoutApostrophe(text)}'`;
+}
+
+export function rulingPreview(plan: string, task: string | null, text: string): string[] {
+  const writeLine = `Si no cambia ninguna de estas líneas y no es otra parada de «Rulings, not stalls», anótalo: ${writeCommand(plan, task, text)}`;
+  return [...specSections(specBeside(plan)), rulingLine(text, task), writeLine, DEVIATION_LINE];
+}
+
+export function appendRuling(workspace: string, plan: string, line: string): string {
+  const ledger = ledgerPath(workspace);
+  if (!existsSync(ledger)) throw new Error(`no hay ledger en ${ledger}: créalo con la primera línea «# SDD ledger — plan: ${resolve(plan)}»`);
+  const text = readFileSync(ledger, 'utf8');
+  const lineBreak = text === '' || text.endsWith('\n') ? '' : '\n';
+  appendFileSync(ledger, `${lineBreak}${line}\n`);
+  return ledger;
+}
 
 const MARKERS = ['Ruling:', 'minor (deferred)'];
 const COMPLETE = /^Task (\S+): complete\b/;

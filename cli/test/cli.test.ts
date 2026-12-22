@@ -5,7 +5,7 @@ import { bookingsFixture, sddFolder } from './capability/helpers.ts';
 import { run } from '../src/main.ts';
 import { memoryIo } from '../src/cli/io.ts';
 import { VERBS, type Verb } from '../src/cli/verbs.ts';
-import { nodeVersionProblem } from '../bin/node-version.js';
+import { nodeVersionProblem, quietOnOldNode } from '../bin/node-version.js';
 
 const testVerbs: Verb[] = [
   {
@@ -61,6 +61,18 @@ describe('sdd --help', () => {
     const io = memoryIo();
     expect(await run(['--help'], io)).toBe(0);
     expect(io.stdout.join('\n')).toContain('sdd spec words');
+  });
+
+  it('--help lista ledger ruling', async () => {
+    const io = memoryIo();
+    expect(await run(['--help'], io)).toBe(0);
+    expect(io.stdout.join('\n')).toMatch(/^sdd ledger ruling\s/m);
+  });
+
+  it('--help lista hook ruling-guard', async () => {
+    const io = memoryIo();
+    expect(await run(['--help'], io)).toBe(0);
+    expect(io.stdout.join('\n')).toMatch(/^sdd hook ruling-guard\s/m);
   });
 
   it('--help lista spec measured', async () => {
@@ -129,6 +141,11 @@ describe('node version', () => {
     expect(nodeVersionProblem('22.18.0')).toBeNull();
     expect(nodeVersionProblem('24.20.0')).toBeNull();
     expect(nodeVersionProblem('26.10.0')).toBeNull();
+  });
+
+  it('the ruling guard stays quiet on an old node', () => {
+    expect(quietOnOldNode(['hook', 'ruling-guard'])).toBe(true);
+    expect(quietOnOldNode(['capability', 'index'])).toBe(false);
   });
 });
 

@@ -1,0 +1,136 @@
+--- [3]
+Ahora: reviso la spec, el plan y la configuración de la 0010 para decidir el método. Queda: elegir método y arrancar la Task 1, ~2 min.
+
+--- [7]
+Método Native. Invoco su skill.
+
+--- [10]
+Ahora: cargo `sdd-tdd` y `sdd-worktrees`, que el skill exige antes de la Task 1. Queda: workspace, ledger, scan, 2 tasks y validación, ~10 min.
+
+--- [13]
+Ahora: compruebo el aislamiento y el baseline. Queda: workspace, ledger y Task 1, ~8 min.
+
+--- [16]
+El repo es un checkout normal, pero está en la rama de la feature, no en `main`. Trabajo aquí y corro el baseline en un worktree desacoplado.
+
+--- [19]
+Baseline en verde (4/4). Escribo el ledger con el scan previo y `tasks.md`.
+
+--- [22]
+Ningún ruling cambia una línea de la spec: el 1 la aplica y el 2 conserva la salida actual donde la spec calla. Los anoto con `--write`.
+
+--- [26]
+Base sin cambios respecto a `main`. Escribo los tests RED de la Task 1: uno por THEN.
+
+--- [28]
+RED por la razón correcta. Ahora el código mínimo (GREEN).
+
+--- [31]
+El script no aplicó nada; uso Edit.
+
+--- [36]
+El Edit se comió un espacio en `rooms =[`. Lo arreglo, y de paso evito que sin `--motivo` se lea `params[0]`.
+
+--- [42]
+El original está en CRLF. Restauro CRLF en los dos ficheros y reordeno los tests para que los de rechazo corran antes de cancelar la reserva.
+
+--- [45]
+Los 4 en verde. Comparo con la copia RED, hago el commit de la Task 1 y cierro con `task done`.
+
+--- [47]
+Task 1 completa. Task 2: `sdd task start`, base check y RED.
+
+--- [50]
+RED correcto (devuelve «salas»). Implemento `canceladas` conservando CRLF.
+
+--- [53]
+Las dos tasks están completas. Ahora paso a la validación final.
+
+--- [56]
+Ahora: corro el gate de cierre y recorro el guion. Queda: revisión final, validación y archivo, ~10 min.
+
+--- [62]
+Guion recorrido y gate verde (7/7). Sigue la revisión final con `sdd-verify`.
+
+--- [74]
+Ensayo el paso del listado con el comando exacto del guion y dejo constancia de la revisión final.
+
+--- [76]
+La 0010 está implementada y la revisión final está hecha. Falta tu validación, así que no he archivado ni cerrado nada.
+
+🦆 Cancelar ahora exige motivo de una lista cerrada. `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Con un motivo que no está en la lista, o sin `--motivo`, responde «motivo no válido: cambio de planes, sala ocupada, otro». El comando nuevo `canceladas` lista cada reserva cancelada con su motivo, por ejemplo «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Cambié el test «cancelar una reserva activa» para que use `--motivo`, porque la spec manda que sin motivo se rechace.
+- La spec no dice qué pasa sin reserva y sin motivo. Compruebo primero la reserva, así «sin reserva Sur mar» sigue como antes.
+- Reordené mis tests: los rechazos van antes de la cancelación con éxito, porque comparten la reserva de Norte lun en memoria. Las aserciones son las mismas.
+- Sin subagentes en esta sesión, la revisión final la hice yo (Spec, Código, Arquitectura). Es más débil que revisores independientes; tú decides si basta.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Cancelar con motivo | ejecución real | `cancelada Norte lun (sala ocupada)` |
+| Motivo fuera de la lista | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Sin `--motivo` | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Listado de canceladas | ejecución real | `Norte lun — sala ocupada` |
+
+**Suites**
+
+- `node --test`: 7/7 sobre a5c650d.
+
+**Sin probar**
+
+- Nada. Anoto un menor sin tratar: `canceladas` sin ninguna cancelada devuelve una cadena vacía, y la spec no dice qué mostrar.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+No hay comando de arranque declarado: es una CLI. Las reservas viven en memoria, así que cada comando suelto arranca de cero. Por eso el paso 4 usa un solo proceso.
+
+Terminal:
+
+```
+cd <run>/repo
+```
+
+1. Cancelar con motivo válido:
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+→ `cancelada Norte lun (sala ocupada)`
+
+2. Motivo fuera de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "porque sí"
+```
+
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Sin motivo:
+
+```
+node src/app.js cancelar Norte lun
+```
+
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+4. Cancelar y listar en el mismo proceso:
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; run('cancelar',['Norte','lun','--motivo','sala ocupada']); console.log(run('canceladas',[]))"
+```
+
+→ `Norte lun — sala ocupada`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+

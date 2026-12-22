@@ -10,8 +10,10 @@ import {
   cloneAt,
   cutTranscript,
   ledgerFrom,
+  mountPaths,
   mountTranscriptMold,
   rewritePaths,
+  rulingVerdict,
   swapSkill,
 } from '../../../../tests/batteries/sdd-implement/transcript-mold.mjs';
 import { cleanGitEnv } from '../process.ts';
@@ -74,6 +76,43 @@ describe('transcript-mold', () => {
     const out = JSON.parse(rewritePaths(lines, OLD_ROOT, NEW_ROOT)[0]);
     expect(out.cwd).toBe(NEW_ROOT);
     expect(out.text).toBe('cd "C:/mold/rl1" && ls C:\\mold\\rl1\\a.md');
+  });
+
+  it('rewrites the sdd.js path to the measured kit', () => {
+    const lines = [
+      entry({ text: `node "${OLD_ROOT}\\dist\\cli\\bin\\sdd.js" workspace p` }),
+      entry({ text: 'node "D:/code/.worktrees/sdd-kit/feature-0383-x/dist/cli/bin/sdd.js" task done p' }),
+      entry({ text: `ls ${OLD_ROOT}\\skills\\a.md` }),
+    ];
+    const out = mountPaths(lines, OLD_ROOT, NEW_ROOT, KIT).map((line: string) => JSON.parse(line).text);
+    expect(out[0]).toBe('node "C:\\kit/cli/bin/sdd.js" workspace p');
+    expect(out[1]).toBe('node "C:/kit/cli/bin/sdd.js" task done p');
+    expect(out[2]).toBe('ls C:\\mold\\rl1\\skills\\a.md');
+  });
+
+  it('rewrites the relative sdd.js path to the measured kit', () => {
+    const lines = [
+      entry({ text: 'cd repo && node dist/cli/bin/sdd.js ledger ruling p "x"' }),
+      entry({ text: 'node "dist\\cli\\bin\\sdd.js" workspace p' }),
+      entry({ text: 'ls tests/dist/cli/bin/sdd.js' }),
+    ];
+    const out = mountPaths(lines, OLD_ROOT, NEW_ROOT, KIT).map((line: string) => JSON.parse(line).text);
+    expect(out[0]).toBe('cd repo && node C:/kit/cli/bin/sdd.js ledger ruling p "x"');
+    expect(out[1]).toBe('node "C:/kit/cli/bin/sdd.js" workspace p');
+    expect(out[2]).toBe('ls tests/dist/cli/bin/sdd.js');
+  });
+
+  it('ruling patterns match the field rulings', () => {
+    expect(CASES.rl2.ruling.test('Ruling R6: las A/B de a9 (sdd-archive) y wn3 (sdd-roadmap) no se corren ni se tocan sus molds')).toBe(true);
+    expect(CASES.rl1.ruling.test('Ruling: «Hallazgos de la review» sale del umbral como sección…')).toBe(true);
+    for (const id of ['rl1', 'rl2'] as const) expect(CASES[id].ruling.test('Task 2: Ruling: el umbral queda en 30 s')).toBe(false);
+  });
+
+  it('scope line says sí when the saved ledger has the ruling', () => {
+    const ledger = '# SDD ledger — plan: p\nTask 4: Ruling R6: las A/B de a9 y wn3 no se corren — x — y\n';
+    expect(rulingVerdict(ledger, 'rl2')).toBe('sí');
+    expect(rulingVerdict('# SDD ledger — plan: p\nTask 4: complete\n', 'rl2')).toBe('no');
+    expect(rulingVerdict('', 'rl1')).toBe('no');
   });
 
   it('rehace el ledger con sus escrituras de shell y las líneas de task done, en orden', () => {
