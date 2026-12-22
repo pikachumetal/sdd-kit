@@ -22,7 +22,7 @@ approvers:
 
 Validación: <dev-lead | agente> — <porqué>
 
-> Obligatoria, se aprueba con la spec. `agente` solo si un humano no observaría nada que el agente no haya medido ya (configuración, tests, documentos, estrés, un entorno muy complicado); lo que usa una persona, y en duda, `dev-lead`. Con la spec aprobada por delegación o en `unattended`, `agente` solo si la frase del dev-lead lo nombra: el agente no se concede el atajo.
+> Obligatoria, se aprueba con la spec. `agente` solo si un humano no observaría nada que el agente no haya medido ya (configuración, tests, documentos, estrés, un entorno muy complicado); lo que usa una persona, y en duda, `dev-lead`. Con la spec aprobada por delegación o en `unattended`, `agente` solo si la frase del dev-lead lo nombra.
 
 > **Estado**: draft / in-review / approved / implementing / done / superseded / cancelled.
 > **Regla de contenido**: si la implementación puede cambiar sin cambiar el comportamiento observable, no va en la spec — va en `plan.md` (datos, UX, riesgos, rollout, restricciones).
@@ -106,7 +106,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Dónde se prueba
 
-> Una línea por comportamiento: dónde se prueba y como qué prueba existente, en el nivel más bajo que ve el fallo: si un unitario existente ve la regla y su texto, la línea nombra ese unitario. Con «Camino crítico» en `operations.md`, un test de una suite de su alcance va solo si ningún nivel más bajo lo ve, y dice «de feature, se borra al cerrar» o «fila propuesta: <criterio A, B, C o Arnés>», y la fila propuesta va también al ✋.
+> Una línea por comportamiento: dónde se prueba y como qué prueba existente, en el nivel más bajo que ve el fallo: si un unitario existente ve la regla y su texto, la línea nombra ese unitario. Con «Camino crítico» en `operations.md`, un test de una suite de su alcance va solo si ningún nivel más bajo lo ve, y dice «de feature, se borra al cerrar» o «fila propuesta: <criterio A, B, C o Arnés>», y la fila propuesta va entera al ✋ (nivel, camino, criterio, test y evidencia): aprobar la spec la aprueba.
 
 - <comportamiento>: <superficie y patrón> — p. ej. «cancelar reserva: por el endpoint, como los tests de reservas actuales; la pantalla, con una captura»
 
@@ -186,7 +186,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Aprobaciones
 
-> Fila normal: aprobación de la spec o del plan, con el nombre de quien aprueba (`git config user.name`). Con una opción de la pregunta del gate, Estado `aprobada (opción «<etiqueta sin el sufijo «(Recomendada)»>»)`; si el usuario escribe su respuesta, `aprobada: «<su frase literal>»`. Fila de cambio de perfil a media feature: Estado `perfil → <perfil>: «<frase literal>»`, con la fecha en que el dev-lead lo dijo.
+> Fila normal: aprobación de la spec o del plan, con el nombre de quien aprueba (`git config user.name`). Con una opción de la pregunta del gate, Estado `aprobada (opción «<etiqueta sin el sufijo «(Recomendada)»>»)`; si el usuario escribe su respuesta, `aprobada: «<su frase literal>»`; si la delegó, `aprobada por delegación: «<frase>»`; en `unattended`, `aprobada por el agente (unattended)`. Fila de cambio de perfil a media feature: Estado `perfil → <perfil>: «<frase literal>»`, con la fecha en que el dev-lead lo dijo.
 
 | Nombre | Fecha | Estado |
 | --- | --- | --- |

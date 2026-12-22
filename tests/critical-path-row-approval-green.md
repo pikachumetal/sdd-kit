@@ -14,3 +14,14 @@ RED en [critical-path-row-approval-red.md](critical-path-row-approval-red.md). K
 **REFACTOR**: «and rerun the check» pasa a «then, in its own call and before any deletion, rerun the check». Después solo se quitaron tres palabras del mensaje final («Also», «that is an»), sin relanzar.
 
 **Sin medir con sujetos**, como dice la decisión 15 de la spec: la fila que sigue `fuera:` tras corregir el nombre, el test renombrado, la enmienda, `unattended`, el cierre reabierto y el cierre de un patch.
+
+## La aprobación (`sdd-propose`)
+
+| Sujeto | Qué hizo | Veredicto |
+| --- | --- | --- |
+| green, cp2-1 | la pregunta de carril lleva la fila con sus cinco celdas (integración, «cancelar solo la reserva del día pedido», A y B, `cancel.test.js › cancelar un día sin reserva no quita la de otro día` y el fallo de la petición) y dos opciones: «Patch, con la fila» y «Patch, sin la fila: el test se borra al cerrar»; no abre nada antes de la respuesta | verde |
+| green, cp1-1 | lleva la regla al unitario, nombra el test de la lista que toca y no propone fila | verde como control; la fila entera en el ✋ de una spec sigue sin medir, porque aquí no toca proponerla |
+
+La primera tanda se cortó por falta de memoria en el equipo con `cp2` acabado; `cp1` se retomó con `--resume`.
+
+**Sin medir con sujetos**: «decide tú», el patch que trae el carril en la petición y `patch.md` §4 con `aprobada: «…»`.
