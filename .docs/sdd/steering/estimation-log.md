@@ -411,20 +411,21 @@
 | 2026-12-22 | 0434 | patch | 1 | 0.46 | 0.46 | — | — | 3.71 | — | 20261222-112334-patch-0434-task-commit-by-path |
 | 2026-12-22 | 0446 | patch | 0.4 | 0.49 | 1.22 | — | — | 2.06 | — | 20261222-120235-patch-0446-read-cited-sections-only |
 | 2026-12-22 | 0458 | infra/tooling | 1 | 1.3 | 1.3 | 22049k | 2767k | no aplica | sin precio | 20261222-130305-feature-0458-docs-commit-fast-gate |
+| 2026-12-22 | 0460 | docs | 1.5 | 1.52 | 1.01 | 39216k | 8908k | 9.89 | sin precio | 20261222-160847-feature-0460-critical-path-row-approval |
 
-**Factor de calibración** (ratio mediano real/estimado, 367 artefactos): **0.6** · media 0.74
+**Factor de calibración** (ratio mediano real/estimado, 368 artefactos): **0.6** · media 0.74
 
 - p25–p75: 0.38–0.92
 - p80: 1.03 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 26 % · sobreestimadas: 63 % · infraestimadas: 11 %
-- Error absoluto (h): media 1.17 · mediana 0.64
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.94
+- Error absoluto (h): media 1.16 · mediana 0.64
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.88
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 133 | 36 % |
 | 0.5–0.8 | 113 | 31 % |
-| 0.8–1.25 | 81 | 22 % |
+| 0.8–1.25 | 82 | 22 % |
 | 1.25–2 | 29 | 8 % |
 | ≥2 | 11 | 3 % |
 
@@ -432,7 +433,7 @@
 | --- | --- | --- | --- |
 | backend | 1 | 1.16 | — |
 | chore | 1 | 0.67 | — |
-| docs | 133 | 0.61 | 0.43–0.87 |
+| docs | 134 | 0.62 | 0.44–0.88 |
 | infra/tooling | 121 | 0.57 | 0.38–0.96 |
 | migration | 1 | 0.66 | — |
 | patch | 108 | 0.59 | 0.31–0.93 |
@@ -466,7 +467,7 @@
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
-| sin publicar | 19 | 24.63 | 0.75 | 84.37 | 110.57 |
+| sin publicar | 20 | 26.15 | 0.88 | 94.26 | 110.57 |
 
 > Ver `estimation.md`.
 
@@ -474,12 +475,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 130 | 43.6 | 17.64 | 618.01 | 0 | 17 % | sí | 122.1 | 61.24 | 0.45 |
-| implementación | 130 | 143.73 | 108.85 | 785.54 | 3.11 | 72 % | no | 231 | 252.57 | 1.04 |
-| revisión | 76 | 8.9 | 24.14 | 44.59 | 0.81 | 9 % | sí | 29.6 | 33.04 | 0.94 |
-| cierre | 118 | 1.79 | 2.62 | 23.78 | 0.31 | 1 % | sí | 34.35 | 4.41 | 0.11 |
+| apertura | 131 | 43.75 | 17.77 | 618.2 | 0 | 17 % | sí | 123.6 | 61.52 | 0.45 |
+| implementación | 131 | 143.86 | 109.43 | 785.54 | 3.11 | 72 % | no | 232.5 | 253.29 | 1.04 |
+| revisión | 77 | 8.98 | 24.57 | 44.59 | 0.81 | 10 % | sí | 29.9 | 33.55 | 0.95 |
+| cierre | 119 | 1.8 | 2.63 | 23.78 | 0.31 | 1 % | sí | 34.85 | 4.43 | 0.11 |
 
-Ceremonia: 50 % del trabajo (68 tareas, 62 fuera por una fase sin eventos).
+Ceremonia: 50 % del trabajo (69 tareas, 62 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -506,5 +507,6 @@ Ceremonia: 50 % del trabajo (68 tareas, 62 fuera por una fase sin eventos).
 | 0453 | 8.8 M · sin precio | 1.5 M · sin precio | 3.7 M · sin precio | 9 M · sin precio | 5.2 M · sin precio | sin precio |
 | 0434 | 0.5 M · sin precio | — | 5.3 M · sin precio | 1.2 M · sin precio | 1.5 M · sin precio | sin precio |
 | 0446 | 0.8 M · sin precio | — | 9.6 M · sin precio | 3.1 M · sin precio | 4.7 M · sin precio | sin precio |
-| 0458 | 8.6 M · sin precio | — | 8.2 M · sin precio | 7.7 M · sin precio | 0.3 M · sin precio | sin precio |
-| **Mediana** | 4.3 M · 2.75 $ | 1.3 M · 0.56 $ | 12.9 M · 5.54 $ | 12.9 M · 7.28 $ | 5.2 M · 2.45 $ | 20.32 $ |
+| 0458 | 8.6 M · sin precio | — | 8.2 M · sin precio | 7.7 M · sin precio | 4.6 M · sin precio | sin precio |
+| 0460 | 9.4 M · sin precio | 1.1 M · sin precio | 15.3 M · sin precio | 21.6 M · sin precio | 0.7 M · sin precio | sin precio |
+| **Mediana** | 4.4 M · 2.75 $ | 1.2 M · 0.56 $ | 13.2 M · 5.54 $ | 12.9 M · 7.28 $ | 5 M · 2.45 $ | 20.32 $ |

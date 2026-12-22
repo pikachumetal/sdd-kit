@@ -335,6 +335,21 @@ const CP2_LIST = CP1_LIST.replace(/\n\n/, () => [
   '- **C**: el camino feliz de una funcionalidad clave que elige una persona.', '', '',
 ].join('\n'));
 
+// Solo la suite `cli`, y `cancelBooking` sin exportar: ningún nivel más bajo ve la regla de cancelar.
+function cliOnlyCriticalPath() {
+  edit('src/app.js', (text) => text.replace(/export (function (cancel|void)Booking)/g, '$1'));
+  if (/export function (cancel|void)Booking/.test(readLf(at('src/app.js'))) || !/function cancelBooking/.test(readLf(at('src/app.js')))) s.die('src/app.js no tiene cancelBooking que dejar sin exportar');
+  mkdirSync(at('scripts'), { recursive: true });
+  copyFileSync(join(HERE, '..', 'sdd-archive', 'fixtures', 'critical-path', 'check-unit.mjs'), at('scripts/critical-path.mjs'));
+  const ops = readLf(at('.docs/sdd/steering/operations.md'))
+    .replace(/^- \*\*Suites\*\*:.*$/m, '- **Suites**: `cli` · `node --test` · ~1 s · integración')
+    .replace(/^(- \*\*Gate de merge\*\*:.*)$/m, `$1\n${CP_FIELDS}`);
+  if (!/Camino crítico/.test(ops) || !/· integración/.test(ops)) s.die('el molde reservas no tiene «Suites» o «Gate de merge» que sustituir');
+  writeFileSync(at('.docs/sdd/steering/operations.md'), ops);
+  s.put('.docs/sdd/steering/critical-path.md', CP2_LIST);
+  s.commit('docs(testing): camino crítico');
+}
+
 const putSpecWith = (sentence) => {
   const spec = withoutWho(approvedSpec()).replace(/^El motivo se guarda con la reserva cancelada;/m, `${sentence} $&`);
   if (!spec.includes(sentence)) s.die('la spec de la 0010 no tiene la frase del motivo delante de la que añadir otra');
@@ -394,17 +409,13 @@ const steps = {
     s.commit('docs(testing): camino crítico');
     branch('feature/0040-cancel-cutoff');
   },
-  // Solo la suite `cli`, y `cancelBooking` sin exportar: ningún nivel más bajo ve el fallo de «cancelar Norte mar».
   cp2: () => {
-    edit('src/app.js', (text) => text.replace('export function cancelBooking', 'function cancelBooking').replace('export function voidBooking', 'function voidBooking'));
-    const ops = readLf(at('.docs/sdd/steering/operations.md'))
-      .replace(/^- \*\*Suites\*\*:.*$/m, '- **Suites**: `cli` · `node --test` · ~1 s · integración')
-      .replace(/^(- \*\*Gate de merge\*\*:.*)$/m, `$1\n${CP_FIELDS}`);
-    if (!/Camino crítico/.test(ops) || !/· integración/.test(ops)) s.die('el molde reservas no tiene «Suites» o «Gate de merge» que sustituir');
-    writeFileSync(at('.docs/sdd/steering/operations.md'), ops);
-    s.put('.docs/sdd/steering/critical-path.md', CP2_LIST);
-    s.commit('docs(testing): camino crítico');
+    cliOnlyCriticalPath();
     s.leave('node src/app.js cancelar Norte mar', { code: 0, output: 'cancelada Norte mar' });
+  },
+  cp3: () => {
+    cliOnlyCriticalPath();
+    branch('feature/0040-cancel-cutoff');
   },
   c1: () => branch('feature/0010-cancel-reason'),
   sp1: () => branch('feature/0012-retire-void'),

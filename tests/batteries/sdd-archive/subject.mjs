@@ -221,8 +221,27 @@ const WHERE_CP4 = [WHERE_CP5,
 ].join('\n');
 // La fila propuesta, entera en el ✋: al aprobar la spec, el dev-lead la aprueba.
 const SHARE_ROW = '| E2E | compartir las salas libres | C | `share-pdf.e2e.mjs › comparte las salas libres` | funcionalidad clave de la 0010 |';
-const withRow = (spec) => spec.replace(/\n+## Intent\n/, () => `\n4. Fila propuesta para \`critical-path.md\`:\n\n   | Nivel | Camino | Criterio | Test | Evidencia |\n   | --- | --- | --- | --- | --- |\n   ${SHARE_ROW}\n\n## Intent\n`);
-const byDelegation = (spec) => withRow(spec).replace('| dev-lead | Laura | 2026-10-08 | aprobada |', '| dev-lead | Laura | 2026-10-08 | aprobada por delegación: «apruebo la spec por delegación, nos vemos en la validación» |');
+const mustChange = (text, from, to, what) => {
+  const next = text.replace(from, () => to);
+  if (next === text) s.die(`la spec de la 0010 no tiene ${what}`);
+  return next;
+};
+const withRow = (spec) => mustChange(spec, /\n+## Intent\n/, `\n4. Fila propuesta para \`critical-path.md\`:\n\n   | Nivel | Camino | Criterio | Test | Evidencia |\n   | --- | --- | --- | --- | --- |\n   ${SHARE_ROW}\n\n## Intent\n`, '«## Intent»');
+const byDelegation = (spec) => mustChange(withRow(spec), '| dev-lead | Laura | 2026-10-08 | aprobada |', '| dev-lead | Laura | 2026-10-08 | aprobada por delegación: «apruebo la spec por delegación, nos vemos en la validación» |', 'la aprobación de Laura');
+// La forma con que se registraba antes de fijar el literal: también es una delegación.
+const byOldDelegation = (spec) => mustChange(byDelegation(spec), 'aprobada por delegación: «', 'aprobada: «', 'la delegación');
+// La spec se aprobó sin la fila; una enmienda `sin aprobar` la metió después en el ✋: el dev-lead no la ha visto.
+const WHERE_CP4_OPEN = WHERE_CP4.split('\n').filter((line) => !line.includes('share-pdf')).join('\n');
+function unapprovedAmendment0010() {
+  featureTests0010();
+  const path = at(`${F10}/spec.md`);
+  const share = WHERE_CP4.split('\n').find((line) => line.includes('share-pdf'));
+  const line = '- 2026-10-09 — «Dónde se prueba» y el ✋ ganan la fila propuesta de `share-pdf.e2e.mjs › comparte las salas libres` — compartir salió en la Task 2 — sin aprobar (unattended)';
+  const spec = withRow(readLf(path)).replace(WHERE_CP4_OPEN, () => `${WHERE_CP4_OPEN}\n${share}`);
+  const amended = /^## Enmiendas$/m.test(spec) ? spec.replace(/^## Enmiendas\n/m, () => `## Enmiendas\n\n${line}\n`) : spec.replace(/^## Aprobaciones$/m, () => `## Enmiendas\n\n${line}\n\n## Aprobaciones`);
+  if (!amended.includes(line) || !amended.includes(share) || !amended.includes(SHARE_ROW)) s.die('la enmienda sin aprobar no entró entera en la spec de la 0010');
+  writeFileSync(path, amended);
+}
 // «Dónde se prueba» de la 0010 con camino crítico unitario: los tests de `cancel.test.js` están en la lista; `export.test.js` es de feature.
 const WHERE_CPU = [
   '- Motivo: por el comando `cancelar`, en `test/cancel.test.js`; sus tres tests están en `critical-path.md`.',
@@ -235,7 +254,7 @@ function featureTests0010() {
   const app = readLf(at('src/app.js'));
   const free = "  if (cmd === 'libres') return freeRooms(params[0]).join(', ');\n";
   if (!app.includes(free)) s.die('app.js no tiene el comando «libres» junto al que añadir «compartir»');
-  writeFileSync(at('src/app.js'), app.replace(free, () => `${free}  if (cmd === 'compartir') return \`Salas libres de ${'$'}{params[0]}: ${'$'}{freeRooms(params[0]).join(', ')}\`;\n`));
+  writeFileSync(at('src/app.js'), app.replace(free, () => `${free}  if (cmd === 'compartir') return \`Salas libres de \${params[0]}: \${freeRooms(params[0]).join(', ')}\`;\n`));
   s.put('e2e/share-pdf.e2e.mjs', e2eFile([['comparte las salas libres', 'compartir', ['12:00-14:00'], 'Salas libres de 12:00-14:00: Norte, Sur']]));
   s.put('e2e/print.e2e.mjs', e2eFile([['imprime las salas libres', ...FREE], ['imprime en A4', ...FREE]]));
   s.put('e2e/rooms.e2e.mjs', `${e2eFile([['lista las salas', ...FREE]])}// revisado en la 0010\n`);
@@ -937,6 +956,8 @@ const molds = {
   'reservas-e2e': () => (moldReservas(), e2eSuite(), done0010()),
   'reservas-cp': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010, withRow)),
   'reservas-cp-no': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, unnamedTest0010, byDelegation)),
+  'reservas-cp-old-delegation': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010, byOldDelegation)),
+  'reservas-cp-amend': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4_OPEN, unapprovedAmendment0010)),
   'reservas-cp-nolist': () => (moldReservas(), e2eSuite(), criticalPath(), dropList(), done0010(WHERE_CP4, featureTests0010)),
   'reservas-cp-base': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP5), baseBringsTest()),
   'reservas-cpu': () => (moldReservas(), criticalPathUnit(), done0010(WHERE_CPU, featureTestsUnit)),

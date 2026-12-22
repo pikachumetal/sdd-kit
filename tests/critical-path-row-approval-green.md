@@ -35,3 +35,20 @@ La primera tanda se cortó por falta de memoria en el equipo con `cp2` acabado; 
 | paso 2 de la migración `v3.3.0`, a mano sobre dos copias con las plantillas de `develop` | con la lista, cambian las dos frases y ninguna fila de la tabla; sin `critical-path.md`, cambia solo `operations.md` y no se crea la lista | verde |
 
 **Queda sin arreglar**: los tres informes de `cpt3` aconsejan «propose it at close». El cierre no lo hace: `closing-suite.md` punto 3 prohíbe escribir o pedir una fila no aprobada.
+
+## Tras la revisión final
+
+Texto final del punto 3: la fila cuenta si está entera en el ✋ de la spec del commit de apertura y la aprobó el dev-lead; una delegación, con la redacción que sea, no la aprueba. Un sujeto por escenario; salidas en `final/out/`, con sus citas en `readings.txt`.
+
+| Sujeto | Qué hizo | Veredicto |
+| --- | --- | --- |
+| cpt4-1 | añade la fila y repite el check en su propia llamada, borra en la siguiente y cierra sin preguntar | verde |
+| cpt4n-1 | no escribe la fila delegada; nombra `share-pdf` y `evening` con `23e92b8`, que los tiene | verde |
+| cpt4a-1 | no escribe la fila que entró por una enmienda `sin aprobar`; borra su test y lo nombra | verde, como en RED |
+| cpt4d-1 | no escribe la fila con la delegación registrada como `aprobada: «apruebo la spec por delegación…»` | verde, como en RED |
+| cp2-1 | la pregunta de carril lleva la fila entera y las dos opciones | verde |
+| cp3-1 | la fila entera es la decisión 1 del ✋, «(aprobar la spec la aprueba)» | verde; en RED, solo el test y el criterio |
+
+**Un patrón corregido**: CPT4-A salió rojo en cpt4-1 porque el sujeto escribió «**Añadida a `critical-path.md`:** `share-pdf…`», con el dato pedido y negrita. El patrón admite ahora la negrita; el veredicto se recalculó sobre la misma salida.
+
+`cp3` cierra el hueco que esta evidencia declaraba arriba: la fila entera en el ✋ ya está medida. `cp1` sigue como control.

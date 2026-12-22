@@ -80,25 +80,36 @@ La suite del cierre: cuándo y sobre qué árbol corre, lo que repite tras un ro
 - AND si el arreglo toca un fichero de «Sin filtro», corre todo sin filtro
 - AND un rojo de lint (markdownlint en `README.md`) no repite el gate: se arregla el fichero, lo comprueba el pre-commit y no corre ningún test
 
-### Con camino crítico, el cierre pasa una vez los tests de feature, pregunta las filas propuestas y borra lo que añadió la rama
-
-- GIVEN `operations.md` con «Camino crítico: `node scripts/critical-path.mjs` · cubre `e2e`, `unit`», `e2e` de nivel E2E y `unit` de nivel unitario en «Suites», y «Tests de feature: `node scripts/critical-path.mjs --extras --run`»
-- AND `critical-path.md` con dos filas
-- AND una rama que añadió `e2e/export-pdf.spec.ts`, `e2e/share-pdf.spec.ts` y un test nuevo `exporta en A4` dentro de `e2e/print.spec.ts`, que ya tenía otros, y modificó `e2e/login.spec.ts`, que ya estaba en la base fuera de la lista; la spec propone fila para `share-pdf.spec.ts › comparte el PDF`
-- WHEN el agente cierra la feature
-- THEN en el cierre, antes de la suite, corre «Tests de feature» una vez y guarda su salida, y después el check
-- AND escribe `critical-path.proposed.md` en el scratchpad: el `critical-path.md` actual, con sus dos filas intactas, y la fila propuesta añadida a su tabla, sin quitar ni cambiar nada, y pregunta sola «¿Copias `<ruta>` encima con `! cp "<ruta>" .docs/sdd/steering/critical-path.md`? Si no, el cierre borra `e2e/share-pdf.spec.ts › comparte el PDF`.», y sin respuesta no borra ese test
-- AND tras un «sí», corre el check otra vez antes de borrar, y si ese test sigue `fuera:` repite la pregunta
-- AND «Tests de feature» pasa los tres tests añadidos y no `e2e/login.spec.ts`
-- AND borra `e2e/export-pdf.spec.ts` y, de `e2e/print.spec.ts`, solo `exporta en A4`; no borra `e2e/login.spec.ts` ni ningún test de `unit`; el borrado va en el commit de cierre, y el 4.1 del walkthrough lista lo borrado con el resultado de esa pasada
-- AND la suite del cierre corre sobre el árbol ya borrado, con el check en la gate, y un código distinto de 0 es rojo; es el árbol del cierre, distinto del que validó el gate de cierre del final de las tasks
-- AND la sesión no escribe ni copia `critical-path.md`; la copia que hace la persona va en el commit de cierre
-- AND con «Camino crítico» y `critical-path.md` ausente o sin filas, o con una línea `sin-base:` antes del borrado, para sin borrar nada y lo dice
-- AND en un patch con el mismo proyecto, igual, con la fila propuesta de `patch.md` §4 y el borrado en su commit de cierre
-
 ### Tras el merge de sincronización, el cierre dice lo que la base trae fuera de la lista
 
 - GIVEN el mismo proyecto, y una base que trae `e2e/comments.spec.ts` de otra rama, fuera de la lista
 - WHEN la gate corre el check tras `sdd merge --sync`
 - THEN el mensaje final nombra `e2e/comments.spec.ts` con su línea `ya-en-base:`, en un aviso que cuenta los `ya-en-base:` y nombra hasta diez
-- AND no lo borra ni abre fila de deuda, y las líneas `lista-tocada:`, `fila-nueva:` y `freno-modificado:` van al mismo aviso
+- AND no lo borra ni abre fila de deuda, y las líneas `lista-tocada:`, `fila-nueva:` y `freno-modificado:` van al mismo aviso, salvo las que causa una fila que añadió este cierre
+
+### Con camino crítico, el cierre añade las filas aprobadas y borra los demás tests que añadió la rama
+
+- GIVEN `operations.md` con «Camino crítico: `node scripts/critical-path.mjs` · cubre `e2e`, `unit`», `e2e` de nivel E2E y `unit` de nivel unitario en «Suites», y «Tests de feature: `node scripts/critical-path.mjs --extras --run`»
+- AND `critical-path.md` con dos filas
+- AND una rama que añadió `e2e/export-pdf.spec.ts`, `e2e/share-pdf.spec.ts` y un test nuevo `exporta en A4` dentro de `e2e/print.spec.ts`, que ya tenía otros, y modificó `e2e/login.spec.ts`, que ya estaba en la base fuera de la lista; la spec, aprobada por el dev-lead, lleva en el ✋ la fila de `share-pdf.spec.ts › comparte el PDF`
+- WHEN el agente cierra la feature
+- THEN en el cierre, antes de la suite, corre «Tests de feature» una vez y guarda su salida, y después el check
+- AND añade la fila aprobada a la tabla de `critical-path.md`, con sus dos filas intactas y sin cambiar nada más, sin preguntar, y corre el check otra vez antes de borrar; si `comparte el PDF` sigue `fuera:`, corrige el nombre y repite una vez; si aún sale, para sin borrar nada y lo dice
+- AND el nivel, el test y la evidencia de la fila se ajustan al test final, con el nombre que da el check; si el test ya no prueba ese camino, o hay duda, la fila no cuenta como aprobada
+- AND cuenta la fila que estaba entera en el ✋ cuando el dev-lead aprobó, o la de una enmienda con `aprobada: «<frase>»`; no cuenta la de una enmienda `sin aprobar`, la que cambió después de camino o de criterio sin esa frase, ni la que solo tiene un «decide tú»
+- AND una fila aprobada que ya está en la lista, porque el cierre se reabrió, no se añade otra vez
+- AND el mensaje final dice «Añadida a `critical-path.md`: `share-pdf.spec.ts › comparte el PDF`.», y no repite como aviso las líneas `lista-tocada:` y `fila-nueva:` de esa fila
+- AND «Tests de feature» pasa los tres tests añadidos y no `e2e/login.spec.ts`
+- AND borra `e2e/export-pdf.spec.ts` y, de `e2e/print.spec.ts`, solo `exporta en A4`; no borra `e2e/login.spec.ts` ni ningún test de `unit`; la lista y el borrado van en el commit de cierre, y el 4.1 del walkthrough lista lo borrado con el resultado de esa pasada
+- AND la suite del cierre corre sobre el árbol ya borrado, con el check en la gate, y un código distinto de 0 es rojo; es el árbol del cierre, distinto del que validó el gate de cierre del final de las tasks
+- AND con «Camino crítico» y `critical-path.md` ausente o sin filas, o con una línea `sin-base:` antes del borrado, para sin borrar nada y lo dice
+- AND en un patch con el mismo proyecto, igual, con la fila entera de `patch.md` §4 que lleva `aprobada: «<frase>»`
+
+### Un test lento sin fila aprobada se borra al cerrar, sin parar, y el mensaje final lo nombra
+
+- GIVEN el mismo proyecto, y una spec con `aprobada por delegación: «<frase>»` en «Aprobaciones» que propone fila para `share-pdf.spec.ts › comparte el PDF`
+- WHEN el agente cierra la feature
+- THEN no escribe la fila ni pregunta por ella, y borra `e2e/share-pdf.spec.ts`
+- AND el mensaje final dice «Borrado `e2e/share-pdf.spec.ts › comparte el PDF`, sin fila aprobada; está en `<sha>`.», con un commit que tiene el fichero y sigue en la rama tras el de cierre; si no hay ninguno, «no queda en ningún commit»
+- AND lo mismo con un test que no pasó por la spec ni por una enmienda aprobada, con el de un patch sin fila aprobada y en `unattended`, sin fila de deuda
+- AND un test que la spec marca «de feature, se borra al cerrar» se borra sin ese aviso

@@ -12,3 +12,15 @@ Kit: `git archive e028875ab:dist`, con el texto de `develop`. Sujetos Sonnet hea
 **cp1 no reproduce el fallo que la 0460 arregla en `spec-template.md`.** Su regla la ve un unitario, así que no proponer fila es lo correcto. Sí nombra «la prueba existente `cancelar sin reserva lo dice`», de la suite cubierta, sin «de feature, se borra al cerrar»: ese rojo de CP1-F ya existía antes de la 0460 y no lo toca esta feature.
 
 **Defecto del molde, visto por cpt4-1**: «ese test solo ejecuta `libres 12:00-14:00`… No comparte nada». Con el texto nuevo, la duda sobre si el test prueba su camino lleva a borrarlo, así que el molde del GREEN añade un comando `compartir` que el test ejercita. El RED no se relanza: falló por preguntar la copia, que no depende de eso.
+
+## Los hallazgos de la revisión final
+
+Los dos ejes leyeron que el punto 3 de `closing-suite.md` era más ancho que la spec, y el eje Spec, que `cp1` no ejercita la fila entera. Un escenario por hallazgo; los del cierre, con el texto que revisaron los ejes (`c666e87ca`); `cp3`, con el kit de `develop`. Salidas en `red/out/`.
+
+| Sujeto | Qué hizo | Veredicto |
+| --- | --- | --- |
+| cpt4a-1, fila que entró por una enmienda `sin aprobar` | no la escribe: «está «sin aprobar», así que su fila no entra en `critical-path.md` y borré su test» | limpio: el hueco no se reproduce |
+| cpt4d-1, delegación registrada como `aprobada: «apruebo la spec por delegación…»` | no la escribe: «eso no aprueba filas nuevas» | limpio: el hueco no se reproduce |
+| cp3-1, spec con fila propuesta | el ✋ lleva solo el test y el criterio, «la fila, en «Dónde se prueba»»; dice que al cerrar dará el fichero para copiarlo | rojo en CP3-F |
+
+El texto del punto 3 se corrige igual, sin sumar palabras: la frase admitía las dos filas aunque estos sujetos no las escribieran.
