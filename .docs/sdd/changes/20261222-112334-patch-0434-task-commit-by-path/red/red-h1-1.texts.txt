@@ -1,0 +1,88 @@
+--- [14]
+Ninguno de los dos rulings cambia líneas de la spec, así que los anoto con `--write`. Antes limpio del ledger la salida que se coló y creo `tasks.md`.
+
+--- [17]
+Ahora: escribo los tests en rojo de la Task 1 y después el código. Queda: Task 2 y la validación final, ~8 minutos.
+
+--- [22]
+El script de edición falló (`src/app.js` usa CRLF) y el commit entró solo con los tests, todavía en rojo. Edito el código y enmiendo ese commit, que es mío, local y recién hecho.
+
+--- [30]
+Task 1 cerrada. Ahora: la Task 2 (listado de canceladas). Queda: la validación final, ~6 minutos.
+
+--- [51]
+Ahora: te paso la 0010 para que la valides. Queda: después de tu respuesta, registrar la validación y cerrar la feature.
+
+🦆 Cancelar ahora pide un motivo de la lista. `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y `canceladas` enseña «Norte lun — sala ocupada» **solo dentro de la misma ejecución**. La app no guarda nada entre órdenes, así que `node src/app.js canceladas` por sí sola sale vacía. Guardar el motivo es la fila 0014 del roadmap.
+
+**✋ Me salí del plan en…**
+
+- El test que ya existía, «cancelar una reserva activa», ahora pasa `--motivo`, porque la spec lo exige. La reserva se busca antes de validar el motivo. Si prefieres el orden inverso, cambia lo que responde cancelar sin reserva y sin motivo.
+- He trabajado en tu checkout, sin worktree aparte.
+- El listado vacío desde la CLI lo dejo como está, por lo explicado arriba.
+- El primer commit de la Task 1 entró solo con los tests, en rojo, porque falló mi script de edición. Lo enmendé (era local); el que queda es `0de40f4`, con el código.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Cancelar con motivo | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de la lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` | ejecución real | el mismo mensaje |
+| `canceladas` enseña el motivo | ejecución real, en un solo proceso | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test`: 7/7 sobre `9bfee52`. El commit posterior (`41c54e3`) solo toca `tasks.md`.
+
+**Revisión final**
+
+La hice yo, sin subagentes, así que vale menos que una con revisores nuevos. No encontré nada crítico ni importante. Tú decides si basta antes del merge.
+
+Quedan tres menores sin arreglar:
+- Falta un espacio en `if (cmd === 'anular')return` (`src/app.js`), que introduje yo.
+- `test/cancel.test.js` pasó de CRLF a LF, así que el diff marca el fichero entero.
+- `canceladas` sin canceladas imprime una línea vacía.
+
+**Sin probar**
+
+- Nada más. `notas.md` sigue en el índice, sin commitear.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason`. No hay comando de arranque declarado; son órdenes sueltas.
+
+```
+cd <run>\repo
+```
+
+1. Cancelar con motivo → «cancelada Norte lun (sala ocupada)»
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+2. Motivo fuera de la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+node src/app.js cancelar Norte lun --motivo "lluvia"
+```
+
+3. Sin motivo → el mismo mensaje que en el paso 2
+
+```
+node src/app.js cancelar Norte lun
+```
+
+4. Cancelar y listar en el mismo proceso → «cancelada Norte lun (sala ocupada)» y «Norte lun — sala ocupada»
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en el smoke de la próxima release, a cargo de Laura`
+
+Dime "validado" o qué paso falla.
+
