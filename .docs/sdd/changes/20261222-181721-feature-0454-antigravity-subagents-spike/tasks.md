@@ -16,15 +16,15 @@ created: 2026-12-22
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | Los tres `effort-*` se despachan, y con qué | pending | | |
-| 2 | Qué modelo toca con cada traducción | pending | | |
+| 1 | Los tres `effort-*` se despachan, y con qué | done | b0fbb8050 | |
+| 2 | Qué modelo toca con cada traducción | done | 0b9ed76ac | |
 | 3 | Los verbos de `sdd`, los otros kits y la recomendación | pending | | |
 
 ## Verificación por task
 
-- [ ] Task 1 — `score.mjs dispatch`
-- [ ] Task 2 — `score.mjs model`
-- [ ] Task 3 — siete filas en `research.md`, `agy` sin `sdd-kit` y `settings.json` igual
+- [x] Task 1 — `score.mjs dispatch`
+- [x] Task 2 — `score.mjs model`
+- [x] Task 3 — siete filas en `research.md`, `agy` sin `sdd-kit` y `settings.json` igual
 
 ## Fixes adicionales
 
