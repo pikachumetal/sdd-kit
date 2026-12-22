@@ -16,13 +16,13 @@ created: 2026-12-22
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | Qué carga `agy` y si la CLI funciona | pending | — | |
+| 1 | Qué carga `agy` y si la CLI funciona | done | — | |
 | 2 | Entrada por la puerta y hook `SessionStart` | pending | — | |
 | 3 | Subagentes, avisos, otros kits y `research.md` | pending | — | |
 
 ## Verificación por task
 
-- [ ] Task 1 — `score.mjs cli`
+- [x] Task 1 — `score.mjs cli`
 - [ ] Task 2 — `score.mjs entry`
 - [ ] Task 3 — `score.mjs agents` y `agy plugin list`
 
