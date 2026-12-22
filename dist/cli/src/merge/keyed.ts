@@ -10,7 +10,7 @@ export interface Hunk {
 export interface KeyedMerge {
   lines: string[];
   duplicates: string[];
-  // La otra rama movió filas de Now: el resultado hay que volver a ordenarlo.
+  // La otra rama movió filas de Now: un resultado que «roadmap sort» rechace ya no se puede escribir sin ordenar.
   reordered?: true;
 }
 
