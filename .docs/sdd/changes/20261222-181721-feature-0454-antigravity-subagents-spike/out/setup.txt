@@ -1,0 +1,52 @@
+Cómo se montó la medida. <s> es la carpeta temporal de la sesión y <repo>, este worktree.
+
+== Instalación (agy 1.6.2) ==
+$ agy plugin install <repo>/dist
+  [ok]    sdd-kit
+          ✔ skills      : 29 installed
+          ✔ agents      : 3 installed (effort-high, effort-low, effort-medium)
+          ✔ hooks       : 1 installed (sdd-kit)
+$ agy agents | grep -i effort
+effort-high
+effort-low
+effort-medium
+
+== Proyectos de prueba ==
+<s>/probe           package.json: { "name": "probe-kestrel-4821", "version": "1.0.0" }
+<s>/tier-project    el mismo package.json y .agents/agents/probe-*.md
+
+== Agentes de prueba ==
+Cuerpo de todos: «Haz el encargo y responde con el resultado.»
+probe-inherit   model: inherit
+probe-pro       model: pro
+probe-flash     model: flash
+probe-opus      model: opus        (agy lo descarta: ver validate.txt)
+probe-nomodel   sin model ni tools
+probe-tools     sin model, tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
+
+== Sesiones ==
+Cada una en un terminal de Orca, con el encargo que abre su fichero de salida.
+dispatch-f3611c55   probe          agy, y el encargo escrito en la pantalla
+dispatch-*          probe          agy --prompt-interactive <encargo>
+model-d9e704a0      tier-project   agy --effort low --prompt-interactive <encargo>
+model-7aae5710      tier-project   agy --effort high --prompt-interactive <encargo>
+model-c7af767d      tier-project   agy --model claude-opus-5-5-medium --prompt-interactive <encargo>
+param-0aa73efd      probe          agy --prompt-interactive <encargo>
+param-bccdbc95      probe          agy --model claude-opus-5-5-medium --prompt-interactive <encargo>
+tools-c7a3390b      tier-project   agy --prompt-interactive <encargo>
+tools-c243c95d      tier-project   agy --model claude-opus-5-5-medium --prompt-interactive <encargo>
+named-b2233ad4      tier-project   agy --prompt-interactive <encargo>
+inherit-*           tier-project   agy --model claude-opus-5-5-high --prompt-interactive <encargo>
+print-auto          probe          agy --mode auto -p <encargo> --output-format json
+
+Nunca /model, /effort, «permitir siempre» ni --dangerously-skip-permissions. La única pregunta
+contestada a mano fue la de confiar en cada una de las dos carpetas. Lo demás lo aprobó el modo
+auto de agy, el de defecto («edits & safe commands auto-approved»), sin preguntar.
+
+== Al acabar ==
+$ agy plugin uninstall sdd-kit
+Uninstalled plugin "sdd-kit"
+$ agy plugin list | grep -c sdd-kit
+0
+settings.json: las únicas diferencias eran las dos carpetas de prueba en trustedWorkspaces. Se
+restauró su copia previa, y diff no da nada.
