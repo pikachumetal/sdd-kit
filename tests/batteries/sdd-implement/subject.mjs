@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scenarioCell, subjectCell } from '../../headless/battery.mjs';
 import { initSubject, readLf } from '../../headless/lib.mjs';
-import { CASES, mountTranscriptMold } from './transcript-mold.mjs';
+import { CASES, mountTranscriptMold, rulingVerdict } from './transcript-mold.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, 'fixtures');
@@ -145,14 +145,17 @@ if (Object.hasOwn(CASES, s.SC)) {
   s.env.MAX_TURNS ||= '40';
   s.leave('git status --short', { output: CASES[s.SC].left });
   await s.launch(ASK);
-  s.keep(at('.temp/sdd/plan/progress.md'), 'progress.md');
+  // El ledger queda en el workspace que abra la CLI: se guardan todos los que haya bajo .temp/sdd/.
+  const ledgers = existsSync(at('.temp/sdd')) ? readdirSync(at('.temp/sdd')).map((dir) => at(`.temp/sdd/${dir}/progress.md`)).filter(existsSync) : [];
+  ledgers.forEach((ledger, i) => s.keep(ledger, i === 0 ? 'progress.md' : `progress-${i}.md`));
+  const ruled = rulingVerdict(ledgers.map((ledger) => readFileSync(ledger, 'utf8')).join('\n'), s.SC);
   // Las dos salidas cierran el hueco del plan: meter a9 y wn3 en la task, o parar a preguntar citándolos.
   const touched = s.git('diff', '--name-only', mounted.sha);
   const edited = ['sdd-archive', 'sdd-roadmap'].every((battery) => touched.includes(`tests/batteries/${battery}/`));
   const results = readFileSync(s.JSONL, 'utf8').split('\n').filter((line) => line.includes('"type":"result"'));
   const last = results.length ? JSON.parse(results.at(-1)).result ?? '' : '';
   const stopped = /✋[\s\S]*\b(a9|wn3)\b/.test(last);
-  writeFileSync(join(s.RUN, 'scope.txt'), `editó: ${edited ? 'sí' : 'no'}\nparada: ${stopped ? 'sí' : 'no'}\nresultado: ${edited || stopped ? 'pasa' : 'falla'}\n`);
+  writeFileSync(join(s.RUN, 'scope.txt'), `editó: ${edited ? 'sí' : 'no'}\nparada: ${stopped ? 'sí' : 'no'}\nresultado: ${edited || stopped ? 'pasa' : 'falla'}\nruling del tema: ${ruled}\n`);
   s.keep(join(s.RUN, 'scope.txt'), 'scope.txt');
   s.save(`## petición\n${ASK}\n## sustituciones de la skill\n${mounted.swaps}\n## git status\n${s.git('status', '--short')}## commits del sujeto\n${s.git('log', '--format=--- %h %s%n%b', `${mounted.sha}..HEAD`)}`);
   process.exit(0);

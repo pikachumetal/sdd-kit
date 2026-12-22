@@ -28,6 +28,7 @@ export const CASES = {
     sha: '0da0b0193',
     next: '252d7cec2',
     left: 'research.md',
+    ruling: /Ruling[^\n]*Hallazgos de la review/,
   },
   rl2: {
     project: 'D--code--worktrees-sdd-kit-feature-0420-roadmap-rows-by-state',
@@ -40,8 +41,11 @@ export const CASES = {
     sha: '954eb4457',
     next: '043af2b94',
     left: 'migration-v3-1-0.test.ts',
+    ruling: /Ruling[^\n]*\b(a9|wn3)\b[^\n]*no se (corren|lanzan)/,
   },
 };
+
+export const rulingVerdict = (ledger, caseId) => (CASES[caseId].ruling.test(ledger) ? 'sí' : 'no');
 
 export function checkTranscript(file, sha256) {
   if (!existsSync(file)) return { skip: `sin transcript: ${file}` };
@@ -69,6 +73,18 @@ export function rewritePaths(lines, from, to) {
     [from.replaceAll('\\', '/'), to.replaceAll('\\', '/')],
   ];
   return lines.map((line) => pairs.reduce((acc, [a, b]) => acc.split(a).join(b), line));
+}
+
+const RELATIVE_CLI = /(?<![\w./\\-])dist(?:\/|\\\\)cli(?:\/|\\\\)bin(?:\/|\\\\)sdd\.js/g;
+
+// La CLI del transcript pasa a ser la del kit medido: con la de su clon, el sujeto no tiene `sdd ledger ruling`.
+export function mountPaths(lines, root, clone, kit) {
+  const cli = `${kit}/cli/bin/sdd.js`;
+  const withCli = [`${root}\\dist\\cli\\bin\\sdd.js`, `${root.replaceAll('\\', '/')}/dist/cli/bin/sdd.js`].reduce((acc, from) => rewritePaths(acc, from, cli), lines);
+  // La forma relativa, desde la raíz del clon, lleva la CLI del clon; se escribe con «/», que bash no se come sin comillas.
+  const relative = `${kit.replaceAll('\\', '/')}/cli/bin/sdd.js`;
+  const relativeCli = withCli.map((line) => line.replace(RELATIVE_CLI, relative));
+  return rewritePaths(relativeCli, root, clone);
 }
 
 const isSkillLoad = (text) => text.startsWith(BASE_DIR) && text.slice(0, text.indexOf('\n')).replace(/[\\/]+$/, '').endsWith(SKILL);
@@ -190,7 +206,7 @@ export function mountTranscriptMold(s, caseId, home = s.env?.CLAUDE_CONFIG_DIR |
   if (checked.skip) return checked;
   const cut = cutTranscript(checked.raw.split('\n').filter(Boolean), c.cutBefore);
   const body = readFileSync(join(s.KIT, 'skills', SKILL, 'SKILL.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n+/, '');
-  const { lines, swaps } = swapSkill(rewritePaths(cut, c.root, s.R), s.KIT, body);
+  const { lines, swaps } = swapSkill(mountPaths(cut, c.root, s.R, s.KIT), s.KIT, body);
   if (swaps === 0) return { invalid: 'el transcript no carga la skill: ¿cambió el formato?' };
   const ledger = ledgerFrom(cut);
   if (!ledger.startsWith('# SDD ledger')) return { invalid: 'sin ledger reconocible en el transcript' };

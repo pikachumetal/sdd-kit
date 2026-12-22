@@ -293,3 +293,52 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 - WHEN corre `moon run kit:skill-size`
 - THEN `dist/skills/sdd-implement/SKILL.md`, `dist/skills/sdd-implement-native/SKILL.md` y `dist/skills/sdd-implement-subagent/SKILL.md` ocupan menos de 20.000 bytes cada una, por debajo del corte con que Claude Code vuelve a adjuntar cada skill tras compactar
 - AND la fase de ninguna de las tres pasa de 100.000 caracteres
+
+### `sdd ledger ruling` imprime las decisiones y el Scope de la spec antes de anotar el ruling
+
+- GIVEN un plan `changes/<carpeta>/plan.md` con workspace, y su `spec.md` con `### Decisiones tomadas con el dev-lead` que lleva `- El umbral es la suma de las secciones que pagan — «sí»` y `## Scope` que lleva `- Entra: las A/B de a9 y wn3`
+- WHEN se ejecuta `sdd ledger ruling <plan> --task 4 'las A/B de a9 y wn3 se dejan al campo — validación en campo — dos escenarios sin medir'`
+- THEN imprime, en este orden, las líneas de `### Decisiones tomadas con el dev-lead` y de `## Scope` tal cual, la línea `Task 4: Ruling: las A/B de a9 y wn3 se dejan al campo — validación en campo — dos escenarios sin medir`, y las dos líneas de cierre: `Si no cambia ninguna de estas líneas y no es otra parada de «Rulings, not stalls», anótalo: node '<ruta de sdd.js>' ledger ruling '<plan>' --task 4 --write 'las A/B de a9 y wn3 se dejan al campo — validación en campo — dos escenarios sin medir'` y `Si cambia alguna, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.`
+- AND `progress.md` no cambia, y sale con 0
+- AND sin `--task`, la línea es `Ruling: <texto>` y la orden de cierre no lleva `--task`
+- AND sin workspace para el plan sale con 1 con el mensaje de «Avisos», sin imprimir la spec
+- AND con un texto vacío o con un salto de línea, o con `--task` que no es un id de task, sale con 2 y no escribe nada
+- AND con un texto que lleva `` ` ``, `$HOME`, `\` y `"`, la orden de cierre, pegada en Bash o en PowerShell 7, anota el texto idéntico; y cada `'`, `‘`, `’`, `‚` o `‛` del texto sale como `ʼ` en la línea y en la orden, que pegada en las dos shells anota esa línea; con un texto que empieza por `-`, la orden de cierre lleva `--` delante
+- AND con una spec spike, sin `## Scope`, imprime `## Forma spike` en su lugar
+- AND con una spec lite, que es el propio plan, imprime sus secciones igual
+- AND sin `spec.md` en la carpeta del plan imprime `sin spec.md junto al plan: no hay decisiones ni Scope que contrastar` antes de la línea
+- AND sin `### Decisiones tomadas con el dev-lead` en la spec imprime `la spec no tiene «Decisiones tomadas con el dev-lead»` en su lugar, y lo mismo con `## Scope`
+
+### `sdd ledger ruling --write` anota el ruling en el ledger
+
+- GIVEN el mismo plan con su workspace
+- WHEN se ejecuta `sdd ledger ruling <plan> --task 4 --write 'el umbral queda en 30 s — el test tarda 24 — una task lenta'`
+- THEN añade `Task 4: Ruling: el umbral queda en 30 s — el test tarda 24 — una task lenta` al final de `progress.md`, escribe `anotado en <ledger>: <línea>` y sale con 0
+- AND sin `--task` la línea es `Ruling: <texto>`
+- AND `sdd ledger rulings <plan>` la lista
+- AND sin workspace para el plan sale con 1 y `no hay workspace para el plan <plan>: pasa el plan.md con el que se abrió el workspace`, y no crea ningún fichero
+- AND con un texto vacío o con un salto de línea, o con `--task` que no es un id de task, sale con 2 y no escribe nada
+- AND cada `'`, `‘`, `’`, `‚` o `‛` del texto se anota como `ʼ`
+- AND un texto que empieza por `-`, pasado tras `--`, se anota tal cual
+- AND con un `progress.md` que no acaba en salto de línea, la línea se anota en una línea propia, y `sdd ledger rulings` la lista
+- AND con el workspace sin `progress.md`, sale con 1 y `no hay ledger en <ledger>: créalo con la primera línea «# SDD ledger — plan: <plan, ruta absoluta>»`, sin crear el fichero
+
+### Un `Ruling:` escrito a mano en el ledger se deniega con la vista previa de `sdd ledger ruling`
+
+- GIVEN el mismo plan con su workspace, y su `progress.md` con la primera línea `# SDD ledger — plan: <plan>`
+- WHEN el agente lanza, con `Bash`, `cat >> .temp/sdd/plan/progress.md <<'EOF'` con la línea `Task 4: Ruling R7: las A/B a9 y wn3 no se corren — validación en campo — sin medida`
+- THEN `sdd hook ruling-guard` deniega la llamada con `permissionDecision: deny`, y el motivo es `Los rulings se anotan con sdd ledger ruling, una llamada por ruling; esta es la vista previa del primero:` seguido de la vista previa de `sdd ledger ruling <plan> --task 4 'las A/B a9 y wn3 no se corren — validación en campo — sin medida'`, con el plan por ruta absoluta
+- AND se deniega igual con `printf`, `echo` o `tee` en `Bash`, y con `Add-Content` en `PowerShell`: lo que cuenta es una línea de ruling en el texto del comando, no la forma de escribir
+- AND un `Edit` cuyo `new_string` suma una línea de ruling que `old_string` no tenía, o un `Write` cuyo `content` suma una que el fichero no tiene, se deniega igual
+- AND la llamada no se deniega, y el hook sale con 0 sin salida, sin líneas de ruling nuevas, con `Ruling: compactación` o `Ruling: recuperación tras`, con `Final: Ruling:`, sin un `progress.md` que exista con la primera línea del ledger, con una entrada que no es JSON, o con Node anterior a 22.18
+- AND `hooks/hooks.json` lleva en `PreToolUse` cuatro manejadores de `sdd hook ruling-guard`: `Bash` con `if` `Bash(*progress.md*)`, `PowerShell` con `PowerShell(*progress.md*)`, `Edit` con `Edit(**/progress.md)` y `Write` con `Write(**/progress.md)`
+- AND desde una subcarpeta del repo (el `cwd` de la entrada no es la raíz), la vista previa lleva las decisiones y el Scope de la spec, y la orden `--write` que imprime funciona desde esa subcarpeta
+- AND `sdd --help` lista `hook session-start|session-end|ruling-guard`
+
+## Reglas de la capacidad
+
+- **Dónde viven los datos**: el ledger es `progress.md` del workspace del plan; las decisiones y el Scope se leen de `spec.md` en la carpeta del plan, o del propio plan si es la spec. `sdd hook ruling-guard` lee la llamada por stdin (`tool_name`, `tool_input`, `cwd`), el ledger que nombra y la spec de su plan, y no escribe nada
+- **Idioma de los nombres**: el verbo y las opciones en inglés (`ruling`, `--task`, `--write`, `ruling-guard`); los mensajes en castellano, como fija `cli`
+- **Límites**: el texto de un ruling es una sola línea no vacía (`\r` o `\n` cuentan como salto), y cada comilla simple suya (`'`, `‘`, `’`, `‚`, `‛`) se anota como `ʼ`; Git Bash en Windows convierte lo que parece una ruta POSIX (`/tmp/x`) antes de que llegue a la CLI: no se cubre; `--task` lleva un id de task como «El id de una task admite letras y puntos». El hook mira solo `Bash`, `PowerShell`, `Edit` y `Write`, y una línea de ruling es `^(Task <id>: )?Ruling( R\d+)?:`
+- **Avisos**: `sin spec.md junto al plan: no hay decisiones ni Scope que contrastar` · `la spec no tiene «<encabezado>»` · `anotado en <ledger>: <línea>` · `no hay workspace para el plan <plan>: pasa el plan.md con el que se abrió el workspace` · las dos líneas de cierre de la vista previa · `el texto del ruling va en una sola línea y no puede estar vacío` · `--task no es un id de task: <valor>`, los dos seguidos del uso · `no hay ledger en <ledger>: créalo con la primera línea «# SDD ledger — plan: <plan, ruta absoluta>»` · el motivo de la denegación, `Los rulings se anotan con sdd ledger ruling, una llamada por ruling; esta es la vista previa del primero:`
+- **Regla ante conflicto**: `--write` anota el texto que recibe, sin compararlo con una vista previa anterior; con `## Scope` y `## Forma spike` en la misma spec, cuenta `## Scope`; un encabezado dentro de un bloque de código no cuenta. Con varias líneas de ruling nuevas, el hook enseña la primera; con varias rutas a ledgers, vale la primera que existe; ante cualquier duda, deja pasar

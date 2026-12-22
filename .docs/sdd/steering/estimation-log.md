@@ -401,13 +401,14 @@
 | 2026-12-21 | 0444 | docs | — | 4.5 | — | no medido | no medido | 17 | no medido | 20261218-101311-feature-0444-re-review-single-source |
 | 2026-12-21 | 0436 | patch | 0.6 | 0.22 | 0.37 | — | — | no aplica | — | 20261221-125637-patch-0436-measured-by-changed-text |
 | 2026-12-21 | 0432 | infra/tooling | 3 | 1.11 | 0.37 | 28927k | 14443k | no aplica | 18.11 | 20261221-125822-feature-0432-spec-axis-sonnet-md-lite |
+| 2026-12-22 | 0428 | infra/tooling | 3 | 3.57 | 1.19 | 92408k | 10552k | 34.51 | sin precio | 20261221-125917-feature-0428-ruling-command-prints-spec |
 | 2026-12-21 | 0407 | docs | 0.8 | 0.6 | 0.75 | 26866k | 6272k | no aplica | 15.14 | 20261221-161716-feature-0407-thread-context-before-implement |
 | 2026-12-22 | 0450 | patch | 0.5 | 0.35 | 0.7 | — | — | no aplica | — | 20261222-094720-patch-0450-hung-command-pid-reuse |
 
-**Factor de calibración** (ratio mediano real/estimado, 359 artefactos): **0.6** · media 0.74
+**Factor de calibración** (ratio mediano real/estimado, 360 artefactos): **0.6** · media 0.74
 
 - p25–p75: 0.37–0.91
-- p80: 1.01 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
+- p80: 1.02 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 26 % · sobreestimadas: 64 % · infraestimadas: 11 %
 - Error absoluto (h): media 1.18 · mediana 0.66
 - Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.72
@@ -416,7 +417,7 @@
 | --- | --- | --- |
 | <0.5 | 132 | 37 % |
 | 0.5–0.8 | 111 | 31 % |
-| 0.8–1.25 | 78 | 22 % |
+| 0.8–1.25 | 79 | 22 % |
 | 1.25–2 | 27 | 8 % |
 | ≥2 | 11 | 3 % |
 
@@ -425,7 +426,7 @@
 | backend | 1 | 1.16 | — |
 | chore | 1 | 0.67 | — |
 | docs | 133 | 0.61 | 0.43–0.87 |
-| infra/tooling | 116 | 0.56 | 0.37–0.94 |
+| infra/tooling | 117 | 0.56 | 0.38–0.95 |
 | migration | 1 | 0.66 | — |
 | patch | 105 | 0.6 | 0.31–0.9 |
 | skill | 1 | 2.6 | — |
@@ -458,7 +459,7 @@
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
-| sin publicar | 11 | 15.22 | 0.7 | 44.09 | 110.57 |
+| sin publicar | 12 | 18.79 | 0.72 | 78.6 | 110.57 |
 
 > Ver `estimation.md`.
 
@@ -466,12 +467,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 122 | 43.07 | 16.65 | 615.66 | 0 | 17 % | sí | 117.3 | 59.72 | 0.46 |
-| implementación | 122 | 142.64 | 103.53 | 768.69 | 3.04 | 72 % | no | 223.8 | 246.16 | 1.06 |
+| apertura | 123 | 43.31 | 16.9 | 615.77 | 0 | 17 % | sí | 118.8 | 60.22 | 0.46 |
+| implementación | 123 | 143.19 | 105.99 | 785.48 | 3.11 | 72 % | no | 226.8 | 249.17 | 1.05 |
 | revisión | 72 | 8.75 | 23.04 | 44.48 | 0.81 | 9 % | sí | 28.7 | 31.79 | 0.94 |
-| cierre | 112 | 1.72 | 2.47 | 23.78 | 0.31 | 1 % | sí | 33.15 | 4.19 | 0.11 |
+| cierre | 113 | 1.74 | 2.51 | 23.78 | 0.31 | 1 % | sí | 33.65 | 4.26 | 0.11 |
 
-Ceremonia: 50 % del trabajo (65 tareas, 57 fuera por una fase sin eventos).
+Ceremonia: 50 % del trabajo (65 tareas, 58 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -489,6 +490,7 @@ Ceremonia: 50 % del trabajo (65 tareas, 57 fuera por una fase sin eventos).
 | 0405 | 20.6 M · 9.54 $ | 4.6 M · 1.56 $ | 46.4 M · 16.31 $ | 28 M · 11.12 $ | 13.5 M · 4.65 $ | 43.17 $ |
 | 0436 | 0.1 M · 0.05 $ | — | 4.7 M · 2.11 $ | 2.2 M · 0.59 $ | 4.3 M · 1.21 $ | 3.96 $ |
 | 0432 | 8.6 M · 4.28 $ | — | 22.3 M · 9.27 $ | 11.8 M · 4.35 $ | 9.6 M · 2.42 $ | 20.32 $ |
+| 0428 | 13.9 M · 7.56 $ | 6.2 M · 2.11 $ | 48.5 M · 17.33 $ | 32.4 M · sin precio | 2 M · sin precio | sin precio |
 | 0407 | 4.2 M · 2.38 $ | 1.3 M · 0.59 $ | 10.7 M · 3.87 $ | 16.5 M · 6.97 $ | 4.6 M · 2.65 $ | 16.46 $ |
-| 0450 | 0.2 M · sin precio | — | 4.1 M · sin precio | — | — | sin precio |
-| **Mediana** | 5 M · 2.38 $ | 1.3 M · 0.52 $ | 18.7 M · 5.32 $ | 14.7 M · 7.28 $ | 8.8 M · 2.45 $ | 20.32 $ |
+| 0450 | 0.2 M · sin precio | — | 5.6 M · sin precio | — | — | sin precio |
+| **Mediana** | 5.5 M · 2.75 $ | 1.3 M · 0.56 $ | 19.2 M · 5.54 $ | 16.5 M · 7.28 $ | 6.7 M · 2.45 $ | 20.32 $ |
