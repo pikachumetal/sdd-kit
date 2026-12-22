@@ -18,7 +18,7 @@ Status: `pending` → `in_progress` → `done` (o `blocked` / `skipped`).
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | El cierre añade las filas aprobadas y borra las demás sin parar | pending | — | |
+| 1 | El cierre añade las filas aprobadas y borra las demás sin parar | done | — | RED 0/2, GREEN 3/3, REFACTOR 2/2 |
 | 2 | La fila se aprueba en la spec o en la pregunta de carril del patch | pending | — | |
 | 3 | Todos los textos dicen que la lista la cambia el cierre con filas aprobadas | pending | — | |
 
