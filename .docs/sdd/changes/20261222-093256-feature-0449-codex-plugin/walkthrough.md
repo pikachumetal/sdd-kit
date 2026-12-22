@@ -85,3 +85,7 @@ created: 2026-12-22
 
 Retro: documento o skill desmentido → ticket del kit: tras compactar, `sdd task done` propone pasar a SDD las tasks sin empezar también en un spike, y `sdd-plan-writing` dice que un spike va siempre en Native
 Retro: error que cazaría un chequeo → ticket del kit: el plan de un spike borra el montaje en su última task, antes de la revisión final; dos medidas que faltaban en `out/` obligaron a reinstalarlo todo
+
+## 6. Adendas
+
+- 2026-12-22 — al integrar `develop`, la 0428 trae en `hooks/hooks.json` un `PreToolUse` con el campo `if`, posterior a las medidas. Qué hace Codex con él está sin medir: puede hacer mejor la alternativa (hook propio para Codex) que la recomendada. Va en la fila 0456 — el agente, en el cierre.
