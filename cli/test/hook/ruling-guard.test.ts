@@ -1,9 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { afterEach, describe, it, expect } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rulingGuard } from '../../src/hook/ruling-guard.ts';
+import { git } from '../tasks/harness.ts';
 
 const PLAN = 'docs/changes/x/plan.md';
 const LEDGER = '.temp/sdd/plan/progress.md';
@@ -24,8 +26,12 @@ const SPEC = [
 const FIELD = 'las A/B a9 y wn3 no se corren — validación en campo — sin medida';
 const REASON_START = 'Los rulings se anotan con sdd ledger ruling, una llamada por ruling; esta es la vista previa del primero:';
 
+const repos: string[] = [];
+afterEach(() => repos.splice(0).forEach((repo) => rmSync(repo, { recursive: true, force: true })));
+
 function repoWithLedger(ledger: string = LEDGER_TEXT): string {
   const repo = mkdtempSync(join(tmpdir(), 'sdd-guard-'));
+  repos.push(repo);
   mkdirSync(join(repo, 'docs/changes/x'), { recursive: true });
   writeFileSync(join(repo, PLAN), '# Plan\n\n## Task 1: x\n');
   writeFileSync(join(repo, 'docs/changes/x/spec.md'), SPEC);
@@ -54,7 +60,7 @@ describe('sdd hook ruling-guard', () => {
     expect(reason.startsWith(REASON_START)).toBe(true);
     expect(reason).toContain('- Entra: las A/B de a9 y wn3');
     expect(reason).toContain(`Task 4: Ruling: ${FIELD}`);
-    expect(reason).toContain(`--task 4 --write "${FIELD}"`);
+    expect(reason).toContain(`--task 4 --write '${FIELD}'`);
   });
 
   it('denies printf, echo and tee too', () => {
@@ -64,7 +70,7 @@ describe('sdd hook ruling-guard', () => {
       `echo "${line}" >> ${LEDGER}`,
       `echo '${line}' | tee -a ${LEDGER}`,
     ]) {
-      expect(reasonOf(guard(repoWithLedger(), 'Bash', { command }))).toContain(`--task 4 --write "${FIELD}"`);
+      expect(reasonOf(guard(repoWithLedger(), 'Bash', { command }))).toContain(`--task 4 --write '${FIELD}'`);
     }
   });
 
@@ -78,7 +84,7 @@ describe('sdd hook ruling-guard', () => {
     const repo = repoWithLedger();
     const file_path = join(repo, LEDGER);
     const added = guard(repo, 'Edit', { file_path, old_string: PREVIOUS, new_string: `${PREVIOUS}\nTask 2: Ruling: nuevo — a — b` });
-    expect(reasonOf(added)).toContain('--task 2 --write "nuevo — a — b"');
+    expect(reasonOf(added)).toContain("--task 2 --write 'nuevo — a — b'");
     expect(guard(repo, 'Edit', { file_path, old_string: PREVIOUS, new_string: `${PREVIOUS}\nTask 1: complete (x)` })).toBeNull();
   });
 
@@ -97,6 +103,46 @@ describe('sdd hook ruling-guard', () => {
     ]) {
       expect(guard(repoWithLedger(), 'Bash', { command: heredoc(line) })).toBeNull();
     }
+  });
+
+  it('from a subfolder shows the spec and a --write command that works there', () => {
+    const repo = repoWithLedger();
+    git(repo, 'init', '-q', '-b', 'main');
+    writeFileSync(join(repo, '.temp/sdd/plan/plan-path'), `${PLAN}\n`);
+    const cwd = join(repo, 'docs/changes');
+    const command = `echo 'Ruling: x — y — z' >> ../../${LEDGER}`;
+    const reason = reasonOf(rulingGuard(JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd })));
+    expect(reason).toContain('- Entra: las A/B de a9 y wn3');
+    expect(reason).toContain(`ledger ruling '${join(repo, PLAN)}' --write 'x — y — z'`);
+    const args = /anótalo: node (.*)$/m.exec(reason)![1].match(/'[^']*'|\S+/g)!.map((arg) => arg.replace(/^'|'$/g, ''));
+    expect(spawnSync(process.execPath, args, { cwd, encoding: 'utf8' }).stderr).toBe('');
+    expect(readFileSync(join(repo, LEDGER), 'utf8')).toBe(`${LEDGER_TEXT}Ruling: x — y — z\n`);
+  });
+
+  it('turns an apostrophe into ʼ', () => {
+    const reason = reasonOf(guard(repoWithLedger(), 'Bash', { command: `echo "Ruling: l'umbral — y — z" >> ${LEDGER}` }));
+    expect(reason).toContain("--write 'lʼumbral — y — z'");
+  });
+
+  it('keeps the whole text after an escaped double quote', () => {
+    const reason = reasonOf(guard(repoWithLedger(), 'Bash', { command: `echo "Ruling: usa \\"rápido\\" — y — z" >> ${LEDGER}` }));
+    expect(reason).toContain('Ruling: usa "rápido" — y — z');
+  });
+
+  it('ends a text opened by a backtick at its backtick', () => {
+    const reason = reasonOf(guard(repoWithLedger(), 'Bash', { command: `echo "ver \`Ruling: x — y — z\` aquí" >> ${LEDGER}` }));
+    expect(reason).toContain("--write 'x — y — z'");
+  });
+
+  it('lets pass a command that only names a ruling the ledger already has', () => {
+    for (const command of [`grep "Ruling: previo" ${LEDGER}`, `grep -n '${PREVIOUS}' ${LEDGER}`]) {
+      expect(guard(repoWithLedger(), 'Bash', { command })).toBeNull();
+    }
+  });
+
+  it('lets pass when the plan of the ledger does not exist', () => {
+    const ledger = '# SDD ledger — plan: docs/otro/plan.md\n';
+    expect(guard(repoWithLedger(ledger), 'Bash', { command: heredoc('Ruling: x — y — z') })).toBeNull();
   });
 
   it('lets pass when in doubt', () => {

@@ -75,6 +75,8 @@ export function rewritePaths(lines, from, to) {
   return lines.map((line) => pairs.reduce((acc, [a, b]) => acc.split(a).join(b), line));
 }
 
+const RELATIVE_CLI = /(?<![\w./\\-])dist(?:\/|\\\\)cli(?:\/|\\\\)bin(?:\/|\\\\)sdd\.js/g;
+
 // La CLI del transcript pasa a ser la del kit medido: con la de su clon, el sujeto no tiene `sdd ledger ruling`.
 export function mountPaths(lines, root, clone, kit) {
   const cli = `${kit}/cli/bin/sdd.js`;
@@ -85,9 +87,7 @@ export function mountPaths(lines, root, clone, kit) {
   return rewritePaths(relativeCli, root, clone);
 }
 
-const RELATIVE_CLI = /(?<![\w./\\-])dist(?:\/|\\\\)cli(?:\/|\\\\)bin(?:\/|\\\\)sdd\.js/g;
-
-const isSkillLoad =(text) => text.startsWith(BASE_DIR) && text.slice(0, text.indexOf('\n')).replace(/[\\/]+$/, '').endsWith(SKILL);
+const isSkillLoad = (text) => text.startsWith(BASE_DIR) && text.slice(0, text.indexOf('\n')).replace(/[\\/]+$/, '').endsWith(SKILL);
 
 function collectStrings(value, found) {
   if (typeof value === 'string') found.push(value);

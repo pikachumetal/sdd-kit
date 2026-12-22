@@ -36,7 +36,7 @@ between tasks. `sdd-implement` chose inline execution to spend less, not to answ
 The spec is the binding authority, the plan is its argument, and your
 <!-- kit: 0428 · sustituye: «in the ledger as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and» -->
 judgment settles what neither answers. Record every decision with
-`sdd ledger ruling <plan> "<decision> — <why> — <cost if wrong>"`, then its
+`sdd ledger ruling <plan> '<decision> — <why> — <cost if wrong>'`, then its
 printed line; keep going. Deviating from the plan without a ledgered ruling is a decision made
 <!-- kit: fin -->
 in secret.
@@ -234,7 +234,7 @@ read its output, and compare. Three outcomes:
   earlier task doesn't match what this task consumes, a command that
   cannot work. Rule on the smallest change that satisfies the spec, ledger
 <!-- kit: 0428 · sustituye: «it as `Task <N>: Ruling: <finding> — <what you decided and why>`, and» -->
-  it with `sdd ledger ruling <plan> --task <N> "<finding> — <decision and why>"`, and
+  it with `sdd ledger ruling <plan> --task <N> '<finding> — <decision and why>'`, and
 <!-- kit: fin -->
   continue. The ruling is carried, not remembered: later tasks that touch
   the same interface read it from the ledger.

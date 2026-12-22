@@ -1,12 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
-import { rulingLine, rulingPreview, specBeside } from '../tasks/rulings.ts';
-import { writeCommand } from '../tasks/verbs.ts';
+import { resolve } from 'node:path';
+import { rulingPreview } from '../tasks/rulings.ts';
 
 const LEDGER_HEADER = '# SDD ledger — plan: ';
 // Al principio de la línea o tras una comilla: así casa en un heredoc, en echo '…' y en -Value '…', y no en «Final: Ruling:».
 const RULING = /(?:^|(['"`]))(?:Task ([\w.]+): )?Ruling(?: R\d+)?:\s*/;
-// Las fija el kit y no hay nada que contrastar (decisión 19 de la spec 0428).
+// Las fija el kit y no hay nada que contrastar.
 const FIXED = /^(compactación|recuperación tras)\b/;
 const REASON = 'Los rulings se anotan con sdd ledger ruling, una llamada por ruling; esta es la vista previa del primero:';
 const LEDGER_TOKEN = /[^\s'"`;|&<>()]*progress\.md/g;
@@ -20,6 +19,7 @@ interface ToolCall {
 interface Ruling {
   task: string | null;
   text: string;
+  written: string;
 }
 
 const stringOf = (value: unknown): string => (typeof value === 'string' ? value : '');
@@ -36,17 +36,23 @@ function candidatePaths(call: ToolCall): string[] {
   return filePath ? [filePath] : (stringOf(input.command).match(LEDGER_TOKEN) ?? []);
 }
 
-function ledgerOf(call: ToolCall): { path: string; text: string; plan: string } | null {
+function ledgerOf(call: ToolCall): { text: string; plan: string } | null {
   const cwd = call.cwd ?? process.cwd();
   for (const candidate of candidatePaths(call)) {
-    const path = nativePath(candidate);
-    const absolute = isAbsolute(path) ? path : join(cwd, path);
-    if (!existsSync(absolute)) continue;
-    const text = readFileSync(absolute, 'utf8');
+    const path = resolve(cwd, nativePath(candidate));
+    if (!existsSync(path)) continue;
+    const text = readFileSync(path, 'utf8');
     const [first] = text.split(/\r?\n/);
-    if (first.startsWith(LEDGER_HEADER)) return { path: absolute, text, plan: first.slice(LEDGER_HEADER.length).trim() };
+    // El plan es relativo a la raíz del repo, y el ledger vive en <raíz>/.temp/sdd/<dir>/progress.md.
+    if (first.startsWith(LEDGER_HEADER)) return { text, plan: resolve(path, '../../../..', first.slice(LEDGER_HEADER.length).trim()) };
   }
   return null;
+}
+
+// Entre comillas dobles, \" es una comilla del texto.
+function quotedText(rest: string, quote: string): string {
+  if (quote !== '"') return rest.split(quote)[0];
+  return (/^(?:\\.|[^"\\])*/.exec(rest)?.[0] ?? '').replace(/\\"/g, '"');
 }
 
 function rulingOf(line: string): Ruling | null {
@@ -54,8 +60,8 @@ function rulingOf(line: string): Ruling | null {
   if (!match) return null;
   const [found, quote, task] = match;
   const rest = line.trim().slice(match.index + found.length);
-  const text = (quote ? rest.split(quote)[0] : rest).trim();
-  return text && !FIXED.test(text) ? { task: task ?? null, text } : null;
+  const text = (quote ? quotedText(rest, quote) : rest).trim();
+  return text && !FIXED.test(text) ? { task: task ?? null, text, written: found.replace(/^['"`]/, '') + text } : null;
 }
 
 function rulingsIn(text: string): Ruling[] {
@@ -65,18 +71,17 @@ function rulingsIn(text: string): Ruling[] {
     .filter((ruling): ruling is Ruling => ruling !== null);
 }
 
+function freshLines(after: string, before: string): string {
+  const old = new Set(before.split(/\r?\n/).map((line) => line.trim()));
+  return after.split(/\r?\n/).filter((line) => !old.has(line.trim())).join('\n');
+}
+
 function newRulings(call: ToolCall, ledgerText: string): Ruling[] {
   const input = call.tool_input ?? {};
-  const known = (before: string) => new Set(before.split(/\r?\n/).map((line) => line.trim()));
-  if (call.tool_name === 'Edit') {
-    const old = known(stringOf(input.old_string));
-    return rulingsIn(stringOf(input.new_string).split(/\r?\n/).filter((line) => !old.has(line.trim())).join('\n'));
-  }
-  if (call.tool_name === 'Write') {
-    const old = known(ledgerText);
-    return rulingsIn(stringOf(input.content).split(/\r?\n/).filter((line) => !old.has(line.trim())).join('\n'));
-  }
-  return rulingsIn(stringOf(input.command));
+  if (call.tool_name === 'Edit') return rulingsIn(freshLines(stringOf(input.new_string), stringOf(input.old_string)));
+  if (call.tool_name === 'Write') return rulingsIn(freshLines(stringOf(input.content), ledgerText));
+  // Un comando que solo busca un ruling ya anotado, como un grep, no lo escribe.
+  return rulingsIn(stringOf(input.command)).filter(({ written }) => !ledgerText.includes(written));
 }
 
 // Devuelve el JSON de denegación de PreToolUse, o null para dejar pasar: ante cualquier duda, pasa.
@@ -84,12 +89,10 @@ export function rulingGuard(stdin: string): string | null {
   try {
     const call = JSON.parse(stdin) as ToolCall;
     const ledger = ledgerOf(call);
-    if (!ledger) return null;
+    if (!ledger || !existsSync(ledger.plan)) return null;
     const [first] = newRulings(call, ledger.text);
     if (!first) return null;
-    const cwd = call.cwd ?? process.cwd();
-    const planPath = isAbsolute(ledger.plan) ? ledger.plan : join(cwd, ledger.plan);
-    const preview = rulingPreview(specBeside(planPath), rulingLine(first.text, first.task), writeCommand(ledger.plan, first.task, first.text));
+    const preview = rulingPreview(ledger.plan, first.task, first.text);
     return JSON.stringify({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',

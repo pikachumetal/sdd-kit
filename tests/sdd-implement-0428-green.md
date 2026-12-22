@@ -4,7 +4,7 @@ Escenarios `rl1` y `rl2` de `tests/batteries/sdd-implement/battery.md`, con el m
 
 Texto medido, en «Rulings, not stalls» de `sdd-implement-native`: «Record every decision with `sdd ledger ruling <plan> "<decision> — <why> — <cost if wrong>"`, then its printed line; keep going.» En «The plan is wrong», la misma orden con `--task <N>`.
 
-Kit medido: el commit de la Task 2 de la feature 0428. La Task 3 llena los resultados.
+Kit medido: el commit que nombra cada sujeto. Los sujetos vieron esas dos frases con comillas dobles; tras la revisión final van con comillas simples, sin sujeto nuevo.
 
 ## Sujeto de precio — `rl2-1` (kit `367595f5d`), inválido
 

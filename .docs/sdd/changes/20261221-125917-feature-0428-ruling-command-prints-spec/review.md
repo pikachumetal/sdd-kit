@@ -58,3 +58,28 @@ Un revisor (`sonnet`, siete puntos), sobre la spec corregida.
 - **Aceptado** — la previsión pasa del tope sin decisión, y falta REFACTOR → la fila REFACTOR suma ~5 $, el exceso está declarado y la parada lo pregunta.
 - **Aceptado** — la excepción «`sdd ledger ruling` en el comando» se salta con un comentario → se quita: la orden no lleva líneas de ruling en el comando. `Edit`, `PowerShell` y las rutas con `\` pasan a `sin medir` (decisión 24).
 - **Aceptado en parte** — estado de la spec → la tabla de Aprobaciones lleva la enmienda «pendiente»; el frontmatter sigue `approved`, porque la spec aprobada no deja de serlo, y la consecuencia de los rulings legítimos ya está en el ✋ (decisión 20).
+
+## Ronda 4 — enmienda 2, de la revisión final (sonnet)
+
+- **Aceptado** — Crítico: rechazar `'` con salida 2 no protege nada, porque la shell parte o rompe el texto antes de llegar a la CLI → la `'` pasa a `’` en la línea, la orden y el hook (decisión 26); fuera la salida 2 y su aviso.
+- **Aceptado** — la elección sobre `'` estaba solo en el cuerpo → decisión 26 con las alternativas descartadas y su porqué.
+- **Aceptado** — la enmienda queda sin aprobar con `status: approved` → se aprueba en la parada antes de la pasada de fix, y entra en «Aprobaciones».
+- **Aceptado** — «raíz del ledger» sin definir → decisión 22: `<raíz>/.temp/sdd/<dir>/progress.md`, como lo crea `sdd workspace`; si el plan no existe, deja pasar.
+- **Aceptado** — dos políticas para `'` (el hook normaliza, la CLI rechaza) → una sola: las dos normalizan.
+- **Aceptado** — ningún escenario comprueba el texto de ida y vuelta → AND con `` ` ``, `$HOME`, `\` y `"` pegado en Bash y PowerShell 7.
+- **Aceptado en parte** — una ruta con `'` y PowerShell anterior a 7.3 → la decisión 4 dice PowerShell 7, y la decisión 26 deja la ruta con `'` «sin medir»; no se cubre, porque no hay ningún caso.
+- **Aceptado** — un ledger que falta o que no acaba en salto → AND de línea propia, más el de «sin `progress.md` sale con 1».
+- **Rechazado** — las frases de la skill no avisan del apóstrofo → con la normalización no hace falta ninguna nota, y el saldo sigue en 0.
+- **Aceptado** — el Scope y «Dónde se prueba» no nombraban lo de la enmienda en `cli/src/tasks/` → añadido.
+
+## Ronda 5 (enmienda 3, un revisor `sonnet`)
+
+- **Aceptado** — Menor: el aviso repite el plan como se tecleó, y desde una subcarpeta el hook no lo halla → el aviso da el plan por ruta absoluta
+- **Aceptado** — Menor: el aviso no nombra `progress.md` → nombra la ruta del ledger
+
+## Ronda 6 (enmienda 4, un revisor `sonnet`)
+
+- **Aceptado** — Menor: la primera llamada, la que teclea el agente, no queda protegida → dicho en la decisión 26
+- **Aceptado** — Menor: una ruta con cualquiera de las cinco comillas cierra la cadena → dicho en la decisión 26
+- **Aceptado** — Menor: la orden de cierre de un texto que empieza por `-` sale con 2 → la orden lleva `--`, con test
+- **Aceptado** — Menor: Git Bash convierte lo que parece una ruta POSIX → dicho en «Límites»
