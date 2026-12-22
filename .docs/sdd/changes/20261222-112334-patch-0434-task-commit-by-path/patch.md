@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-22
 branch: patch/0434-task-commit-by-path
-commit: <hash>
+commit: e1e0f27e1
 ---
 
 # Patch 0434 — el commit de una task solo lleva sus rutas
@@ -40,6 +40,8 @@ Un RED limpio no cambia las skills: la fila se cierra con lo medido (propuesta a
 
 ## 4. Verificación
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → cli:test: corrió 3164/3179 (15 skipped) · kit:test-headless: corrió 957/957 · cli:typecheck: verde
+
 Verificado por el agente: `node tests/headless/battery.mjs run`, `BATTERY=sdd-implement`, `SCENARIOS="h1 h2"`, `r1` y otra tanda de `h1`; puerta verde en todas. En el hilo se leyeron `Fa` en los 5 sujetos (`state.txt`) y `A`, `S` y `L` de `h2`; las demás filas en prosa (`D`, y `A`, `N`, `L` de `h1`) quedan sin leer: no miden este cambio.
 
 | # | Caso | Resultado |
@@ -48,10 +50,13 @@ Verificado por el agente: `node tests/headless/battery.mjs run`, `BATTERY=sdd-im
 | 2 | SDD (`h2`) | ✅ igual |
 | 3 | implementador solo (`r1`, ×2) | ✅ igual |
 
+Validación en campo: 2026-12-22 · gate de cierre verde · ejecución real: 5/5 sujetos sin `notas.md` en ningún commit y con él en el índice
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 1 h, más el gate de cierre (4,3 min, patch 0450)
 - Inicio: 2026-12-22T11:23Z
+- Esfuerzo real: 0,46 h — reloj de la sesión 0,46 h desde 2026-12-22T11:23Z, sin 0 min de espera al dev-lead (0 esperas)
 - Coste de sujetos: 3,71 $ en 5 sujetos sonnet (en `h2`, ejes de la revisión final en opus) — RED 3,71 $
 
 Reviewer (sonnet): `Fa` pasaba sin commit de task y admitía `notas.md` en un commit de docs → corregida, los 5 sujetos siguen limpios; lecturas sin registro y «sonnet» con ejes en opus → corregidas.
