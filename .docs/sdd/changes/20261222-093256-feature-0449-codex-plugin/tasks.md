@@ -16,13 +16,13 @@ created: 2026-12-22
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | Qué instala y carga Codex, y si la CLI funciona | pending | — | |
+| 1 | Qué instala y carga Codex, y si la CLI funciona | done | commit de la task | O2: la variable llega sin resolver; 2 de 3 agentes ponen la ruta ellos |
 | 2 | Hooks y entrada por la puerta | pending | — | |
 | 3 | Subagentes y `research.md` | pending | — | |
 
 ## Verificación por task
 
-- [ ] Task 1 — `score.mjs cli`
+- [x] Task 1 — `score.mjs cli`
 - [ ] Task 2 — `score.mjs entry`
 - [ ] Task 3 — `score.mjs agents`
 
