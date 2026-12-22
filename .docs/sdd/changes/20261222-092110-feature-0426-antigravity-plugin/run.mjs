@@ -13,7 +13,7 @@ if (!scratch) {
 
 const gemini = join(homedir(), '.gemini');
 const plugin = join(gemini, 'config', 'plugins', 'sdd-kit');
-const settings = JSON.stringify({ permissions: { allow: ['command(regex:node .*)', `read_file(${plugin})`] } });
+const settings = JSON.stringify({ permissions: { allow: ['command(regex:node .*)', 'custom(*)', `read_file(${plugin})`] } });
 const HOST_VARIABLE = /^(CLAUDE|ORCA|ANTHROPIC|SDD|MCP)/i;
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !HOST_VARIABLE.test(name)));
 const version = execFileSync('agy', ['--version'], { encoding: 'utf8' }).trim();

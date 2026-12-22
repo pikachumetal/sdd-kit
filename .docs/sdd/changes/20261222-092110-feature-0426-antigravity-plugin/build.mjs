@@ -22,10 +22,10 @@ for (const entry of readdirSync(source).filter((name) => !SKIPPED.has(name))) {
   cpSync(join(source, entry), join(target, entry), { recursive: true, verbatimSymlinks: true, filter: isShipped });
 }
 
+cpSync(join(here, 'variants', 'shared'), target, { recursive: true });
 const overlay = join(here, 'variants', variant);
 if (variant === 'portable') {
   cpSync(overlay, target, { recursive: true });
-  cpSync(join(here, 'variants', 'native', 'session-start.mjs'), join(target, 'session-start.mjs'));
 } else {
   cpSync(join(overlay, 'plugin.json'), join(target, '.antigravity-plugin', 'plugin.json'));
   cpSync(overlay, target, { recursive: true, filter: (path) => !path.endsWith('plugin.json') });

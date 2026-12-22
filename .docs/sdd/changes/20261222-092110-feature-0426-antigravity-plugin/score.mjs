@@ -35,14 +35,14 @@ function score(file) {
   const events = parse(file);
   const steps = toolSteps(events);
   const skills = steps.filter(skillOf);
-  const denied = steps.filter((step) => /denied|permission/i.test(JSON.stringify(step.tool_info?.error ?? '')));
+  const denied = events.find((event) => event.result)?.result.denied_actions ?? [];
   const model = events.find((event) => event.event === 'transcript' && event.model)?.model;
   return {
     session: file.replace('.jsonl', ''),
     model,
     skills: skills.map(skillOf).join(' → ') || '—',
     path: skills.length ? pathOf(skills[0]) : '—',
-    denied: denied.length,
+    denied: denied.map((action) => action.display_name).join(', ') || '—',
     hit: isHit(file, steps),
   };
 }
