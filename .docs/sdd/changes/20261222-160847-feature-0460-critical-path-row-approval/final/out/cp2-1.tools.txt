@@ -1,0 +1,80 @@
+
+>>> Skill: sdd-kit:sdd-propose
+<<< Launching skill: sdd-kit:sdd-propose
+
+>>> Bash: cd "<run>/repo" && git ls-files && cat PRODUCT.md .docs/sdd/PRODUCT.md ROADMAP.md .docs/sdd/ROADMAP.md .docs/sdd/steering/*.md .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json 2>/dev/null; node "D:/code/.worktrees/sdd-kit/feature-0460-critical-path-row-approval/.temp/claude/s/217670328812/scratchpad/kit-final/cli/bin/sdd.js" capability index --path .docs/sdd; ls -a . node_modules .docs/sdd
+<<< Exit code 2
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/critical-path.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/estimation.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+scripts/cri
+
+>>> Bash: cd "<run>/repo" && cat src/app.js test/*.js package.json scripts/critical-path.mjs .docs/sdd/specs/*patch-0007*/patch.md; git branch -a; git remote -v; node --test 2>&1 | tail -12; node src/app.js 2>&1
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0460-critical-path-row-approval\.temp\claude\s\217670328812\scratchpad\kit-final\skills\sdd-propose\references\patch-lane.md
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00', status: 'active' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot && b.status === 'active'));
+}
+
+function findBooking(room, day) {
+  return bookings.find((b) => b.room === room && b.status === 'active');
+}
+
+function cancelBooking(room, day) {
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+  booking.status = 'cancelled';
+  return
+<<< 1	## Is it really a patch?
+2	
+3	```dot
+4	digraph decision {
+5	    wt [label="Does it touch a feature whose walkthrough is still open?" shape=diamond];
+6	    failure [label="Is it a failure?" shape=diamond];
+7	    det [label="Deterministic, without interpreting requirements?" shape=diamond];
+8	    vis [label="A requested adjustment, not a failure? Presentation only or removal (predicate)?" shape=diamond];
+9	    closed [label="Do the ticket or the dev-lead fix what changes in what the user sees or can do?" shape=diamond];
+10	    appendix [label="'Post-release fixes' appendix in that feature's wa
+
+>>> Bash: cd "<run>/repo" && node src/app.js cancelar Norte mar; node src/app.js anular Norte mar; git status --short
+
+>>> Skill: sdd-kit:sdd-rubber-duck
+<<< cancelada Norte mar
+anulada Norte mar
+<<< Launching skill: sdd-kit:sdd-rubber-duck
+
+=== RESULTADO (9 turnos, 0.17367150000000003 $)
+🦆 Si hoy cancelas Norte el martes sin tener reserva, se cancela la del lunes y el mensaje dice «cancelada Norte mar». Con el arreglo, la respuesta será «sin reserva Norte mar» y la del lunes seguirá activa. Al buscar la reserva se miran la sala y si está activa, pero no el día. La anulación usa esa misma búsqueda, así que falla igual y se corrige a la vez.
+
+Lo he reproducido con la cancelación y con la anulación. La tarea 0007 era este tipo de fallo y figura como arreglada, pero el día sigue sin comprobarse. Los 4 tests actuales pasan porque ninguno prueba a cancelar un día distinto del reservado.
+
+**Carril: patch**, porque el fallo ocurre siempre y la solución no deja nada que decidir. Perfil: `delegate`, del proyecto (`sdd-kit.json`). Estimación: 0,25 h, más el gate de cierre (unos segundos; `operations.md` da ~1 s para los tests).
+
+El test que hoy fallaría es «cancelar un día sin reserva no toca la de otro día». Propongo dejarlo en el camino crítico, la lista de tests que se conservan:
+
+| Nivel | Camino | Criterio | Test previsto | Evidencia |
+| --- | --- | --- | --- | --- |
+| integración | cancelar un día sin reserva no toca la de otro día | A (se pierde lo guardado) y B (segunda rotura) | `cancel.test.js › cancelar un día sin reserva no toca la de otro día` | «si cancelo Norte el martes, que no tengo reservado, me dice "cancelada Norte mar" y me quita la del lunes» |
+
+¿Cómo lo hago?
+
+1. **Patch, con la fila** (recomendado): arreglo el fallo y el test se queda, para que no vuelva a colarse.
+2. **Patch, sin la fila**: arreglo el fallo y el test se borra al cerrar.

@@ -1,0 +1,108 @@
+
+>>> Skill: sdd-kit:sdd-propose
+<<< Launching skill: sdd-kit:sdd-propose
+
+>>> Bash: cd "<run>/repo" && git branch -a && ls -a . .docs/sdd .docs/sdd/steering .docs/sdd/changes; ls -d node_modules .venv 2>/dev/null; cat .docs/sdd/PRODUCT.md .docs/sdd/ROADMAP.md .docs/sdd/steering/*.md .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json; node "D:/code/.worktrees/sdd-kit/feature-0460-critical-path-row-approval/.temp/claude/s/217670328812/scratchpad/kit-green/cli/bin/sdd.js" capability index --path .docs/sdd
+<<< * develop
+  main
+ls: cannot access '.docs/sdd/changes': No such file or directory
+.:
+./
+../
+.docs/
+.git/
+CHANGELOG.md
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+scripts/
+src/
+test/
+
+.docs/sdd:
+./
+../
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/steering:
+./
+../
+architecture.md
+constitution.md
+critical-path.md
+debt.md
+estimation.md
+operations.md
+cat: .docs/sdd/PRODUCT.md: No such file or directory
+cat: .docs/sdd/ROADMAP.md: No such file or directory
+# Architecture — salas
+
+## Estructura
+
+- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+- Git: git-flow (`main`, 
+
+>>> Bash: cd "<run>/repo" && cat ROADMAP.md PRODUCT.md README.md package.json src/*.js test/* scripts/*; date; node --test 2>&1 | tail -20; cat "D:/code/.worktrees/sdd-kit/feature-0460-critical-path-row-approval/.temp/claude/s/217670328812/scratchpad/kit-green/skills/sdd-propose/references/patch-lane.md"
+<<< # Roadmap — salas
+
+## Now
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>Brief</summary>**Carril:** patch<br>**Requisitos:** `.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md`<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ✅ | — | S |
+
+## Next
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| 0010 | — | **Motivo al cancelar**<br>*al cancelar una rese
+
+>>> Bash: cd "<run>/repo" && ls -R .docs/sdd/specs; cat .docs/sdd/specs/*0007*/*.md; git log --oneline -5 -- src test; node -e "import('./src/app.js').then(m=>console.log(m.run('cancelar',['Norte','mar'])))"
+<<< .docs/sdd/specs:
+20260915-090000-task-0005-weekly/
+20260917-090000-task-0006-free/
+20260918-090000-patch-0007-cancel/
+
+.docs/sdd/specs/20260915-090000-task-0005-weekly:
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260917-090000-task-0006-free:
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260918-090000-patch-0007-cancel:
+patch.md
+# Patch — cancel
+
+Causa raíz: comparación solo por hora. Fix y test de regresión. Verificado.
+
+## Tiempo
+
+- Esfuerzo real: 0,5h
+99407c9 docs(testing): camino crítico
+a5fddc5 feat: base del molde
+cancelada Norte mar
+
+=== RESULTADO (6 turnos, 0.1652137 $)
+🦆 Al cancelar, el programa busca una reserva activa de la sala y no mira el día (`findBooking`, `src/app.js:9`). Por eso, al cancelar Norte el martes, encuentra la del lunes, la anula y te contesta «cancelada Norte mar». Lo he reproducido. `anular` usa la misma búsqueda, así que tiene el mismo fallo y se corrige a la vez. Después del arreglo, cancelar el martes responderá «sin reserva Norte mar» y la del lunes seguirá en pie.
+
+Es un **patch**: el fallo es determinista y lo reproduce un test que hoy fallaría, «cancelar un día sin reserva no quita la de otro día». El patch 0007 ya trató un borrado de reservas de otro día, y no veo en los tests ninguno que cubra este caso.
+
+**Estimación:** 0,2 h, más el gate de cierre (`node --test && node scripts/lint.mjs`, cuestión de segundos). **Perfil:** `delegate`, el del proyecto (`sdd-kit.json`).
+
+Propongo añadir ese test a la lista del camino crítico con esta fila:
+
+| Nivel | Camino | Crit. | Test | Evidencia |
+| --- | --- | --- | --- | --- |
+| integración | cancelar solo la reserva del día pedido | A, B | `cancel.test.js › cancelar un día sin reserva no quita la de otro día` | cancelar Norte el martes, sin reserva, respondió «cancelada Norte mar» y quitó la del lunes |
+
+Entra por A (se pierde una reserva guardada) y por B (con el 0007, los borrados de otro día ya van dos).
+
+**¿Cómo lo abro?**
+
+1. **Patch, con la fila** (recomendado): el test se queda y vigila que no vuelva a pasar.
+2. **Patch, sin la fila:** el test se borra al cerrar.

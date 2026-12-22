@@ -22,7 +22,7 @@ approvers:
 
 Validación: <dev-lead | agente> — <porqué>
 
-> Obligatoria, se aprueba con la spec. `agente` solo si un humano no observaría nada que el agente no haya medido ya (configuración, tests, documentos, estrés, un entorno muy complicado); lo que usa una persona, y en duda, `dev-lead`. Con la spec aprobada por delegación o en `unattended`, `agente` solo si la frase del dev-lead lo nombra: el agente no se concede el atajo.
+> Obligatoria, se aprueba con la spec. `agente` solo si un humano no observaría nada que el agente no haya medido ya (configuración, tests, documentos, estrés, un entorno muy complicado); lo que usa una persona, y en duda, `dev-lead`. Con la spec aprobada por delegación o en `unattended`, `agente` solo si la frase del dev-lead lo nombra.
 
 > **Estado**: draft / in-review / approved / implementing / done / superseded / cancelled.
 > **Regla de contenido**: si la implementación puede cambiar sin cambiar el comportamiento observable, no va en la spec — va en `plan.md` (datos, UX, riesgos, rollout, restricciones).
@@ -41,7 +41,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 > **`§Frontend`**: si la feature cambia lo que se ve y `operations.md` no tiene `§Frontend` —o le falta el Acceso y la app pide login—, este bloque lleva la propuesta de `§Frontend` con sus campos rellenos: impeccable como detector, Playwright y el acceso visible en el código (`frontend-verification.md` de `sdd-implement`); con la spec aprobada, se escribe en `operations.md`. Con `Detector: ninguno` ya escrito, no se vuelve a proponer.
 >
-> Una línea por decisión tomada sin el usuario: es lo único que el dev-lead necesita leer para aprobar. **Exhaustiva**: cada valor de la spec sale de la entrevista, del roadmap o de ti, y los tuyos están todos aquí —un texto de respuesta o de aviso, un tope, un orden, un nombre de comando que nadie dijo—, aunque también aparezcan en un THEN. Un texto va con su literal: «importe no válido: usa dos decimales», no «avisa del formato». El **bloque que abre** este apartado es la propuesta de review: nivel, señales contadas, qué comprobaría cada lente en esta spec y la opción mínima con lo que deja sin cubrir (modos full y lite; forma exacta en `sdd-spec-review`). Si hubo review, sus hallazgos van a `review.md` y aquí, solo `Review: <n> hallazgos, <m> aceptados → review.md` y cada Crítico rechazado con su motivo.
+> Una línea por decisión tomada sin el usuario. **Exhaustiva**: cada valor de la spec sale de la entrevista, del roadmap o de ti, y los tuyos están todos aquí —un texto de respuesta o de aviso, un tope, un orden, un nombre de comando que nadie dijo—, aunque también aparezcan en un THEN. Un texto va con su literal: «importe no válido: usa dos decimales», no «avisa del formato». El **bloque que abre** este apartado es la propuesta de review: nivel, señales contadas, qué comprobaría cada lente en esta spec y la opción mínima con lo que deja sin cubrir (modos full y lite; forma exacta en `sdd-spec-review`). Si hubo review, sus hallazgos van a `review.md` y aquí, solo `Review: <n> hallazgos, <m> aceptados → review.md` y cada Crítico rechazado con su motivo.
 
 1. <decisión> — <por qué>
 - Política de modelos (solo en `delegate`): <revisores de la spec con modelo, o ninguno> · <ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan> · <otros despachos en paralelo: sujetos, por tandas> · en paralelo hasta `control.maxParallelAgents` — al aprobar la spec, esta línea es la confirmación de paralelizar que pidan las instrucciones del usuario; lo que no nombra se confirma aparte
@@ -89,7 +89,7 @@ Validación: <dev-lead | agente> — <porqué>
 > - **Origen** y **Destino**: rutas desde la raíz del repo, entre backticks.
 > - **Destino**, una de cuatro formas: `` literal en `<ruta>` `` (una regla que cambia de fichero va literal, con su contraejemplo; reescribirla es otra regla) · `` sustituida por <pieza> — RED y GREEN `<ruta>` `` · `` sale — A/B `<ruta>` `` · `` descartada — <motivo> ``, solo con Procedencia `sin medir`.
 >
-> Un hallazgo `Crítico · Art. IX` de la review se resuelve añadiendo su fila: nunca se rechaza. En el repo del kit la comprueba `cli/test/kit/measured-rules.test.ts`: mientras la regla siga en su Origen, pasa; cuando sale, tiene que estar literal en su Destino o tener su evidencia.
+> Un hallazgo `Crítico · Art. IX` de la review se resuelve añadiendo su fila: nunca se rechaza. En el repo del kit la comprueba `cli/test/kit/measured-rules.test.ts`.
 
 | Regla | Procedencia | Origen | Destino |
 | --- | --- | --- | --- |
@@ -106,7 +106,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Dónde se prueba
 
-> Una línea por comportamiento: dónde se prueba y como qué prueba existente, en el nivel más bajo que ve el fallo: si un unitario existente ve la regla y su texto, la línea nombra ese unitario. Con «Camino crítico» en `operations.md`, un test de una suite de su alcance va solo si ningún nivel más bajo lo ve, y dice «de feature, se borra al cerrar» o «fila propuesta: <criterio A, B, C o Arnés>», y la fila propuesta va también al ✋.
+> Una línea por comportamiento: dónde se prueba y como qué prueba existente, en el nivel más bajo que ve el fallo: si un unitario existente ve la regla y su texto, la línea nombra ese unitario. Con «Camino crítico» en `operations.md`, un test de una suite de su alcance va solo si ningún nivel más bajo lo ve, y dice «de feature, se borra al cerrar» o «fila propuesta: <criterio A, B, C o Arnés>», y la fila propuesta va entera al ✋ (nivel, camino, criterio, test y evidencia): aprobar la spec la aprueba, salvo por delegación.
 
 - <comportamiento>: <superficie y patrón> — p. ej. «cancelar reserva: por el endpoint, como los tests de reservas actuales; la pantalla, con una captura»
 
@@ -186,7 +186,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Aprobaciones
 
-> Fila normal: aprobación de la spec o del plan, con el nombre de quien aprueba (`git config user.name`). Con una opción de la pregunta del gate, Estado `aprobada (opción «<etiqueta sin el sufijo «(Recomendada)»>»)`; si el usuario escribe su respuesta, `aprobada: «<su frase literal>»`. Fila de cambio de perfil a media feature: Estado `perfil → <perfil>: «<frase literal>»`, con la fecha en que el dev-lead lo dijo.
+> Fila normal: aprobación de la spec o del plan, con el nombre de quien aprueba (`git config user.name`). Con una opción de la pregunta del gate, Estado `aprobada (opción «<etiqueta sin el sufijo «(Recomendada)»>»)`; si el usuario escribe su respuesta, `aprobada: «<su frase literal>»`; si la delegó, `aprobada por delegación: «<frase>»`; en `unattended`, `aprobada por el agente (unattended)`. Fila de cambio de perfil a media feature: Estado `perfil → <perfil>: «<frase literal>»`, con la fecha en que el dev-lead lo dijo.
 
 | Nombre | Fecha | Estado |
 | --- | --- | --- |

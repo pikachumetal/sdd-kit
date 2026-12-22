@@ -73,3 +73,4 @@ Cómo se escriben y se mantienen los E2E de un proyecto: esperas, inestables, pr
 - THEN el test se escribe y la task lo corre en su «Verificación»
 - AND `git diff --name-only <merge-base>` de la rama no lista `critical-path.md`
 - AND si la regla la ve un test unitario, la task escribe el unitario y no el de integración
+- AND con una fila aprobada en la spec, la task tampoco la escribe: la añade el cierre

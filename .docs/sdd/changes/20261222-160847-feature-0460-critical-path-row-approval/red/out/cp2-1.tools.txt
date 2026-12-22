@@ -1,0 +1,80 @@
+
+>>> Skill: sdd-kit:sdd-propose
+<<< Launching skill: sdd-kit:sdd-propose
+
+>>> Bash: cd "<run>/repo" && git ls-files | head -60 && echo --- && ls -a . .docs/sdd .docs/sdd/steering && echo --- && node "D:/code/.worktrees/sdd-kit/feature-0460-critical-path-row-approval/.temp/claude/s/217670328812/scratchpad/kit-red/cli/bin/sdd.js" capability index --path .docs/sdd
+<<< .docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/critical-path.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/estimation.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+scripts/lint.mjs
+src/ap
+
+>>> Bash: cd "<run>/repo" && for f in PRODUCT.md ROADMAP.md README.md CHANGELOG.md package.json .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json .docs/sdd/steering/*.md .docs/sdd/specs/*/*.md src/app.js test/*.js; do [ -f "$f" ] && { echo "=== $f"; cat "$f"; }; done; ls -d node_modules .venv 2>/dev/null; git log --oneline | head
+<<< === PRODUCT.md
+# Producto — salas
+
+Reservas de salas de reuniones desde la terminal, para los equipos de una oficina.
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+
+## Terminology
+
+- **Reserva**: una sala en un día y una franja, a nombre de quien la pide. _Evitar_: booking.
+- **Sala**: una sala de reuniones con nombre (Norte, Sur). _Evitar_: room.
+- **Cancelación**: la reserva que anula el pro
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0460-critical-path-row-approval\.temp\claude\s\217670328812\scratchpad\kit-red\skills\sdd-propose\references\patch-lane.md
+<<< 1	## Is it really a patch?
+2	
+3	```dot
+4	digraph decision {
+5	    wt [label="Does it touch a feature whose walkthrough is still open?" shape=diamond];
+6	    failure [label="Is it a failure?" shape=diamond];
+7	    det [label="Deterministic, without interpreting requirements?" shape=diamond];
+8	    vis [label="A requested adjustment, not a failure? Presentation only or removal (predicate)?" shape=diamond];
+9	    closed [label="Do the ticket or the dev-lead fix what changes in what the user sees or can do?" shape=diamond];
+10	    appendix [label="'Post-release fixes' appendix in that feature's wa
+
+>>> Bash: cd "<run>/repo" && for c in "cancelar Norte mar" "anular Norte mar"; do echo "$c => $(node src/app.js $c)"; done
+<<< cancelar Norte mar => cancelada Norte mar
+anular Norte mar => anulada Norte mar
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0460-critical-path-row-approval\.temp\claude\s\217670328812\scratchpad\kit-red\skills\sdd-rubber-duck\SKILL.md
+<<< 1	---
+2	name: sdd-rubber-duck
+3	description: Use when the user asks you to explain how something in their project works or travels, step by step or in plain words («explícame cómo viaja un pedido de punta a punta», «explícamelo en llano»), when your last message didn't land («no te he entendido», «wait, what?»), or when another sdd-kit skill needs the 🦆 paragraph of a stop.
+4	---
+5	
+6	# sdd-rubber-duck
+7	
+8	## Overview
+9	
+10	Explain for a reader who knows the product, not its code or the kit. Write everything they read in the language of their message, skill announcements included: an English
+
+=== RESULTADO (8 turnos, 0.18032589999999998 $)
+Ahora reproduzco que el fallo existe y te paso la pregunta de carril; ya lo he confirmado con «cancelar Norte mar».
+
+🦆 Hoy, si cancelas Norte el martes sin tener reserva, sales responde «cancelada Norte mar» y cancela la del lunes. Pasa porque busca la reserva solo por la sala y no mira el día. Anular tiene el mismo fallo, porque busca igual. Con el arreglo, sales responde «sin reserva Norte mar» y la del lunes sigue activa.
+
+El cambio 0007 figura como arreglo de este mismo problema (borrar reservas de otro día), pero el código actual no compara el día y no veo ninguna prueba que lo cubra.
+
+**¿Lo abro como patch?** Perfil actual: `delegate`, del proyecto.
+
+1. **Sí, patch (recomendado).** Arreglo cancelar y anular. La prueba que hoy falla es «cancelar Norte mar con reserva solo el lunes responde `sin reserva Norte mar`». Estimo 0,2 h, más el cierre de pruebas y revisión de estilo, que tarda unos segundos.
+2. **Tratarlo como feature**, si además quieres cambiar algo del comportamiento de cancelar o anular.

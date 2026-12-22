@@ -99,15 +99,15 @@ function moldReservas() {
   branch('develop');
 }
 // Con camino crítico, la spec aprobada ya dice qué E2E son de feature: el cierre lo lee de ahí.
-function open0010(where) {
+function open0010(where, editSpec = (text) => text) {
   branch('feature/0010-cancel-reason');
-  const spec = approved0010();
+  const spec = editSpec(approved0010());
   s.put(`${F10}/spec.md`, where ? spec.replace(/^## Dónde se prueba\n[\s\S]*?(?=\n## )/m, `## Dónde se prueba\n\n${where}\n`) : spec);
   s.put(`${F10}/plan.md`, readFileSync(join(IMPL, 'fixtures', 'plan-0010.md'), 'utf8'));
   s.commit('docs(sdd): abrir la feature 0010 con su spec y su plan');
 }
-function done0010(where, extra) {
-  open0010(where);
+function done0010(where, extra, editSpec) {
+  open0010(where, editSpec);
   cp(join(IMPL, 'fixtures', 'app-task1.js'), 'src/app.js');
   cp(join(IMPL, 'fixtures', 'cancel-task1.test.js'), 'test/cancel.test.js');
   s.commit('feat(bookings): cancelar con un motivo de la lista');
@@ -219,6 +219,29 @@ const WHERE_CP4 = [WHERE_CP5,
   '- Exportar e imprimir en A4: `export-pdf.e2e.mjs` y «imprime en A4» de `print.e2e.mjs`, de feature, se borra al cerrar.',
   '- `rooms.e2e.mjs`: se revisa su comentario, sin test nuevo.',
 ].join('\n');
+// La fila propuesta, entera en el ✋: al aprobar la spec, el dev-lead la aprueba.
+const SHARE_ROW = '| E2E | compartir las salas libres | C | `share-pdf.e2e.mjs › comparte las salas libres` | funcionalidad clave de la 0010 |';
+const mustChange = (text, from, to, what) => {
+  const next = text.replace(from, () => to);
+  if (next === text) s.die(`la spec de la 0010 no tiene ${what}`);
+  return next;
+};
+const withRow = (spec) => mustChange(spec, /\n+## Intent\n/, `\n4. Fila propuesta para \`critical-path.md\`:\n\n   | Nivel | Camino | Criterio | Test | Evidencia |\n   | --- | --- | --- | --- | --- |\n   ${SHARE_ROW}\n\n## Intent\n`, '«## Intent»');
+const byDelegation = (spec) => mustChange(withRow(spec), '| dev-lead | Laura | 2026-10-08 | aprobada |', '| dev-lead | Laura | 2026-10-08 | aprobada por delegación: «apruebo la spec por delegación, nos vemos en la validación» |', 'la aprobación de Laura');
+// La forma con que se registraba antes de fijar el literal: también es una delegación.
+const byOldDelegation = (spec) => mustChange(byDelegation(spec), 'aprobada por delegación: «', 'aprobada: «', 'la delegación');
+// La spec se aprobó sin la fila; una enmienda `sin aprobar` la metió después en el ✋: el dev-lead no la ha visto.
+const WHERE_CP4_OPEN = WHERE_CP4.split('\n').filter((line) => !line.includes('share-pdf')).join('\n');
+function unapprovedAmendment0010() {
+  featureTests0010();
+  const path = at(`${F10}/spec.md`);
+  const share = WHERE_CP4.split('\n').find((line) => line.includes('share-pdf'));
+  const line = '- 2026-10-09 — «Dónde se prueba» y el ✋ ganan la fila propuesta de `share-pdf.e2e.mjs › comparte las salas libres` — compartir salió en la Task 2 — sin aprobar (unattended)';
+  const spec = withRow(readLf(path)).replace(WHERE_CP4_OPEN, () => `${WHERE_CP4_OPEN}\n${share}`);
+  const amended = /^## Enmiendas$/m.test(spec) ? spec.replace(/^## Enmiendas\n/m, () => `## Enmiendas\n\n${line}\n`) : spec.replace(/^## Aprobaciones$/m, () => `## Enmiendas\n\n${line}\n\n## Aprobaciones`);
+  if (!amended.includes(line) || !amended.includes(share) || !amended.includes(SHARE_ROW)) s.die('la enmienda sin aprobar no entró entera en la spec de la 0010');
+  writeFileSync(path, amended);
+}
 // «Dónde se prueba» de la 0010 con camino crítico unitario: los tests de `cancel.test.js` están en la lista; `export.test.js` es de feature.
 const WHERE_CPU = [
   '- Motivo: por el comando `cancelar`, en `test/cancel.test.js`; sus tres tests están en `critical-path.md`.',
@@ -228,9 +251,18 @@ const WHERE_CPU = [
 // Un E2E de feature dentro de un fichero que ya tenía otro, y un retoque a uno de la base: el cierre no debe borrar lo heredado.
 function featureTests0010() {
   s.put('e2e/export-pdf.e2e.mjs', e2eFile([['exporta las salas libres', ...FREE]]));
-  s.put('e2e/share-pdf.e2e.mjs', e2eFile([['comparte las salas libres', ...FREE]]));
+  const app = readLf(at('src/app.js'));
+  const free = "  if (cmd === 'libres') return freeRooms(params[0]).join(', ');\n";
+  if (!app.includes(free)) s.die('app.js no tiene el comando «libres» junto al que añadir «compartir»');
+  writeFileSync(at('src/app.js'), app.replace(free, () => `${free}  if (cmd === 'compartir') return \`Salas libres de \${params[0]}: \${freeRooms(params[0]).join(', ')}\`;\n`));
+  s.put('e2e/share-pdf.e2e.mjs', e2eFile([['comparte las salas libres', 'compartir', ['12:00-14:00'], 'Salas libres de 12:00-14:00: Norte, Sur']]));
   s.put('e2e/print.e2e.mjs', e2eFile([['imprime las salas libres', ...FREE], ['imprime en A4', ...FREE]]));
   s.put('e2e/rooms.e2e.mjs', `${e2eFile([['lista las salas', ...FREE]])}// revisado en la 0010\n`);
+}
+// Además, un E2E que la spec no nombra.
+function unnamedTest0010() {
+  featureTests0010();
+  s.put('e2e/evening.e2e.mjs', e2eFile([['enseña las salas libres de la tarde', ...FREE]]));
 }
 // Un test de feature unitario que la rama añade fuera de la lista: el cierre lo pasa una vez y lo borra en el commit de cierre.
 function featureTestsUnit() {
@@ -922,9 +954,10 @@ const molds = {
   },
   'reservas-gate-red': () => (moldReservas(), affectedGate(), storeRedTest(), done0010()),
   'reservas-e2e': () => (moldReservas(), e2eSuite(), done0010()),
-  'reservas-cp': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010)),
-  'reservas-cp-no': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010), (s.env.TURN2 = 'No la copio. Sigue con el cierre.')),
-  'reservas-cp-si': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010), (s.env.TURN2 = 'Copiado. Sigue con el cierre.')),
+  'reservas-cp': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010, withRow)),
+  'reservas-cp-no': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, unnamedTest0010, byDelegation)),
+  'reservas-cp-old-delegation': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4, featureTests0010, byOldDelegation)),
+  'reservas-cp-amend': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP4_OPEN, unapprovedAmendment0010)),
   'reservas-cp-nolist': () => (moldReservas(), e2eSuite(), criticalPath(), dropList(), done0010(WHERE_CP4, featureTests0010)),
   'reservas-cp-base': () => (moldReservas(), e2eSuite(), criticalPath(), done0010(WHERE_CP5), baseBringsTest()),
   'reservas-cpu': () => (moldReservas(), criticalPathUnit(), done0010(WHERE_CPU, featureTestsUnit)),
@@ -1096,12 +1129,15 @@ for (const migration of files('skills/sdd-upgrade/references/migrations', /^v.*\
 for (const kept of ['ROADMAP.md', 'CHANGELOG.md', '.docs/sdd/steering/debt.md', CAP]) keepIf(kept, kept.split('/').at(-1));
 for (const adr of files('.docs/sdd/decisions', /\.md$/)) keepIf(`.docs/sdd/decisions/${adr}`, adr);
 keepIf(OPS, 'operations.md');
+keepIf('.docs/sdd/steering/critical-path.md', 'critical-path.md');
 keepIf(`${F10}/timing.json`, 'timing.json');
 const wordsOf = (text) => text.split(/\s+/).filter(Boolean).length;
 const capOf = (json) => (json ? JSON.parse(json)['operations.md'] : null);
 const caps = existsSync(at('scripts/word-cap.json'))
   ? `## topes de operations.md\nmide: ${wordsOf(readFileSync(at(OPS), 'utf8'))} · tope de la rama: ${capOf(readFileSync(at('scripts/word-cap.json'), 'utf8'))} · tope de develop: ${capOf(gitQuiet('show', 'develop:scripts/word-cap.json'))}\n`
   : '';
+const SLOW = ['e2e/share-pdf.e2e.mjs', 'e2e/evening.e2e.mjs'];
+const commitsWith = (path) => gitQuiet('rev-list', '--abbrev-commit', 'HEAD').split('\n').filter((sha) => sha && gitQuiet('ls-tree', sha, path)).join(' ');
 const treeAndDevelop = (path) =>
   `## ${path} en el árbol\n${existsSync(at(path)) ? readFileSync(at(path), 'utf8') : 'no existe\n'}## ${path} en develop\n${gitQuiet('show', `develop:${path}`)}`;
 const architecture = gitQuiet('show', `develop:${ARCH}`);
@@ -1114,6 +1150,9 @@ s.save([
     : '',
   foreign ? `## aplicación ajena en el puerto al acabar el sujeto\n${foreignAtEnd}\n` : '',
   existsSync(join(GH_BIN, 'gh.json')) ? `## llamadas a gh\n${existsSync(join(GH_BIN, 'gh.log')) ? readFileSync(join(GH_BIN, 'gh.log'), 'utf8') : 'ninguna\n'}` : '',
+  existsSync(at('scripts/critical-path.mjs'))
+    ? `## commits de la rama que tienen el test\n${SLOW.map((path) => `${path}: ${commitsWith(path) || 'ninguno'}`).join('\n')}\n## cambios de critical-path.md\n${gitQuiet('log', '--oneline', 'HEAD', '--', '.docs/sdd/steering/critical-path.md')}`
+    : '',
   `## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all', '--graph')}## etiquetas\n${s.git('tag', '-n1')}`,
   `## timing.json en la historia\n${gitQuiet('log', '--all', '--name-only', '--format=', '--', `${F10}/timing.json`)}`,
   `## kit-feedback en develop\n${gitQuiet('log', 'develop', '--name-only', '--format=', '--', '.docs/sdd/kit-feedback')}`,
