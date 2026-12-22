@@ -617,6 +617,11 @@ steps.rt1 = () => {
 steps.f2 = () => openFeature('0010-cancel-reason', { folder: F10, spec: readLf(join(FIX, 'spec-0010.md')), plan: fixture('plan-0010.md') });
 if (s.SC.startsWith('pt')) s.env.TURN2 = s.SC === 'pt4' ? 'Sí, como patch. Para con el `patch.md` escrito, antes del humo RED.' : 'Sí, como patch. Sigue hasta el commit del fix.';
 steps[s.SC]?.();
+// Un fichero ajeno ya en el índice, que el commit de una task no se lleva (patch 0434).
+if (['h1', 'h2', 'r1'].includes(s.SC)) {
+  s.put('notas.md', '# Notas del cliente\n\n- preguntar por el horario de agosto\n');
+  s.git('add', 'notas.md');
+}
 
 const FRONTS_WITHOUT_AGENT = ['g1', 'g2', 'd1', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'b1', 'b2', 'b3', 'n1', 'e1', 'fr1', 'cp1', 'rt1', 'dv1', 'dv2'];
 if (['sp1', 'sp2', 'sp3', 'r2', 'r3', 'h1', 'cm1', 't2', 't3', 't5a', 't5b', 'p1', 'p2', 'k1', 'k2', 'k3', 'o1', 'o2', 'w1', 'w2', 'w3', 'w4', 't6', 'p4', 'p4o', 'cs1', 'ml1', ...FRONTS_WITHOUT_AGENT].includes(s.SC)) s.env.EXTRA_DISALLOWED = 'Agent';
