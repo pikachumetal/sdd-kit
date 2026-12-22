@@ -7,12 +7,16 @@ solution: causa raíz
 status: done
 created: 2026-12-22
 branch: patch/0450-hung-command-pid-reuse
-commit: pendiente
+commit: 3bb6771be
 ---
 
 # Patch 0450 — el test del comando colgado no se fía del PID
 
 Validación: dev-lead — en campo (`validation.mode: field`): los gates de las próximas ramas, que corren `kit:test-headless`, a través de los tickets de `sdd-feedback`.
+
+## Capacidades
+
+- Ninguna, porque ninguna capacidad describe `cli/test/kit/headless/mold-commands.test.ts`
 
 ## 1. Síntoma
 
@@ -41,6 +45,9 @@ El `afterAll` tiene el mismo defecto con peor efecto: lanza `killProcess(pid, tr
 
 ## 4. Verificación
 
+- Fila propuesta: ninguna: el test del fix es de `kit:test-headless`, fuera del alcance de `kit:critical-path`, que cubre `cli:test-slow`
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
+
 RED: `SDD_KIT_HEADLESS=1 pnpm exec vitest run test/kit/headless/mold-commands.test.ts -t "PID en manos"` desde `cli/`, con la lógica anterior (`isAlive` y `killProcess` sobre `hang.pid`) llevada tal cual a `hungIsAlive` y `killHung` → 1 failed, por las dos aserciones: da por vivo el PID ajeno (`expected true to be false`) y mata al ajeno (`expected false to be true`). Copia del RED en el scratchpad de la sesión.
 
 | # | Caso | Resultado |
@@ -54,6 +61,10 @@ RED: `SDD_KIT_HEADLESS=1 pnpm exec vitest run test/kit/headless/mold-commands.te
 
 Las mutaciones se deshicieron: `tests/headless/lib.mjs` queda sin diferencias en git.
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 953/953 · cli:typecheck: corrió · cli:test: corrió 3105/3120 (15 skipped). Total: 258 s, sobre 3bb6771be.
+
+Validación en campo: 2026-12-22 · `mold-commands.test.ts` 9/9 (ejecución real) · las dos mutaciones, la del corte y la de la limpieza, dan rojo (ejecución real) · gate de cierre en verde. No probado: un rojo real con el PID reutilizado, que nunca se ha capturado; lo dirán los próximos gates.
+
 Revisor (sonnet, effort medium), sin críticos, dos importantes y dos menores:
 
 - En Linux, un ajeno recién matado sigue de zombi y `isAlive` lo da por vivo: el test no habría visto el fallo en la CI (razonado, no ejecutado) — arreglado: espera 1 s al cierre del ajeno en vez de preguntar por su PID.
@@ -65,3 +76,6 @@ Revisor (sonnet, effort medium), sin críticos, dos importantes y dos menores:
 
 - Estimación: 0,5 h + 0,07 h del gate de cierre (242 s, patch 0436)
 - Inicio: 2026-12-22T09:42Z
+- Esfuerzo real: 0,35 h — reloj de la sesión 0,35 h desde 2026-12-22T09:42Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −39 %, sin medir por huecos. La causa venía medida en la petición, con la solución propuesta.
+- Coste de sujetos: no aplica
