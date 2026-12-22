@@ -15,7 +15,7 @@ commit: <hash>        # hash del commit del fix; se escribe en el commit de cier
 
 > Registro lightweight de un cambio pequeño con la solución ya fijada: un fallo determinista
 > (la causa raíz), un ajuste o una retirada solo de presentación (la petición) o una petición
-> cerrada (el ticket o el dev-lead). NO es una spec: no pasa por spec → plan → tasks → walkthrough.
+> cerrada (el ticket o el dev-lead).
 > Si el fix toca una feature con walkthrough propio aún abierto, NO crear este doc:
 > añadir un apéndice fechado "Post-release fixes" en ese walkthrough.
 > Borra los bloques de ayuda (`>`) al redactar.
@@ -37,8 +37,7 @@ Lo observado/reportado, literal. Error o traza recortada a lo relevante.
 ## 2. Causa raíz (o intención, en un ajuste visual; o solución fijada, en una petición cerrada)
 
 > Resultado de `sdd-debugging` (Fase 1). El **por qué** con su evidencia
-> en el código, no solo el dónde. La hipótesis de quien reporta no es la causa hasta que la
-> confirma la investigación.
+> en el código, no solo el dónde.
 > En un ajuste solo de presentación no hay causa: la intención en una frase, sacada de la
 > petición.
 > En una petición cerrada tampoco: la solución fijada, con la frase literal del ticket o del

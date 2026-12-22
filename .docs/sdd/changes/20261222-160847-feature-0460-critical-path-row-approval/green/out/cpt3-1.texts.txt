@@ -1,0 +1,77 @@
+--- [8]
+### Strengths
+- The change is small and focused: one component, one route and one test file.
+- `Status` (`InvoiceList.tsx:5`) replaces the repeated `(typeof STATUSES)[number]` expression.
+- `choose` sets the local state before saving, so the list responds at once.
+- The UI text stays in Castilian, the component is still a function with hooks, and the diff adds no comments.
+- The first E2E test goes through the real flow: choose a state, leave the screen, come back.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **The remembered filter is shared by everyone** (`server/api.js:18-20`)
+   - `prefs` is keyed only by the preference name. `user` is computed just above and ignored, although `clipboard` is keyed by it.
+   - With five people in the office, one person's choice changes what the others see on opening Facturas. Invoices can look as if they are missing.
+   - Key the preference by user. The browser `fetch` calls send no `x-user`, so first confirm how the user reaches the API; keying alone would otherwise put everyone under `anon`.
+
+2. **A late load overwrites the user's choice** (`InvoiceList.tsx:9-11`)
+   - If the user picks a state before the GET answers, the old saved value then replaces it. The server now holds the new value while the screen shows the old one.
+   - `clipboard.ts` notes that the server can take 1–3 s under load, so this window is real.
+   - The list also shows «todas» first and then jumps to the saved filter.
+   - Ignore the loaded value once the user has chosen, or hold the control until the load finishes.
+   - Returning quickly to the screen can also run the GET before the PUT has landed, which brings back the previous filter.
+
+3. **Neither request handles errors** (`InvoiceList.tsx:10`, `:14`)
+   - A network failure or a non-JSON response becomes an unhandled rejection. A failed save is silent, and `saved.value` is applied without checking that it is a known state.
+   - The existing `InvoiceList.test.tsx` now triggers a `fetch` with a relative URL and no stub. From reading the code, I expect Node to reject it and Vitest to report an unhandled error. I did not run it, so check `npm test`.
+   - Add `catch`, check `res.ok`, accept only values in `STATUSES`, and stub `fetch` in the component test.
+
+4. **The saved filter leaks between E2E tests** (`e2e/0024-remember-filter.spec.ts:6`)
+   - The test leaves `cobrada` saved on the server and never restores it.
+   - `0018-invoice-status.spec.ts` clicks `F-014`, shown there as not yet collected. With `cobrada` saved, that row is hidden.
+   - With 3 workers, or a second run against the same API, 0018 can fail depending on order. `operations.md` («Datos») says tests must not depend on each other's state.
+   - Reset the preference in the test setup, for every test that opens `/facturas`, or isolate it by user.
+
+5. **The E2E test waits on internal state between two user actions** (`e2e/0024-remember-filter.spec.ts:7`, `e2e/helpers.ts:23`)
+   - `expect.poll(savedStatus)` polls the API between choosing the filter and navigating, with no comment giving a reason.
+   - A real user does not wait, so the wait hides the PUT/GET race in issue 2.
+   - Remove the poll and fix the race in the app.
+
+6. **Timeouts were raised without a written reason** (`playwright.config.ts:7-8`)
+   - The test timeout is now 90 s and the `expect` timeout 20 s. `operations.md` declares «Timeouts: por defecto».
+   - This applies to the whole suite, so slowness and hangs take much longer to show. Remove both lines, or record the reason in `operations.md`.
+
+7. **`critical-path.md` was edited by the branch** (`.docs/sdd/steering/critical-path.md:7`)
+   - Only the close changes this list. Revert the row and propose it at close.
+
+8. **New behavior is tested at the wrong level** (`e2e/0024-remember-filter.spec.ts:13-16`, `src/invoices/InvoiceList.test.tsx`)
+   - «el desplegable de estado tiene cuatro opciones» is visible at component level, in `InvoiceList.test.tsx`. Move it there.
+   - That file also has no test for restoring, saving, a failed load or a late load. All can be covered there with a stubbed `fetch`, including remembering after a remount.
+   - The first E2E test adds only the real server round trip and the navigation on top of that.
+
+#### Minor (Nice to Have)
+- **`InvoiceList.tsx:7-29`:** possible long function (Clean Code, «under 20 lines»), mixing persistence with rendering. A `useRememberedStatus()` hook would hold the URL, loading, saving and the fixes for issues 2 and 3.
+
+### Recommendations
+- Run `npm test` and the whole E2E suite, then repeat the E2E run without restarting the API to expose issue 4.
+- `package.json` lists no `jsdom`, and I found no Vite or Vitest config. Check that the component tests run in this checkout.
+- `operations.md` names `scripts/critical-path.mjs`, which is not tracked here. The critical-path and feature-test commands cannot run without it.
+
+### Declined to judge
+- **Preference lost on API restart:** it is held in a `Map`, like cells and clipboard. `architecture.md` says SQLite, but that gap predates the branch.
+- **No Vite proxy for `/api`:** no config is tracked and the existing `fetch` calls rely on the same thing, so it predates the branch. If there is no proxy at all, the feature does not work in the running app.
+- **Invalid JSON in a PUT body can crash the API:** this comes from the existing `read()` helper; the new route only reuses it.
+- **No authentication on the API:** it predates the branch.
+- **«Hojas» and «Facturas» navigation links:** the app shell and router are not in the repository, so I could not check them.
+- **`0024-` prefix in the test filename:** it is a naming convention, not a comment citing a document.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The feature is small and readable, but the filter is shared between users, a late load can undo the user's choice, and the new test leaves state that can break another E2E test. The timeout, critical-path and test-level issues also need fixing before merge.
+

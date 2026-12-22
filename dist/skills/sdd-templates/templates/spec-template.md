@@ -41,7 +41,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 > **`§Frontend`**: si la feature cambia lo que se ve y `operations.md` no tiene `§Frontend` —o le falta el Acceso y la app pide login—, este bloque lleva la propuesta de `§Frontend` con sus campos rellenos: impeccable como detector, Playwright y el acceso visible en el código (`frontend-verification.md` de `sdd-implement`); con la spec aprobada, se escribe en `operations.md`. Con `Detector: ninguno` ya escrito, no se vuelve a proponer.
 >
-> Una línea por decisión tomada sin el usuario: es lo único que el dev-lead necesita leer para aprobar. **Exhaustiva**: cada valor de la spec sale de la entrevista, del roadmap o de ti, y los tuyos están todos aquí —un texto de respuesta o de aviso, un tope, un orden, un nombre de comando que nadie dijo—, aunque también aparezcan en un THEN. Un texto va con su literal: «importe no válido: usa dos decimales», no «avisa del formato». El **bloque que abre** este apartado es la propuesta de review: nivel, señales contadas, qué comprobaría cada lente en esta spec y la opción mínima con lo que deja sin cubrir (modos full y lite; forma exacta en `sdd-spec-review`). Si hubo review, sus hallazgos van a `review.md` y aquí, solo `Review: <n> hallazgos, <m> aceptados → review.md` y cada Crítico rechazado con su motivo.
+> Una línea por decisión tomada sin el usuario. **Exhaustiva**: cada valor de la spec sale de la entrevista, del roadmap o de ti, y los tuyos están todos aquí —un texto de respuesta o de aviso, un tope, un orden, un nombre de comando que nadie dijo—, aunque también aparezcan en un THEN. Un texto va con su literal: «importe no válido: usa dos decimales», no «avisa del formato». El **bloque que abre** este apartado es la propuesta de review: nivel, señales contadas, qué comprobaría cada lente en esta spec y la opción mínima con lo que deja sin cubrir (modos full y lite; forma exacta en `sdd-spec-review`). Si hubo review, sus hallazgos van a `review.md` y aquí, solo `Review: <n> hallazgos, <m> aceptados → review.md` y cada Crítico rechazado con su motivo.
 
 1. <decisión> — <por qué>
 - Política de modelos (solo en `delegate`): <revisores de la spec con modelo, o ninguno> · <ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan> · <otros despachos en paralelo: sujetos, por tandas> · en paralelo hasta `control.maxParallelAgents` — al aprobar la spec, esta línea es la confirmación de paralelizar que pidan las instrucciones del usuario; lo que no nombra se confirma aparte
@@ -89,7 +89,7 @@ Validación: <dev-lead | agente> — <porqué>
 > - **Origen** y **Destino**: rutas desde la raíz del repo, entre backticks.
 > - **Destino**, una de cuatro formas: `` literal en `<ruta>` `` (una regla que cambia de fichero va literal, con su contraejemplo; reescribirla es otra regla) · `` sustituida por <pieza> — RED y GREEN `<ruta>` `` · `` sale — A/B `<ruta>` `` · `` descartada — <motivo> ``, solo con Procedencia `sin medir`.
 >
-> Un hallazgo `Crítico · Art. IX` de la review se resuelve añadiendo su fila: nunca se rechaza. En el repo del kit la comprueba `cli/test/kit/measured-rules.test.ts`: mientras la regla siga en su Origen, pasa; cuando sale, tiene que estar literal en su Destino o tener su evidencia.
+> Un hallazgo `Crítico · Art. IX` de la review se resuelve añadiendo su fila: nunca se rechaza. En el repo del kit la comprueba `cli/test/kit/measured-rules.test.ts`.
 
 | Regla | Procedencia | Origen | Destino |
 | --- | --- | --- | --- |

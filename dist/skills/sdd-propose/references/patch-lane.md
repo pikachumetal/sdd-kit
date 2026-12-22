@@ -39,5 +39,4 @@ If `.docs/sdd/steering/estimation.md` exists, estimate the patch in hours when y
 
 | Rationalization | Reality |
 | --- | --- |
-| "It's simple / the client expects it today" | What's really small has its lanes: patch or config. |
 | "I've been asked for a patch and it's small" | Size and the word don't fix the solution. If you decide the text, the place or the rule, it's a feature. |

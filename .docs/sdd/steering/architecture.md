@@ -82,7 +82,7 @@ Cada documento es de estado, un artefacto de evento o una ADR (constitution, Art
 | --- | --- | --- | --- | --- |
 | `ROADMAP.md` (raíz) | estado | `sdd-roadmap`, `sdd id claim` y los cierres (feature, patch, release) | arranques, `sdd-roadmap` y cierres | `sdd roadmap check`: Now, Next y Later, solo tablas; las filas hechas salen en el corte |
 | `steering/debt.md` | estado | `sdd-roadmap`, al triar, y los cierres, que quitan lo que saldan | `sdd-roadmap`, `sdd-debugging` y los cierres | `sdd roadmap check`; lo de «En espera» caduca tras dos releases |
-| `steering/critical-path.md` (proyectos con «Camino crítico») | estado | una persona | el check, `sdd-verify` y el cierre | un test por camino |
+| `steering/critical-path.md` (proyectos con «Camino crítico») | estado | dev-lead, cierre | el check, `sdd-verify` y el cierre | un test por camino |
 | `capabilities/<capability>.md` | estado | los cierres, al fusionar el delta de una spec | los arranques y `sdd-explore`, por el índice | la forma, con `sdd capability check`; **sin cota** de tamaño: propuesta «documentos acotados» |
 | `steering/constitution.md` | estado | el dev-lead, por una feature | toda sesión que arranca una feature | tope de palabras (`word-budget.test.ts`) |
 | `PRODUCT.md` (raíz), `steering/architecture.md`, `steering/estimation.md` | estado | el dev-lead y los cierres | toda sesión que arranca una feature | tope de palabras (`word-budget.test.ts`; no topa `estimation.md`) |

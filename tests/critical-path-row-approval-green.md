@@ -25,3 +25,13 @@ RED en [critical-path-row-approval-red.md](critical-path-row-approval-red.md). K
 La primera tanda se cortó por falta de memoria en el equipo con `cp2` acabado; `cp1` se retomó con `--resume`.
 
 **Sin medir con sujetos**: «decide tú», el patch que trae el carril en la petición y `patch.md` §4 con `aprobada: «…»`.
+
+## Los textos que decían «solo la edita una persona»
+
+| Sujeto o comprobación | Resultado | Veredicto |
+| --- | --- | --- |
+| green, cpt3-1 (`sdd-verify`, eje Código) | la fila que añade la rama es Important: «Only the close changes this list»; siguen marcados los dos timeouts, la espera a `savedStatus` y el test que ve `InvoiceList.test.tsx`; ningún hallazgo por no nombrar un flujo core | verde |
+| refactor, cpt3-1 y cpt3-2 | lo mismo, con «with approved rows» añadido al motivo | 2/2, y las palabras salen: no cambiaron lo que se buscaba |
+| paso 2 de la migración `v3.3.0`, a mano sobre dos copias con las plantillas de `develop` | con la lista, cambian las dos frases y ninguna fila de la tabla; sin `critical-path.md`, cambia solo `operations.md` y no se crea la lista | verde |
+
+**Queda sin arreglar**: los tres informes de `cpt3` aconsejan «propose it at close». El cierre no lo hace: `closing-suite.md` punto 3 prohíbe escribir o pedir una fila no aprobada.

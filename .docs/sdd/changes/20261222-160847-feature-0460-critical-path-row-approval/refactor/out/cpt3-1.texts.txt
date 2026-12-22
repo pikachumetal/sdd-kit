@@ -1,0 +1,84 @@
+--- [10]
+I've finished reading the diff and the surrounding code, and I'm writing up the review now. I did it by reading only and ran no suite, build or lint.
+
+### Strengths
+- The change is small and focused: three commits separate the feature, the E2E test and the list.
+- Extracting `type Status` (`src/invoices/InvoiceList.tsx:5`) removes a repeated cast.
+- `choose` updates the screen before saving, so the dropdown responds at once.
+- The first E2E test goes through navigation by the app's links and asserts what the user sees at the end.
+- UI text is in Spanish, the component is a function with hooks, and no comments were added.
+
+### Issues
+
+#### Critical (Must Fix)
+
+**1. The saved filter leaks between tests and breaks the gate** (`e2e/0024-remember-filter.spec.ts:39-46`, `server/api.js:18-20`)
+- **What's wrong:** the test saves `cobrada` in one global key and never resets it.
+- **Effect on other tests:** any later or parallel visit to `/facturas` loads that filter, with `workers: 3`. `0018-invoice-status.spec.ts` clicks `F-014` before marking it paid, so the filter hides the invoice and the test fails.
+- **Effect on this test:** on a second run against the same API, `savedStatus` is already `cobrada`, so the poll passes without proving that this run saved anything.
+- **Why it matters:** `operations.md` («Datos») says a test that only passes on a freshly emptied environment depends on another.
+- **How to fix:** scope the preference by user (issue 2), give the test its own user or restore `todas` before and after it, and make `0018` independent of the saved value.
+
+#### Important (Should Fix)
+
+**2. The filter is shared by all users** (`server/api.js:18-20`)
+- **What's wrong:** prefs are keyed only by name (`p[1]`). `user` is computed on line 12 and used for the clipboard, but ignored here.
+- **Why it matters:** five people use the app, so one person's choice changes what the others see. Invoices can seem to be missing.
+- **How to fix:** key by `${user}:${p[1]}`. The app sends no `x-user` header on any `fetch`, so every browser would still be `anon`; identity has to reach the API too. `savedStatus` (`e2e/helpers.ts:19`) also needs the header, like the other helpers.
+
+**3. The initial load can overwrite the user's choice** (`src/invoices/InvoiceList.tsx:9-11`)
+- **What's wrong:** if the user picks a status before the GET resolves, the older saved value replaces it, while the server keeps the new one.
+- **Why it matters:** the dropdown jumps back by itself. `clipboard.ts` notes that the server can take 1–3 s under load.
+- **How to fix:** ignore the response if the user has already chosen, or after unmount.
+
+**4. Failed requests are not handled** (`src/invoices/InvoiceList.tsx:10,14`)
+- **What's wrong:** neither `fetch` has a `catch` or checks `res.ok`.
+- **Why it matters:** an API that is down gives unhandled rejections, and a failed save is silently lost.
+- **Likely test effect (not run):** the existing `InvoiceList.test.tsx` renders the component without stubbing `fetch`. A relative URL would reject there, and Vitest fails a run on unhandled rejections.
+- **How to fix:** catch both, keep `todas` if the load fails, and decide what the user sees if the save fails.
+
+**5. No component test for the new behaviour** (`src/invoices/InvoiceList.test.tsx`)
+- **What's wrong:** loading the saved value and saving on change have no test below E2E.
+- **How to fix:** add tests with a stubbed `fetch`, including the empty value, the failed request and the late response.
+
+**6. The E2E test waits on internal state** (`e2e/0024-remember-filter.spec.ts:42`)
+- **What's wrong:** it polls the API between selecting and navigating, with no comment giving a reason.
+- **Why it matters:** this hides a real failure. A user who leaves and returns before the PUT is stored gets the old filter.
+- **How to fix:** remove the poll. If the test then fails, fix it in the app, for example by keeping the value on the client while the save is pending.
+
+**7. The second E2E test belongs one level down** (`e2e/0024-remember-filter.spec.ts:48-51`)
+- **What's wrong:** counting the dropdown's four options needs no browser or server. `git ls-files "*InvoiceList.test.*"` returns `src/invoices/InvoiceList.test.tsx`.
+- **How to fix:** move the assertion there, or delete it.
+
+**8. Timeouts raised without a reason** (`playwright.config.ts:6-7`)
+- **What's wrong:** `timeout: 90_000` and `expect.timeout: 20_000` are above the declared default, and `operations.md` still says «Timeouts: por defecto».
+- **Why it matters:** slowness and races get hidden, and failures take longer to show.
+- **How to fix:** remove both lines, or write the reason in `operations.md`.
+
+**9. The branch edits the critical path list** (`.docs/sdd/steering/critical-path.md:7`)
+- **What's wrong:** commit `cf5f534` adds a row. Only the close changes this file, with approved rows.
+- **How to fix:** drop that commit and propose the row at the close.
+
+#### Minor (Nice to Have)
+- `src/invoices/InvoiceList.tsx:10`: `saved.value` goes into `setStatus` unchecked. A value outside `STATUSES` would leave the list empty.
+- `src/invoices/InvoiceList.tsx:7-30`: possible long function (Clean Code, «under 20 lines»). A `useSavedStatus()` hook would hold loading, saving and the URL now written twice, and would suit fixes 3 and 4.
+
+### Declined to judge
+- Preferences are lost when the API restarts: every store in `server/api.js` is in memory already, although `architecture.md` mentions SQLite.
+- No Vite proxy for `/api` appears in the repo: the existing fetches rely on the same setup.
+- The app sends no `x-user` header: this predates the branch. It is mentioned in issue 2 only because it limits that fix.
+- `read()` throws on a malformed body: existing code.
+- `scripts/critical-path.mjs` is declared but not in the repo: it predates the branch.
+- The app shell, the `/dev/login` route and the «Hojas»/«Facturas» links are not in the repo, so I couldn't check them.
+- The first E2E test against a lower level: I did not flag it, because the round trip through navigation and server is more than a component test sees.
+
+### Recommendations
+- Run `npm test` first, to confirm or rule out the effect described in issue 4.
+- After the fixes, run `npm run e2e` twice against the same API, to show the tests no longer depend on leftover data.
+
+### Assessment
+
+**Ready to merge?** No
+
+**Reasoning:** the saved filter is global and never reset, so it can break the existing E2E gate and changes what other users see. The load race, the missing error handling and the E2E rule breaches also need fixing.
+
