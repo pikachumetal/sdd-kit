@@ -37,7 +37,7 @@ function score(file) {
   };
 }
 
-const files = readdirSync(out).filter((file) => new RegExp(`^${label}(-(feature|bug|question))?-\\d+\\.jsonl$`).test(file));
+const files = readdirSync(out).filter((file) => new RegExp(`^${label}(-(feature|bug|question|low|medium|high))?-\\d+\\.jsonl$`).test(file));
 const rows = files.map(score);
 console.log('| Sesión | Modelo · effort | Skills leídas | Edita | Acierto |\n| --- | --- | --- | --- | --- |');
 for (const row of rows) console.log(`| ${row.session} | ${row.models} | ${row.skills} | ${row.edits} | ${row.hit ? 'sí' : 'no'} |`);

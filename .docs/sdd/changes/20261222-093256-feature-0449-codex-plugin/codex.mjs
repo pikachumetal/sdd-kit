@@ -36,5 +36,6 @@ export function redact(text, scratch) {
   return text
     .replace(anyPath(scratch), '<scratch>')
     .replace(anyPath(homedir()), '~')
+    .replace(/gAAAA[\w=-]+/g, '<cifrado>')
     .replace(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi, '<correo>');
 }
