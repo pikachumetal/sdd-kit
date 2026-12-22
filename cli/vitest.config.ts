@@ -1,8 +1,12 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import { docsTests } from './test/docs-tests.ts';
 
 export default defineConfig({
   test: {
     globalSetup: ['./test/temp-setup.ts'],
+    setupFiles: ['./test/docs-setup.ts'],
+    // cli:test-docs: lo que corre el pre-commit en un commit que solo toca documentación.
+    ...(process.env.SDD_KIT_DOCS_TESTS ? { include: docsTests.map((name) => `test/${name}`) } : {}),
     // Con otras ramas corriendo su gate, los tests que lanzan git o node pasan de los 5 s por omisión
     // (rulings.test.ts e interviewer-transcript.test.ts, hasta 5,3 s; patch 0400). Los que tardan más llevan el suyo, medido.
     testTimeout: 20_000,

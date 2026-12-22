@@ -173,7 +173,7 @@ Las herramientas del repo las fija `.prototools` (Node 26, pnpm y moon): `proto 
 moon run cli:typecheck cli:test kit:roadmap
 ```
 
-El hook de pre-commit ejecuta ese conjunto rápido y bloquea el commit si falla. `cli:test-slow` y `kit:test-headless` añaden los lentos. Se activa una vez por clon:
+El hook de pre-commit ejecuta ese conjunto rápido y bloquea el commit si falla; si el commit solo toca documentación, corre `cli:test-docs` en lugar de las dos tareas de la CLI. `cli:test-slow` y `kit:test-headless` añaden los lentos. Se activa una vez por clon:
 
 ```bash
 git config core.hooksPath .githooks
