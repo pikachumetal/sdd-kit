@@ -14,4 +14,4 @@ created: 2026-12-23
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | El precio de un modelo sin fila sale de su familia, con aviso | pending | — | |
+| 1 | El precio de un modelo sin fila sale de su familia, con aviso | done | — | |
