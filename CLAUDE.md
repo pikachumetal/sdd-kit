@@ -4,7 +4,7 @@ Arranca las sesiones de este repo con `node start-kit-session.mjs` (acepta argum
 
 Una vez por clon, activa los hooks de git: `git config core.hooksPath .githooks`. Es configuración local y no viaja con el pull; sin ella el pre-commit no corre y un commit creado no prueba nada (ticket del patch 0167 §1). Antes de decir «pre-commit en verde», comprueba que `git config core.hooksPath` devuelve `.githooks`. Una vez por máquina, `setx SDD_UPSTREAM_DIR <carpeta de los clones de las fuentes>`: sin ella, el pre-commit para todo commit que toca `skills/`, `includes/` o `upstream.json`, porque `kit:copies` compara cada copia con su original (feature 0311).
 
-Repo del kit SDD del equipo (plugin de Claude Code y de Antigravity). Antes de trabajar en cualquier tarea, lee los documentos de anclaje que apliquen — este fichero solo es el índice.
+Repo del kit SDD del equipo (plugin de Claude Code, Antigravity y Codex). Antes de trabajar en cualquier tarea, lee los documentos de anclaje que apliquen — este fichero solo es el índice.
 
 ## Dónde está cada cosa
 
@@ -12,7 +12,7 @@ Repo del kit SDD del equipo (plugin de Claude Code y de Antigravity). Antes de t
 - `.docs/sdd/steering/constitution.md` — las reglas del kit: preámbulo de cinco principios y once artículos, cada uno con su porqué en una frase y el enlace a su ADR.
 - `.docs/sdd/decisions/` — ADR: el porqué y la historia de cada regla, una por fichero (`NNNN-<slug>.md`), inmutables; se sustituyen con otra ADR.
 - `.docs/sdd/steering/operations.md` — comandos, testing, cómo se testean las skills y el entorno del equipo.
-- `.docs/sdd/steering/architecture.md` — estructura del repo, anatomía de una skill y de su evidencia de test, la tabla de los documentos de `.docs/sdd/`, el build, la distribución (plugin de Claude Code y de Antigravity) y las fuentes que se vigilan.
+- `.docs/sdd/steering/architecture.md` — estructura del repo, anatomía de una skill y de su evidencia de test, la tabla de los documentos de `.docs/sdd/`, el build, la distribución (plugin de Claude Code, Antigravity y Codex) y las fuentes que se vigilan.
 - `ROADMAP.md` — Now, Next y Later, con la forma de `now-next-later-template.md`; `.docs/sdd/steering/debt.md`, la deuda técnica por triar, en espera y lista. Solo tablas; los comprueba `sdd roadmap check` en el pre-commit.
 - `CHANGELOG.md` — historial de releases (Keep a Changelog, SemVer).
 - `.docs/sdd/steering/estimation.md` y `.docs/sdd/steering/estimation-log.md` — método de estimación y registro estimado-vs-real.

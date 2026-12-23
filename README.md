@@ -1,6 +1,6 @@
 # sdd-kit
 
-29 skills para Claude Code que convierten «hazme esta feature» en un flujo con spec, plan, tests en rojo antes del código y un cierre que deja la documentación al día.
+29 skills para Claude Code, Antigravity y Codex que convierten «hazme esta feature» en un flujo con spec, plan, tests en rojo antes del código y un cierre que deja la documentación al día.
 
 La idea es sencilla: **el resultado debería depender del proceso, no de con qué pie se levantó el agente esa mañana**. Dos sesiones con la misma tarea deberían producir los mismos artefactos, pasar por los mismos gates y dejar el mismo rastro.
 
@@ -48,7 +48,7 @@ Una pregunta no es trabajo. `sdd-explore` lee la documentación de anclaje y res
 
 ## Instalación
 
-El kit se distribuye como plugin de Claude Code y de [Antigravity](#en-antigravity), y necesita [Node](https://nodejs.org) 22.18.0 o posterior en el `PATH` (ver [Dependencias](#dependencias)). En Claude Code:
+El kit se distribuye como plugin de Claude Code, de [Antigravity](#en-antigravity) y de [Codex](#en-codex), y necesita [Node](https://nodejs.org) 22.18.0 o posterior en el `PATH` (ver [Dependencias](#dependencias)). En Claude Code:
 
 ```text
 /plugin marketplace add pikachumetal/sdd-kit
@@ -96,7 +96,27 @@ Instala las mismas skills y un hook que, solo en proyectos con `.docs/sdd/`, da 
 - **Un aviso esperado**: `agy plugin validate` dice que `hooks/hooks.json` no se carga. Es el hook de Claude Code.
 - **Subagentes**: se instalan los tres `effort-*`, pero `agy` no documenta un effort por agente y su despacho está sin probar.
 
-La instalación y el hook están probados en Windows; en macOS y Linux, todavía no. El resto de esta sección es de Claude Code.
+La instalación y el hook están probados en Windows; en macOS y Linux, todavía no.
+
+### En Codex
+
+```text
+codex plugin marketplace add pikachumetal/sdd-kit
+codex plugin add sdd-kit@sdd-kit
+```
+
+Después abre `codex` en la raíz del proyecto, ejecuta `/hooks` y aprueba el hook del kit. Sin aprobarlo no corre, y el agente no sabe por qué skill entra cada petición. El hook, solo en proyectos con `.docs/sdd/`, da al agente el contexto de arranque, la ruta de la CLI del kit y los avisos de versión y de migraciones, que también ves tú. Desde una subcarpeta del proyecto no hay contexto.
+
+- **Actualizar**: `codex plugin marketplace upgrade sdd-kit`, y abre una sesión nueva. Si Codex te pide revisar el hook otra vez, apruébalo con `/hooks`.
+- **Quitar**: `codex plugin remove sdd-kit@sdd-kit`.
+- **Si fallan todas las órdenes en Windows** con `CreateProcessAsUserW failed: 5`: el sandbox de Codex no arranca el `pwsh` de la Microsoft Store. Las pruebas del kit usan Windows PowerShell y `windows.sandbox = "unelevated"` en el `config.toml` de Codex.
+- **Si `codex plugin add` falla en Windows** con `Access is denied (os error 5)`: repite la orden. En las pruebas pasó 1 vez de 10.
+- **Lo que no llega a Codex**: el hook de cierre, que borra temporales, y el que vigila los rulings.
+- **Subagentes**: los despachos del kit nombran modelos y tipos de agente de Claude Code, y Codex los rechaza.
+
+La instalación y el hook están probados con la CLI de Codex 0.180.0 en Windows y Linux; en macOS y en la app de escritorio, todavía no. La extensión del IDE [no admite plugins](https://learn.chatgpt.com/docs/plugins).
+
+El apartado siguiente describe el hook de Claude Code.
 
 ### Enrutado automático
 
