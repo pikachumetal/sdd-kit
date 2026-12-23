@@ -133,8 +133,8 @@ describe('sdd hook session-start --harness codex', () => {
     expect(repairGitBashTmp).not.toHaveBeenCalled();
   });
 
-  it('keeps the whole context under the Codex limit', () => {
-    const output = codexSessionStartOutput(projectAt('99.0.0'), dist, '20.11.0');
+  it.each(['99.0.0', '3.0.0', '2.0.0'])('keeps the whole context under the Codex limit with the project at %s', (version) => {
+    const output = codexSessionStartOutput(projectAt(version), dist, '20.11.0');
     expect(context(output).length).toBeLessThan(CODEX_CONTEXT_CHARS);
   });
 

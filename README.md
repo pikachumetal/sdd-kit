@@ -105,11 +105,11 @@ codex plugin marketplace add pikachumetal/sdd-kit
 codex plugin add sdd-kit@sdd-kit
 ```
 
-Después abre `codex` en la raíz del proyecto, ejecuta `/hooks` y aprueba el hook del kit. Sin aprobarlo no corre, y el agente no sabe por qué skill entra cada petición. El hook, solo en proyectos con `.docs/sdd/`, da al agente el contexto de arranque, la ruta de la CLI del kit y los avisos de versión y de migraciones, que también ves tú. Desde una subcarpeta del proyecto no hay contexto.
+Después abre `codex` en la raíz del proyecto. Codex avisa de que hay un hook sin revisar: elige «Review hooks», entra en `SessionStart` con Enter, comprueba que es el de `sdd-kit` y apruébalo ahí con `t`. En la lista de eventos, `t` aprueba todos los pendientes, también los de otros plugins. Luego lo tienes en `/hooks`. Sin aprobarlo no corre, y el agente no sabe por qué skill entra cada petición. El hook, solo en proyectos con `.docs/sdd/`, da al agente el contexto de arranque, la ruta de la CLI del kit y los avisos de versión y de migraciones, que también ves tú. Desde una subcarpeta del proyecto no hay contexto.
 
-- **Actualizar**: `codex plugin marketplace upgrade sdd-kit`, y abre una sesión nueva. Si Codex te pide revisar el hook otra vez, apruébalo con `/hooks`.
+- **Actualizar**: `codex plugin marketplace upgrade sdd-kit`, y abre una sesión nueva. Si Codex te pide revisar el hook otra vez, apruébalo. No reanudes una sesión anterior: guarda la ruta de la versión que la actualización ha borrado, y la CLI del kit fallaría.
 - **Quitar**: `codex plugin remove sdd-kit@sdd-kit`.
-- **Si fallan todas las órdenes en Windows** con `CreateProcessAsUserW failed: 5`: el sandbox de Codex no arranca el `pwsh` de la Microsoft Store. Las pruebas del kit usan Windows PowerShell y `windows.sandbox = "unelevated"` en el `config.toml` de Codex.
+- **Si fallan todas las órdenes en Windows** con `CreateProcessAsUserW failed: 5`: el sandbox de Codex no arranca el `pwsh` de la Microsoft Store. En las pruebas funcionó quitar `WindowsApps` del `PATH` antes de abrir Codex, para que use Windows PowerShell, y poner `windows.sandbox = "unelevated"` en su `config.toml`. Ese sandbox limita menos que `elevated`.
 - **Si `codex plugin add` falla en Windows** con `Access is denied (os error 5)`: repite la orden. En las pruebas pasó 1 vez de 10.
 - **Lo que no llega a Codex**: el hook de cierre, que borra temporales, y el que vigila los rulings.
 - **Subagentes**: los despachos del kit nombran modelos y tipos de agente de Claude Code, y Codex los rechaza.

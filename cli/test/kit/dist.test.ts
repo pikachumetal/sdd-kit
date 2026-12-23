@@ -229,7 +229,9 @@ describe('dist/ del repo', () => {
     const [shell, ...args] = process.platform === 'win32' ? ['powershell.exe', '-NoProfile', '-Command', line] : ['sh', '-c', line];
     const { status, stdout } = spawnSync(shell as string, args, { input: JSON.stringify({ source: 'startup', cwd: repoRoot }), encoding: 'utf8' });
     expect(status).toBe(0);
-    expect(JSON.parse(stdout).hookSpecificOutput.additionalContext).toContain('# using-sdd');
+    const context = JSON.parse(stdout).hookSpecificOutput.additionalContext;
+    expect(context).toContain(`node "${installed.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
+    expect(context).toContain('# using-sdd');
   });
 
   it('dist has no kit mark outside code blocks', () => {

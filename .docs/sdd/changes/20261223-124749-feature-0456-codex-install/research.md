@@ -31,12 +31,24 @@ El texto de la ruta de la CLI se queda en el contexto. Evidencia: `out/entry-*.j
 | Codex, hook aprobado | corre solo `hook session-start --harness codex`; `using-sdd` llega | igual |
 | Codex, hook sin aprobar | no corre nada y la sesión arranca | igual |
 | Claude Code | corren el arranque, `ruling-guard` y el cierre | igual |
+| Skills del kit que ofrece la sesión de Codex | sin contar limpio: ver abajo | 29 |
+
+En Windows salen 33 nombres `sdd-kit:*`: las 29 del kit y cuatro propias de Codex (`imagegen`, `openai-docs`, `skill-creator` y `skill-installer`). En el contenedor, con la carpeta de Codex fuera del repo del kit, esas cuatro salen sin prefijo. La carpeta de las pruebas de Windows está dentro de este repo, que lleva `.claude-plugin/plugin.json`: es lo que explica el prefijo, y un usuario no la tiene ahí.
 
 Evidencia: `out/final-windows.txt` y `out/final-linux.txt`.
+
+### Sesión interactiva (Linux, `probe/codex-tui.mjs`)
+
+- Al abrir, Codex enseña «Hooks need review — 1 hook is new or changed», con la opción de revisarlo o de confiar en todos.
+- Aprobado ahí, la misma sesión recibe `using-sdd` con la primera petición, y la siguiente ya no pregunta.
+- El usuario ve los avisos del kit en pantalla: «Hook · AVISO sdd-kit: …». En `codex exec` no salen; los recibe el agente.
+
+Evidencia: `out/tui.txt`.
 
 ## 3. Límites
 
 - **Seis sesiones descartadas**: en la primera tanda, `codex plugin add` falló con «failed to activate plugin cache entry: Access is denied. (os error 5)» y el guion siguió sin el kit (3 de feature y 3 de fallo, sin `using-sdd`). Se borraron, `install.mjs` ahora para si una orden falla, y la instalación salió bien en las 9 repeticiones siguientes. La causa no está confirmada.
 - En Claude Code, `echo … >> progress.md` no dispara `ruling-guard`, tampoco antes de este cambio.
-- Sin medir: macOS, la app de escritorio, la aprobación con `/hooks` en una sesión interactiva y otro modelo.
+- Sin medir: macOS, la app de escritorio, la sesión interactiva en Windows, si Codex pide aprobar otra vez tras actualizar, y otro modelo.
+- Una sesión reanudada tras actualizar conserva la ruta de la versión borrada, porque el hook calla con `resume`. Sale de leer el código y `out/cx-update.txt`; no se ha reproducido.
 - La mejora en las preguntas (de 0 a 3 de 3) no tiene causa aislada: entre las dos medidas cambiaron la versión de Codex y el texto del contexto.

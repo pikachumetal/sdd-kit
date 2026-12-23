@@ -69,5 +69,7 @@ const result = await codex(['exec', '--json', '-s', 'workspace-write', '-m', 'gp
 server.close();
 if (process.env.DUMP) (await import('node:fs')).writeFileSync(process.env.DUMP, JSON.stringify(server.seen[0].json, null, 1));
 console.log(`### codex ${form}${process.env.UNTRUSTED ? ' sin aprobar' : ''} (${process.platform}): instalar ${added.code}/${installed.code}; código ${result.code}; peticiones ${server.seen.length}; using-sdd en el contexto: ${hasRouter(server.seen)}; tools: ${tools.slice(0, 300)}`);
+const skills = new Set(JSON.stringify(server.seen[0]?.json ?? '').match(/sdd-kit:[a-z-]+/g));
+console.log(`skills del kit en la primera petición: ${skills.size}; aviso del kit en la salida de codex exec: ${result.text.includes('AVISO sdd-kit')}; en el contexto: ${JSON.stringify(server.seen).includes('AVISO sdd-kit')}`);
 console.log(readLog(log));
 console.log(result.text.slice(-2500));

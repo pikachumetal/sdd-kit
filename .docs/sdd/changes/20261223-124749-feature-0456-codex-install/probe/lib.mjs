@@ -38,7 +38,7 @@ export function buildVariant(repo, out, form) {
 export function project(dir) {
   mkdirSync(join(dir, '.temp/sdd/x'), { recursive: true });
   mkdirSync(join(dir, '.docs/sdd'), { recursive: true });
-  writeFileSync(join(dir, '.docs/sdd/sdd-kit.json'), '{"version":"3.2.1","channel":"plugin","ids":{"mode":"sequence"}}');
+  writeFileSync(join(dir, '.docs/sdd/sdd-kit.json'), `{"version":"${process.env.PROJECT_VERSION ?? '3.2.1'}","channel":"plugin","ids":{"mode":"sequence"}}`);
   writeFileSync(join(dir, 'plan.md'), '# Plan\n\n## Task 1: Uno\n\n- [ ] **Step 1**: hacer\n');
   writeFileSync(join(dir, LEDGER), LEDGER_TEXT);
   execFileSync('git', ['init', '-q', '-b', 'develop'], { cwd: dir });

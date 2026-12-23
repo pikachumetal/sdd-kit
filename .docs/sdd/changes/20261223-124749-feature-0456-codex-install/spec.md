@@ -21,7 +21,9 @@ Validación: dev-lead — lo usa una persona. Con `validation.mode: field`, la h
 ## Capacidades
 
 - Nuevas: ninguna
-- Modificadas: `kit-distribution` — lo que viaja en el plugin y la instalación en Codex · `cli` — el hook de sesión con `--harness codex` · `migration` — la orden de actualizar en Codex
+- Modificadas: `kit-distribution` — lo que viaja en el plugin y la instalación en Codex
+- Modificadas: `cli` — el hook de sesión con `--harness codex`
+- Modificadas: `migration` — la orden de actualizar en Codex
 - Retiradas: ninguna
 
 ## ✋ Decisiones que he tomado yo — valida estas
