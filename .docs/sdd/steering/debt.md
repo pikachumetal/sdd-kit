@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| Test inestable: «la lista de procesos trae el padre y el arranque de cada uno» (`cli/test/kit/headless/run.test.ts`) dio «Error: Test timed out in 30000ms.» en el gate de cierre, con tres revisores en marcha; solo, pasa en la rama y en `develop` (7 de 7 en los dos) | gate de la feature 0456 | 2026-12-23 |
 
 ## En espera
 

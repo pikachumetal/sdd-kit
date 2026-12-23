@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -151,6 +151,24 @@ describe('buildDist', () => {
     });
   });
 
+  it('generates the Codex files from the plugin version', () => {
+    const source = tempDir('dist-src-');
+    writeTree(source, { '.claude-plugin/plugin.json': '{ "name": "sdd-kit", "version": "3.3.0" }\n' });
+    const out = tempDir('dist-out-');
+    buildDist(source, ['.claude-plugin/plugin.json'], out);
+    expect(JSON.parse(readFileSync(join(out, '.codex-plugin/plugin.json'), 'utf8'))).toEqual({
+      name: 'sdd-kit',
+      version: '3.3.0',
+      description: 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.',
+      skills: './skills/',
+      hooks: './codex-hooks.json',
+    });
+    const command = 'node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" hook session-start --harness codex';
+    expect(JSON.parse(readFileSync(join(out, 'codex-hooks.json'), 'utf8'))).toEqual({
+      hooks: { SessionStart: [{ hooks: [{ type: 'command', command, timeout: 30 }] }] },
+    });
+  });
+
   it('fails on a plugin manifest without a version', () => {
     const source = tempDir('dist-src-');
     writeTree(source, { '.claude-plugin/plugin.json': '{ "name": "sdd-kit" }\n' });
@@ -201,6 +219,19 @@ describe('dist/ del repo', () => {
     const { status, stdout } = spawnSync(command, { cwd: dist, shell: true, input: JSON.stringify({ cwd: repoRoot }), encoding: 'utf8' });
     expect(status).toBe(0);
     expect(JSON.parse(stdout).injectSteps[0].userMessage).toContain(`node "${dist.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
+  });
+
+  it('the command of dist/codex-hooks.json answers Codex', () => {
+    const installed = join(tempDir('dist-codex-'), 'Ana López', 'sdd-kit');
+    cpSync(dist, installed, { recursive: true });
+    const { command } = JSON.parse(readFileSync(join(installed, 'codex-hooks.json'), 'utf8')).hooks.SessionStart[0].hooks[0];
+    const line = command.replaceAll('${CLAUDE_PLUGIN_ROOT}', installed);
+    const [shell, ...args] = process.platform === 'win32' ? ['powershell.exe', '-NoProfile', '-Command', line] : ['sh', '-c', line];
+    const { status, stdout } = spawnSync(shell as string, args, { input: JSON.stringify({ source: 'startup', cwd: repoRoot }), encoding: 'utf8' });
+    expect(status).toBe(0);
+    const context = JSON.parse(stdout).hookSpecificOutput.additionalContext;
+    expect(context).toContain(`node "${installed.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
+    expect(context).toContain('# using-sdd');
   });
 
   it('dist has no kit mark outside code blocks', () => {

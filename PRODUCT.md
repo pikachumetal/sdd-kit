@@ -2,7 +2,7 @@
 
 ## Users
 
-- Developers del equipo trabajando con Claude Code o Antigravity en cualquier proyecto (nuevo o legacy).
+- Developers del equipo con Claude Code, Antigravity o Codex en cualquier proyecto (nuevo o legacy).
 - Los propios agentes: las skills están escritas para que un agente las cumpla bajo presión (validadas contra baselines que fallan sin ellas).
 
 ## Product Purpose

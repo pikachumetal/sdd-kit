@@ -74,6 +74,7 @@ function isKitOutdated(loaded, wanted, migrations) {
 
 const CLAUDE_UPDATE_ORDER = 'Actualiza con `claude plugin update sdd-kit@sdd-kit --scope project` y reinicia Claude Code: /reload-plugins no aplica una actualización de ámbito proyecto.';
 const AGY_UPDATE_ORDER = 'Actualiza con `agy plugin install https://github.com/pikachumetal/sdd-kit/tree/main/dist` y abre una conversación nueva.';
+const CODEX_UPDATE_ORDER = 'Actualiza con `codex plugin marketplace upgrade sdd-kit`, abre una sesión nueva y aprueba el hook con `/hooks`.';
 const AGY_TELL_ORDER = 'Cuenta estos avisos al usuario en tu primera respuesta: en Antigravity solo los ves tú.';
 const AGY_NOTHING = '{}\n';
 
@@ -171,9 +172,13 @@ export function sessionStartOutput(projectDir, pluginRoot, nodeVersion) {
   return `{\n${systemMessage}  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "${escapeForJson(context)}"\n  }\n}\n`;
 }
 
-function agyCliText(pluginRoot) {
+function cliText(pluginRoot) {
   const root = resolve(pluginRoot).split(sep).join('/');
-  return `La CLI del kit se lanza con \`node "${root}/cli/bin/sdd.js" <verbo>\`: donde una skill escriba \`\${CLAUDE_PLUGIN_ROOT}\`, pon \`${root}\`. Ejecútala siempre fuera del sandbox (\`BypassSandbox: true\`), desde el primer intento: dentro, \`node\` puede no arrancar.`;
+  return `La CLI del kit se lanza con \`node "${root}/cli/bin/sdd.js" <verbo>\`: donde una skill escriba \`\${CLAUDE_PLUGIN_ROOT}\`, pon \`${root}\`.`;
+}
+
+function agyCliText(pluginRoot) {
+  return `${cliText(pluginRoot)} Ejecútala siempre fuera del sandbox (\`BypassSandbox: true\`), desde el primer intento: dentro, \`node\` puede no arrancar.`;
 }
 
 export function agySessionStartOutput(projectDir, pluginRoot, nodeVersion) {
@@ -182,6 +187,14 @@ export function agySessionStartOutput(projectDir, pluginRoot, nodeVersion) {
   const warnings = session.warnings.length > 0 ? [...session.warnings, AGY_TELL_ORDER] : [];
   const userMessage = [...warnings, ...session.order, agyCliText(pluginRoot), session.skill].join('\n\n');
   return `${JSON.stringify({ injectSteps: [{ userMessage }] })}\n`;
+}
+
+export function codexSessionStartOutput(projectDir, pluginRoot, nodeVersion) {
+  const session = sessionContext({ projectDir, pluginRoot, nodeVersion, updateOrder: CODEX_UPDATE_ORDER });
+  if (!session) return '';
+  const systemMessage = session.warnings.join('\n\n');
+  const additionalContext = [...session.warnings, ...session.order, cliText(pluginRoot), session.skill].join('\n\n');
+  return `${JSON.stringify({ ...(systemMessage && { systemMessage }), hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })}\n`;
 }
 
 function gitBashTmpNotice() {
@@ -255,15 +268,37 @@ export function runAgySessionStart(pluginRoot, readInput = () => readFileSync(0,
   return 0;
 }
 
+function codexOutput(pluginRoot, readInput) {
+  try {
+    const { cwd, source } = JSON.parse(readInput()) ?? {};
+    if (typeof cwd !== 'string' || !cwd || source === 'resume') return '';
+    return codexSessionStartOutput(resolve(cwd), pluginRoot, process.versions.node);
+  } catch {
+    return '';
+  }
+}
+
+export function runCodexSessionStart(pluginRoot, readInput = () => readFileSync(0, 'utf8')) {
+  const output = codexOutput(pluginRoot, readInput);
+  if (output) process.stdout.write(Buffer.from(output, 'utf8'));
+  return 0;
+}
+
+const HARNESS_STARTS = new Map([
+  ['agy', runAgySessionStart],
+  ['codex', runCodexSessionStart],
+]);
+
 // a mano y no con parseArgs, que no existe en un Node anterior al 18.3 y cortaría el arranque
 export function harnessOf(args) {
   const values = args.flatMap((arg, i) => {
     if (arg === '--harness') return [args[i + 1]];
     return arg.startsWith('--harness=') ? [arg.slice('--harness='.length)] : [];
   });
-  return values.pop() === 'agy' ? 'agy' : '';
+  const harness = values.pop();
+  return HARNESS_STARTS.has(harness) ? harness : '';
 }
 
 export function sessionStartFor(harness) {
-  return harness === 'agy' ? runAgySessionStart : runSessionStart;
+  return HARNESS_STARTS.get(harness) ?? runSessionStart;
 }

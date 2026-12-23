@@ -258,6 +258,12 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND los avisos de migraciones pendientes y de template sin inicializar salen con el mismo texto y las mismas órdenes que en Claude Code, seguidos de esa frase
 - AND sin avisos, la frase no sale
 
+### En Codex el aviso de versión da la orden de Codex
+
+- GIVEN un proyecto con `.docs/sdd/sdd-kit.json` a `99.0.0` y el kit `3.2.1` instalado en Codex
+- WHEN empieza una sesión y corre `sdd hook session-start --harness codex`
+- THEN el usuario y el agente reciben «AVISO sdd-kit: esta sesión carga el kit 3.2.1 y el proyecto pide el 99.0.0 (.docs/sdd/sdd-kit.json), así que las skills pueden ser las de una versión vieja.» y «Actualiza con `codex plugin marketplace upgrade sdd-kit`, abre una sesión nueva y aprueba el hook con `/hooks`.», sin nombrar `claude plugin update` ni Claude Code
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las migraciones viven en `skills/sdd-upgrade/references/migrations/vX.Y.Z.md`; la versión aplicada, en `.docs/sdd/sdd-kit.json` del proyecto, que escribe `sdd upgrade --mark`; lo que escribe cada migración, en su línea `**Writes**:`. La memoria automática, en `~/.claude/projects/<project>/memory/` (o en `autoMemoryDirectory` si el proyecto la redefine), una por repositorio y compartida por sus worktrees; cada entrada es un fichero de memoria indexado en `MEMORY.md`. El roadmap anterior a la migración a v2.3.0, en el commit que nombran el informe y el commit de la migración. Los `mission.md`, `tech-stack.md`, `environments.md` y `roadmap.md` anteriores a la migración a v3.0.0, en el commit que nombran su informe y su commit (`git show <sha>:<ruta>`); los documentos de estado, en `.docs/sdd/steering/` tras ella.
