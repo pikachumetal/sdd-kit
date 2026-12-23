@@ -43,7 +43,7 @@ describe('session tokens sin precio', () => {
     expect(line(output, 'Coste de la sesión')).toBe('- Coste de la sesión: sin precio (modelos sin precio: claude-opus-5-5)');
   });
 
-  it('cuenta el fast mode con su propio modelo, que necesita fila', async () => {
+  it('cuenta el fast mode con su propio modelo, que necesita su fila o la de otro :fast de su familia', async () => {
     const { output } = await measure(newWorktree(['fast'], { 'claude-sonnet-5': sonnet }));
     expect(line(output, 'Coste de la sesión')).toBe('- Coste de la sesión: sin precio (modelos sin precio: claude-sonnet-5:fast)');
   });

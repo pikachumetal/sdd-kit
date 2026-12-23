@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| `cli/test/kit/headless/run.test.ts › lanza, cuenta e informa con un sujeto en node` agota sus 30 s con la máquina cargada: `Error: Test timed out in 30000ms.`. Solo, en verde en la rama (7/7, 10 s) y en `origin/develop` (7/7, 22 s) | [feature 0461](../changes/20261223-133843-feature-0461-family-price-fallback/walkthrough.md) §4.1; primer caso, [ticket de la 0432](../field-reports/20261221-141637-feature-0432-spec-axis-sonnet-md-lite.md) | 2026-12-23 |
 
 ## En espera
 

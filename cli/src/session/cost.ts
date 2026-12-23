@@ -52,6 +52,7 @@ export function priceSource(model: string, prices: Json): string | null {
     const parsed = parseModel(row);
     return parsed?.family === wanted.family ? [{ row, version: parsed.version }] : [];
   });
+  if (relatives.length === 0) return null;
   const versions = relatives.map(({ version }) => version);
   const previous = versions.filter((version) => version <= wanted.version);
   const lender = previous.length > 0 ? Math.max(...previous) : Math.min(...versions);
