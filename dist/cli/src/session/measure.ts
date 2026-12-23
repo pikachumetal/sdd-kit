@@ -117,9 +117,10 @@ export function textLines(measurement: Measurement): string[] {
 }
 
 function costJson(cost: SessionCost): object {
-  if (cost.kind === 'unpriced') return { measured: true, usd: null, missingModels: [] };
-  if (cost.kind === 'missing') return { measured: true, usd: null, missingModels: cost.models };
-  return { measured: true, usd: cost.thread + cost.subagents, threadUsd: cost.thread, subagentsUsd: cost.subagents, missingModels: [] };
+  if (cost.kind === 'unpriced') return { measured: true, usd: null, missingModels: [], borrowedPrices: [] };
+  if (cost.kind === 'missing') return { measured: true, usd: null, missingModels: cost.models, borrowedPrices: [] };
+  const usd = { usd: cost.thread + cost.subagents, threadUsd: cost.thread, subagentsUsd: cost.subagents };
+  return { measured: true, ...usd, missingModels: [], borrowedPrices: cost.borrowed };
 }
 
 const modelsJson = (totals: ModelTotals) => modelsByTokens(totals).map((model) => ({ model, tokens: tokenSum(totals.get(model)!) }));

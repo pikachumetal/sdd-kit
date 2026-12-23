@@ -49,9 +49,11 @@ export function costLine(cost: SessionCost): string {
   if (cost.kind === 'unpriced') return '- Coste de la sesión: sin precio (sin tabla pricing en sdd-kit.json)';
   if (cost.kind === 'missing') return `- Coste de la sesión: sin precio (modelos sin precio: ${cost.models.join(', ')})`;
   const thread = formatMoney(cost.thread);
-  if (!cost.hasDispatches) return `- Coste de la sesión: ${thread} $ (hilo ${thread} $)`;
+  const borrowed = cost.borrowed.map(({ model, from }) => `${model} con precio de ${from}`).join(', ');
+  const notice = borrowed === '' ? '' : ` (${borrowed})`;
+  if (!cost.hasDispatches) return `- Coste de la sesión: ${thread} $ (hilo ${thread} $)${notice}`;
   const parts = `hilo ${thread} $ + subagentes ${formatMoney(cost.subagents)} $`;
-  return `- Coste de la sesión: ${formatMoney(cost.thread + cost.subagents)} $ (${parts})`;
+  return `- Coste de la sesión: ${formatMoney(cost.thread + cost.subagents)} $ (${parts})${notice}`;
 }
 
 const formatHours = (hours: number): string => hours.toFixed(2).replace('.', ',');

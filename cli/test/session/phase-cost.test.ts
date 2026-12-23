@@ -114,6 +114,11 @@ describe('coste por fase', () => {
     expect(phases[0]!.usd).toBeCloseTo(0.2, 10);
   });
 
+  it('cuenta un modelo sin fila con el precio de su familia', () => {
+    const thread = fullFlow().filter((entry) => !replies.closing.includes(entry)).concat(reply(['16:00:00'], 6_000_000, 'claude-sonnet-5-7'));
+    expect(costOf({ thread })[4]!.usd).toBeCloseTo(1.2, 10);
+  });
+
   it('cuenta en la última fase una respuesta sin marca de tiempo', () => {
     const untimed = reply(['00:00:00'], 9_000_000).map(({ timestamp, ...rest }) => rest);
     const phases = costOf({ thread: [...fullFlow(), ...untimed] });
