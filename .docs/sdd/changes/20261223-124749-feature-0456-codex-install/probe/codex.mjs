@@ -65,9 +65,9 @@ const settings = {
   'windows.sandbox': '"unelevated"',
 };
 const options = Object.entries(settings).flatMap(([key, value]) => ['-c', `${key}=${value}`]);
-const result = await codex(['exec', '--json', '-s', 'workspace-write', '-m', 'gpt-6.2-sol', '--dangerously-bypass-hook-trust', ...options, 'hola']);
+const result = await codex(['exec', '--json', '-s', 'workspace-write', '-m', 'gpt-6.2-sol', ...(process.env.UNTRUSTED ? [] : ['--dangerously-bypass-hook-trust']), ...options, 'hola']);
 server.close();
 if (process.env.DUMP) (await import('node:fs')).writeFileSync(process.env.DUMP, JSON.stringify(server.seen[0].json, null, 1));
-console.log(`### codex ${form} (${process.platform}): instalar ${added.code}/${installed.code}; código ${result.code}; peticiones ${server.seen.length}; using-sdd en el contexto: ${hasRouter(server.seen)}; tools: ${tools.slice(0, 300)}`);
+console.log(`### codex ${form}${process.env.UNTRUSTED ? ' sin aprobar' : ''} (${process.platform}): instalar ${added.code}/${installed.code}; código ${result.code}; peticiones ${server.seen.length}; using-sdd en el contexto: ${hasRouter(server.seen)}; tools: ${tools.slice(0, 300)}`);
 console.log(readLog(log));
 console.log(result.text.slice(-2500));

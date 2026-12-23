@@ -1,5 +1,5 @@
 // Construye dist/, lo único que viaja en el plugin: la lista blanca, con las marcas del kit quitadas de los .md,
-// y el manifest y el hook de Antigravity, que se generan aquí.
+// y el manifest y el hook de Antigravity y de Codex, que se generan aquí.
 // Uso: node build/dist.ts (moon run kit:build).
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,10 @@ export const WHITELIST: readonly string[] = [
 
 const AGY_MANIFEST = '.antigravity-plugin/plugin.json';
 const AGY_HOOKS = 'hooks.json';
-export const GENERATED: readonly string[] = [AGY_MANIFEST, AGY_HOOKS];
+const CODEX_MANIFEST = '.codex-plugin/plugin.json';
+const CODEX_HOOKS = 'codex-hooks.json';
+export const GENERATED: readonly string[] = [AGY_MANIFEST, AGY_HOOKS, CODEX_MANIFEST, CODEX_HOOKS];
+const DESCRIPTION = 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.';
 
 const MARK_OPENER = '<!-- kit:';
 export const WHOLE_LINE_MARK = /^\s*<!-- kit:(?:(?!-->).)*-->\s*$/;
@@ -119,19 +122,30 @@ function writeJson(file: string, content: unknown): void {
   writeFileSync(file, `${JSON.stringify(content, null, 2)}\n`);
 }
 
-function writeAntigravityFiles(repoRoot: string, outDir: string): void {
+function pluginVersion(repoRoot: string): string {
   const { version } = JSON.parse(readFileSync(join(repoRoot, PLUGIN_MANIFEST), 'utf8')) as { version?: string };
   if (!version) throw new BuildError(`${PLUGIN_MANIFEST}: falta la version`);
+  return version;
+}
+
+function writeAntigravityFiles(version: string, outDir: string): void {
   writeJson(join(outDir, AGY_MANIFEST), {
     $schema: 'https://antigravity.google/schemas/v1/plugin.json',
     name: 'sdd-kit',
     displayName: 'SDD Kit',
     version,
-    description: 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.',
+    description: DESCRIPTION,
   });
   writeJson(join(outDir, AGY_HOOKS), {
     'sdd-kit': { SessionStart: [{ type: 'command', command: 'node ./cli/bin/sdd.js hook session-start --harness agy', timeout: 30 }] },
   });
+}
+
+// Codex no ejecuta un hook con args y corre en cada orden uno con if: por eso no lee hooks/hooks.json
+function writeCodexFiles(version: string, outDir: string): void {
+  writeJson(join(outDir, CODEX_MANIFEST), { name: 'sdd-kit', version, description: DESCRIPTION, skills: './skills/', hooks: `./${CODEX_HOOKS}` });
+  const command = 'node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" hook session-start --harness codex';
+  writeJson(join(outDir, CODEX_HOOKS), { hooks: { SessionStart: [{ hooks: [{ type: 'command', command, timeout: 30 }] }] } });
 }
 
 export function buildDist(repoRoot: string, files: string[], outDir: string): void {
@@ -144,7 +158,10 @@ export function buildDist(repoRoot: string, files: string[], outDir: string): vo
     if (file.endsWith('.md')) writeFileSync(target, renderLines(readFileSync(source, 'utf8'), file, readInclude).map((line) => line.text).join(''));
     else copyFileSync(source, target);
   }
-  if (files.includes(PLUGIN_MANIFEST)) writeAntigravityFiles(repoRoot, outDir);
+  if (!files.includes(PLUGIN_MANIFEST)) return;
+  const version = pluginVersion(repoRoot);
+  writeAntigravityFiles(version, outDir);
+  writeCodexFiles(version, outDir);
 }
 
 export function relativeFiles(root: string): string[] {
