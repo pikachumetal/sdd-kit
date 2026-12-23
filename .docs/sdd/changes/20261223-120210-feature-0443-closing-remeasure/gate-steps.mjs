@@ -9,9 +9,7 @@ const BENCH = 'root:bench-session';
 const E2E = 'frontend:e2e';
 const NAMES = new Map([
   ['root:critical-path', 'camino crítico'],
-  ['root:test-read-gco-tables', 'test de tablas'],
   ['backend:test', 'tests de servidor'],
-  ['backend:test-docbuilder', 'tests de generación'],
   ['frontend:check', 'check de la interfaz'],
   [E2E, 'E2E'],
   [BENCH, 'banco de la sesión'],
@@ -26,8 +24,7 @@ function transcripts(roots) {
 }
 
 export function readSteps(text) {
-  return [...text.matchAll(STEP)].filter(([, step]) => NAMES.has(step))
-    .map(([, step, minutes, seconds, stamp]) => ({ stamp, step, minutes: Number(minutes) + Number(seconds) / 60 }));
+  return [...text.matchAll(STEP)].map(([, step, minutes, seconds, stamp]) => ({ stamp, step, minutes: Number(minutes) + Number(seconds) / 60 }));
 }
 
 function fullRuns(files) {
@@ -39,7 +36,9 @@ function fullRuns(files) {
 }
 
 const cell = (values) => (values.length === 0 ? '—' : `${fmt(quantile(values, 0.5))} (n ${values.length})`);
-const totalOf = ({ steps }) => Object.values(steps).reduce((a, b) => a + b, 0);
+const sum = (values) => values.reduce((a, b) => a + b, 0);
+const totalOf = ({ steps }) => sum(Object.values(steps));
+const othersOf = ({ steps }) => sum(Object.keys(steps).filter((step) => !NAMES.has(step)).map((step) => steps[step]));
 
 function stepTable(runs) {
   const groups = [runs.filter((r) => !(BENCH in r.steps)), runs.filter((r) => BENCH in r.steps)];
@@ -47,6 +46,7 @@ function stepTable(runs) {
   return [
     '| Paso de la gate | Sin el banco | Con el banco |', '| --- | --- | --- |',
     ...[...NAMES].map(([step, name]) => row(name, (group) => group.filter((r) => step in r.steps).map((r) => r.steps[step]))),
+    row('otros pasos', (group) => group.map(othersOf)),
     row('Suma de los pasos', (group) => group.map(totalOf)),
   ];
 }
