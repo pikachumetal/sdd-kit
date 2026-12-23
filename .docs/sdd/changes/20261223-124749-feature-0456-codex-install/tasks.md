@@ -16,13 +16,13 @@ created: 2026-12-23
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | El hook de sesión responde a Codex | pending | — | |
+| 1 | El hook de sesión responde a Codex | done | — | |
 | 2 | El build deja `dist/` instalable en Codex | pending | — | |
 | 3 | Puerta medida en Codex y documentación | pending | — | |
 
 ## Verificación por task
 
-- [ ] Task 1 — `pnpm exec vitest run test/hook` y `moon run cli:typecheck`
+- [x] Task 1 — `pnpm exec vitest run test/hook` y `moon run cli:typecheck`
 - [ ] Task 2 — `test/kit/dist.test.ts`, los dos `plugin validate` y la medida con el modelo falso
 - [ ] Task 3 — `moon run cli:test-docs`, `spec words` y `decision check`
 
