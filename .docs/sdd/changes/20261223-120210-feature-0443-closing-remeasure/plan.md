@@ -20,7 +20,7 @@ created: 2026-12-23
 
 **Goal**: dar la tabla de la 0441 con las features cerradas con la 3.2.1 hasta hoy, y un veredicto para cada uno de sus dos indicios.
 
-**Architecture**: una copia de `orders.mjs` con otro corte escribe `out/orders.md`. `verdict.mjs` toma la muestra de esa copia y las marcas de `steps.mjs`, cuenta las gates lanzadas en el guion, lee las esperas de `out/orders.md` y escribe `out/verdict.md`. `research.md` cita las dos salidas.
+**Architecture**: una copia de `orders.mjs` con otro corte escribe `out/orders.md`. `verdict.mjs` toma la muestra de esa copia y las marcas de `steps.mjs`, cuenta las gates lanzadas tras el guion, lee los minutos de `out/orders.md` y escribe `out/verdict.md`. `research.md` cita las dos salidas.
 
 **Tech Stack**: Node (`.mjs`), con las importaciones de `cli/src/session/` que ya usan los dos scripts.
 
@@ -36,7 +36,7 @@ created: 2026-12-23
 
 - `orders.mjs` difiere del de la 0441 en una línea: `SPIKE_START = Date.parse('2026-12-23T12:00:00Z')`. `steps.mjs` y la carpeta de la 0441 no se tocan.
 - Nuevas = las de la 3.2.1 menos 1133, 1139 y 1248. El veredicto sale de ellas.
-- Gate relanzada en el guion = orden de gate posterior a la primera marca `guion` y anterior a la carga de `sdd-archive`. Calibración: en la 3.2.0 de la 0441 (0749, 1208, 1210, 1219, 1224, 1226 y 1229) señala la 1208 y la 1224.
+- Gate esperada en el guion = más de 6,9 min del grupo «gate de cierre» en el paso guion de `out/orders.md`. Calibración: en la 3.2.0 de la 0441 (0749, 1208, 1210, 1219, 1224, 1226 y 1229) señala la 1208 y la 1224. Las gates lanzadas tras la primera marca `guion` y antes de `sdd-archive` van como dato, sin umbral.
 - Pasada que cuenta para la espera = plano `segundo`, con aviso, que no arranca en `documentos`.
 - Umbrales: O2, como mucho 2 de las 19 nuevas. O3, mediana entre 2,4 y 6,9 min y al menos el 75 % de las pasadas en 6,9 min o menos; mediana por debajo de 2,4, «mejor que el indicio».
 - Solo lectura sobre document-manager. En las salidas, ids de feature, pasos y minutos; ningún nombre del dominio.
@@ -49,8 +49,8 @@ created: 2026-12-23
 
 ## Review Focus
 
-- Una feature sin marca de guion → no puede relanzar la gate en él: se cuenta aparte, nunca como «no la relanza» · Task 1, columna «Guion» de `out/verdict.md`.
-- La gate relanzada porque el guion o la revisión encontró un fallo → cuenta como relanzada, y `research.md` dice el motivo · Task 1, §3 de `research.md`.
+- Una feature sin paso guion → no puede esperar la gate en él: se cuenta aparte, nunca como «no la espera» · Task 1, columna «Sin guion» de `out/verdict.md`.
+- La gate lanzada tras el guion porque este o la revisión encontró un fallo → sale en el dato sin umbral, y `research.md` dice el motivo si cambia el veredicto · Task 1, §3 de `research.md`.
 - Una pasada en segundo plano sin aviso → fuera de la mediana y contada aparte: su espera sale 0 sin estar medida · Task 1, tabla de pasadas apartadas.
 - Una feature con un hueco largo que infla sus minutos → nombrada junto a los totales · Task 1, §3 de `research.md`.
 
@@ -72,7 +72,8 @@ created: 2026-12-23
 
 - `orders.mjs` — copia del de la 0441 con otro corte.
 - `verdict.mjs` — los dos indicios contra sus umbrales.
-- `out/orders.md` y `out/verdict.md` — salidas.
+- `gate-steps.mjs` — lo que tarda cada paso de la gate, para explicar O4.
+- `out/orders.md`, `out/verdict.md` y `out/gate-steps.md` — salidas.
 - `research.md` — calcado de `research-template.md`.
 
 **NO se tocan**: las carpetas de la 0440 y la 0441, `cli/`, `skills/` y document-manager.
@@ -107,14 +108,14 @@ Ninguna.
 - Consume: `sampleOf(roots): { feature, slice }[]` de `./orders.mjs`; `measureFeature(feature, { roots })` → `{ ctx: { marks: { time, kind }[], zones: { archive } } }` de `steps.mjs` de la 0440; `defaultProjectsRoots()` de `cli/src/session/transcripts.ts`; la tabla «Gate de la 3.2.1» de `out/orders.md`.
 - Produce: `out/verdict.md`.
 
-**Ficheros**: crear los cinco de §1.1.
+**Ficheros**: crear los de §1.1.
 
-- [ ] **Step 1: Copia** — `orders.mjs` con el corte nuevo; `diff` de una línea; correrlo.
-- [ ] **Step 2: `verdict.mjs`** — `gatesInGuion(marks, archive): number`, `null` si no hay marca de guion; `readPasses(text): { id, plane, wait, step }[]`. Primero solo la calibración con la 3.2.0; si no da la 1208 y la 1224, se corrige la definición antes de seguir.
-- [ ] **Step 3: Veredicto** — tabla por feature (gates en el guion), relanzamientos de las 19 y de las 22, con y sin 1254 y 1284; mediana, p90 y porcentaje en 6,9 min o menos de las pasadas que cuentan; tabla de las apartadas por motivo.
-- [ ] **Step 4: Excepciones** — `node $D/orders.mjs --raw '^gate'` y los transcripts para decir por qué cada feature relanza la gate o espera más de 6,9 min.
-- [ ] **Step 5: `research.md`** — la tabla de la 0441 y la nueva, lado a lado; los dos veredictos; filas `R` si algo no se confirma.
-- [ ] **Step 6: Commit de la task**.
+- [x] **Step 1: Copia** — `orders.mjs` con el corte nuevo; `diff` de una línea; correrlo.
+- [x] **Step 2: `verdict.mjs`** — `readGuionGate(text): { id, current, gate }[]`, `readPasses(text): { id, plane, wait, step }[]`. Primero la calibración con la 3.2.0; si no da la 1208 y la 1224, código 1.
+- [x] **Step 3: Veredicto** — espera de la gate en el guion de las 19 y de las 22, con y sin 1254 y 1284; mediana, p90 y porcentaje en 6,9 min o menos de las pasadas que cuentan; tabla de las apartadas por motivo.
+- [x] **Step 4: Excepciones** — `node $D/orders.mjs --raw '^gate'` y los transcripts para decir por qué cada feature espera la gate en el guion o espera más de 6,9 min.
+- [x] **Step 5: `research.md`** — la tabla de la 0441 y la nueva, lado a lado; los dos veredictos; filas `R` si algo no se confirma.
+- [x] **Step 6: Commit de la task**.
 
 ---
 
@@ -143,7 +144,7 @@ Ninguna.
 
 - O1, tabla con n ≥ 8 al lado de la de la 0441 → Task 1, `out/orders.md` y §3 de `research.md`. ✓
 - O1, cuadre → Task 1, última línea de `orders.mjs`. ✓
-- O2 → Task 1, relanzamientos de `out/verdict.md`. ✓
+- O2 → Task 1, espera en el guion de `out/verdict.md`. ✓
 - O3 → Task 1, mediana y porcentaje de `out/verdict.md`. ✓
 - O4 → Task 1, Step 4 y §5 de `research.md`. ✓
 - Decisión 6 (1254, 1284 y huecos) → Task 1, Step 3 y §3 de `research.md`. ✓
