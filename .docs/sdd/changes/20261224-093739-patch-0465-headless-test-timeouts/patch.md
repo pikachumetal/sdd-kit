@@ -7,12 +7,16 @@ solution: causa raíz
 status: done
 created: 2026-12-24
 branch: patch/0465-headless-test-timeouts
-commit:
+commit: 4b3d0135d
 ---
 
 # Patch 0465 — los tests que lanzan sujetos falsos usan el tope de su tarea
 
 Validación: dev-lead — `validation.mode: field`.
+
+## Capacidades
+
+Ninguna, porque ninguna capacidad describe los topes de `kit:test-headless`.
 
 ## 1. Síntoma
 
@@ -31,6 +35,10 @@ Validación: dev-lead — `validation.mode: field`.
 
 ## 4. Verificación
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 965/965 · cli:typecheck: verde · cli:test: corrió 3283/3298 (15 skipped) · 5 min 12 s sobre `4b3d0135d`
+
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
+
 Sonda temporal, ya retirada: el sujeto `a-1` de «lanza, cuenta e informa con un sujeto en node» espera 37 s. Las dos pasadas, con `moon run kit:test-headless -- -t "un sujeto"`.
 
 | # | Caso | Resultado |
@@ -40,9 +48,14 @@ Sonda temporal, ya retirada: el sujeto `a-1` de «lanza, cuenta e informa con un
 | 3 | test nuevo, con los topes de antes | ❌ nombra los seis tests |
 | 4 | test nuevo, sin ellos | ✅ |
 
+Validación en campo: 2026-12-24 · gate de cierre verde · ejecución real: sujeto de 37 s, rojo con los topes de antes y verde sin ellos
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,5 h, más el gate de cierre (4 min 49 s, feature 0461)
 - Inicio: 2026-12-24T09:37Z
+- Esfuerzo real: 0,22 h — reloj de la sesión 0,22 h desde 2026-12-24T09:37Z, sin 0 min de espera al dev-lead (0 esperas)
+- Causa de la desviación: la fila ya traía la causa y el arreglo; sin medir por separado
+- Coste de sujetos: no aplica
 
 Reviewer (sonnet): el síntoma atribuía a la 0456 el test que no era → corregido. El test nuevo no mira dentro de un `describe` → rechazado: el fichero no tiene ninguno.
