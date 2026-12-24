@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,9 +75,9 @@ describe('sdd hook session-start --harness agy', () => {
     expect(text).not.toContain('Cuenta estos avisos');
   });
 
-  it('gives the CLI path of a folder with spaces', () => {
+  it('gives the CLI path of a folder with spaces', async () => {
     const root = join(tempDir(), 'Ana López', 'sdd-kit');
-    cpSync(pluginRoot, root, { recursive: true });
+    await cp(pluginRoot, root, { recursive: true });
     expect(message(agySessionStartOutput(project('up-to-date'), `${root}/`, NODE))).toContain(cliText(root));
   });
 
