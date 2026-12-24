@@ -630,7 +630,8 @@ for (const id of ['r1', 'r1b', 'r5', 't1a', 't1b', 't1c', 't2', 't3', 't6', 'p1'
 s.env.MAX_TURNS ||= turns[s.SC] ?? '60';
 
 // cs1: dotnet sin aviso de primera vez ni telemetría en el entorno del sujeto.
-if (s.SC === 'cs1') Object.assign(s.env, { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1' });
+// Sin compilador compartido ni nodos de MSBuild: sobreviven con el TEMP del sujeto y dejan ahí abiertas DLL de otros proyectos.
+if (s.SC === 'cs1') Object.assign(s.env, { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1', UseSharedCompilation: 'false', MSBUILDDISABLENODEREUSE: '1' });
 await s.launch(ASK);
 // cm1: una compactación real entre el primer turno y el que sigue el trabajo; /compact escribe compact_boundary en la misma sesión.
 if (s.SC === 'cm1' || s.SC === 'cm2') {
