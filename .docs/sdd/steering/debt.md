@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| Dos tests de `cli:test` agotan su espera con la máquina cargada: `test/tasks/done.test.ts` › «sdd task done con «Topes de palabras»» (`Error: Hook timed out in 10000ms.`) y `test/kit/headless/transcript-mold.test.ts` › «el clon sale de un origen con HEAD en develop, con el índice en sha y el árbol en next, borrados incluidos» (`Error: Test timed out in 20000ms.`). Solos, 26/26 en verde en la rama y en `develop`, a la vez | feature 0462, gate de cierre | 2026-12-24 |
 
 ## En espera
 
