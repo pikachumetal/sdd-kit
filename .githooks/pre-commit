@@ -18,6 +18,11 @@ const touchesCopies = staged.some((path) => path.startsWith('skills/') || path.s
 const isMerge = process.argv.includes('--merge') || spawnSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { stdio: 'ignore' }).status === 0;
 const isDoc = (path) => path.startsWith('.docs/') || /^[^/]+\.md$/.test(path);
 const docsOnly = !isMerge && staged.length > 0 && staged.every(isDoc);
+// Antes de la suite, que tarda ~2 min en llegar a dist.test.ts; en la CI, que no pasa por aquí, avisa ese test.
+if (!docsOnly && spawnSync(process.execPath, ['build/dist.ts', '--check'], { stdio: 'inherit', env }).status !== 0) {
+  console.log('Commit bloqueado antes de la suite: falla la comprobación de dist/');
+  process.exit(1);
+}
 const tests = docsOnly ? ['cli:test-docs'] : ['cli:typecheck', 'cli:test'];
 const checks = ['run', ...tests, 'kit:roadmap', 'kit:own', 'kit:skill-size', ...(touchesCopies ? ['kit:copies'] : [])];
 const result = spawnSync('moon', checks, { stdio: 'inherit', env });
