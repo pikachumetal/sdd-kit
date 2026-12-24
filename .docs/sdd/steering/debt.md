@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| **Test intermitente bajo carga: `transcript-mold.test.ts` agota sus 20 s en `cli:test`** — `test/kit/headless/transcript-mold.test.ts › el clon sale de un origen con HEAD en develop, con el índice en sha y el árbol en next, borrados incluidos`: `Error: Test timed out in 20000ms.`, con 18 `moon.exe` en la máquina; solo, pasa 14/14 en la rama y en `068f573da`, en 3,7 s en los dos | [patch 0466](../changes/20261224-101627-patch-0466-watch-exit-code/patch.md) §4 | 2026-12-24 |
 
 ## En espera
 

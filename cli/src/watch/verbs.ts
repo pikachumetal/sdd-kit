@@ -21,14 +21,14 @@ function watchVerb({ verb, summary, usage, options, positionals, target }: Watch
     options: { ...options, worktree: { type: 'string' }, once: { type: 'boolean' } },
     async run(args, io) {
       const roots = args.values['projects-root'];
-      const lines = await watch({
+      const { lines, code } = await watch({
         target: target(args),
         worktree: text(args, 'worktree'),
         projectsRoots: Array.isArray(roots) ? roots.map(String) : [],
         once: args.values.once === true,
       });
       lines.forEach((line) => io.out(line));
-      return 0;
+      return code;
     },
   };
 }

@@ -124,7 +124,7 @@ function startRun(command: string[], worktree: string): Run {
   return run;
 }
 
-export async function watch(options: WatchOptions): Promise<string[]> {
+export async function watch(options: WatchOptions): Promise<{ lines: string[]; code: number }> {
   const startedAt = Date.now();
   const worktree = options.worktree ?? (await toplevel(process.cwd())) ?? process.cwd();
   const context: Context = { options, worktree, roots: options.projectsRoots.length > 0 ? options.projectsRoots : defaultProjectsRoots(), thresholds: readThresholds(worktree), startedAt };
@@ -134,7 +134,7 @@ export async function watch(options: WatchOptions): Promise<string[]> {
     const verdict = verdictFor(context, graceOver);
     if (options.once || (verdict.status !== 'EN MARCHA' && verdict.status !== 'BUSCANDO')) {
       if (verdict.status === 'SILENCIO') context.run?.started.stop();
-      return verdict.lines;
+      return { lines: verdict.lines, code: verdict.status === 'TERMINADO' ? (context.run?.code ?? 0) : 0 };
     }
     await pause(POLL_MILLIS, context.run?.started.exit);
   }
