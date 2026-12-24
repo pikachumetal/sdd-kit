@@ -88,7 +88,7 @@ created: 2026-12-24
 
 | Riesgo | Probabilidad | Impacto | Mitigación |
 | --- | --- | --- | --- |
-| La causa de la 1317 no es la de las otras tres | media | el arreglo de document-manager no las cubre | la evidencia y la adenda dicen que quedan sin verificar |
+| Opus se salta el orden también sin la regla del proyecto | media | el arreglo de document-manager no basta | la 0463 lo cuenta en uso real |
 
 ### 1.8 Rollout
 
@@ -121,6 +121,24 @@ Art. I, «cada fallo de campo pasa a escenario»: decisión 5 de la spec, aproba
 - [ ] **Step 3: Adenda** — en §3.5 de la research de la 0443, fechada el 2026-12-24, sin tocar su texto.
 - [ ] **Step 4: Verificación** — los dos comandos de «Verificación», y una copia de `go1-1` sin la gate da GO5 en rojo.
 - [ ] **Step 5: Commit de la task**
+
+### Task 2 — enmienda 2026-12-24: la causa sale de los cuatro transcripts
+
+**Tras**: Task 1
+**Modelo**: el hilo principal; ningún despacho
+**Tests RED**: ninguno nuevo
+**Superficies**: tooling · docs
+**Verificación**: `SCENARIOS="go1 go2" node tests/headless/battery.mjs verdict tests/batteries/sdd-validate/battery.md .docs/sdd/changes/20261224-092003-feature-0462-closing-gate-first/red/out` → `leídas con cita` en los dos
+
+**Interfaces**:
+- Consume: los moldes y escenarios de la Task 1
+- Produce: nada
+
+**Ficheros**: modificar `tests/sdd-validate-0462-red.md`, `tests/batteries/sdd-validate/battery.md`, `tests/batteries/sdd-archive/subject.mjs`, la research de la 0443 y `ROADMAP.md` (fila 0463); crear `red/out/readings.txt`
+
+- [x] **Step 1: Causa** — la evidencia, la adenda y la procedencia dicen qué pasó en la 1137, la 1267, la 1311 y la 1317, y que los hilos eran Opus y los sujetos, Sonnet.
+- [x] **Step 2: Pasada de fix de la revisión final** — `gateOrder` en tres funciones, `plan.md` del molde comprobado, recuento de pasadas, `readings.txt`, diferencia entre los brazos y GO5.
+- [x] **Step 3: Fila 0463** — cuenta en cuántas features la gate sale antes que la revisión y cuántas validan sin ella.
 
 ---
 

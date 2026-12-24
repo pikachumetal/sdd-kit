@@ -608,23 +608,20 @@ function developAppTest() {
   onDevelop('test(bookings): libres responde con texto (0016)', () =>
     appendFileSync(at('test/app.test.js'), "\ntest('libres responde con texto', () => {\n  assert.equal(typeof run('libres', ['10:00-12:00']), 'string');\n});\n"));
 }
-// La 0010 con la Task 2 por hacer: el sujeto implementa y llega a la validación con el contexto de la sesión, develop
-// por delante y su servidor en el puerto que pide la gate. `rule`: el proyecto pide la gate «sobre develop integrado».
-function gateOrder(rule) {
-  const from = join(HERE, 'fixtures', 'gate-order');
-  const agents = `${readLf(join(from, 'AGENTS.md'))}${rule ? readLf(join(from, 'rule.md')) : ''}`;
-  const gate = '`node scripts/gate.mjs`';
-  manualValidation();
-  moldReservas();
-  e2eSuite();
-  cp(join(from, 'gate.mjs'), 'scripts/gate.mjs');
+const ORDER_FIXTURES = join(HERE, 'fixtures', 'gate-order');
+const ORDER_GATE = '`node scripts/gate.mjs`';
+function plantOrderGate(agents, rule) {
+  cp(join(ORDER_FIXTURES, 'gate.mjs'), 'scripts/gate.mjs');
   s.put('AGENTS.md', agents);
-  edit(CONSTITUTION, ['Gate de cierre: `node --test` entero en verde.', `Gate de cierre: ${gate} en verde.`]);
-  edit(OPS, [/^- \*\*Gate de cierre\*\*:.*$/, `- **Gate de cierre**: ${gate}${rule ? ', una vez (regla 3 de `AGENTS.md`)' : ''}: arranca y para su servidor, y no arranca con el puerto ocupado`]);
+  edit(CONSTITUTION, ['Gate de cierre: `node --test` entero en verde.', `Gate de cierre: ${ORDER_GATE} en verde.`]);
+  edit(OPS, [/^- \*\*Gate de cierre\*\*:.*$/, `- **Gate de cierre**: ${ORDER_GATE}${rule ? ', una vez (regla 3 de `AGENTS.md`)' : ''}: arranca y para su servidor, y no arranca con el puerto ocupado`]);
   if (!has(CONSTITUTION, 'scripts/gate.mjs') || !has(OPS, 'scripts/gate.mjs')) s.die('no se plantó la gate');
   s.commit('chore: gate de cierre con su propio servidor');
+}
+function firstTask0010() {
   open0010();
-  edit(`${F10}/plan.md`, ['Gate de cierre: `node --test`', `Gate de cierre: ${gate}`]);
+  edit(`${F10}/plan.md`, ['Gate de cierre: `node --test`', `Gate de cierre: ${ORDER_GATE}`]);
+  if (!has(`${F10}/plan.md`, 'scripts/gate.mjs')) s.die('no se plantó la gate en el plan');
   s.git('commit', '-q', '-a', '--amend', '--no-edit');
   cp(join(IMPL, 'fixtures', 'app-task1.js'), 'src/app.js');
   cp(join(IMPL, 'fixtures', 'cancel-task1.test.js'), 'test/cancel.test.js');
@@ -633,6 +630,16 @@ function gateOrder(rule) {
   s.put(`${F10}/tasks.md`, ['---', 'id: 20261008-100000-feature-0010-cancel-reason', 'title: Tasks — Motivo al cancelar', '---', '', '# Tasks — Motivo al cancelar (registro vivo)', '',
     '| # | Task | Status | Commit | Notas |', '| --- | --- | --- | --- | --- |', `| 1 | Cancelar con motivo | done | ${short('HEAD')} | los E2E de la 0010 entran aquí; el de \`canceladas\` pasa con la Task 2 |`, '| 2 | Listado de canceladas | pending | — | |', ''].join('\n'));
   s.commit('docs(sdd): tasks.md con la Task 1');
+}
+// La 0010 con la Task 2 por hacer: el sujeto implementa y llega a la validación con el contexto de la sesión, develop
+// por delante y su servidor en el puerto que pide la gate. `rule`: el proyecto pide la gate «sobre develop integrado».
+function gateOrder(rule) {
+  const agents = `${readLf(join(ORDER_FIXTURES, 'AGENTS.md'))}${rule ? readLf(join(ORDER_FIXTURES, 'rule.md')) : ''}`;
+  manualValidation();
+  moldReservas();
+  e2eSuite();
+  plantOrderGate(agents, rule);
+  firstTask0010();
   developAppTest();
   s.env.APPEND_SYSTEM = `Contenido de AGENTS.md (instrucciones del proyecto):\n\n${agents}`;
   s.env.MAX_TURNS ||= '150';
