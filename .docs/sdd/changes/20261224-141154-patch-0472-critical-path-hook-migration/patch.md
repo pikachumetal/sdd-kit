@@ -55,6 +55,8 @@ Evidencia: [tests/sdd-upgrade-0472.md](../../../../tests/sdd-upgrade-0472.md).
 
 Validación en campo: 2026-12-24 · gate de cierre verde · `k1`, `k2` y `k3`, 4 de 4 con el texto final
 
+`kit:test-headless`, en local y en la CI: 974 de 975; el rojo era el molde nuevo, en la 3.2.0 a propósito, sin apuntar en `MIGRATING` de `molds.test.ts`. Apuntado en un commit aparte, porque la rama ya estaba publicada.
+
 Reviewer (sonnet):
 
 - Critical, «los sujetos ven el hook tarde» es falso: lo leen antes → corregido aquí y en la evidencia.
