@@ -424,18 +424,19 @@
 | 2026-12-24 | 0467 | patch | 0.3 | 0.29 | 0.97 | — | — | no aplica | 2.75 | 20261224-105141-patch-0467-cli-test-timeout |
 | 2026-12-24 | 0468 | patch | 0.4 | 0.17 | 0.43 | — | — | no aplica | — | 20261224-111447-patch-0468-dotnet-compiler-leftover |
 | 2026-12-24 | 0470 | patch | 0.3 | 0.21 | 0.7 | — | — | no aplica | 2.25 | 20261224-120121-patch-0470-spike-re-review-package |
+| 2026-12-24 | 0471 | patch | 0.4 | 0.15 | 0.37 | — | — | no aplica | — | 20261224-133400-patch-0471-copy-to-accented-path |
 
-**Factor de calibración** (ratio mediano real/estimado, 380 artefactos): **0.6** · media 0.76
+**Factor de calibración** (ratio mediano real/estimado, 381 artefactos): **0.6** · media 0.76
 
 - p25–p75: 0.38–0.93
 - p80: 1.03 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 26 % · sobreestimadas: 63 % · infraestimadas: 11 %
-- Error absoluto (h): media 1.14 · mediana 0.62
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.83
+- Error absoluto (h): media 1.14 · mediana 0.61
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.64
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
-| <0.5 | 137 | 36 % |
+| <0.5 | 138 | 36 % |
 | 0.5–0.8 | 115 | 30 % |
 | 0.8–1.25 | 85 | 22 % |
 | 1.25–2 | 30 | 8 % |
@@ -448,7 +449,7 @@
 | docs | 134 | 0.62 | 0.44–0.88 |
 | infra/tooling | 127 | 0.58 | 0.38–1.01 |
 | migration | 1 | 0.66 | — |
-| patch | 114 | 0.59 | 0.33–0.95 |
+| patch | 115 | 0.57 | 0.33–0.93 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -479,7 +480,7 @@
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
-| sin publicar | 32 | 33.12 | 0.86 | 106.07 | 154.61 |
+| sin publicar | 33 | 33.27 | 0.75 | 106.07 | 154.61 |
 
 > Ver `estimation.md`.
 
@@ -532,5 +533,5 @@ Ceremonia: 51 % del trabajo (73 tareas, 70 fuera por una fase sin eventos).
 | 0466 | 2.9 M · 1.52 $ | — | 1.9 M · 0.78 $ | — | — | 2.31 $ |
 | 0467 | 4.7 M · 2.67 $ | — | 0.2 M · 0.07 $ | — | 1.7 M · 0.59 $ | 3.34 $ |
 | 0468 | 0.3 M · 0.67 $ | — | 2 M · 1.27 $ | 1.8 M · 0.9 $ | 2 M · 0.69 $ | 3.52 $ |
-| 0470 | 2.9 M · 1.77 $ | — | 0.2 M · 0.08 $ | — | 0.9 M · 0.4 $ | 2.25 $ |
+| 0470 | 2.9 M · 1.77 $ | — | 0.2 M · 0.08 $ | — | 3.1 M · 1.14 $ | 2.99 $ |
 | **Mediana** | 4 M · 2.36 $ | 0.8 M · 0.52 $ | 7 M · 2.5 $ | 12.9 M · 7.37 $ | 4.5 M · 1.29 $ | 12.38 $ |

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cp } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -233,9 +234,9 @@ describe('dist/ del repo', () => {
     expect(JSON.parse(stdout).injectSteps[0].userMessage).toContain(`node "${dist.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
   });
 
-  it('the command of dist/codex-hooks.json answers Codex', () => {
+  it('the command of dist/codex-hooks.json answers Codex', async () => {
     const installed = join(tempDir('dist-codex-'), 'Ana López', 'sdd-kit');
-    cpSync(dist, installed, { recursive: true });
+    await cp(dist, installed, { recursive: true });
     const { command } = JSON.parse(readFileSync(join(installed, 'codex-hooks.json'), 'utf8')).hooks.SessionStart[0].hooks[0];
     const line = command.replaceAll('${CLAUDE_PLUGIN_ROOT}', installed);
     const [shell, ...args] = process.platform === 'win32' ? ['powershell.exe', '-NoProfile', '-Command', line] : ['sh', '-c', line];
