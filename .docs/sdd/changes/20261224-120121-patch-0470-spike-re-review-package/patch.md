@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-24
 branch: patch/0470-spike-re-review-package
-commit: <hash>
+commit: f69683805
 ---
 
 # Patch 0470 — la re-revisión de un spike recibe el diff de `research.md`, `tasks.md` y `out/`
@@ -37,8 +37,9 @@ Validación: dev-lead — lo que cambia lo lee el re-revisor de un spike; en est
 ## 4. Verificación
 
 - Fila propuesta: ninguna: el test del fix va en `cli:test`, que el camino crítico no cubre
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
 
-Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 972/972 · cli:typecheck: corrió · cli:test: corrió 3288/3303 (15 saltados por la suite) · 4 min 59 s · sobre el árbol del commit del fix, antes de commitearlo
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 972/972 · cli:typecheck: corrió · cli:test: corrió 3288/3303 (15 saltados por la suite) · 4 min 59 s · sobre el árbol de `f69683805`, antes de commitearlo
 
 | # | Caso | Resultado |
 | --- | --- | --- |
@@ -52,10 +53,16 @@ Revisión (Sonnet, effort medium), sin Critical ni Important:
 
 - Minor, si la rama integra la base entre el commit revisado y `HEAD`, entra también el `out/` de otras carpetas: rechazado. Ese merge ya mete en el paquete el resto de lo que trae la base, y un pathspec de exclusión no sabe exceptuar una carpeta.
 
+Validación en campo: 2026-12-24 · gate de cierre en verde · THEN «el diff del paquete trae los tres»: suite (caso 3) y ejecución real con la 0407 (caso 1; su pasada de fix no tocó `tasks.md`) · THEN «el paquete de la revisión final sigue sin ellos»: suite (caso 4) y ejecución real (caso 2)
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,3 h + 0,08 h del gate de cierre (4 min 34 s, patch 0466)
 - Inicio: 2026-12-24T12:01Z
+- Esfuerzo real: 0,21 h — reloj de la sesión 0,21 h desde 2026-12-24T12:01Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desvío: −45 % sobre 0,38 h; sin esperas ni huecos: el gate, la revisión y el caso real corrieron a la vez
+- Coste de la sesión: 2,25 $ (hilo 1,96 $ + subagentes 0,29 $)
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
