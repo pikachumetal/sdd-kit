@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-24
 branch: patch/0467-cli-test-timeout
-commit:
+commit: ce9ddabd7
 ---
 
 # Patch 0467 — los topes generales de los tests de la CLI aguantan la máquina cargada
@@ -75,3 +75,7 @@ Validación en campo: 2026-12-24 · gate de cierre en verde · THEN «un test si
 
 - Estimación: 0,3 h + 0,08 h del gate de cierre (4 min 34 s, patch 0466)
 - Inicio: 2026-12-24T10:51Z
+- Esfuerzo real: 0,29 h — reloj de la sesión 1,22 h desde 2026-12-24T10:51Z, sin 56 min de espera al dev-lead (1 espera)
+- Desvío: −24 % sobre 0,38 h
+- Coste de la sesión: 2,75 $ (hilo 2,09 $ + subagentes 0,65 $)
+- Coste de sujetos: no aplica
