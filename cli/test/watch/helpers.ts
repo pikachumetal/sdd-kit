@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll } from 'vitest';
+import { afterAll, expect } from 'vitest';
 import { memoryIo } from '../../src/cli/io.ts';
 import { run } from '../../src/main.ts';
 
@@ -81,6 +81,6 @@ export async function watchOnce(setup: Setup, extra: string[] = ['--description'
   const verb = extra.includes('--path') ? 'command' : 'subagent';
   const roots = verb === 'subagent' ? ['--projects-root', setup.projects] : [];
   const io = memoryIo();
-  await run(['watch', verb, '--worktree', setup.repo, ...roots, '--once', ...extra], io);
+  expect(await run(['watch', verb, '--worktree', setup.repo, ...roots, '--once', ...extra], io)).toBe(0);
   return io.stdout;
 }

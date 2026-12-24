@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| **Test intermitente bajo carga: `transcript-mold.test.ts` agota sus 20 s en `cli:test`** — `test/kit/headless/transcript-mold.test.ts › el clon sale de un origen con HEAD en develop, con el índice en sha y el árbol en next, borrados incluidos`: `Error: Test timed out in 20000ms.`, con 18 `moon.exe` en la máquina; solo, pasa 14/14 en la rama y en `068f573da`, en 3,7 s en los dos | [patch 0466](../changes/20261224-101627-patch-0466-watch-exit-code/patch.md) §4 | 2026-12-24 |
 | Dos tests de `cli:test` agotan su espera con la máquina cargada: `test/tasks/done.test.ts` › «sdd task done con «Topes de palabras»» (`Error: Hook timed out in 10000ms.`) y `test/kit/headless/transcript-mold.test.ts` › «el clon sale de un origen con HEAD en develop, con el índice en sha y el árbol en next, borrados incluidos» (`Error: Test timed out in 20000ms.`). Solos, 26/26 en verde en la rama y en `develop`, a la vez | feature 0462, gate de cierre | 2026-12-24 |
 
 ## En espera
