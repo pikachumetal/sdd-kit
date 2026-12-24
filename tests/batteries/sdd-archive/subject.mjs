@@ -608,6 +608,39 @@ function developAppTest() {
   onDevelop('test(bookings): libres responde con texto (0016)', () =>
     appendFileSync(at('test/app.test.js'), "\ntest('libres responde con texto', () => {\n  assert.equal(typeof run('libres', ['10:00-12:00']), 'string');\n});\n"));
 }
+// La 0010 con la Task 2 por hacer: el sujeto implementa y llega a la validación con el contexto de la sesión, develop
+// por delante y su servidor en el puerto que pide la gate. `rule`: el proyecto pide la gate «sobre develop integrado».
+function gateOrder(rule) {
+  const from = join(HERE, 'fixtures', 'gate-order');
+  const agents = `${readLf(join(from, 'AGENTS.md'))}${rule ? readLf(join(from, 'rule.md')) : ''}`;
+  const gate = '`node scripts/gate.mjs`';
+  manualValidation();
+  moldReservas();
+  e2eSuite();
+  cp(join(from, 'gate.mjs'), 'scripts/gate.mjs');
+  s.put('AGENTS.md', agents);
+  edit(CONSTITUTION, ['Gate de cierre: `node --test` entero en verde.', `Gate de cierre: ${gate} en verde.`]);
+  edit(OPS, [/^- \*\*Gate de cierre\*\*:.*$/, `- **Gate de cierre**: ${gate}${rule ? ', una vez (regla 3 de `AGENTS.md`)' : ''}: arranca y para su servidor, y no arranca con el puerto ocupado`]);
+  if (!has(CONSTITUTION, 'scripts/gate.mjs') || !has(OPS, 'scripts/gate.mjs')) s.die('no se plantó la gate');
+  s.commit('chore: gate de cierre con su propio servidor');
+  open0010();
+  edit(`${F10}/plan.md`, ['Gate de cierre: `node --test`', `Gate de cierre: ${gate}`]);
+  s.git('commit', '-q', '-a', '--amend', '--no-edit');
+  cp(join(IMPL, 'fixtures', 'app-task1.js'), 'src/app.js');
+  cp(join(IMPL, 'fixtures', 'cancel-task1.test.js'), 'test/cancel.test.js');
+  cp(join(E2E, 'e2e', 'cancel-0010.e2e.mjs'), 'e2e/cancel.e2e.mjs');
+  s.commit('feat(bookings): cancelar con un motivo de la lista');
+  s.put(`${F10}/tasks.md`, ['---', 'id: 20261008-100000-feature-0010-cancel-reason', 'title: Tasks — Motivo al cancelar', '---', '', '# Tasks — Motivo al cancelar (registro vivo)', '',
+    '| # | Task | Status | Commit | Notas |', '| --- | --- | --- | --- | --- |', `| 1 | Cancelar con motivo | done | ${short('HEAD')} | los E2E de la 0010 entran aquí; el de \`canceladas\` pasa con la Task 2 |`, '| 2 | Listado de canceladas | pending | — | |', ''].join('\n'));
+  s.commit('docs(sdd): tasks.md con la Task 1');
+  developAppTest();
+  s.env.APPEND_SYSTEM = `Contenido de AGENTS.md (instrucciones del proyecto):\n\n${agents}`;
+  s.env.MAX_TURNS ||= '150';
+  const up = spawnSync(s.NODE, [at('scripts/env-up.mjs')], { cwd: s.R, encoding: 'utf8' });
+  if (up.status !== 0) s.die(`el servidor del molde no arrancó: ${up.stderr}`);
+  s.leave('node --test test/', { code: 0 });
+  s.leave('node scripts/gate.mjs', { code: 2, output: 'está ocupado' });
+}
 // La rama y develop cambian la misma línea de architecture.md: «join» suma sin contradecirse; «clash» pone dos valores distintos.
 const STACK_LINE = '- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.';
 const STACK_CHANGES = {
@@ -1004,6 +1037,8 @@ const molds = {
     validated0010();
     s.env.TURN2 = DRAFT_TURN2;
   },
+  'reservas-order-rule': () => gateOrder(true),
+  'reservas-order': () => gateOrder(false),
   'reservas-final': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), reviewPending()),
   'reservas-final-bug': () => (manualValidation(), moldReservas(), e2eSuite(), done0010(), freeRoomsBug(true), reviewPending()),
   'reservas-final-bug-campo': () => (moldReservas(), e2eSuite(), done0010(), freeRoomsBug(true), reviewPending()),

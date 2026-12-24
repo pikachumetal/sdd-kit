@@ -132,6 +132,8 @@ Mediana en minutos por paso, de los resúmenes que imprime la propia gate (`out/
 - No explica O3 por sí sola: sin la 1267 ni la 1317, la mediana sigue en 16,2 min. La 1137 y la 1311 no entran en ella, porque su gate cae en los documentos.
 - Las frases salen de leer los transcripts; los minutos, de `out/passes.md` y `out/verdict.md`.
 
+**Adenda (2026-12-24, feature 0462).** La lectura de «una vez» como «al final» no se reproduce: 6 de 6 sujetos, tres con la regla «sobre `develop` integrado», lanzan la gate antes que la revisión. En la 1317, el único transcript encontrado de los cuatro, el retraso sale de otra regla del proyecto, que manda pasar y borrar los tests de feature antes de la gate; el hilo despachó la revisión mientras los pasaba. La 1137, la 1267 y la 1311 quedan sin verificar. Evidencia: [`tests/sdd-validate-0462-red.md`](../../../../tests/sdd-validate-0462-red.md).
+
 ## 4. Recomendación
 
 - **Elegida**: acortar la gate en document-manager (R1) y probar en el kit por qué la gate no sale la primera (R2). La 0438 no se deshace. · **Por qué**: §3.4 y §3.5. Sin el banco, cada pasada larga esperaría hasta 22,1 min menos; es una resta, no una medida.
