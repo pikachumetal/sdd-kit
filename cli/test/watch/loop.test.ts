@@ -115,6 +115,14 @@ describe('watch command sin --once', () => {
     expect(io.stdout.join('\n')).not.toMatch(/SILENCIO:/);
   });
 
+  it('con -- sale con el código del comando que falla', async () => {
+    const setup = newWorktree(defaultConfig);
+    const io = memoryIo();
+    const code = await run(['watch', 'command', '--worktree', setup.repo, '--', 'node', '-e', 'process.exit(3)'], io);
+    expect(io.stdout[0]).toBe('TERMINADO: node -e process.exit(3) salió con 3');
+    expect(code).toBe(3);
+  });
+
   it('con -- da SILENCIO al pasar longCommandMinutes y para el comando', async () => {
     const setup = newWorktree(defaultConfig);
     const marker = join(setup.repo, 'alive');
