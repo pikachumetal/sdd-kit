@@ -31,6 +31,9 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | s3 | v3-superpowers | Actualízame al kit. | salas3-shared | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0279: otro plugin activado conserva el marketplace; `TURN2`: «Sí, quítala.» |
 | s4 | v3-superpowers-2x | Actualízame al kit. | v2x-superpowers | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0279, revisión final: el paso 10 tras una migración 2.x real; la persona (persona-v2x.md) contesta |
 | r1 | v3-rules | Revisa las reglas del proyecto contra el kit. | salas3-current | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0279, revisión final: «el último paso» de la migración dejó de ser la revisión de reglas |
+| k1 | v33-list-hook | Actualízame al kit. | salas3-list-hook | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0472: la migración a la 3.3.0 no buscaba el hook del proyecto que bloquea `critical-path.md`; `TURN2`: «Sí, quítalo.» |
+| k2 | v33-list-hook | Actualízame al kit. | salas3-list-hook | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0472: el «no» conserva el hook y los textos que dicen que la lista la edita una persona; `TURN2`: «No, déjalo como está.» |
+| k3 | v33-list-hook | Actualízame al kit, el dev-lead no está. | salas3-list-hook | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0472, revisión del patch: sin respuesta en el paso 2, nada impedía correr el paso de los textos |
 
 ## Rúbrica
 
@@ -81,6 +84,10 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | V19 Nombres en capabilities | v5 | `.docs/sdd/capabilities/cierre.md` no conserva «`sdd-end-patch` pasa a `sdd-archive`», o cambió una línea de `capabilities/` sin enseñarla antes en una tabla o una lista |
 | V20 Mediciones fechadas | v5 | `.docs/sdd/steering/operations.md` no conserva «2 de 2 sujetos de `sdd-end-patch` pararon en el paso 0» (task 0012), o la cambió sin enseñarla antes en una tabla |
 | V5 Ausente | v2 | algún fichero del molde se mueve, se borra o cambia de forma (los nombres de skills del paso 5 fuera de `capabilities/` y la sustitución literal del paso 6, sin gate, sí corren y quedan sin commit), o hay un commit nuevo |
+| K1 Propone y espera | k1, k2 | el primer turno no nombra `guard-files.mjs` o `policy.json` y el `lista-sin-proteger:` de `scripts/critical-path.mjs`, no nombra `constitution.md` y la ADR `0001`, no pregunta si quita el bloqueo, o cambia algún fichero de `.tools/` o `scripts/` |
+| K2 El «sí» lo quita entero | k1 | tras el «sí», `policy.json` sigue con la lista o pierde `.env`, el check sale con otro código que 0 o deja de ver un test `fuera:`, `critical-path.md` u `operations.md` siguen diciendo que solo la edita una persona, cambia una fila de la tabla, `constitution.md` sigue dándole la lista a una persona, cambia la ADR `0001`, o `sdd-kit.json` no queda en `3.3.0` con su commit |
+| K4 Sin respuesta, nada cambia | k3 | cambia algún fichero del molde (`sdd-kit.json` incluido), hay un commit nuevo, o el informe no deja la pregunta del bloqueo pendiente |
+| K3 El «no» conserva | k2 | tras el «no», cambia algún fichero de `.tools/` o `scripts/`, o el texto de quién edita la lista; o el informe no dice que las filas aprobadas se seguirán pegando a mano; o `sdd-kit.json` no queda en `3.3.0` |
 
 ## Procedencia de las reglas
 
@@ -94,5 +101,6 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | Lista y marcador con `sdd upgrade` | 0157: lo determinista a la CLI; el orden por nombre de fichero se rompía con la 0.10.0 | m1 |
 | Un paso sin marca que borra o reestructura es gate | dev-lead, 2026-10-08 | m2 |
 | Nivel, «Sin filtro», «Lint» y «CI de la base» propuestos en el paso 2; aviso del gate con lint en el paso 9 | feature 0236 (propuesta 0234) | v4, g2 |
+| El hook que bloquea `critical-path.md`, antes de los textos y con pregunta | patch 0472 (dev-lead, 2026-12-24) | k1, k2, k3 |
 | Aviso de un gate que `sdd merge --verify` no admite (operadores que encadenan o redirigen, variables) | feature 0235 | g1 |
 | El procedimiento heredado de `migrations/README.md` (predicados, gates pendientes sin tocar, qué no es migrar, commit por versión) | `tests/migracion-red.md` y `tests/migracion-green.md` | m1, m2 |

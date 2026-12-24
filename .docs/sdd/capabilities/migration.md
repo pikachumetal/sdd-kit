@@ -264,6 +264,28 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - WHEN empieza una sesión y corre `sdd hook session-start --harness codex`
 - THEN el usuario y el agente reciben «AVISO sdd-kit: esta sesión carga el kit 3.2.1 y el proyecto pide el 99.0.0 (.docs/sdd/sdd-kit.json), así que las skills pueden ser las de una versión vieja.» y «Actualiza con `codex plugin marketplace upgrade sdd-kit`, abre una sesión nueva y aprueba el hook con `/hooks`.», sin nombrar `claude plugin update` ni Claude Code
 
+### La migración a la 3.3.0 pregunta por el hook que bloquea la lista del camino crítico
+
+- GIVEN un proyecto en `3.2.0` con «Camino crítico: `node scripts/critical-path.mjs`», un hook que rechaza toda edición de `critical-path.md` y un check que falla con `lista-sin-proteger:` sin él
+- WHEN el usuario pide «actualízame al kit» con el kit 3.3.0
+- THEN enseña el hook, su configuración, el check, los textos y la ADR que lo decidió, y pregunta «¿Quito ese bloqueo…?» sin haber cambiado ninguno
+- AND sin nada que bloquee la lista, lo dice y sigue; sin «Camino crítico», o con `ninguno`, se salta los dos pasos
+
+### Con un «sí», la migración a la 3.3.0 quita el bloqueo solo para la lista
+
+- GIVEN la pregunta anterior, con `.env` protegido por el mismo hook
+- WHEN el usuario contesta «sí»
+- THEN quita la lista de la configuración y la exigencia del check, y reescribe las líneas que daban la lista a una persona
+- AND `.env` sigue protegido y `node scripts/critical-path.mjs` no saca ninguna línea nueva
+- AND no edita la ADR: el informe propone la que la sustituye
+
+### Con un «no» o sin respuesta, la migración a la 3.3.0 no toca el bloqueo
+
+- GIVEN la misma pregunta
+- WHEN el usuario contesta «no», o no contesta nadie
+- THEN no cambian el hook, el check ni los textos
+- AND con el «no», marca la 3.3.0 y el informe dice que las filas aprobadas se siguen pegando a mano; sin respuesta, deja los dos pasos pendientes
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las migraciones viven en `skills/sdd-upgrade/references/migrations/vX.Y.Z.md`; la versión aplicada, en `.docs/sdd/sdd-kit.json` del proyecto, que escribe `sdd upgrade --mark`; lo que escribe cada migración, en su línea `**Writes**:`. La memoria automática, en `~/.claude/projects/<project>/memory/` (o en `autoMemoryDirectory` si el proyecto la redefine), una por repositorio y compartida por sus worktrees; cada entrada es un fichero de memoria indexado en `MEMORY.md`. El roadmap anterior a la migración a v2.3.0, en el commit que nombran el informe y el commit de la migración. Los `mission.md`, `tech-stack.md`, `environments.md` y `roadmap.md` anteriores a la migración a v3.0.0, en el commit que nombran su informe y su commit (`git show <sha>:<ruta>`); los documentos de estado, en `.docs/sdd/steering/` tras ella.

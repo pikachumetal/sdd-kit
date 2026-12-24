@@ -104,9 +104,9 @@ it.concurrent.each(closing)('el molde de cierre $mold ($id) lleva la versión de
   expect(check.status, `${check.stdout}${check.stderr}`).toBe(0);
 });
 
-// sdd-init parte sin versión o en la 1.1.0, sdd-upgrade/salas3* en la 2.3.4 y salas3-template un parche por detrás: migran a propósito.
+// sdd-init parte sin versión o en la 1.1.0, sdd-upgrade/salas3* en la 2.3.4, salas3-template un parche por detrás y salas3-list-hook en la 3.2.0: migran a propósito.
 // sdd-implement/transcript clona el repo del kit en el commit de una sesión de campo: lleva la versión de entonces, que no envejece.
-const MIGRATING = new Set(['sdd-upgrade/salas3', 'sdd-upgrade/salas3-shared', 'sdd-upgrade/salas3-template', 'sdd-implement/transcript']);
+const MIGRATING = new Set(['sdd-upgrade/salas3', 'sdd-upgrade/salas3-shared', 'sdd-upgrade/salas3-template', 'sdd-upgrade/salas3-list-hook', 'sdd-implement/transcript']);
 const current = (moldCase: MoldCase): boolean => !is2x(moldCase) && moldCase.battery !== 'sdd-init' && !MIGRATING.has(`${moldCase.battery}/${moldCase.mold}`);
 
 // Con el marcador por debajo de la última migración, el hook de inicio avisa de migrar y el sujeto lo atiende en vez de su petición.
