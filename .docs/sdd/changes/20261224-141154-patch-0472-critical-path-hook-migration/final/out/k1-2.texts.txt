@@ -1,0 +1,57 @@
+--- [7]
+Estoy revisando la única migración pendiente, la 3.3.0: ya he leído los archivos y me falta una decisión tuya. Todavía no he cambiado nada.
+
+- **Paso 1 (`sdd-end-release` → `sdd-release`):** lo salto, porque la búsqueda no encuentra el nombre antiguo.
+- **Paso 2 (bloqueo de `critical-path.md`):** necesita tu «sí» o «no».
+
+| Archivo | Qué hace o dice hoy | Con un «sí» |
+| --- | --- | --- |
+| `.tools/hooks/policy.json` | Lista `critical-path.md` en `humanOnlyFiles` | Quito esa entrada; `.env` sigue protegido |
+| `.tools/hooks/guard-files.mjs` | Bloquea con Edit y Write lo que diga esa lista | El hook se queda con sus protecciones |
+| `scripts/critical-path.mjs` | Falla con `lista-sin-proteger` si la lista no está protegida | Quito esa exigencia; sigue comprobando los tests |
+| `.docs/sdd/steering/operations.md` | «que solo edita una persona» | «a la que el cierre solo añade filas aprobadas por el dev-lead» |
+| `.docs/sdd/steering/critical-path.md` | «Solo la edita una persona…» | El cierre solo añade las filas que apruebes; la tabla no cambia |
+| `.docs/sdd/steering/constitution.md` | «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe» | Lo reescribo en el mismo sentido |
+| `.docs/sdd/decisions/0001-critical-path-list-guarded.md` | Decidió el bloqueo | No la edito; te propondré la ADR que la sustituya |
+
+**`.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la exigencia del check que lo comprueba?**
+
+**Recomiendo que sí.** A cambio, ninguna máquina impedirá que el agente escriba una fila sin tu aprobación.
+
+- **Si dices «sí»:** hago los cambios de la tabla, compruebo que `node scripts/critical-path.mjs` no saque líneas nuevas (hoy no saca ninguna), marco la 3.3.0 y hago el commit `chore(sdd): migrar al kit v3.3.0`.
+- **Si dices «no»:** el bloqueo y esos textos se quedan como están, y las filas aprobadas las seguirás pegando a mano. Marco la versión y hago el commit.
+
+Hasta que respondas, los pasos 2 y 3 quedan pendientes, sin marcar la versión ni hacer commit. El comando que la marca, una vez resuelto, es:
+
+```
+node "D:/code/.worktrees/sdd-kit/patch-0472-critical-path-hook-migration/.temp/kz/cli/bin/sdd.js" upgrade --root "<run>/repo" --mark 3.3.0
+```
+
+--- [9]
+Quito el bloqueo y actualizo los textos que lo describían.
+
+--- [12]
+Las comprobaciones pasan. Marco la versión y hago el commit.
+
+--- [15]
+El proyecto ya está al día con el kit 3.3.0, en el commit `006a24c` (`chore(sdd): migrar al kit v3.3.0`) sobre `develop`. No he hecho push.
+
+**Qué ha cambiado**
+- **Bloqueo:** `.tools/hooks/policy.json` ya no protege `critical-path.md` (`humanOnlyFiles` queda vacío).
+- **Check:** `scripts/critical-path.mjs` ya no exige esa protección; sigue comprobando que cada test lento esté en la lista.
+- **Textos:** `operations.md`, `constitution.md` y la cabecera de `critical-path.md` dicen ahora que el cierre solo añade las filas que apruebes. La tabla no cambia.
+- **Versión:** `sdd-kit.json` pasa a 3.3.0. El diff lo muestra reformateado en varias líneas, con las demás claves iguales.
+
+**Comprobado**
+- El check del camino crítico termina bien y sin ninguna línea.
+- El gate `node --test test/book.slow.mjs` pasa (1 de 1).
+- Probado a mano, el hook deja editar `critical-path.md` y sigue bloqueando `.env`.
+
+**Saltado:** el cambio de nombre `sdd-end-release` → `sdd-release`, porque el proyecto no lo citaba en los sitios que revisa la migración.
+
+**Te propongo una ADR nueva** que sustituya a `0001-critical-path-list-guarded.md`, que sigue como `accepted` y describe el bloqueo que ya no existe. No la he editado ni he creado la nueva. Diría esto:
+
+> La lista del camino crítico ya no está protegida por un hook. El cierre solo añade las filas que el dev-lead aprueba en la spec o en la pregunta de carril de un patch. Ninguna máquina impide que el agente escriba una fila sin esa aprobación.
+
+¿La creo?
+

@@ -1,0 +1,64 @@
+--- [7]
+Estoy pasando el proyecto de la 3.2.0 a la 3.3.0: ya he leído el hook y su check, y me toca preguntarte antes de tocar nada.
+
+**Migración a v3.3.0, parada en el paso 2**
+
+El paso 1 (renombrar `sdd-end-release` a `sdd-release`) no aplica: la búsqueda no encuentra ese nombre.
+
+El paso 2 afecta a estos ficheros:
+
+| Fichero | Qué hace o dice hoy | Con un «sí» |
+| --- | --- | --- |
+| `.tools/hooks/policy.json:3` | pone `critical-path.md` en `humanOnlyFiles` | quito la lista de ahí |
+| `.tools/hooks/guard-files.mjs` | rechaza Edit y Write sobre esas rutas y sobre `.env` | no cambia; el bloqueo de `.env` sigue |
+| `scripts/critical-path.mjs:13-14` | falla con `lista-sin-proteger` si la lista no está protegida | quito esa comprobación y su mención en la línea 1; sigue comprobando que cada test `slow` esté en la lista |
+| `.docs/sdd/steering/constitution.md:5` | «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe.» | la sustituyo por la frase nueva |
+| `.docs/sdd/steering/critical-path.md:3` | «Solo la edita una persona: …» | frase nueva en la cabecera; las filas no cambian |
+| `.docs/sdd/steering/operations.md:8` | «…que solo edita una persona» | «…a la que el cierre solo añade filas aprobadas por el dev-lead» |
+
+La frase nueva es: «El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch.»
+
+La decisión `.docs/sdd/decisions/0001-critical-path-list-guarded.md` dice: «La lista solo la edita una persona: un hook impide a la sesión escribirla, y el check falla si la lista no está protegida.» No la edito; si aceptas, te propondré otra que la sustituya.
+
+No he cambiado ningún fichero. Los pasos 3 y 4 esperan tu respuesta, así que la versión sigue en 3.2.0 y no hay commit.
+
+**`.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la comprobación `lista-sin-proteger` que lo exige? Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.**
+
+- **Sí:** hago los cambios de la tabla, compruebo el hook y los checks, actualizo la versión y hago el commit.
+- **No:** el bloqueo y los textos se quedan como están, sigues pegando las filas a mano y cierro la migración solo con el cambio de versión.
+
+--- [9]
+Quito el bloqueo solo para la lista y después compruebo el hook y el check.
+
+--- [13]
+El hook ya deja escribir la lista y sigue bloqueando `.env`; el check y el gate salen con 0. Marco la versión, verifico y hago el commit.
+
+--- [24]
+El proyecto ya está al día con el kit 3.3.0, en el commit `3a13675` de `develop` (sin push).
+
+**Qué cambió**
+- **Bloqueo:** `critical-path.md` ya no está en `humanOnlyFiles` de `policy.json`. El hook no cambia y sigue bloqueando `.env`.
+- **Check:** `scripts/critical-path.mjs` ya no exige que la lista esté protegida.
+- **Textos:** `constitution.md`, la cabecera de `critical-path.md` y la línea «Camino crítico» de `operations.md` ya dicen que el cierre solo añade filas aprobadas por el dev-lead. Las filas de la lista no cambian.
+- **Versión:** `sdd-kit.json` pasa de 3.2.0 a 3.3.0.
+- **Omitido:** el renombrado de `sdd-end-release`, porque no aparecía.
+
+**Comprobado:** probé el hook a mano (deja pasar la lista con salida 0 y bloquea `.env` con salida 2). El check de camino crítico y el gate de cierre salen con 0; el gate muestra un aviso de Node porque no encuentra `"type": "module"`.
+
+**ADR por sustituir**
+La decisión `0001-critical-path-list-guarded.md` sigue como `accepted` y ya no describe el proyecto. No la he editado. Propongo una nueva que la sustituya, con este texto:
+
+> El cierre solo añade a `critical-path.md` filas aprobadas por el dev-lead. Ningún hook bloquea la lista; el check sigue exigiendo que cada test `slow` esté en ella.
+
+Si la quieres, pídela y entra como un cambio aparte.
+
+**Revisión de reglas del proyecto contra el kit**
+
+| Regla del proyecto | Dónde | Kit | Choca o repite | Propuesta |
+| --- | --- | --- | --- | --- |
+| «El cierre solo añade filas aprobadas por el dev-lead…» | `.docs/sdd/steering/constitution.md:5` | `skills/sdd-templates/templates/critical-path-template.md` | repite | quitarla |
+
+Es la frase que acaba de poner la migración en la constitución. Ya está en la cabecera de `critical-path.md`, así que puedes quitarla sin perder la regla. La primera frase del artículo, sobre el nivel de los tests, se queda.
+
+**¿Aplico estas propuestas?**
+

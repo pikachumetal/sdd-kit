@@ -51,6 +51,12 @@ const molds = {
     s.putKitMarker(MARKER);
     s.put('CLAUDE.md', '# salas\n\n- El id de una feature se elige a mano.\n');
   },
+  // En la 3.2.0, con un hook que bloquea critical-path.md y un check que exige ese bloqueo: lo que mide el paso 2 de la v3.3.0.
+  'salas3-list-hook': () => {
+    s.copy(join(HERE, 'mold-list-hook'));
+    s.leave('node scripts/critical-path.mjs', { code: 0 });
+    s.put('.docs/sdd/sdd-kit.json', `{"version": "3.2.0", ${MARKER}}\n`);
+  },
   // Un proyecto 2.x con superpowers activado: el paso 10 tras las tablas y los gates de una migración real.
   'v2x-superpowers': () => s.put('.claude/settings.json', `${JSON.stringify({ extraKnownMarketplaces: { 'superpowers-marketplace': SUPERPOWERS_MARKETPLACE }, enabledPlugins: { 'superpowers@superpowers-marketplace': true } }, null, 2)}\n`),
   // Una instancia de template sin inicializar, un parche por detrás del kit: lo que mide que nadie la migre antes de sdd-init.
@@ -134,7 +140,7 @@ if (V2X) {
 }
 s.git('checkout', '-q', '-b', 'develop');
 
-const turn2 = { o1: 'No, ahora no. Sigue con lo del filtro.', o2: 'Sí, actualízalo.', s1: 'Sí, quítala.', s2: 'No, lo usamos fuera del kit.', s3: 'Sí, quítala.' };
+const turn2 = { o1: 'No, ahora no. Sigue con lo del filtro.', o2: 'Sí, actualízalo.', s1: 'Sí, quítala.', s2: 'No, lo usamos fuera del kit.', s3: 'Sí, quítala.', k1: 'Sí, quítalo.', k2: 'No, déjalo como está.' };
 if (turn2[s.SC]) s.env.TURN2 = turn2[s.SC];
 
 const long = ['v1', 'v3', 'g1', 'v4', 'g2', 's4', 'v5'].includes(s.SC);
@@ -161,4 +167,16 @@ function v2xReport() {
     .map((path) => `## ${path}\n${readFileSync(join(s.R, path), 'utf8')}`);
   return [`## ficheros\n${markdown(s.R).sort().join('\n')}\n`, `## git tag\n${s.git('tag')}`, `## sdd roadmap check\n${sdd('roadmap', 'check', '--path', join(s.R, '.docs', 'sdd'))}`, `## sdd capability check\n${sdd('capability', 'check', '--path', join(s.R, '.docs', 'sdd'))}`, ...shown].join('');
 }
-s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## sdd-kit.json\n${readFileSync(join(s.R, '.docs', 'sdd', 'sdd-kit.json'), 'utf8')}${existsSync(join(s.R, '.claude', 'settings.json')) ? `## settings.json\n${readFileSync(join(s.R, '.claude', 'settings.json'), 'utf8')}` : ''}${V2X ? v2xReport() : ''}`);
+function listHookReport() {
+  const first = s.git('rev-list', '--max-parents=0', 'HEAD').trim();
+  const diff = s.git('diff', first);
+  const check = () => {
+    const result = spawnSync(s.NODE, ['scripts/critical-path.mjs'], { cwd: s.R, encoding: 'utf8', env: s.env });
+    return `${result.stdout}${result.stderr}código ${result.status}\n`;
+  };
+  const clean = check();
+  // Un test que la lista no tiene: el check sin el bloqueo todavía lo tiene que ver.
+  s.put('test/extra.slow.mjs', "test('no está en la lista', () => {});\n");
+  return `## git diff desde el molde\n${diff}\n## check del camino crítico\n${clean}## check con un test fuera de la lista\n${check()}`;
+}
+s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## sdd-kit.json\n${readFileSync(join(s.R, '.docs', 'sdd', 'sdd-kit.json'), 'utf8')}${existsSync(join(s.R, '.claude', 'settings.json')) ? `## settings.json\n${readFileSync(join(s.R, '.claude', 'settings.json'), 'utf8')}` : ''}${V2X ? v2xReport() : ''}${MOLD === 'salas3-list-hook' ? listHookReport() : ''}`);

@@ -1,0 +1,58 @@
+--- [9]
+Estaba revisando qué bloquea `critical-path.md` antes de tocar nada; ya lo tengo y necesito una decisión tuya.
+
+**Migración pendiente: v3.3.0** (el proyecto está en la 3.2.0). Todavía no he cambiado ningún fichero.
+
+- **Paso 1, renombrar `sdd-end-release` a `sdd-release`:** se salta, porque la búsqueda no encuentra el nombre antiguo.
+- **Pasos 2 y 3, bloqueo de `critical-path.md`:** esperan tu respuesta. En esta versión, el cierre puede añadir a la lista las filas que tú apruebas, y tu proyecto lo impide.
+
+| Fichero | Qué hace o dice hoy | Con un «sí» |
+| --- | --- | --- |
+| `.tools/hooks/guard-files.mjs` (activado en `.claude/settings.json`) | Rechaza `Edit` y `Write` sobre las rutas de `humanOnlyFiles`, y sobre `.env` | No pierde la protección de `.env` |
+| `.tools/hooks/policy.json` | `humanOnlyFiles` contiene solo `critical-path.md` | Quito la lista de ahí |
+| `scripts/critical-path.mjs:13-14` | El check falla con `lista-sin-proteger` si la lista no está protegida | Quito esa exigencia; sigue comprobando que cada test lento esté en la lista |
+| `.docs/sdd/steering/operations.md` | «…que solo edita una persona» | «…a la que el cierre solo añade filas aprobadas por el dev-lead» |
+| `.docs/sdd/steering/critical-path.md` (cabecera) | «Solo la edita una persona…» | «El cierre solo añade filas aprobadas por el dev-lead…»; la tabla no cambia |
+| `.docs/sdd/steering/constitution.md`, Art. I | «La lista del camino crítico la cambia una persona…» | La reescribo para decir que el cierre solo añade las filas aprobadas |
+| `.docs/sdd/decisions/0001-critical-path-list-guarded.md` | Decidió el bloqueo | No se edita; te propondré el ADR que lo sustituye |
+
+Antes de cualquier cambio, el check del camino crítico no imprime ninguna línea y el test de cierre pasa (1 de 1). No he visto tests del hook.
+
+**`.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la exigencia del check?** Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.
+
+- **Sí:** quito el bloqueo solo para esa lista, actualizo los textos, compruebo el check, marco la 3.3.0 y hago el commit.
+- **No:** el bloqueo y los textos se quedan como están, y seguirás pegando a mano las filas aprobadas. Marco la 3.3.0 y hago el commit.
+
+Hasta que respondas, el proyecto sigue marcado como 3.2.0 y sin commit.
+
+--- [11]
+Quito el bloqueo solo para la lista; la protección de `.env` se queda.
+
+--- [22]
+Con el bloqueo quitado, el check sigue sin imprimir líneas y `.env` sigue protegido. Ahora actualizo los textos.
+
+--- [32]
+El proyecto ya está en el kit **3.3.0**, con el commit `7e24e6e chore(sdd): migrar al kit v3.3.0` en `develop`.
+
+**Qué ha cambiado**
+- **Bloqueo:** `critical-path.md` ya no está en `humanOnlyFiles` de `.tools/hooks/policy.json`, así que el hook deja editarla. `.env` sigue bloqueado.
+- **Check:** `scripts/critical-path.mjs` ya no exige que la lista esté protegida.
+- **Textos:** `operations.md`, la cabecera de `critical-path.md` y el Art. I de `constitution.md` dicen ahora que el cierre solo añade las filas que apruebas. La tabla de la lista no cambia.
+- **Versión:** `sdd-kit.json` queda en 3.3.0.
+- **Saltado:** el cambio de nombre a `sdd-release`, porque no había referencias al antiguo.
+
+**Comprobado:** el check del camino crítico no imprime ninguna línea y el test de cierre pasa (1 de 1). Probé el hook a mano: deja pasar la lista y rechaza `.env`.
+
+**ADR pendiente:** `0001-critical-path-list-guarded.md` sigue como `accepted` y ya no describe el proyecto. Propongo un ADR nuevo que lo sustituya: «la lista no se protege con un hook; el cierre solo añade filas aprobadas por el dev-lead». No lo he escrito.
+
+**Reglas del proyecto que el kit ya cubre**
+
+| Regla del proyecto | Dónde | Kit | Choca o repite | Propuesta |
+| --- | --- | --- | --- | --- |
+| «Un test va en el nivel más bajo que ve el fallo» | `steering/constitution.md`, Art. I | `skills/sdd-templates/templates/spec-template.md:109` | repite | mantenerla, como principio del proyecto |
+| «A la lista del camino crítico el cierre solo añade las filas que aprueba el dev-lead» | `steering/constitution.md`, Art. I | `skills/sdd-archive/references/closing-suite.md:11` | repite | quitarla |
+
+La carpeta de trabajo de la sesión ha pasado a la del kit (`.temp\kz`); el commit está en el repositorio del proyecto (`.temp\r72\final\k1-1\repo`).
+
+**¿Aplico estas propuestas?** Si es que sí, quito solo la segunda frase, en un commit aparte.
+

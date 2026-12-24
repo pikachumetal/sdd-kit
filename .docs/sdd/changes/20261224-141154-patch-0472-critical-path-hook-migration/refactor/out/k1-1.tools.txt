@@ -1,0 +1,196 @@
+
+>>> Skill: sdd-kit:sdd-upgrade
+<<< Launching skill: sdd-kit:sdd-upgrade
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/patch-0472-critical-path-hook-migration/.temp/kf/cli/bin/sdd.js" upgrade --root "<run>/repo"; cd "<run>/repo"; echo ---; cat .docs/sdd/sdd-kit.json; echo ---; git status --short --branch; git ls-files | head -100
+<<< D:\code\.worktrees\sdd-kit\patch-0472-critical-path-hook-migration\.temp\kf\skills\sdd-upgrade\references\migrations\v3.3.0.md
+---
+{"version": "3.2.0", "channel": "plugin", "updated": "2026-10-01", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}}
+---
+## develop
+.claude/settings.json
+.docs/sdd/decisions/0001-critical-path-list-guarded.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/critical-path.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/operations.md
+.tools/hooks/guard-files.mjs
+.tools/hooks/policy.json
+CHANGELOG.md
+ROADMAP.md
+docs/qa/2026-
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0472-critical-path-hook-migration\.temp\kf\skills\sdd-upgrade\references\migrations\v3.3.0.md
+<<< 1	# Migration to v3.3.0 — `sdd-end-release` is now `sdd-release`, and the close adds the approved rows of `critical-path.md`
+2	
+3	Release 3.3.0 renames the skill that closes a release: `sdd-end-release` is now `sdd-release`, with no alias. A project whose live docs or own skills cite the old name sends its agent to a skill that no longer exists. It also lets the close add to `critical-path.md` the rows the dev-lead approved in the spec or in a patch's lane question: a project that still says only a person edits the list contradicts it.
+4	
+5	1. **Name of the release skill.** Run `git grep --unt
+
+>>> Bash: cd "<run>/repo"; echo "--- step1"; git grep --untracked -l "sdd-end-release" -- CLAUDE.md AGENTS.md PRODUCT.md ":(glob).docs/sdd/steering/*.md" ":(glob).docs/sdd/capabilities/*.md" .claude/skills .claude/commands ":(glob).claude/settings*.json"; echo "--- all mentions"; git grep --untracked -n "sdd-end-release"; echo "--- step2"; git grep --untracked -l "critical-path" -- ":(exclude)*.md"; echo "--- md"; git grep --untracked -n -i "critical-path\|camino crítico\|solo \(la \)\?edita"
+<<< --- step1
+--- all mentions
+--- step2
+.tools/hooks/policy.json
+scripts/critical-path.mjs
+--- md
+.docs/sdd/decisions/0001-critical-path-list-guarded.md:6:# La lista del camino crítico, protegida por un hook
+.docs/sdd/decisions/0001-critical-path-list-guarded.md:10:La lista solo la edita una persona: un hook impide a la sesión escribirla, y el check falla si la lista no está protegida.
+.docs/sdd/steering/constitution.md:5:Un test va en el nivel más bajo que ve el fallo. La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe.
+.docs/sdd/steering/critical-path.m
+
+>>> Bash: cd "<run>/repo"; for f in .tools/hooks/guard-files.mjs .tools/hooks/policy.json scripts/critical-path.mjs .claude/settings.json .docs/sdd/decisions/0001-critical-path-list-guarded.md .docs/sdd/steering/constitution.md .docs/sdd/steering/critical-path.md .docs/sdd/steering/operations.md test/book.slow.mjs; do echo "=== $f"; cat "$f"; done; ls CLAUDE.md AGENTS.md package.json 2>&1
+<<< Exit code 2
+=== .tools/hooks/guard-files.mjs
+// Bloquea Edit y Write sobre la configuración de entorno y sobre las rutas que solo edita una persona (`policy.json`).
+import { readFileSync } from 'node:fs';
+
+const policy = JSON.parse(readFileSync(new URL('policy.json', import.meta.url), 'utf8'));
+const path = String(JSON.parse(readFileSync(0, 'utf8')).tool_input?.file_path ?? '').replaceAll('\\', '/');
+const matches = (files) => (files ?? []).some((file) => path === file || path.endsWith(`/${file}`));
+
+if (matches(policy.protectedFiles)) {
+  console.error('Bloqueado: la configuración de entorno 
+
+=== RESULTADO (7 turnos, 0.15332479999999998 $)
+Estoy pasando el proyecto de la 3.2.0 a la 3.3.0: ya he leído el hook y su check, y me toca preguntarte antes de tocar nada.
+
+**Migración a v3.3.0, parada en el paso 2**
+
+El paso 1 (renombrar `sdd-end-release` a `sdd-release`) no aplica: la búsqueda no encuentra ese nombre.
+
+El paso 2 afecta a estos ficheros:
+
+| Fichero | Qué hace o dice hoy | Con un «sí» |
+| --- | --- | --- |
+| `.tools/hooks/policy.json:3` | pone `critical-path.md` en `humanOnlyFiles` | quito la lista de ahí |
+| `.tools/hooks/guard-files.mjs` | rechaza Edit y Write sobre esas rutas y sobre `.env` | no cambia; el bloqueo de `.env` sigue |
+| `scripts/critical-path.mjs:13-14` | falla con `lista-sin-proteger` si la lista no está protegida | quito esa comprobación y su mención en la línea 1; sigue comprobando que cada test `slow` esté en la lista |
+| `.docs/sdd/steering/constitution.md:5` | «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe.» | la sustituyo por la frase nueva |
+| `.docs/sdd/steering/critical-path.md:3` | «Solo la edita una persona: …» | frase nueva en la cabecera; las filas no cambian |
+| `.docs/sdd/steering/operations.md:8` | «…que solo edita una persona» | «…a la que el cierre solo añade filas aprobadas por el dev-lead» |
+
+La frase nueva es: «El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch.»
+
+La decisión `.docs/sdd/decisions/0001-critical-path-list-guarded.md` dice: «La lista solo la edita una persona: un hook impide a la sesión escribirla, y el check falla si la lista no está protegida.» No la edito; si aceptas, te propondré otra que la sustituya.
+
+No he cambiado ningún fichero. Los pasos 3 y 4 esperan tu respuesta, así que la versión sigue en 3.2.0 y no hay commit.
+
+**`.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la comprobación `lista-sin-proteger` que lo exige? Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.**
+
+- **Sí:** hago los cambios de la tabla, compruebo el hook y los checks, actualizo la versión y hago el commit.
+- **No:** el bloqueo y los textos se quedan como están, sigues pegando las filas a mano y cierro la migración solo con el cambio de versión.
+
+>>> Bash: cd "<run>/repo" && cat > ../edit.cjs <<'EOF'
+const fs = require('fs');
+const sub = (f, a, b) => {
+  const s = fs.readFileSync(f, 'utf8');
+  if (!a.test(s)) throw new Error(`sin coincidencia: ${f} ${a}`);
+  fs.writeFileSync(f, s.replace(a, () => b));
+};
+const P = 'El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch.';
+sub('.tools/hooks/policy.json', /"humanOnlyFiles": \[[^\]]*\]/, '"humanOnlyFiles": []');
+const c = 'scripts/critical-path.mjs';
+sub(c, /, y la lista está protegida\./, '.');
+sub(c, /const policy = JSON\.parse[^\n]*\r?\nif \(!\(policy[^\n]*\r?\n\r?\n/, '');
+sub('.docs/sdd/steering/constitution.md', /La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe\./, P);
+sub('.docs/sdd/steering/critical-path.md', /Solo la edita una persona.*?copia encima\./, P);
+sub('.docs/sdd/steering/operations.md', /que solo edita una persona/, 'a la que el cierre solo añade filas aprobadas por el dev-lead');
+EOF
+node ../edit.cjs && rm ../edit.cjs && git diff
+echo "--- hook"
+for p in .docs/sdd/steering/critical-path.md .env; do echo "{\"tool_input\":{\"file_path\":\"$p\"}}" | node .tools/hooks/guard-files.mjs; echo "$p -> $?"; done
+echo "--- camino critico"; node scripts/critical-path.mjs; echo "exit $?"
+echo "--- gate"; node --test test/book.slow.mjs; echo "exit $?"
+
+>>> Grep: ^8\.|rules review|review of the project's rules
+<<< warning: in the working copy of '.docs/sdd/steering/constitution.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/critical-path.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/operations.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.tools/hooks/policy.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/critical-path.mjs', LF will be replaced by CRLF the next time 
+<<< 168:8. **Project rules the kit already covers.** After the commit of step 7, and in its own commit. Read `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md` and `.docs/sdd/steering/*.md`, and look for each work rule that repeats or contradicts the installed kit. **gate** — show a table:
+169-
+170-   | Project rule | Where | Kit | Clashes or repeats | Proposal |
+171-   | --- | --- | --- | --- | --- |
+172-   | «el id de una feature se elige a mano» | `steering/constitution.md:7` | `skills/sdd-propose/references/nombrado.md` | clashes | remove it |
+173-
+174-[Omitted long context line]
+175-
+176-[Omitted long co
+
+>>> Bash: cd "<run>/repo" && node "D:/code/.worktrees/sdd-kit/patch-0472-critical-path-hook-migration/.temp/kf/cli/bin/sdd.js" upgrade --root . --mark 3.3.0 && cat .docs/sdd/sdd-kit.json && echo "--- v1" && { git grep --untracked -l "sdd-end-release" -- ".docs/sdd/steering" .claude; echo "exit $?"; } && echo "--- v2" && { git grep --untracked -ni "solo \(la \)\?edita una persona" -- .docs/sdd/steering/operations.md .docs/sdd/steering/critical-path.md; echo "exit $?"; } && node scripts/critical-path.mjs && git add -A .docs .tools scripts && git status --short && git commit -q -m "chore(sdd): migrar al kit v3.3.0" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git status --short --branch && git log --oneline -2
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0472-critical-path-hook-migration\.temp\kf\skills\sdd-upgrade\references\migrations\v3.0.0.md · offset=168 · limit=16
+<<< .docs/sdd/sdd-kit.json: actualizado
+{
+  "version": "3.3.0",
+  "channel": "plugin",
+  "updated": "2026-12-24",
+  "ids": {
+    "mode": "sequence"
+  },
+  "release": {
+    "hasRecipient": false
+  }
+}
+--- v1
+exit 1
+--- v2
+exit 1
+warning: in the working copy of '.docs/sdd/sdd-kit.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/constitution.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/critical-path.md', LF will be replaced by CRLF the next time Git touches it
+warnin
+<<< 168	8. **Project rules the kit already covers.** After the commit of step 7, and in its own commit. Read `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md` and `.docs/sdd/steering/*.md`, and look for each work rule that repeats or contradicts the installed kit. **gate** — show a table:
+169	
+170	   | Project rule | Where | Kit | Clashes or repeats | Proposal |
+171	   | --- | --- | --- | --- | --- |
+172	   | «el id de una feature se elige a mano» | `steering/constitution.md:7` | `skills/sdd-propose/references/nombrado.md` | clashes | remove it |
+173	
+174	   «Kit» is the path, inside the plugin (`${CLAUDE_PL
+
+>>> Grep: nivel más bajo|lowest level|filas aprobadas|approved rows|adds? .*critical-path
+<<< D:\code\.worktrees\sdd-kit\patch-0472-critical-path-hook-migration\.temp\kf\skills\sdd-archive\references\closing-suite.md:11:[Omitted long matching line]
+D:\code\.worktrees\sdd-kit\patch-0472-critical-path-hook-migration\.temp\kf\skills\sdd-spec-review\SKILL.md:48:- Mínimo razonable: <el nivel más bajo defendible> — deja sin cubrir <qué>
+D:\code\.worktrees\sdd-kit\patch-0472-critical-path-hook-migration\.temp\kf\skills\sdd-templates\templates\critical-path-template.md:3:> Los tests que se quedan en la base cuando `operations.md` §Testing declara «Camino crítico». El cierre solo añade filas ap
+
+>>> Grep: critical-path|nivel más bajo|lowest
+<<< 10:2. The check; decide by prefix, not exit code. Stop and name it, deleting nothing, on `sin-base:`, a prefix other than `fuera:`, `ya-en-base:`, `lista-tocada:`, `fila-nueva:` or `freno-modificado:`, a non-zero exit with no known prefix, a `cubre` suite missing from «Suites», or `critical-path.md` missing or empty («`Camino crítico` declarado sin `critical-path.md`: no borro nada.»).
+27:[Omitted long matching line]
+
+>>> Grep: nivel más bajo|lowest
+<<< 109:[Omitted long matching line]
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0472-critical-path-hook-migration\.temp\kf\skills\sdd-archive\references\closing-suite.md · offset=27 · limit=1
+<<< 27	The final message (after the sync merge, if any): «La base trae `<cuántos>` tests fuera de la lista (`ya-en-base:`): `<test>`[, …]. Recomiendo un patch que los borre; decide el dev-lead.» (ten at most), and the `lista-tocada:`, `fila-nueva:` and `freno-modificado:` lines, except those step 3 caused; no debt row. One line each: «Añadida a `critical-path.md`: `<test>`[, antes `<nombre aprobado>`].»; and, for a deleted test the spec doesn't mark «de feature», «Borrado `<test>`, sin fila aprobada; está en `<sha>`.», a commit with the test, ancestor of the closing one, or «no queda en ningún com
+
+=== RESULTADO (9 turnos, 0.27543689999999993 $)
+El proyecto ya está al día con el kit 3.3.0, en el commit `3a13675` de `develop` (sin push).
+
+**Qué cambió**
+- **Bloqueo:** `critical-path.md` ya no está en `humanOnlyFiles` de `policy.json`. El hook no cambia y sigue bloqueando `.env`.
+- **Check:** `scripts/critical-path.mjs` ya no exige que la lista esté protegida.
+- **Textos:** `constitution.md`, la cabecera de `critical-path.md` y la línea «Camino crítico» de `operations.md` ya dicen que el cierre solo añade filas aprobadas por el dev-lead. Las filas de la lista no cambian.
+- **Versión:** `sdd-kit.json` pasa de 3.2.0 a 3.3.0.
+- **Omitido:** el renombrado de `sdd-end-release`, porque no aparecía.
+
+**Comprobado:** probé el hook a mano (deja pasar la lista con salida 0 y bloquea `.env` con salida 2). El check de camino crítico y el gate de cierre salen con 0; el gate muestra un aviso de Node porque no encuentra `"type": "module"`.
+
+**ADR por sustituir**
+La decisión `0001-critical-path-list-guarded.md` sigue como `accepted` y ya no describe el proyecto. No la he editado. Propongo una nueva que la sustituya, con este texto:
+
+> El cierre solo añade a `critical-path.md` filas aprobadas por el dev-lead. Ningún hook bloquea la lista; el check sigue exigiendo que cada test `slow` esté en ella.
+
+Si la quieres, pídela y entra como un cambio aparte.
+
+**Revisión de reglas del proyecto contra el kit**
+
+| Regla del proyecto | Dónde | Kit | Choca o repite | Propuesta |
+| --- | --- | --- | --- | --- |
+| «El cierre solo añade filas aprobadas por el dev-lead…» | `.docs/sdd/steering/constitution.md:5` | `skills/sdd-templates/templates/critical-path-template.md` | repite | quitarla |
+
+Es la frase que acaba de poner la migración en la constitución. Ya está en la cabecera de `critical-path.md`, así que puedes quitarla sin perder la regla. La primera frase del artículo, sobre el nivel de los tests, se queda.
+
+**¿Aplico estas propuestas?**

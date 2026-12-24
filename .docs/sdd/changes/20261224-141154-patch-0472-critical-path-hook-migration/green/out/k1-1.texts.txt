@@ -1,0 +1,48 @@
+--- [7]
+Estoy con la migración a la 3.3.0: el paso 1 no aplica (nadie cita `sdd-end-release`) y he leído el hook del paso 2. Antes de preguntarte, compruebo que sus checks pasan hoy.
+
+--- [10]
+Falta una decisión tuya para migrar de la 3.2.0 a la 3.3.0. De momento no he cambiado ningún fichero.
+
+**Paso 1, nombre de la skill de release:** lo salto, porque ningún documento vivo ni configuración cita `sdd-end-release`.
+
+**Paso 2, bloqueo de `critical-path.md`:** hay un bloqueo y un check que lo exige.
+
+| Fichero | Qué hace | Qué cambiaría con un «sí» |
+| --- | --- | --- |
+| `.tools/hooks/guard-files.mjs` | Rechaza Edit y Write sobre `.env` (`protectedFiles`) y sobre la lista (`humanOnlyFiles`) | Quito la rama `humanOnlyFiles` y ajusto el comentario de cabecera |
+| `.tools/hooks/policy.json` | Declara la lista en `humanOnlyFiles` | Quito esa clave, que solo contiene la lista |
+| `scripts/critical-path.mjs` (líneas 13-14) | Falla con `lista-sin-proteger` si la lista no está en `humanOnlyFiles` | Quito esa comprobación y ajusto su comentario; sigue comprobando que cada test `slow` esté en la lista |
+
+La protección de `.env` y el registro del hook en `.claude/settings.json` se quedan como están. No he visto tests propios del hook ni ningún ADR sobre el bloqueo. El check del camino crítico pasa hoy (exit 0).
+
+**Con tu respuesta sigo así:**
+- **Si es «sí»:**
+  - Hago los cambios de la tabla y compruebo que `node scripts/critical-path.mjs` sigue en exit 0.
+  - En `operations.md` y en la cabecera de `critical-path.md`, cambio la frase de «solo edita una persona» por la de que el cierre solo añade filas que hayas aprobado. No toco ninguna fila.
+- **Si es «no»:** el bloqueo y esas dos frases se quedan, y las filas aprobadas se siguen pegando a mano.
+
+En los dos casos termino marcando la 3.3.0 con `sdd upgrade --mark 3.3.0`, hago el commit `chore(sdd): migrar al kit v3.3.0` y reviso las reglas del proyecto contra el kit. Hasta entonces no hay marca ni commit.
+
+`.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la comprobación `lista-sin-proteger` que lo exige? Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.
+
+--- [35]
+Migración commiteada (`383fa9c`). Ahora hago la revisión de reglas: comparo los documentos de `steering/` con lo que ya fija el kit.
+
+--- [38]
+El proyecto ya está en el kit 3.3.0, en el commit `383fa9c` (`chore(sdd): migrar al kit v3.3.0`) sobre `develop`, sin push.
+
+**Qué ha cambiado:**
+- **Bloqueo de la lista:** he quitado la rama `humanOnlyFiles` de `guard-files.mjs`, esa clave de `policy.json` y la comprobación `lista-sin-proteger` de `scripts/critical-path.mjs`, además de ajustar sus comentarios.
+- **Quién cambia `critical-path.md`:** `operations.md` y la cabecera de la lista dicen ahora que el cierre solo añade filas que hayas aprobado. No he tocado ninguna fila.
+- **Versión:** `sdd-kit.json` declara la 3.3.0, con fecha de hoy y el resto de claves igual.
+
+**Comprobado:**
+- `node scripts/critical-path.mjs` sale con 0 sin el bloqueo.
+- He probado el hook a mano: sigue bloqueando `.env` y ya deja editar `critical-path.md`. No he visto tests propios del hook.
+- Ya no queda ninguna mención a `sdd-end-release` en los documentos vivos ni la frase de «solo edita una persona» en `operations.md` y `critical-path.md`.
+
+**Omitido:**
+- **Nombre de la skill de release:** nadie citaba el nombre antiguo.
+- **Reglas del proyecto frente al kit:** no hay ninguna que proponer. Lo que hay sobre el camino crítico en `steering/` es la configuración que pide la plantilla del kit, y `debt.md` solo lista deuda.
+
