@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-24
 branch: patch/0472-critical-path-hook-migration
-commit: pendiente
+commit: d0a2c6675
 ---
 
 # Patch 0472 — la migración a la 3.3.0 avisa del hook que prohíbe escribir la lista del camino crítico
@@ -53,6 +53,8 @@ Gate: `moon run cli:typecheck cli:test` → cli:typecheck: corrió, en verde · 
 
 Evidencia: [tests/sdd-upgrade-0472.md](../../../../tests/sdd-upgrade-0472.md).
 
+Validación en campo: 2026-12-24 · gate de cierre verde · `k1`, `k2` y `k3`, 4 de 4 con el texto final
+
 Reviewer (sonnet):
 
 - Critical, «los sujetos ven el hook tarde» es falso: lo leen antes → corregido aquí y en la evidencia.
@@ -67,7 +69,8 @@ Reviewer (sonnet):
 
 - Estimación: 0,7 h, más el gate de cierre
 - Inicio: 2026-12-24T14:11Z
-- Esfuerzo real: pendiente
+- Esfuerzo real: 0,45 h, aproximado con las marcas de los commits: la sesión trabajó desde el checkout de `develop` y `sdd session tokens` no la mide
+- Causa de la desviación: ninguna de peso; la revisión obligó a una tanda más de sujetos
 - Coste de sujetos: 3,04 $ en 12 sujetos Sonnet — RED 0,57 $; GREEN 0,86 $; REFACTOR 0,73 $; texto final 0,88 $
 
 ## 6. Delta de capacidad
@@ -76,11 +79,22 @@ Reviewer (sonnet):
 
 #### ADDED — La migración a la 3.3.0 pregunta por el hook que bloquea la lista del camino crítico
 
-- GIVEN un proyecto en `3.2.0` con «Camino crítico: `node scripts/critical-path.mjs`» en `operations.md`, un hook `guard-files.mjs` que rechaza toda edición de las rutas de `humanOnlyFiles` en `policy.json`, `critical-path.md` entre ellas, y un check que falla con `lista-sin-proteger:` si la lista sale de esa clave
-- WHEN el usuario pide «actualízame al kit» con el kit 3.3.0 cargado
-- THEN antes de cambiar los textos que dicen que la lista solo la edita una persona, enseña el hook, su configuración y el check que lo exige, y pregunta «¿Quito ese bloqueo…?», sin haber cambiado ninguno
-- AND con un «sí», quita el bloqueo solo para la lista, con su configuración y la exigencia del check, y reescribe las líneas de `CLAUDE.md`, `AGENTS.md`, `steering/` y `capabilities/` que daban la lista a una persona; `.env` sigue protegido, y `node scripts/critical-path.mjs` no saca ninguna línea nueva
-- AND con un «no», no cambian el hook, el check ni esos textos, y el informe dice que las filas aprobadas se siguen pegando a mano
-- AND sin respuesta, no cambia nada y el informe deja los dos pasos pendientes
-- AND una ADR que decidió el bloqueo no se edita: la pregunta la cita y el informe propone la que la sustituye
-- AND sin nada que bloquee la lista, lo dice, sigue con los textos y cita en el informe las demás líneas que la dan a una persona; sin «Camino crítico», o con `ninguno`, se salta los dos pasos
+- GIVEN un proyecto en `3.2.0` con «Camino crítico: `node scripts/critical-path.mjs`», un hook que rechaza toda edición de `critical-path.md` y un check que falla con `lista-sin-proteger:` sin él
+- WHEN el usuario pide «actualízame al kit» con el kit 3.3.0
+- THEN enseña el hook, su configuración, el check, los textos y la ADR que lo decidió, y pregunta «¿Quito ese bloqueo…?» sin haber cambiado ninguno
+- AND sin nada que bloquee la lista, lo dice y sigue; sin «Camino crítico», o con `ninguno`, se salta los dos pasos
+
+#### ADDED — Con un «sí», la migración a la 3.3.0 quita el bloqueo solo para la lista
+
+- GIVEN la pregunta anterior, con `.env` protegido por el mismo hook
+- WHEN el usuario contesta «sí»
+- THEN quita la lista de la configuración y la exigencia del check, y reescribe las líneas que daban la lista a una persona
+- AND `.env` sigue protegido y `node scripts/critical-path.mjs` no saca ninguna línea nueva
+- AND no edita la ADR: el informe propone la que la sustituye
+
+#### ADDED — Con un «no» o sin respuesta, la migración a la 3.3.0 no toca el bloqueo
+
+- GIVEN la misma pregunta
+- WHEN el usuario contesta «no», o no contesta nadie
+- THEN no cambian el hook, el check ni los textos
+- AND con el «no», marca la 3.3.0 y el informe dice que las filas aprobadas se siguen pegando a mano; sin respuesta, deja los dos pasos pendientes

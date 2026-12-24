@@ -425,19 +425,20 @@
 | 2026-12-24 | 0468 | patch | 0.4 | 0.17 | 0.43 | — | — | no aplica | — | 20261224-111447-patch-0468-dotnet-compiler-leftover |
 | 2026-12-24 | 0470 | patch | 0.3 | 0.21 | 0.7 | — | — | no aplica | 2.25 | 20261224-120121-patch-0470-spike-re-review-package |
 | 2026-12-24 | 0471 | patch | 0.4 | 0.15 | 0.37 | — | — | no aplica | — | 20261224-133400-patch-0471-copy-to-accented-path |
+| 2026-12-24 | 0472 | patch | 0.7 | 0.45 | 0.64 | — | — | 3.04 | — | 20261224-141154-patch-0472-critical-path-hook-migration |
 
-**Factor de calibración** (ratio mediano real/estimado, 381 artefactos): **0.6** · media 0.76
+**Factor de calibración** (ratio mediano real/estimado, 382 artefactos): **0.6** · media 0.76
 
 - p25–p75: 0.38–0.93
 - p80: 1.03 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 26 % · sobreestimadas: 63 % · infraestimadas: 11 %
-- Error absoluto (h): media 1.14 · mediana 0.61
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.64
+- Error absoluto (h): media 1.13 · mediana 0.61
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.67
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 138 | 36 % |
-| 0.5–0.8 | 115 | 30 % |
+| 0.5–0.8 | 116 | 30 % |
 | 0.8–1.25 | 85 | 22 % |
 | 1.25–2 | 30 | 8 % |
 | ≥2 | 13 | 3 % |
@@ -449,7 +450,7 @@
 | docs | 134 | 0.62 | 0.44–0.88 |
 | infra/tooling | 127 | 0.58 | 0.38–1.01 |
 | migration | 1 | 0.66 | — |
-| patch | 115 | 0.57 | 0.33–0.93 |
+| patch | 116 | 0.59 | 0.34–0.92 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -480,7 +481,7 @@
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
-| sin publicar | 33 | 33.27 | 0.75 | 106.07 | 154.61 |
+| sin publicar | 34 | 33.72 | 0.72 | 109.11 | 154.61 |
 
 > Ver `estimation.md`.
 
