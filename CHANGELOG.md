@@ -4,6 +4,53 @@ Formato: [Keep a Changelog 1.1.0](https://keepachangelog.com/). Changelog técni
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-24
+
+smoke: pendiente
+
+### Added
+
+- **Feature 0453** — El kit se instala en Antigravity (`agy`) desde el mismo `dist/`, con su manifest y su hook de sesión. → [ref](.docs/sdd/changes/20261222-110103-feature-0453-antigravity-install/)
+- **Feature 0456** — El kit funciona instalado en Codex: `dist/` lleva su manifest y su fichero de hooks. → [ref](.docs/sdd/changes/20261223-124749-feature-0456-codex-install/)
+- **Feature 0405** — `sdd review brief` deja en una llamada el paquete, el worktree y los encargos de la revisión final, y con `--re-review` los de la re-revisión. → [ref](.docs/sdd/changes/20261217-142130-feature-0405-review-brief/)
+- **Feature 0396** — `sdd spec size` y `sdd plan size` avisan cuando la spec, el plan o una decisión pasan de su tamaño. → [ref](.docs/sdd/changes/20261217-114958-feature-0396-spec-plan-size-warning/)
+- **Feature 0428** — `sdd ledger ruling` imprime las decisiones y el Scope de la spec antes de anotar un `Ruling:`, y un hook deniega el escrito a mano. → [ref](.docs/sdd/changes/20261221-125917-feature-0428-ruling-command-prints-spec/)
+- **Feature 0440** — Spike: auditoría de tiempo del flujo en un proyecto consumidor, paso a paso. → [ref](.docs/sdd/changes/20261217-080135-feature-0440-time-audit/)
+- **Feature 0441** — Spike: en qué órdenes se van el guion, los documentos y la gate del cierre en un proyecto consumidor. → [ref](.docs/sdd/changes/20261217-102259-feature-0441-closing-tools-split/)
+- **Feature 0407** — Spike: qué llena el contexto del hilo antes de implementar, con las filas 0445 a 0448. → [ref](.docs/sdd/changes/20261221-161716-feature-0407-thread-context-before-implement/)
+- **Feature 0426** — Spike: el kit como plugin de Antigravity, con las filas 0453 y 0454. → [ref](.docs/sdd/changes/20261222-092110-feature-0426-antigravity-plugin/)
+- **Feature 0449** — Spike: el kit como plugin de Codex, con las filas 0456 y 0457. → [ref](.docs/sdd/changes/20261222-093256-feature-0449-codex-plugin/)
+- **Feature 0454** — Spike: los subagentes del kit en Antigravity, con su traducción en la fila 0457. → [ref](.docs/sdd/changes/20261222-181721-feature-0454-antigravity-subagents-spike/)
+- **Feature 0443** — Spike: el cierre de un proyecto consumidor medido otra vez con la 3.2.1, con las filas 0462 y 0463. → [ref](.docs/sdd/changes/20261223-120210-feature-0443-closing-remeasure/)
+- **Feature 0432** — A/B del eje Spec de la revisión final en sonnet para una lite de Markdown: no se sostiene y sigue en opus. → [ref](.docs/sdd/changes/20261221-125822-feature-0432-spec-axis-sonnet-md-lite/)
+- **Feature 0462** — La batería de `sdd-validate` mide que la gate de cierre sale antes que la revisión final; las skills no cambian. → [ref](.docs/sdd/changes/20261224-092003-feature-0462-closing-gate-first/)
+
+### Changed
+
+- **Patch 0439** — `sdd-end-release` pasa a llamarse `sdd-release`, sin alias; la migración v3.3.0 cambia el nombre en cada proyecto. → [ref](.docs/sdd/changes/20261216-140244-patch-0439-rename-end-release/)
+- **Feature 0460** — El cierre añade a `critical-path.md` las filas que el dev-lead aprobó en la spec o en la pregunta de carril de un patch. → [ref](.docs/sdd/changes/20261222-160847-feature-0460-critical-path-row-approval/)
+- **Feature 0444** — La re-revisión tras la revisión final sale siempre por «The single re-review» de `sdd-verify`. → [ref](.docs/sdd/changes/20261218-101311-feature-0444-re-review-single-source/)
+- **Patch 0446** — El prompt de arranque pide leer solo las secciones citadas de los artefactos de otra feature. → [ref](.docs/sdd/changes/20261222-120235-patch-0446-read-cited-sections-only/)
+- **Feature 0461** — Un modelo sin precio toma el de su familia, y la línea de coste lo avisa. → [ref](.docs/sdd/changes/20261223-133843-feature-0461-family-price-fallback/)
+- **Patch 0451** — `sdd id next` y `sdd id claim` leen todas las ramas con dos procesos de git, no con cuatro por rama. → [ref](.docs/sdd/changes/20261222-095713-patch-0451-id-scan-batch-read/)
+- **Patch 0436** — `sdd spec measured` lista también las reglas de las skills que nombra el párrafo que la spec cambia. → [ref](.docs/sdd/changes/20261221-125637-patch-0436-measured-by-changed-text/)
+- **Patch 0434** — La batería de `sdd-implement` comprueba que el commit de una task no arrastra ficheros ajenos del índice; las skills no cambian. → [ref](.docs/sdd/changes/20261222-112334-patch-0434-task-commit-by-path/)
+- **Feature 0458** — En este repo, un commit que solo toca documentación corre solo los tests que leen documentación. → [ref](.docs/sdd/changes/20261222-130305-feature-0458-docs-commit-fast-gate/)
+- **Patch 0464** — En este repo, el pre-commit para en segundos un commit con `dist/` sin reconstruir. → [ref](.docs/sdd/changes/20261224-094748-patch-0464-stale-dist-fast-fail/)
+- **Config 0469** — En este repo, `kit:test-headless` sale de la gate de cierre local: la corren la CI de la rama y el corte de release.
+- **Patch 0467** — Los topes generales de los tests y los hooks de `cli:test` pasan a 60 s. → [ref](.docs/sdd/changes/20261224-105141-patch-0467-cli-test-timeout/)
+
+### Fixed
+
+- **Patch 0466** — `sdd watch command --` termina con el código de la orden que vigila, no siempre con 0. → [ref](.docs/sdd/changes/20261224-101627-patch-0466-watch-exit-code/)
+- **Patch 0470** — La re-revisión de un spike recibe el diff de `research.md`, `tasks.md` y `out/`. → [ref](.docs/sdd/changes/20261224-120121-patch-0470-spike-re-review-package/)
+- **Feature 0459** — `sdd merge` une `ROADMAP.md` aunque cada lado haya reordenado sus filas. → [ref](.docs/sdd/changes/20261222-143605-feature-0459-merge-reordered-roadmap/)
+- **Patch 0442** — Una entrada sintética del harness ya no reabre un turno cerrado ni cuenta la espera como trabajo. → [ref](.docs/sdd/changes/20261217-101859-patch-0442-synthetic-turn-close/)
+- **Patch 0450** — El test del comando colgado comprueba su latido, no un PID que Windows puede haber reutilizado. → [ref](.docs/sdd/changes/20261222-094720-patch-0450-hung-command-pid-reuse/)
+- **Patch 0471** — Tres tests de la CLI copian a una ruta con tilde también con Node 22.18.0 en Windows. → [ref](.docs/sdd/changes/20261224-133400-patch-0471-copy-to-accented-path/)
+- **Patch 0465** — Los tests que lanzan sujetos falsos usan el tope de su tarea, no uno menor. → [ref](.docs/sdd/changes/20261224-093739-patch-0465-headless-test-timeouts/)
+- **Patch 0468** — `kit:test-headless` ya no deja un compilador de .NET que impide borrar el worktree. → [ref](.docs/sdd/changes/20261224-111447-patch-0468-dotnet-compiler-leftover/)
+
 ## [3.2.1] - 2026-12-15
 
 smoke: pendiente
