@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-24
 branch: patch/0468-dotnet-compiler-leftover
-commit: pendiente
+commit: 63d7f7ca9
 ---
 
 # Patch 0468 — `cs1` no deja un compilador de .NET encendido
@@ -38,6 +38,10 @@ Ninguna, porque ninguna capacidad describe los moldes de las baterías.
 
 ## 4. Verificación
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 972/972 · cli:typecheck: corrió · cli:test: corrió 3285/3300 (15 saltados por la suite) · 3 min 56 s · sobre `63d7f7ca9`
+
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
+
 Los casos 1 a 3 montan `cs1` en seco con el `dotnet` real y ningún `VBCSCompiler` antes; comparan los procesos de antes y después, y borran la carpeta. El 4 y el 5, con `moon run kit:test-headless -- -t "cs1 lanza dotnet"`.
 
 | # | Caso | Resultado |
@@ -47,6 +51,9 @@ Los casos 1 a 3 montan `cs1` en seco con el `dotnet` real y ningún `VBCSCompile
 | 3 | con el arreglo | ✅ no queda ningún `VBCSCompiler` ni `dotnet` nuevo; la carpeta se borra; `gate.txt`: `todo en verde`, `salida 0` |
 | 4 | test nuevo, sin el arreglo | ❌ `UseSharedCompilation=undefined` |
 | 5 | test nuevo, con el arreglo | ✅ |
+| 6 | el gate de cierre, con `kit:test-headless` entera | ✅ no queda ningún `VBCSCompiler` |
+
+Validación en campo: 2026-12-24 · gate de cierre en verde · THEN «montar `cs1` en seco no deja ninguno al acabar»: ejecución real (casos 3 y 6) · «su `gate.txt` sigue diciendo «todo en verde»»: ejecución real (caso 3)
 
 Reviewer (sonnet): sin hallazgos. No probó Linux ni macOS; Linux lo cubre el CI de la rama.
 
@@ -54,4 +61,6 @@ Reviewer (sonnet): sin hallazgos. No probó Linux ni macOS; Linux lo cubre el CI
 
 - Estimación: 0,4 h, más el gate de cierre (4 min 34 s, patch 0466)
 - Inicio: 2026-12-24T11:12Z
+- Esfuerzo real: 0,17 h — reloj de la sesión 0,17 h desde 2026-12-24T11:12Z, sin 0 min de espera al dev-lead (0 esperas)
+- Causa de la desviación: la fila ya traía la causa y el arreglo; sin medir por separado
 - Coste de sujetos: no aplica
