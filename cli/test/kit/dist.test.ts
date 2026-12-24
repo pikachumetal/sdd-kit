@@ -1,19 +1,21 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildDist,
+  buildInto,
   GENERATED,
   includesFrom,
-  listSources,
   relativeFiles as unsortedFiles,
   renderLines,
+  staleFiles,
   stripMarks,
   syncDir,
   WHITELIST,
   type OutputLine,
 } from '../../../build/dist.ts';
+import { isolatedEnv } from '../../src/git/git.ts';
 import { filesUnder, repoRoot } from './kit-files.ts';
 import { tempDirs, writeTree } from './temp-tree.ts';
 
@@ -22,7 +24,6 @@ const MARK = '<!-- kit: 0186 · sustituye: «x» -->';
 
 const tempDir = tempDirs();
 const relativeFiles = (root: string): string[] => unsortedFiles(root).sort();
-const lf = (text: string): string => text.replace(/\r\n/g, '\n');
 
 describe('stripMarks', () => {
   it('strips a whole-line kit mark with its LF and CRLF', () => {
@@ -199,18 +200,29 @@ describe('syncDir', () => {
   });
 });
 
+describe('staleFiles', () => {
+  it('names each dist file that differs, is missing or is left over, and leaves dist as it was', async () => {
+    const root = tempDir('dist-stale-');
+    const dist = join(root, 'dist');
+    spawnSync('git', ['init', '-q', root], { env: isolatedEnv() });
+    writeTree(root, { 'cli/src/x.ts': 'export const x = 1;\n', 'skills/a/SKILL.md': '# a\n', 'skills/gone/SKILL.md': '# gone\n' });
+    await buildInto(root, dist);
+    expect(await staleFiles(root, dist)).toEqual([]);
+
+    writeTree(root, { 'cli/src/x.ts': 'export const x = 2;\n', 'skills/new/SKILL.md': '# new\n' });
+    rmSync(join(root, 'skills/gone'), { recursive: true });
+
+    expect(await staleFiles(root, dist)).toEqual(['cli/src/x.ts', 'skills/gone/SKILL.md', 'skills/new/SKILL.md']);
+    expect(readFileSync(join(dist, 'cli/src/x.ts'), 'utf8')).toBe('export const x = 1;\n');
+  });
+});
+
 describe('dist/ del repo', () => {
   vi.setConfig({ testTimeout: 20_000 });
   const dist = join(repoRoot, 'dist');
 
   it('dist/ is what the build outputs', async () => {
-    const out = tempDir('dist-repo-');
-    buildDist(repoRoot, await listSources(repoRoot), out);
-    const expected = relativeFiles(out);
-    const actual = relativeFiles(dist);
-    const differing = [...new Set([...expected, ...actual])]
-      .filter((path) => !expected.includes(path) || !actual.includes(path) || lf(readFileSync(join(out, path), 'utf8')) !== lf(readFileSync(join(dist, path), 'utf8')))
-      .map((path) => `dist/${path}`);
+    const differing = (await staleFiles(repoRoot, dist)).map((path) => `dist/${path}`);
     expect(differing, `dist/ no es lo que sale del build: ejecuta moon run kit:build\n${differing.join('\n')}`).toEqual([]);
   });
 

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -59,6 +59,8 @@ describe('.githooks/pre-commit y el entorno de git', () => {
     writeFileSync(join(common, 'cli', 'gate.cjs'), gate);
     writeFileSync(join(common, 'cli', 'mark.cjs'), "console.log('corre:' + process.argv[2]);\n");
     writeFileSync(join(common, 'cli', 'x.ts'), 'export const x = 1;\n');
+    mkdirSync(join(common, 'build'));
+    writeFileSync(join(common, 'build', 'dist.ts'), "console.log('corre:dist');\n");
     const cliTasks = moonTask('typecheck', 'mark.cjs, typecheck') + moonTask('test', 'gate.cjs') + moonTask('test-docs', 'mark.cjs, test-docs');
     writeFileSync(join(common, 'cli', 'moon.yml'), `${shell}tasks:\n${cliTasks}`);
     run('git', ['init', '-q', '-b', 'main', common], { env: hookEnv });
@@ -131,10 +133,12 @@ describe('.githooks/pre-commit y el entorno de git', () => {
   };
   const expectDocsChecks = (output: string): void => {
     ['test-docs', 'roadmap', 'own', 'skill-size'].forEach((task) => expect(output).toContain(`corre:${task}`));
+    expect(output).not.toContain('corre:dist');
     expect(output).not.toContain('corre:typecheck');
     expect(output).not.toContain('corre:suite');
   };
   const expectCodeChecks = (output: string): void => {
+    expect(output).toContain('corre:dist');
     expect(output).toContain('corre:typecheck');
     expect(output).toContain('corre:suite');
     expect(output).not.toContain('corre:test-docs');
@@ -167,6 +171,26 @@ describe('.githooks/pre-commit y el entorno de git', () => {
 
     expect(commit.code, commit.output).toBe(0);
     expectCodeChecks(commit.output);
+  });
+
+  it('un commit con dist/ sin reconstruir se para antes de la suite, y con dist/ al día pasa', () => {
+    const { worktree } = newWorktree('stale-dist', SUITE);
+    ['build/dist.ts', 'build/errors.ts', 'cli/src/git/git.ts'].forEach((path) => put(worktree, path, readFileSync(join(kitRoot, path), 'utf8')));
+    put(worktree, 'skills/a/SKILL.md');
+
+    const stale = gitIn(worktree, 'commit', '-m', 'sin dist');
+
+    expect(stale.code).not.toBe(0);
+    expect(stale.output).toContain('ejecuta moon run kit:build');
+    expect(stale.output).toContain('dist/skills/a/SKILL.md');
+    expect(stale.output).not.toContain('corre:');
+
+    run(process.execPath, ['build/dist.ts'], { cwd: worktree });
+    gitIn(worktree, 'add', 'dist');
+    const fresh = gitIn(worktree, 'commit', '-m', 'con dist');
+
+    expect(fresh.code, fresh.output).toBe(0);
+    expect(fresh.output).toContain('corre:suite');
   });
 
   it('un commit de cierre de documentación corre además el camino crítico', () => {
