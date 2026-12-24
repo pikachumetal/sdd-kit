@@ -47,9 +47,9 @@ interface Range {
 const ALWAYS_EXCLUDED = [
   ':(exclude,glob).docs/sdd/changes/**/red/**',
   ':(exclude,glob).docs/sdd/changes/**/green/**',
-  ':(exclude,glob).docs/sdd/changes/**/out/**',
   ':(exclude,attr:linguist-generated)',
 ];
+const OUTPUT_EXCLUDED = ':(exclude,glob).docs/sdd/changes/**/out/**';
 const FEATURE_ID = /-(?:feature|patch|task)-(\d+)-/;
 
 async function revParse(cwd: string, args: string[]): Promise<string | null> {
@@ -108,10 +108,11 @@ async function needsWorktree(root: string, path: string, range: Range): Promise<
   return false;
 }
 
-function pathspecs(feature: Feature): string[] {
+function pathspecs(feature: Feature, reReview: boolean): string[] {
+  if (reReview && feature.mode === 'spike') return ['.', ...ALWAYS_EXCLUDED];
   const folder = relative(feature.root, feature.folder).split(sep).join('/');
   const own = feature.mode === 'spike' ? `:(exclude,glob)${folder}/*.md` : `:(exclude,glob)${folder}/**`;
-  return ['.', ...ALWAYS_EXCLUDED, own];
+  return ['.', ...ALWAYS_EXCLUDED, OUTPUT_EXCLUDED, own];
 }
 
 async function uncommittedCount(root: string): Promise<number> {
@@ -145,7 +146,7 @@ export async function prepareReview(request: ReviewRequest): Promise<PreparedRev
   const worktree = join(dirname(feature.root), `review-${id}-${range.sha}`);
   await ensureWorktree(feature.root, worktree, range);
   const workspace = await workspaceFor(request.plan);
-  const paths = pathspecs(feature);
+  const paths = pathspecs(feature, request.reReview !== undefined);
   const packagePath = join(workspace, packageName(request, range));
   await writePackage({ plan: request.plan, base: range.from, head: range.head, out: packagePath, pathspecs: paths, deleted: true, cwd: worktree });
   const { specPath, planPath, mode } = feature;
