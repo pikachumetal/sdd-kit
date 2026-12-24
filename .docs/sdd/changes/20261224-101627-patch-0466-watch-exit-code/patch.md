@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-24
 branch: patch/0466-watch-exit-code
-commit: <hash>
+commit: 6a923d047
 ---
 
 # Patch 0466 — `sdd watch command --` termina con el código de la orden que vigila
@@ -40,6 +40,10 @@ El código de la orden se pierde entre el vigía y el verbo. `startRun` lo guard
 
 - Fila propuesta: ninguna: el test del fix va en `cli:test`, que el camino crítico no cubre
 
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 965/965 · cli:typecheck: corrió · cli:test: corrió 3285/3300 (15 saltados por la suite) · 4 min 34 s · sobre `6a923d047`
+
+La primera pasada, sobre el árbol sin commitear, dio un rojo que no es de la rama: `test/kit/headless/transcript-mold.test.ts › el clon sale de un origen con HEAD en develop, con el índice en sha y el árbol en next, borrados incluidos`, `Error: Test timed out in 20000ms.`, con 18 `moon.exe` en la máquina. El fichero solo, a la vez en la rama y en `origin/develop` (`068f573da`), pasa 14/14 en los dos, en 3,7 s. Queda como fila de deuda.
+
 | # | Caso | Resultado |
 | --- | --- | --- |
 | 1 | `node dist/cli/bin/sdd.js watch command -- node -e "process.exit(1)"` | ✅ `TERMINADO: node -e process.exit(1) salió con 1` y sale con 1 (antes, 0) |
@@ -54,10 +58,16 @@ Revisión (Sonnet, effort medium), sin Critical ni Important:
 
 - Minor, ningún test fijaba el código 0 de `watch subagent`: arreglado, `watchOnce` de `cli/test/watch/helpers.ts` lo exige en todos los casos de `subagent` y de `--path`.
 
+Validación en campo: 2026-12-24 · gate de cierre en verde · THEN «escribe `TERMINADO: … salió con 1` y sale con 1»: ejecución real (casos 1 y 5) · THEN «con una orden que sale con 0 sigue saliendo con 0»: ejecución real (caso 2) · THEN «`SILENCIO:` sale con 0 y el comando ya no corre»: suite
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,3 h + 0,07 h del gate de cierre (4 min 6 s, patch 0464)
 - Inicio: 2026-12-24T10:16Z
+- Esfuerzo real: 0,29 h — reloj de la sesión 0,29 h desde 2026-12-24T10:16Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desvío: −22 % sobre 0,37 h
+- Coste de la sesión: 1,83 $ (hilo 1,62 $ + subagentes 0,21 $)
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
