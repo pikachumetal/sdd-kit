@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-24
 branch: patch/0464-stale-dist-fast-fail
-commit:
+commit: 59e412bb7
 ---
 
 # Patch 0464 — El commit con `dist/` sin reconstruir se para antes de la suite
@@ -40,6 +40,9 @@ Lo que da por existente, comprobado: `.githooks/pre-commit` lanza `cli:test` en 
 ## 4. Verificación
 
 - Fila propuesta: ninguna: el cierre borra el test nuevo del hook. Quedan `staleFiles`, en `cli:test`, y qué commits lanzan la comprobación, en los tests del hook que ya están en el camino crítico
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → 1/1 · borrados: `kit/hooks.slow.test.ts › un commit con dist/ sin reconstruir se para antes de la suite, y con dist/ al día pasa` (está en `59e412bb7`)
+
+Gate: `moon run kit:test-headless cli:typecheck cli:test --affected --base develop` → kit:test-headless: corrió 964/964 · cli:typecheck: corrió · cli:test: corrió 3284/3299 (15 saltados por la suite) · 4 min 6 s · sobre `59e412bb7`
 
 | # | Caso | Resultado |
 | --- | --- | --- |
@@ -50,6 +53,8 @@ Lo que da por existente, comprobado: `.githooks/pre-commit` lanza `cli:test` en 
 | 5 | `tsc --noEmit` | ✅ |
 | 6 | el pre-commit con la condición cambiada a `!docsOnly && !isMerge`, y sin `!docsOnly` | ✅ los tests del hook dan rojo en los dos casos |
 
+Validación en campo: 2026-12-24 · gate de cierre en verde · THEN «se bloquea antes de lanzar cli:test y nombra `moon run kit:build`»: ejecución real con `cli/src/` (caso 1) y suite con `skills/` (caso 2) · THEN «con dist/ al día sigue como hoy»: ejecución real, el commit `59e412bb7` pasó la comprobación y corrió la suite · merges: suite
+
 Revisión (Sonnet, effort medium), sin Critical ni Important:
 
 - Minor, ningún test protegía qué commits lanzan la comprobación: arreglado, los tests de documentos, código y merges exigen que corra o que no.
@@ -59,6 +64,10 @@ Revisión (Sonnet, effort medium), sin Critical ni Important:
 
 - Estimación: 0,6 h + 0,08 h del gate de cierre (4 min 49 s, última medida en `changes/`)
 - Inicio: 2026-12-24T09:47Z
+- Esfuerzo real: 0,27 h — reloj de la sesión 0,27 h desde 2026-12-24T09:47Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desvío: −60 % sobre 0,68 h; causa sin medir (0 esperas y 0 huecos)
+- Coste de la sesión: 1,80 $ (hilo 1,56 $ + subagentes 0,24 $)
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 

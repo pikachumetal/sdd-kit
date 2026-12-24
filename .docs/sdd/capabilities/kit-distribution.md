@@ -27,8 +27,9 @@ Qué viaja en el plugin instalado, cómo sale de la fuente y de dónde salen los
 ### dist/ es lo que sale del build
 
 - GIVEN un commit que cambia `skills/sdd-verify/SKILL.md` sin reconstruir `dist/`
-- WHEN corre `cli:test`, en el pre-commit o en la CI
+- WHEN corre el pre-commit, o `cli:test` en la CI
 - THEN falla con `dist/ no es lo que sale del build: ejecuta moon run kit:build` y la ruta `dist/skills/sdd-verify/SKILL.md`
+- AND el pre-commit lo comprueba antes de lanzar la suite, sin tocar `dist/`, en todo commit que no es solo de documentos, merges incluidos
 - AND tras `moon run kit:build`, también después de subir la versión en `.claude-plugin/plugin.json`, el mismo commit pasa
 - AND un fichero ignorado por git dentro de `skills/` (un `node_modules/`) no entra en `dist/`
 
