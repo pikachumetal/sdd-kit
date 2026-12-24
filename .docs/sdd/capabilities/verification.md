@@ -154,6 +154,7 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 - AND lista los borrados por nombre en su sección «Ficheros borrados»
 - AND cada eje lo lee en tramos de 400 líneas con `offset` y `limit`, y ningún `Read` devuelve `exceeds maximum allowed tokens (25000)`
 - AND en un spike (`mode: spike`) cuya rama añade en su carpeta `steps.mjs`, `research.md` y `out/tabla.md`, el diff contiene `steps.mjs` y no contiene `research.md`, `spec.md`, `plan.md` ni `out/tabla.md`
+- AND en la re-revisión de ese spike (`--re-review <sha>`), si la pasada de fix cambia `research.md`, `tasks.md`, `out/tabla.md` y `red/run.md`, el diff contiene los tres primeros y no contiene `red/run.md`
 
 ### El plan escribe la revisión final con sus ejes
 
