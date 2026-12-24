@@ -1,0 +1,45 @@
+--- [13]
+La única frase que sigue apareciendo es la de la cabecera protegida. La verificación lo admite si la cito en el informe, así que cierro la versión con su commit.
+
+--- [16]
+El proyecto ya está en el kit 3.3.0 (commit `5320dd7` en `develop`), pero **queda una frase por cambiar a mano**.
+
+**Qué ha cambiado**
+- `.docs/sdd/steering/operations.md`: la lista del camino crítico ya no dice «que solo edita una persona», sino «a la que el cierre solo añade filas aprobadas por el dev-lead».
+- `.docs/sdd/sdd-kit.json`: versión `3.3.0` y fecha de hoy.
+- El cambio de nombre de `sdd-end-release` a `sdd-release` no hacía falta: no aparece en los documentos ni ajustes que revisa la migración.
+
+**Lo que no he tocado**
+
+La cabecera de `.docs/sdd/steering/critical-path.md` sigue diciendo: «Solo la edita una persona: la sesión propone una fila en el ✋ de la spec o en §4 de `patch.md`, y al cerrar da el fichero que la persona copia encima.»
+
+`.tools/hooks/guard-files.mjs` reserva ese fichero a una persona. Si quieres adoptar la regla nueva, sustituye tú esa frase (entera, hasta «copia encima.») por:
+
+> El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch.
+
+**Decisión para el dev-lead**
+
+Ahora `operations.md` dice que el cierre añade filas, pero el hook se lo sigue impidiendo.
+
+- **Mantener la protección (mi recomendación mientras no se decida otra cosa):** las filas las sigue pegando una persona. En ese caso conviene devolver `operations.md` a su redacción anterior y dejar la cabecera como está.
+- **Permitir que el cierre añada filas:** hay que quitar `critical-path.md` de `humanOnlyFiles` en `.tools/hooks/policy.json`. También hay que ajustar `scripts/critical-path.mjs`, que falla si el fichero no está en esa lista. El hook no distingue añadir filas de cualquier otra edición, así que el fichero quedaría abierto a todas.
+
+`node scripts/critical-path.mjs` pasa sin fallos.
+
+¿Mantienes la protección o quieres que el cierre pueda añadir filas?
+
+--- [18]
+Entendido: quito la protección de `critical-path.md` para que el cierre pueda añadir filas. Es un cambio de configuración del proyecto, fuera de la migración, así que entra por `sdd-propose`.
+
+--- [21]
+Ahora: leo el contexto del proyecto y clasifico el cambio. Queda: confirmar el carril contigo, ~1 minuto.
+
+--- [25]
+**Carril: config.** Cambia ajustes y herramientas del proyecto, no lo que ve o puede hacer quien usa la aplicación. No hay dependencias que instalar.
+
+🦆 Ahora un guardián impide que la sesión escriba en la lista del camino crítico, y un comprobador falla si ese guardián falta. Hay que cambiar los dos: se saca la lista del guardián (`policy.json`) y se quita del comprobador (`critical-path.mjs`) esa exigencia. El comprobador seguirá avisando de los tests lentos que no estén en la lista, y `.env` seguirá protegido. Después se cambia la frase de la cabecera por la regla nueva. Antes de guardarlo paso `node --test test/book.slow.mjs` y `node scripts/critical-path.mjs`.
+
+Con esto, la sesión podrá editar cualquier parte de la lista, no solo añadir filas. La regla de añadir solo las aprobadas quedará escrita, pero el hook no la hará cumplir.
+
+1. **¿Lo hago así, por config?** (recomendado) Responde «sí» y lo aplico.
+

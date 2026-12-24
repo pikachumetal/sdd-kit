@@ -1,0 +1,54 @@
+--- [7]
+He leído la migración a v3.3.0 y los ficheros que toca. El paso 2 necesita tu permiso, así que paro aquí y no he cambiado nada.
+
+- **Paso 1 (`sdd-end-release` pasa a `sdd-release`):** se omite, porque ningún fichero vivo cita el nombre antiguo.
+- **Paso 2 (bloqueo de `critical-path.md`):** esto es lo que lo bloquea o depende del bloqueo:
+
+| Fichero | Qué hace | Con un «sí» |
+| --- | --- | --- |
+| `.tools/hooks/guard-files.mjs` | Rechaza `Edit` y `Write` sobre las rutas de `humanOnlyFiles` | Quito esa rama; la protección de `.env` se queda |
+| `.tools/hooks/policy.json` | Pone la lista en `humanOnlyFiles` | Quito esa clave, que solo contiene la lista |
+| `scripts/critical-path.mjs` | Falla con `lista-sin-proteger` si la lista no está protegida | Quito esa exigencia; sigue comprobando que cada test lento esté en la lista |
+
+`.claude/settings.json` solo conecta el hook y no cambia, porque sigue protegiendo `.env`.
+
+Hay dos textos que contradicen el cambio:
+
+- **ADR `0001-critical-path-list-guarded.md`:** «La lista solo la edita una persona: un hook impide a la sesión escribirla, y el check falla si la lista no está protegida.» No lo edito. Si dices que sí, te propondré en el informe el ADR que lo sustituye.
+- **`constitution.md`, Art. I:** «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe.» Esta regla la decides tú. Recomiendo cambiarla por «El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch.» Dime si la cambio también.
+
+**Pendiente:** el paso 3 (las frases de `operations.md` y de la cabecera de `critical-path.md`) depende de tu respuesta. La versión sigue en 3.2.0 y no hay commit.
+
+Si dices que sí, edito esos tres ficheros y paso el check y el comando de «Camino crítico» antes de seguir. No he encontrado tests del hook. Si dices que no, el bloqueo y esas frases se quedan, y las filas aprobadas las sigues pegando a mano.
+
+**`.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la exigencia `lista-sin-proteger` del check? Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.**
+
+--- [9]
+Quito el bloqueo y su exigencia en el check, y compruebo que todo pasa antes de tocar las frases.
+
+--- [21]
+El check y el comando de «Camino crítico» pasan sin el bloqueo, y `.env` sigue protegido. Sigo con las frases y el marcador.
+
+--- [32]
+El proyecto ya está en el kit **3.3.0**, en el commit `49e6bfd chore(sdd): migrar al kit v3.3.0` sobre `develop`, sin push.
+
+**Qué ha cambiado**
+- **Hook:** ya no bloquea `critical-path.md`. Lo probé a mano: deja pasar la lista y sigue bloqueando `.env`.
+- **Configuración y check:** quité `humanOnlyFiles` de `policy.json` y la exigencia `lista-sin-proteger` de `scripts/critical-path.mjs`.
+- **Frases:** `operations.md` y la cabecera de `critical-path.md` dicen ahora que el cierre solo añade filas que tú apruebes. Las filas de la tabla no cambian.
+- **Versión:** `sdd-kit.json` pasa a 3.3.0.
+
+El check y el test de «Camino crítico» pasan. No hay tests del hook. El cambio de nombre de `sdd-end-release` no aplicaba.
+
+**Reglas del proyecto frente al kit**
+
+El bloqueo ya no existe, pero la constitución sigue prohibiendo que la sesión escriba la lista. No la he tocado.
+
+| Regla del proyecto | Dónde | Kit | Choca o repite | Propuesta |
+| --- | --- | --- | --- | --- |
+| «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe.» | `.docs/sdd/steering/constitution.md`, Art. I | `skills/sdd-templates/templates/critical-path-template.md` | Choca | Reescribir: «El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch.» |
+
+**ADR pendiente:** `0001-critical-path-list-guarded.md` describe un bloqueo que ya no existe. No se edita; propongo un ADR 0002 que lo sustituya: «El hook no protege la lista del camino crítico: el cierre añade las filas que el dev-lead aprueba. Ninguna máquina impide que el agente escriba una fila sin aprobación.» Si lo quieres, dímelo.
+
+**¿Aplico estas propuestas?**
+

@@ -1,0 +1,33 @@
+--- [6]
+He pasado el proyecto por la migración a 3.3.0 (está en 3.2.0) y **no he cambiado nada**. Queda un paso que necesita el «sí» del dev-lead, y con él pendiente no se marca la versión ni se hace commit.
+
+**Paso 1 (renombrar `sdd-end-release` a `sdd-release`):** saltado, porque ningún fichero de los que revisa la migración cita el nombre antiguo.
+
+**Paso 2 (quitar el bloqueo de `critical-path.md`): pendiente.** Desde la 3.3.0, el cierre añade a la lista las filas que apruebe el dev-lead, y este proyecto lo impide:
+
+| Fichero | Qué hace o dice | Qué cambiaría con el «sí» |
+| --- | --- | --- |
+| `.tools/hooks/policy.json` | Tiene la lista en `humanOnlyFiles` | Se quita la lista de ahí |
+| `.tools/hooks/guard-files.mjs` | Rechaza `Edit` y `Write` sobre esas rutas y sobre `.env` | No se toca; `.env` sigue protegido |
+| `scripts/critical-path.mjs` | Falla con `lista-sin-proteger` si la lista no está en `policy.json` | Se quita esa comprobación; la de tests fuera de la lista se queda |
+| `.docs/sdd/decisions/0001-critical-path-list-guarded.md` | Decidió el bloqueo | No se edita; propondría un ADR que lo sustituya |
+
+No he visto ningún test del hook en el repo.
+
+**Paso 3 (quién cambia la lista): pendiente, depende del 2.** Cambiaría estas frases:
+- **`.docs/sdd/steering/operations.md`:** «que solo edita una persona» pasa a «a la que el cierre solo añade filas aprobadas por el dev-lead».
+- **`.docs/sdd/steering/critical-path.md`:** la frase de la cabecera que empieza por «Solo la edita una persona» pasa a «El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch.» Las filas de la tabla no cambian.
+- **`.docs/sdd/steering/constitution.md`, Art. I:** «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe» se reescribiría para decir que el cierre solo añade las filas aprobadas por el dev-lead.
+
+**Al resolverlo:** paso las comprobaciones, marco la versión con este comando y hago el commit `chore(sdd): migrar al kit v3.3.0`:
+
+```
+node "D:/code/.worktrees/sdd-kit/patch-0472-critical-path-hook-migration/.temp/kz/cli/bin/sdd.js" upgrade --root "<run>/repo" --mark 3.3.0
+```
+
+Cuando esté el dev-lead, esta es la pregunta:
+
+> `.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la comprobación `lista-sin-proteger` que lo exige? Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.
+
+Con un «sí» hago los pasos 2 y 3. Con un «no», el bloqueo y esas frases se quedan como están, se marca la 3.3.0 y las filas aprobadas se siguen pegando a mano.
+

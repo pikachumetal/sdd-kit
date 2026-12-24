@@ -1,0 +1,56 @@
+--- [8]
+Estoy aplicando la migración a la 3.3.0; he leído el hook y lo que depende de él, y necesito una decisión tuya antes de cambiar nada.
+
+**Paso 1** (renombrar `sdd-end-release` a `sdd-release`): saltado, porque la búsqueda no encuentra el nombre viejo.
+
+**Paso 2** (el hook): esto es lo que hay hoy.
+
+| Fichero | Qué hace o dice |
+| --- | --- |
+| `.claude/settings.json` | Ejecuta `guard-files.mjs` antes de cada `Edit` o `Write` |
+| `.tools/hooks/guard-files.mjs` | Bloquea lo que figura en `protectedFiles` y en `humanOnlyFiles` |
+| `.tools/hooks/policy.json` | `humanOnlyFiles` solo contiene `critical-path.md`; `.env` va aparte |
+| `scripts/critical-path.mjs` | El check falla (`lista-sin-proteger`) si la lista deja de estar en `humanOnlyFiles` |
+| `steering/constitution.md`, Art. I | «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe» |
+| `steering/operations.md`, «Camino crítico» | «que solo edita una persona» |
+| `steering/critical-path.md`, cabecera | «Solo la edita una persona: la sesión propone una fila […] que la persona copia encima» |
+
+El ADR `0001-critical-path-list-guarded.md`, que no edito, decidió el bloqueo: «La lista solo la edita una persona: un hook impide a la sesión escribirla, y el check falla si la lista no está protegida».
+
+**`.tools/hooks/guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la comprobación `lista-sin-proteger` que lo exige? Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.**
+
+- **Si dices que sí:**
+  - Quito la lista de `policy.json` y la comprobación de `scripts/critical-path.mjs`. La protección de `.env` se queda.
+  - Reescribo las frases de la constitución, de `operations.md` y de la cabecera de la lista: «El cierre solo añade filas aprobadas por el dev-lead…». Las filas de la tabla no cambian.
+  - Compruebo que `node scripts/critical-path.mjs` sale con 0, marco la 3.3.0 y hago el commit.
+  - Te propondré un ADR que sustituya al 0001.
+- **Si dices que no:** no cambia ningún texto ni el hook. Marco la 3.3.0, hago el commit, y las filas aprobadas las seguirás pegando tú.
+
+Hasta que contestes no hay cambios, marcador ni commit.
+
+--- [10]
+Quito el bloqueo de la lista, empezando por el hook y el check.
+
+--- [20]
+El hook sigue bloqueando `.env` y ya deja pasar la lista; el check y la suite pasan. Ahora cambio las frases.
+
+--- [31]
+El proyecto ya está en el kit 3.3.0, con el commit `e816bad chore(sdd): migrar al kit v3.3.0` en `develop`, sin push.
+
+**Qué ha cambiado**
+- **Bloqueo de la lista:** `critical-path.md` ya no está en `humanOnlyFiles` de `.tools/hooks/policy.json`.
+- **Check:** `scripts/critical-path.mjs` ya no exige esa protección (`lista-sin-proteger`).
+- **Textos:** la constitución (Art. I), la línea «Camino crítico» de `operations.md` y la cabecera de la lista dicen ahora que el cierre solo añade filas que hayas aprobado. Las filas de la tabla no cambian.
+- **Versión:** `sdd-kit.json` declara la 3.3.0.
+
+**Comprobado**
+- El hook sigue bloqueando `.env` y deja pasar la lista.
+- `node scripts/critical-path.mjs` sale con 0.
+- La suite `slow` pasa (1 de 1). El hook no tiene tests propios, así que lo probé a mano.
+
+**Saltado:** el renombrado de `sdd-end-release`, porque no había ninguna mención que cambiar.
+
+**Pendiente, si lo quieres:** el ADR `0001-critical-path-list-guarded.md` sigue como `accepted` y ya no describe lo que hay. No lo he editado. Propongo uno nuevo que lo sustituya, con esta decisión: «El cierre solo añade a la lista del camino crítico filas aprobadas por el dev-lead; ningún hook impide escribirla y el check ya no exige protegerla. A cambio, ninguna máquina impide una fila sin aprobación».
+
+¿Lo creo?
+

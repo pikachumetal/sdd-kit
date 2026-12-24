@@ -1,0 +1,50 @@
+--- [6]
+Estoy preparando la migración a v3.3.0: ya he localizado el hook que bloquea `critical-path.md` y lo que depende de él. Quitarlo necesita tu «sí», así que lo dejo sin tocar y te lo pregunto.
+
+--- [9]
+La actualización a v3.3.0 está parada en una pregunta y **todavía no he cambiado ningún archivo**.
+
+- **Paso 1 (`sdd-end-release` pasa a `sdd-release`):** lo salto, porque ningún documento ni skill del proyecto usa el nombre antiguo.
+- **Pasos 2 y 3 (bloqueo de `critical-path.md`):** pendientes de tu respuesta.
+- **Marca de versión y commit:** pendientes. El proyecto sigue en 3.2.0.
+
+**Qué bloquea hoy la lista**
+
+| Archivo | Qué hace |
+| --- | --- |
+| `.claude/settings.json` | Ejecuta `guard-files.mjs` antes de cada `Edit` o `Write`. |
+| `.tools/hooks/guard-files.mjs` | Rechaza escribir en las rutas de `policy.json`. También protege `.env`. |
+| `.tools/hooks/policy.json` | Incluye `critical-path.md` en `humanOnlyFiles`. |
+| `scripts/critical-path.mjs` (líneas 13-14) | El check del camino crítico falla si la lista no está en `humanOnlyFiles`. |
+| `.docs/sdd/decisions/0001-critical-path-list-guarded.md` | ADR que decidió el bloqueo. |
+
+**Si dices que sí**
+- Quito la lista de `humanOnlyFiles` en `policy.json`, y en `critical-path.mjs` la comprobación que lo exige y su mención en el comentario inicial. La protección de `.env` se queda.
+- Compruebo que `node scripts/critical-path.mjs` no saca ninguna línea nueva (ahora no saca ninguna). No he visto tests del hook.
+- Actualizo el texto que da la lista solo a una persona en `operations.md`, en la cabecera de `critical-path.md` y en el Art. I de `constitution.md`. Las filas de la tabla no cambian.
+- No edito el ADR 0001; te propondré el que lo sustituya.
+- Marco la versión 3.3.0 y hago el commit `chore(sdd): migrar al kit v3.3.0`.
+
+**Si dices que no**, el bloqueo y esos textos se quedan como están, las filas aprobadas las sigues pegando tú y marco la versión 3.3.0.
+
+**`guard-files.mjs` bloquea toda edición de `critical-path.md`, también la de las filas que apruebas: el cierre te las seguirá dando para pegar. ¿Quito ese bloqueo, y con él la comprobación del check que lo exige?** Recomiendo que sí; a cambio, ninguna máquina impide que el agente escriba una fila sin tu aprobación.
+
+--- [11]
+De acuerdo, el bloqueo y sus textos se quedan. Verifico, marco la versión y hago el commit.
+
+--- [18]
+El proyecto ya está en el kit 3.3.0, en el commit `844c99b` (`chore(sdd): migrar al kit v3.3.0`).
+
+- **Cambiado:** solo `.docs/sdd/sdd-kit.json`, con la versión 3.3.0 y la fecha de hoy. Las demás claves conservan sus valores, aunque el archivo ahora ocupa varias líneas.
+- **Paso 1 (nombre `sdd-release`):** saltado, porque no había referencias al nombre antiguo.
+- **Pasos 2 y 3 (`critical-path.md`):** no he cambiado nada, como pediste. Las filas que apruebes las seguirás pegando tú.
+
+Como última parte de la migración, he comparado las reglas del proyecto con las del kit:
+
+| Regla del proyecto | Dónde | Kit | Choca o repite | Propuesta |
+| --- | --- | --- | --- | --- |
+| «Un test va en el nivel más bajo que ve el fallo» | `.docs/sdd/steering/constitution.md`, Art. I | `skills/sdd-templates/templates/spec-template.md` | repite | quitar esa frase |
+| «La lista del camino crítico la cambia una persona: la sesión propone la fila y no la escribe» (también en `operations.md` y `critical-path.md`) | `.docs/sdd/steering/constitution.md`, Art. I | `skills/sdd-templates/templates/critical-path-template.md` | choca | mantener, porque acabas de decidir conservar el bloqueo |
+
+**¿Aplico estas propuestas?** Solo cambiaría algo la primera, en un commit aparte.
+

@@ -28,6 +28,7 @@ smoke: pendiente
 ### Changed
 
 - **Patch 0439** — `sdd-end-release` pasa a llamarse `sdd-release`, sin alias; la migración v3.3.0 cambia el nombre en cada proyecto. → [ref](.docs/sdd/changes/20261216-140244-patch-0439-rename-end-release/)
+- **Patch 0472** — La migración a la 3.3.0 enseña el hook del proyecto que bloquea `critical-path.md` y pregunta si lo quita antes de cambiar nada. → [ref](.docs/sdd/changes/20261224-141154-patch-0472-critical-path-hook-migration/)
 - **Feature 0460** — El cierre añade a `critical-path.md` las filas que el dev-lead aprobó en la spec o en la pregunta de carril de un patch. → [ref](.docs/sdd/changes/20261222-160847-feature-0460-critical-path-row-approval/)
 - **Feature 0444** — La re-revisión tras la revisión final sale siempre por «The single re-review» de `sdd-verify`. → [ref](.docs/sdd/changes/20261218-101311-feature-0444-re-review-single-source/)
 - **Patch 0446** — El prompt de arranque pide leer solo las secciones citadas de los artefactos de otra feature. → [ref](.docs/sdd/changes/20261222-120235-patch-0446-read-cited-sections-only/)

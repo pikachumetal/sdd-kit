@@ -24,4 +24,4 @@ El kit ya se puede instalar en Antigravity y en Codex, además de en Claude Code
 
 ## Próximos pasos
 
-- Por vuestra parte: actualizad el kit, reiniciad la sesión y pedid «actualízame al kit». La actualización cambia el nombre de la skill `sdd-end-release` a `sdd-release` en los documentos y las skills propias del proyecto; revisad el diff antes de commitearlo. El nombre antiguo deja de funcionar.
+- Por vuestra parte: actualizad el kit, reiniciad la sesión y pedid «actualízame al kit». La actualización cambia el nombre de la skill `sdd-end-release` a `sdd-release` en los documentos y las skills propias del proyecto; revisad el diff antes de commitearlo. El nombre antiguo deja de funcionar. Si vuestro proyecto tiene un hook que impide al agente tocar la lista del camino crítico, la actualización os lo enseña y pregunta si lo quita: con un «no» se queda como está, y las filas aprobadas las seguís pegando a mano.
