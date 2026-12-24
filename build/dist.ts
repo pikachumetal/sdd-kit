@@ -1,6 +1,6 @@
 // Construye dist/, lo único que viaja en el plugin: la lista blanca, con las marcas del kit quitadas de los .md,
 // y el manifest y el hook de Antigravity y de Codex, que se generan aquí.
-// Uso: node build/dist.ts (moon run kit:build).
+// Uso: node build/dist.ts (moon run kit:build); con --check no escribe: sale con 1 si dist/ no es lo que sale del build.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -194,23 +194,49 @@ export function syncDir(from: string, to: string): void {
   removeEmptyDirs(to);
 }
 
-export async function buildInto(repoRoot: string, distDir: string): Promise<void> {
+async function withBuild<T>(repoRoot: string, use: (staging: string) => T): Promise<T> {
   const files = await listSources(repoRoot);
   const staging = mkdtempSync(join(tmpdir(), 'sdd-dist-'));
   try {
     buildDist(repoRoot, files, staging);
-    mkdirSync(distDir, { recursive: true });
-    syncDir(staging, distDir);
+    return use(staging);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
 }
 
+export async function buildInto(repoRoot: string, distDir: string): Promise<void> {
+  await withBuild(repoRoot, (staging) => {
+    mkdirSync(distDir, { recursive: true });
+    syncDir(staging, distDir);
+  });
+}
+
+// Sin contar los finales de línea: un fuente guardado con CRLF no hace viejo a dist/.
+export async function staleFiles(repoRoot: string, distDir: string): Promise<string[]> {
+  return withBuild(repoRoot, (staging) => {
+    const read = (root: string, path: string): string | null =>
+      existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n') : null;
+    const paths = new Set([...relativeFiles(staging), ...relativeFiles(distDir)]);
+    return [...paths].filter((path) => read(staging, path) !== read(distDir, path)).sort();
+  });
+}
+
+async function checkDist(root: string): Promise<void> {
+  const stale = await staleFiles(root, join(root, 'dist'));
+  if (stale.length === 0) return;
+  console.error(['dist/ no es lo que sale del build: ejecuta moon run kit:build', ...stale.map((path) => `dist/${path}`)].join('\n'));
+  process.exitCode = 1;
+}
+
 if (resolve(process.argv[1] ?? '') === import.meta.filename) {
   const root = resolve(import.meta.dirname, '..');
   try {
-    await buildInto(root, join(root, 'dist'));
-    console.log(`dist/: ${relativeFiles(join(root, 'dist')).length} ficheros desde ${relative(process.cwd(), root) || '.'}`);
+    if (process.argv.includes('--check')) await checkDist(root);
+    else {
+      await buildInto(root, join(root, 'dist'));
+      console.log(`dist/: ${relativeFiles(join(root, 'dist')).length} ficheros desde ${relative(process.cwd(), root) || '.'}`);
+    }
   } catch (error) {
     if (!(error instanceof BuildError)) throw error;
     console.error(error.message);
