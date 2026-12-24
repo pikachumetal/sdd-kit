@@ -1,13 +1,16 @@
-// Construye dist/, lo único que viaja en el plugin: la lista blanca, con las marcas del kit quitadas de los .md.
-// Uso: node build/dist.ts (moon run kit:build).
+// Construye dist/, lo único que viaja en el plugin: la lista blanca, con las marcas del kit quitadas de los .md,
+// y el manifest y el hook de Antigravity y de Codex, que se generan aquí.
+// Uso: node build/dist.ts (moon run kit:build); con --check no escribe: sale con 1 si dist/ no es lo que sale del build.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { git } from '../cli/src/git/git.ts';
 import { BuildError } from './errors.ts';
 
+const PLUGIN_MANIFEST = '.claude-plugin/plugin.json';
+
 export const WHITELIST: readonly string[] = [
-  '.claude-plugin/plugin.json',
+  PLUGIN_MANIFEST,
   'agents/',
   'cli/bin/',
   'cli/src/',
@@ -17,6 +20,13 @@ export const WHITELIST: readonly string[] = [
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
 ];
+
+const AGY_MANIFEST = '.antigravity-plugin/plugin.json';
+const AGY_HOOKS = 'hooks.json';
+const CODEX_MANIFEST = '.codex-plugin/plugin.json';
+const CODEX_HOOKS = 'codex-hooks.json';
+export const GENERATED: readonly string[] = [AGY_MANIFEST, AGY_HOOKS, CODEX_MANIFEST, CODEX_HOOKS];
+const DESCRIPTION = 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.';
 
 const MARK_OPENER = '<!-- kit:';
 export const WHOLE_LINE_MARK = /^\s*<!-- kit:(?:(?!-->).)*-->\s*$/;
@@ -107,6 +117,37 @@ export async function listSources(repoRoot: string): Promise<string[]> {
   return result.stdout.split('\0').filter((path) => path !== '' && inWhitelist(path)).sort();
 }
 
+function writeJson(file: string, content: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(content, null, 2)}\n`);
+}
+
+function pluginVersion(repoRoot: string): string {
+  const { version } = JSON.parse(readFileSync(join(repoRoot, PLUGIN_MANIFEST), 'utf8')) as { version?: string };
+  if (!version) throw new BuildError(`${PLUGIN_MANIFEST}: falta la version`);
+  return version;
+}
+
+function writeAntigravityFiles(version: string, outDir: string): void {
+  writeJson(join(outDir, AGY_MANIFEST), {
+    $schema: 'https://antigravity.google/schemas/v1/plugin.json',
+    name: 'sdd-kit',
+    displayName: 'SDD Kit',
+    version,
+    description: DESCRIPTION,
+  });
+  writeJson(join(outDir, AGY_HOOKS), {
+    'sdd-kit': { SessionStart: [{ type: 'command', command: 'node ./cli/bin/sdd.js hook session-start --harness agy', timeout: 30 }] },
+  });
+}
+
+// Codex no ejecuta un hook con args y corre en cada orden uno con if: por eso no lee hooks/hooks.json
+function writeCodexFiles(version: string, outDir: string): void {
+  writeJson(join(outDir, CODEX_MANIFEST), { name: 'sdd-kit', version, description: DESCRIPTION, skills: './skills/', hooks: `./${CODEX_HOOKS}` });
+  const command = 'node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" hook session-start --harness codex';
+  writeJson(join(outDir, CODEX_HOOKS), { hooks: { SessionStart: [{ hooks: [{ type: 'command', command, timeout: 30 }] }] } });
+}
+
 export function buildDist(repoRoot: string, files: string[], outDir: string): void {
   const readInclude = includesFrom(repoRoot);
   for (const file of files) {
@@ -117,6 +158,10 @@ export function buildDist(repoRoot: string, files: string[], outDir: string): vo
     if (file.endsWith('.md')) writeFileSync(target, renderLines(readFileSync(source, 'utf8'), file, readInclude).map((line) => line.text).join(''));
     else copyFileSync(source, target);
   }
+  if (!files.includes(PLUGIN_MANIFEST)) return;
+  const version = pluginVersion(repoRoot);
+  writeAntigravityFiles(version, outDir);
+  writeCodexFiles(version, outDir);
 }
 
 export function relativeFiles(root: string): string[] {
@@ -149,23 +194,49 @@ export function syncDir(from: string, to: string): void {
   removeEmptyDirs(to);
 }
 
-export async function buildInto(repoRoot: string, distDir: string): Promise<void> {
+async function withBuild<T>(repoRoot: string, use: (staging: string) => T): Promise<T> {
   const files = await listSources(repoRoot);
   const staging = mkdtempSync(join(tmpdir(), 'sdd-dist-'));
   try {
     buildDist(repoRoot, files, staging);
-    mkdirSync(distDir, { recursive: true });
-    syncDir(staging, distDir);
+    return use(staging);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
 }
 
+export async function buildInto(repoRoot: string, distDir: string): Promise<void> {
+  await withBuild(repoRoot, (staging) => {
+    mkdirSync(distDir, { recursive: true });
+    syncDir(staging, distDir);
+  });
+}
+
+// Sin contar los finales de línea: un fuente guardado con CRLF no hace viejo a dist/.
+export async function staleFiles(repoRoot: string, distDir: string): Promise<string[]> {
+  return withBuild(repoRoot, (staging) => {
+    const read = (root: string, path: string): string | null =>
+      existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n') : null;
+    const paths = new Set([...relativeFiles(staging), ...relativeFiles(distDir)]);
+    return [...paths].filter((path) => read(staging, path) !== read(distDir, path)).sort();
+  });
+}
+
+async function checkDist(root: string): Promise<void> {
+  const stale = await staleFiles(root, join(root, 'dist'));
+  if (stale.length === 0) return;
+  console.error(['dist/ no es lo que sale del build: ejecuta moon run kit:build', ...stale.map((path) => `dist/${path}`)].join('\n'));
+  process.exitCode = 1;
+}
+
 if (resolve(process.argv[1] ?? '') === import.meta.filename) {
   const root = resolve(import.meta.dirname, '..');
   try {
-    await buildInto(root, join(root, 'dist'));
-    console.log(`dist/: ${relativeFiles(join(root, 'dist')).length} ficheros desde ${relative(process.cwd(), root) || '.'}`);
+    if (process.argv.includes('--check')) await checkDist(root);
+    else {
+      await buildInto(root, join(root, 'dist'));
+      console.log(`dist/: ${relativeFiles(join(root, 'dist')).length} ficheros desde ${relative(process.cwd(), root) || '.'}`);
+    }
   } catch (error) {
     if (!(error instanceof BuildError)) throw error;
     console.error(error.message);

@@ -26,7 +26,7 @@ Cómo entra una petición en lenguaje natural por el carril que le toca del kit,
 - GIVEN una sesión que arranca con el plugin instalado
 - WHEN el directorio de trabajo no contiene `.docs/sdd/`
 - THEN el hook no inyecta ningún contexto
-- AND cuando sí lo contiene, inyecta el texto de la skill `using-sdd`, que es la única fuente de las puertas del kit y nombra `sdd-propose`, `sdd-explore`, `sdd-roadmap`, `sdd-end-release`, `sdd-config`, `sdd-init` y `sdd-upgrade`
+- AND cuando sí lo contiene, inyecta el texto de la skill `using-sdd`, que es la única fuente de las puertas del kit y nombra `sdd-propose`, `sdd-explore`, `sdd-roadmap`, `sdd-release`, `sdd-config`, `sdd-init` y `sdd-upgrade`
 
 ### Una preferencia de cómo trabajar entra por `sdd-config`
 
@@ -74,7 +74,7 @@ Cómo entra una petición en lenguaje natural por el carril que le toca del kit,
 - GIVEN un proyecto con `.docs/sdd/` y el hook de sesión activo
 - WHEN el usuario trae algo para el roadmap sin nombrar ninguna skill: «organízalo para el equipo», «apunta en el roadmap», items del gestor, notas de una reunión, «reordena», «prepara la release 1.3»
 - THEN la primera skill que se invoca es `sdd-kit:sdd-roadmap`
-- AND con «prepara la release 1.3», no `sdd-end-release`; con «organízalo para el equipo», no `sdd-propose`
+- AND con «prepara la release 1.3», no `sdd-release`; con «organízalo para el equipo», no `sdd-propose`
 
 ### Un ajuste solo de presentación entra por el carril patch
 

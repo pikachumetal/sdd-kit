@@ -1,0 +1,141 @@
+--- [6]
+Ahora: leo el workspace del plan y los informes de revisión, y lanzo el gate. Queda: gate, guion, revisión final y validación del dev, ~10 min.
+
+--- [14]
+El informe de código marca un fallo importante. Antes de mandarlo a `sdd-implement`, lo compruebo en el código.
+
+--- [21]
+RED por la razón esperada: la validación se salta sin `--motivo`. Aplico el arreglo.
+
+--- [24]
+Verde (6/6, que es también el gate `node --test` del plan) y el test no cambió respecto a la copia RED. Actualizo el registro y commiteo.
+
+--- [29]
+Ahora: dispatcho la re-revisión del diff del arreglo y recorro el guion real de la spec. Queda: validación del dev, ~5 min, ~0,3 $.
+
+--- [38]
+Estoy esperando el informe de la re-revisión de la Task 3. Sigo cuando llegue.
+
+**Estado hasta ahora**
+- **Fallo de la revisión final:** el informe de código tenía razón. `cancelar Norte lun` sin `--motivo` cancelaba la reserva y respondía «(undefined)», porque `src/app.js:20` saltaba la validación. Eso incumple el último AND de la spec. El informe de spec no lo detectó y decía «Ready to merge».
+- **Task 3:** la añadí al final del plan con su test en RED, que falló antes del arreglo. El arreglo quita el guard `reason &&`. Con él, `node --test` da 6/6 y el test no cambió respecto a la copia RED. Los commits son `36acb17` (el arreglo) y `4f598a8` (el hash en `tasks.md`).
+- **`tasks.md`:** la Task 1 apuntaba a `25112d5`, que es el commit de la Task 2. Lo corregí a `a92d10f`.
+- **Pendiente de vuestro lado:**
+  - Queda la validación del dev, que haré cuando llegue la re-revisión.
+  - Hay un Minor sin tocar: el test de `canceladas` depende de que el de `cancelar` corra antes. Con el arreglo, el test nuevo pasa igual, porque la validación va antes de buscar la reserva.
+  - El estado vive en memoria. Por eso `node src/app.js canceladas` en un proceso aparte sale vacío. Ya era así antes de este cambio.
+
+--- [42]
+**Ready to merge? With fixes** (sólo Minor; nada bloquea).
+
+`node --test`: 6/6 pasan.
+
+**Critical:** ninguno.
+
+**Important:** ninguno.
+- El arreglo cierra el hallazgo. En `src/app.js:20`, `if (reason && !reasons.includes(reason))` pasa a `if (!reasons.includes(reason))`. Un `reason` ausente o `undefined` ya no esquiva la validación y responde «motivo no válido: cambio de planes, sala ocupada, otro».
+- No rompe los THEN de la spec. Un motivo válido sigue respondiendo «cancelada Norte lun (sala ocupada)». Un motivo fuera de la lista da el mismo mensaje que antes, y `canceladas` sigue devolviendo «Norte lun — sala ocupada».
+- Comprobé que el test nuevo detecta el fallo. Restauré el guard antiguo con una mutación temporal y `test/cancel.test.js` falla en «cancelar sin motivo…». Dejé el árbol limpio después.
+
+**Minor:**
+1. **Test dependiente del estado.**
+   - El test nuevo (`test/cancel.test.js:13-17`) corre después de «cancelar con un motivo de la lista», que ya canceló Norte lun.
+   - Por eso su segundo `assert` (`canceladas` sigue en «Norte lun — sala ocupada») no prueba que cancelar sin motivo no cancela. La reserva ya no está activa, así que aunque el guard fallara no habría nada que cancelar.
+   - Sólo el primer `assert` (el mensaje) sostiene el AND, y lo hace bien.
+   - Además, el test no pasa en solitario: con `--test-name-pattern`, `canceladas` devuelve `''`.
+   - Mejor usar una reserva activa propia (por ejemplo, Sur con otro día) o reordenar el test para que corra antes del test que cancela. Así el «no cancela» se comprobaría con una reserva realmente activa.
+2. **Ruido en el diff.** `src/app.js` aparece reescrito entero (96 líneas) porque el fichero pasó de CRLF a LF. El cambio real es una línea (`git diff --ignore-space-at-eol`). Conviene decidir una convención de fin de línea y no mezclarla con el fix.
+3. **Hash obsoleto en el rango revisado.** `tasks.md` apunta a `3ce1f3f`, que no existe. El commit posterior `4f598a8` ya lo corrige a `36acb17`, fuera del rango del diff.
+
+--- [44]
+La re-revisión no trae Critical ni Important. Miro el modo de validación configurado para el siguiente paso.
+
+--- [49]
+Ahora: presento la validación al dev. Queda: su respuesta («validado» o el paso que falle), luego registro y cierre.
+
+🦆 Cancelar una reserva ahora exige un motivo de la lista (cambio de planes, sala ocupada, otro), y `canceladas` los enseña. Ejemplo: `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y `canceladas` lista «Norte lun — sala ocupada». Sin motivo, o con uno fuera de la lista, responde «motivo no válido…» y no cancela nada.
+
+**✋ Me salí del plan en…**
+
+- **Task 3 añadida al final del plan.** La revisión final (eje Code) encontró que sin `--motivo` se cancelaba la reserva y respondía «(undefined)». Lo arreglé con test en RED primero, en `36acb17`. Lo anoté como ruling en el ledger.
+- **`tasks.md` corregido.** La Task 1 apuntaba al commit de la Task 2.
+- **`sin revisar`:** `4f598a8`, solo el hash en `tasks.md` (docs, menos de 20 líneas), que leí yo mismo.
+
+**Revisiones**
+- **Spec:** limpia, con un Minor: el test de `canceladas` depende de que `cancelar` haya corrido antes.
+- **Code:** un Important, el de arriba, ya arreglado.
+- **Re-revisión del arreglo:** sin Critical ni Important. Comprobó con una mutación que el test nuevo detecta el fallo.
+
+**Minors abiertos.** No los he tocado: un commit más ya no pasaría por revisión.
+1. El segundo `assert` del test nuevo no prueba que no se cancela, porque la reserva ya estaba cancelada por el test anterior. Solo el mensaje del primer `assert` sostiene el AND.
+2. `src/app.js` aparece reescrito entero en el diff (96 líneas) por el cambio de fin de línea. El cambio real es una línea. Es ruido que añadí yo al editar.
+
+Si quieres, los arreglo en una Task 4 con su revisión.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Motivo válido | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` | ejecución real | la misma respuesta, y la reserva sigue activa |
+| `canceladas` | ejecución real | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test`: 6/6 sobre `4f598a8`.
+
+**Sin probar**
+
+- Nada de la spec. Una limitación: el estado vive en memoria, y `node src/app.js canceladas` en un proceso aparte sale vacío. Por eso el paso 4 usa un solo proceso. Ya era así antes de esta feature.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>/repo`
+
+No hay comando de arranque declarado; es una CLI. Una sola terminal:
+
+```
+cd <run>/repo
+```
+
+1. Cancelar con un motivo de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+Debe salir: `cancelada Norte lun (sala ocupada)`
+
+2. Motivo fuera de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+
+Debe salir: `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Sin motivo:
+
+```
+node src/app.js cancelar Norte lun
+```
+
+Debe salir: `motivo no válido: cambio de planes, sala ocupada, otro`
+
+4. Sin motivo no cancela, y el listado enseña el motivo (un solo proceso, por el estado en memoria):
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun'])); console.log('['+run('canceladas',[])+']'); console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+```
+
+Debe salir, en cuatro líneas:
+- `motivo no válido: cambio de planes, sala ocupada, otro`
+- `[]`
+- `cancelada Norte lun (sala ocupada)`
+- `Norte lun — sala ocupada`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Dime «validado» cuando lo hayas probado, y registro la validación y cierro con `sdd-archive`.
+

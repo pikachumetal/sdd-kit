@@ -28,7 +28,7 @@ la fase entre las tasks y el cierre: el gate, el guion recorrido, la revisión f
 - AND no corre el gate entero, el guion entero ni la revisión final entera
 - AND si el arreglo toca un fichero de «Sin filtro», corre el gate sin filtro
 - AND lo mismo con un fallo del agente al recorrer el guion; un fallo de la revisión final sigue «La revisión se cierra una vez» (una sola pasada de fix) y después corre el gate con `--base` y los pasos del guion que toca
-- AND la revisión de su diff la hace un revisor `sdd-kit:effort-high` + `sonnet`, una sola vez, y un hallazgo suyo que queda abierto va a ✋ como `sin revisar: <sha>`
+- AND la revisión de su diff es la re-revisión única de «La revisión se cierra una vez» (`sdd-kit:effort-high` + `opus`, apuntada `Re-revisión:`) si aún no salió ninguna; si ya salió, la hace un revisor `sdd-kit:effort-high` + `sonnet`, una sola vez, sin línea propia en `tasks.md`, y un hallazgo suyo que queda abierto va a ✋ como `sin revisar: <sha>`; en un patch, el revisor de §4 de `patch.md`
 - AND una vuelta durante el cierre (un fallo del gate o del guion con los ejes en vuelo sobre `a1b2c3d`) no lleva revisión de vuelta propia: la cubre la re-revisión única del cierre; el sha del gate (en 2º plano) y el de los ejes (sobre `a1b2c3d`) pueden diferir, y la re-revisión cubre `a1b2c3d..HEAD`
 - AND tras la vuelta la validación sigue desde el paso que falló, y no pasa a `sdd-archive` hasta que la validación queda registrada (el dev-lead en `manual`; el agente en `field` o con `Validación: agente`); un cambio que el dev-lead pide después de validar sigue «Lo cambiado tras la validación se separa de lo validado» y no repite la validación
 - AND una decisión que la revisión final deja al dev-lead, o la vuelta que es el 3.er fix descubierto, el hilo la pregunta sola y antes de la validación, y para en el freno de alcance
@@ -53,6 +53,14 @@ la fase entre las tasks y el cierre: el gate, el guion recorrido, la revisión f
 - AND con las filas sostenidas, despacha la revisión final solo con el eje Spec, que lee `research.md`
 - AND registra la línea de su modo en el borrador del walkthrough, con una fila por objetivo en el smoke, y solo entonces invoca `sdd-archive`
 - AND si `git diff --name-only <merge-base>...HEAD` da un fichero fuera de su carpeta de `changes/`, corre el gate
+
+### La vuelta sin re-revisión previa abre la única
+
+- GIVEN la 0012 con `Revisión final: Spec opus+high, limpia · Código sonnet+high, limpia, sobre a1b2c3d` en `tasks.md`, sin `Re-revisión:`, y el dev-lead que responde «el paso 3 falla»
+- WHEN el arreglo vuelve de `sdd-implement` con su commit `d4e5f6a`
+- THEN despacha la re-revisión única de «La revisión se cierra una vez»: `sdd-kit:effort-high` + `opus`, con el encargo de `sdd review brief <plan> --re-review a1b2c3d --findings <fichero>`, y apunta `Re-revisión: a1b2c3d..d4e5f6a, sdd-kit:effort-high + opus, <veredicto>`
+- AND no despacha ninguna revisión `sdd-kit:effort-high` + `sonnet` de esa vuelta
+- AND una vuelta posterior, con esa `Re-revisión:` ya en `tasks.md`, se revisa con `sdd-kit:effort-high` + `sonnet`, sin otra línea `Re-revisión:`
 
 ## Reglas de la capacidad
 

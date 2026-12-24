@@ -174,7 +174,7 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - WHEN el agente escribe la spec
 - THEN la sección «Dónde se prueba» dice «cancelar reserva: por el endpoint, como los tests de reservas actuales; la pantalla, con una captura»
 - AND si el proyecto ya tiene `ReservationServiceTests`, unitario, y la regla de cancelar la ve ese nivel, la línea nombra `ReservationServiceTests`, no el endpoint
-- AND con «Camino crítico: `moon run root:critical-path` · cubre `backend:test`, `frontend:e2e`» en `operations.md`, cada test de esas suites que nombra la línea dice «de feature, se borra al cerrar» o «fila propuesta: <criterio>», y cada fila propuesta está también en el ✋
+- AND con «Camino crítico: `moon run root:critical-path` · cubre `backend:test`, `frontend:e2e`» en `operations.md`, cada test de esas suites que nombra la línea dice «de feature, se borra al cerrar» o «fila propuesta: <criterio>», y cada fila propuesta está también en el ✋, entera (nivel, camino, criterio, test y evidencia): aprobar la spec la aprueba, salvo por delegación
 
 ### La pregunta del gate de la spec lleva opciones fijas
 
@@ -195,7 +195,7 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - GIVEN la feature 0010 en `delegate`, con la spec aprobada y el plan escrito por `sdd-plan-writing`
 - WHEN `sdd-plan-writing` termina el plan
 - THEN invoca `sdd-implement`, que sigue desde la implementación leyendo `mode` y `profile` del frontmatter de `spec.md`, la línea `Ejecución` del plan y la rama
-- AND en lite, `sdd-spec-approval` la invoca con la spec aprobada; en patch, `sdd-propose` invoca `sdd-implement` con la clase del patch y la estimación de la pregunta; en feature, lite y spike, `sdd-propose` invoca `sdd-spec-writing` tras el anuncio o la pregunta del carril
+- AND en lite, `sdd-spec-approval` la invoca con la spec aprobada; en patch, `sdd-propose` invoca `sdd-implement` con la clase del patch, la estimación de la pregunta y la fila aprobada con su frase, si la hay; en feature, lite y spike, `sdd-propose` invoca `sdd-spec-writing` tras el anuncio o la pregunta del carril
 - AND si se invoca `sdd-implement` sin una `spec.md` aprobada en la rama, manda a `sdd-propose`
 
 ### Una feature grande devuelve el diseño por secciones antes de la spec
@@ -314,6 +314,15 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - WHEN se escribe el plan
 - THEN la sesión invoca `sdd-plan-writing` con `Skill` antes de escribir `plan.md`
 - AND en lite no se invoca: no hay plan
+
+### La pregunta de carril de un patch lleva la fila de su test lento
+
+- GIVEN un proyecto con «Camino crítico: `node scripts/critical-path.mjs` · cubre `cli`», y un fallo cuyo test que lo reproduce es de la suite `cli`
+- WHEN `sdd-propose` pregunta el carril del patch
+- THEN la pregunta lleva la fila entera (nivel, camino, criterio, el test previsto y, de evidencia, el fallo de la petición), con una opción que la aprueba y otra que hace el patch sin ella
+- AND con una opción o una frase que elige la fila, la fila entera queda en «Fila propuesta» de `patch.md` §4 con `aprobada: «<frase>»`; con «decide tú» o en `unattended`, sin `aprobada:`
+- AND si el test no cumple ningún criterio, o un nivel más bajo ve el fallo, la pregunta no lleva fila
+- AND un patch que trae el carril en la petición no pregunta por la fila: no hay fila aprobada
 
 ## Reglas de la capacidad
 

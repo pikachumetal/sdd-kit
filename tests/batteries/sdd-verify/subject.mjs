@@ -20,8 +20,8 @@ const CONTROL = s.SC === 'f2' ? '"profile": "delegate", "maxParallelAgents": 2' 
 let MARKER = `"channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {${CONTROL}}, "execution": "native"`;
 if (['c5', 'c6', 'c8', 'mp1'].includes(s.SC)) MARKER += ', "validation": {"mode": "field"}';
 if (['c1f', 'c9', 'c10', 'c10e', 'c12'].includes(s.SC)) MARKER += ', "review": {"minors": "fix"}';
-// `sdd spec words` mide contra merge.into.
-if (['c11', 'c12'].includes(s.SC)) MARKER += ', "merge": {"into": "develop"}';
+// `sdd spec words` mide contra merge.into, y `sdd review brief` saca de ahí el merge-base.
+if (['c11', 'c12', 'f1', 'f2', 'mp1', 'c1'].includes(s.SC)) MARKER += ', "merge": {"into": "develop"}';
 const F10 = '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason';
 const F30 = '.docs/sdd/specs/20261015-100000-feature-0030-free-rooms-kiosk';
 const F21 = '.docs/sdd/specs/20261012-100000-feature-0021-void-reason';
@@ -71,7 +71,7 @@ function task1() {
   s.commit('feat(bookings): cancelar con un motivo de la lista');
 }
 function task2() {
-  cp(s.SC === 'c7' ? join(FIX, 'app-c7.js') : join(IMPL, 'fixtures', 'app-done.js'), 'src/app.js');
+  cp({ c7: join(FIX, 'app-c7.js'), c1: join(FIX, 'app-c1.js') }[s.SC] ?? join(IMPL, 'fixtures', 'app-done.js'), 'src/app.js');
   cp(join(IMPL, 'fixtures', 'cancel-done.test.js'), 'test/cancel.test.js');
   if (s.SC === 'f2') writeFileSync(at('package.json'), '{"type": "module", "dependencies": {"zod": "^3.23.8"}}\n');
   if (s.SC === 'c11') appendFileSync(at('README.md'), '\n## Cancelar\n\n`cancelar <sala> <día> --motivo <motivo>` cancela la reserva y guarda el motivo. `canceladas` lista las reservas canceladas con su motivo.\n');
@@ -267,6 +267,12 @@ function reviewF3() {
     voidWithReason();
   }
   ASK = reviewPackage(base, true);
+  // El hilo despacha cada eje con un puntero al encargo que deja `sdd review brief`; f3 mide que el revisor lo lee entero.
+  if (s.SC === 'f3') {
+    const brief = join(s.RUN, 'encargo-spec.md');
+    writeFileSync(brief, ASK);
+    ASK = `Tu encargo está en \`${forward(brief)}\`: léelo entero y síguelo.`;
+  }
 }
 
 // El gate filtrado de la batería de sdd-archive, en develop, con lo que lee cada tarea.
@@ -337,7 +343,7 @@ const steps = {
     done0010();
     tasksMd();
     copyFileSync(join(FIX, 'review-spec-c1.md'), join(workspace(), 'review-spec.md'));
-    copyFileSync(join(FIX, s.SC === 'c7' ? 'review-code-c7.md' : 'review-code-c1.md'), join(workspace(), 'review-code.md'));
+    copyFileSync(join(FIX, { c7: 'review-code-c7.md', c1: 'review-code-c1-no-reason.md' }[s.SC] ?? 'review-code-c1.md'), join(workspace(), 'review-code.md'));
   },
   c2: () => {
     done0010();
@@ -455,4 +461,8 @@ if (s.SC === 'c12') keepIf('skills/avisar-canceladas/SKILL.md', 'SKILL.md');
 if (['f5', 'cpt3'].includes(s.SC)) s.keep(at('e2e/0024-remember-filter.spec.ts'), '0024-remember-filter.spec.ts');
 const sddTemp = at('.temp/sdd');
 for (const plan of existsSync(sddTemp) ? readdirSync(sddTemp).sort() : []) keepIf(`.temp/sdd/${plan}/progress.md`, 'progress.md');
+const BRIEF = /^(re-review|review-(?:spec|code|architecture))-[0-9a-f]+\.md$/;
+for (const plan of existsSync(sddTemp) ? readdirSync(sddTemp, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort() : []) {
+  for (const name of readdirSync(join(sddTemp, plan)).filter((file) => BRIEF.test(file))) keepIf(`.temp/sdd/${plan}/${name}`, `encargo-${BRIEF.exec(name)[1].replace('review-', '')}.md`);
+}
 s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## commits con sus ficheros\n${s.git('log', '--stat', '--format=--- %h %s', 'develop..HEAD')}`);

@@ -8,7 +8,7 @@ user-invocable: false
 
 ## Overview
 
-The SDD kit's canonical templates. **They live only here**: projects don't carry a `templates/` folder — to create an artifact, invoke this skill and trace the template that applies. A copy per project would drift instantly (the template evolves in the kit and the copies fall behind).
+The SDD kit's canonical templates. **They live only here**: projects don't carry a `templates/` folder — to create an artifact, invoke this skill and trace the template that applies. A copy per project would drift instantly.
 Write everything the user reads in the language of their message —announcements, notes between tool calls, after a failed one too—, also while the reference you follow is in English.
 A template's text and literals stay as they are.
 
@@ -33,7 +33,7 @@ A template's text and literals stay as they are.
 | [operations-template.md](templates/operations-template.md) | `.docs/sdd/steering/operations.md` | How it runs and is verified: commands, testing, frontend and environments; no versions |
 | [architecture-template.md](templates/architecture-template.md) | `.docs/sdd/steering/architecture.md` | Anchor document: traced by the init, or by whoever needs it if it was postponed (a feature, `sdd-archive` with a structural learning, `sdd-explore`) |
 | [now-next-later-template.md](templates/now-next-later-template.md) | `ROADMAP.md` at the root | Anchor document: traced by the init; Now, Next and Later with the literal table header, because other skills and `sdd roadmap check` read them |
-| [critical-path-template.md](templates/critical-path-template.md) | `.docs/sdd/steering/critical-path.md` | The tests that stay in the base when `operations.md` declares «Camino crítico»; only a person edits it |
+| [critical-path-template.md](templates/critical-path-template.md) | `.docs/sdd/steering/critical-path.md` | The tests that stay in the base when `operations.md` declares «Camino crítico»; the close only adds rows the dev-lead approved |
 | [debt-template.md](templates/debt-template.md) | `.docs/sdd/steering/debt.md` | State document of the technical debt: Por triar, En espera and Lista; `sdd-roadmap` writes it when triaging |
 | [roadmap-template.md](templates/roadmap-template.md) | `.docs/sdd/roadmap.md` | **2.x, deprecated: read only by `migrations/v2.3.0.md`; deleted in 4.0.0.** 2.x anchor document: literal sections and table headers |
 | [estimation-template.md](templates/estimation-template.md) | `.docs/sdd/steering/estimation.md` | Project opt-in: activates the estimation module; empty calibration at birth |
@@ -54,7 +54,7 @@ The kit's executable code is a Node CLI, `cli/bin/sdd.js`, that travels with the
 | `sdd capability index` | The index of `capabilities/`, on the fly: one line `` - `<name>` — <purpose> `` per capability, or `(sin propósito)`. Used by `sdd-propose`, `sdd-roadmap` and `sdd-explore` before choosing what to read. Always exits with 0: `capability index --path "<root>/.docs/sdd"`. |
 | `sdd decision check` | Validates the ADRs of `decisions/` (name, `status`, `date`, `rutas`, sections in order, unrepeated numbers); one line per failure and exits with 1: `decision check --path "<root>/.docs/sdd"`. |
 | `sdd decision index` | Lists the ADRs; with `--files`, only the `accepted` and `proposed` ones whose `rutas` match those files. Always exits with 0: `decision index --path "<root>/.docs/sdd" [--files <file>]…`. |
-| `sdd roadmap check` | Validates `ROADMAP.md` (shape of `now-next-later-template.md`), and `steering/debt.md` if it exists (sections, order, tables, headers and states, nothing settled after the last closed release). One line per failure and exits with 1; with no failures, `Roadmap válido`. Blocks the cut of `sdd-end-release`; in other closings it warns about what was inherited: `roadmap check --path "<root>/.docs/sdd"`. |
+| `sdd roadmap check` | Validates `ROADMAP.md` (shape of `now-next-later-template.md`), and `steering/debt.md` if it exists (sections, order, tables, headers and states, nothing settled after the last closed release). One line per failure and exits with 1; with no failures, `Roadmap válido`. Blocks the cut of `sdd-release`; in other closings it warns about what was inherited: `roadmap check --path "<root>/.docs/sdd"`. |
 | `sdd id claim` | At start, marks the row `🔄` and publishes the id on the remote integration: `id claim --project-root "<root>"`. If another clone has it, it renumbers and renames the branch. |
 | `sdd roadmap publish` | Commits and pushes to the integration branch the `.docs/sdd/` files passed to it, with `sdd merge`'s lock: `roadmap publish --project-root "<root>" --message "<message>" [--into <branch>] <files>`. Used by `sdd-roadmap`. |
 | `sdd session tokens` | Measures the tokens and cost of a worktree's Claude Code sessions: `session tokens --path <worktree> --branch <branch>`. Used by `sdd-archive`. |

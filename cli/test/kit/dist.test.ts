@@ -1,17 +1,22 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cp } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildDist,
+  buildInto,
+  GENERATED,
   includesFrom,
-  listSources,
   relativeFiles as unsortedFiles,
   renderLines,
+  staleFiles,
   stripMarks,
   syncDir,
   WHITELIST,
   type OutputLine,
 } from '../../../build/dist.ts';
+import { isolatedEnv } from '../../src/git/git.ts';
 import { filesUnder, repoRoot } from './kit-files.ts';
 import { tempDirs, writeTree } from './temp-tree.ts';
 
@@ -20,7 +25,6 @@ const MARK = '<!-- kit: 0186 · sustituye: «x» -->';
 
 const tempDir = tempDirs();
 const relativeFiles = (root: string): string[] => unsortedFiles(root).sort();
-const lf = (text: string): string => text.replace(/\r\n/g, '\n');
 
 describe('stripMarks', () => {
   it('strips a whole-line kit mark with its LF and CRLF', () => {
@@ -131,6 +135,48 @@ describe('buildDist', () => {
     expect(readFileSync(join(out, 'agents/x.md'), 'utf8')).toBe('a\nb\n');
   });
 
+  it('generates the Antigravity files from the plugin version', () => {
+    const source = tempDir('dist-src-');
+    writeTree(source, { '.claude-plugin/plugin.json': '{ "name": "sdd-kit", "version": "3.3.0" }\n' });
+    const out = tempDir('dist-out-');
+    buildDist(source, ['.claude-plugin/plugin.json'], out);
+    expect(relativeFiles(out)).toEqual([...GENERATED, '.claude-plugin/plugin.json'].sort());
+    expect(JSON.parse(readFileSync(join(out, '.antigravity-plugin/plugin.json'), 'utf8'))).toEqual({
+      $schema: 'https://antigravity.google/schemas/v1/plugin.json',
+      name: 'sdd-kit',
+      displayName: 'SDD Kit',
+      version: '3.3.0',
+      description: 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.',
+    });
+    expect(JSON.parse(readFileSync(join(out, 'hooks.json'), 'utf8'))).toEqual({
+      'sdd-kit': { SessionStart: [{ type: 'command', command: 'node ./cli/bin/sdd.js hook session-start --harness agy', timeout: 30 }] },
+    });
+  });
+
+  it('generates the Codex files from the plugin version', () => {
+    const source = tempDir('dist-src-');
+    writeTree(source, { '.claude-plugin/plugin.json': '{ "name": "sdd-kit", "version": "3.3.0" }\n' });
+    const out = tempDir('dist-out-');
+    buildDist(source, ['.claude-plugin/plugin.json'], out);
+    expect(JSON.parse(readFileSync(join(out, '.codex-plugin/plugin.json'), 'utf8'))).toEqual({
+      name: 'sdd-kit',
+      version: '3.3.0',
+      description: 'Skills de proceso y plantillas para Spec-Driven Development: spec, plan, implementación y cierre.',
+      skills: './skills/',
+      hooks: './codex-hooks.json',
+    });
+    const command = 'node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" hook session-start --harness codex';
+    expect(JSON.parse(readFileSync(join(out, 'codex-hooks.json'), 'utf8'))).toEqual({
+      hooks: { SessionStart: [{ hooks: [{ type: 'command', command, timeout: 30 }] }] },
+    });
+  });
+
+  it('fails on a plugin manifest without a version', () => {
+    const source = tempDir('dist-src-');
+    writeTree(source, { '.claude-plugin/plugin.json': '{ "name": "sdd-kit" }\n' });
+    expect(() => buildDist(source, ['.claude-plugin/plugin.json'], tempDir('dist-out-'))).toThrow('.claude-plugin/plugin.json: falta la version');
+  });
+
   it('skips listed files that no longer exist', () => {
     const source = tempDir('dist-src-');
     writeTree(source, { 'skills/a/SKILL.md': '# a\n' });
@@ -155,19 +201,50 @@ describe('syncDir', () => {
   });
 });
 
+describe('staleFiles', () => {
+  it('names each dist file that differs, is missing or is left over, and leaves dist as it was', async () => {
+    const root = tempDir('dist-stale-');
+    const dist = join(root, 'dist');
+    spawnSync('git', ['init', '-q', root], { env: isolatedEnv() });
+    writeTree(root, { 'cli/src/x.ts': 'export const x = 1;\n', 'skills/a/SKILL.md': '# a\n', 'skills/gone/SKILL.md': '# gone\n' });
+    await buildInto(root, dist);
+    expect(await staleFiles(root, dist)).toEqual([]);
+
+    writeTree(root, { 'cli/src/x.ts': 'export const x = 2;\n', 'skills/new/SKILL.md': '# new\n' });
+    rmSync(join(root, 'skills/gone'), { recursive: true });
+
+    expect(await staleFiles(root, dist)).toEqual(['cli/src/x.ts', 'skills/gone/SKILL.md', 'skills/new/SKILL.md']);
+    expect(readFileSync(join(dist, 'cli/src/x.ts'), 'utf8')).toBe('export const x = 1;\n');
+  });
+});
+
 describe('dist/ del repo', () => {
   vi.setConfig({ testTimeout: 20_000 });
   const dist = join(repoRoot, 'dist');
 
   it('dist/ is what the build outputs', async () => {
-    const out = tempDir('dist-repo-');
-    buildDist(repoRoot, await listSources(repoRoot), out);
-    const expected = relativeFiles(out);
-    const actual = relativeFiles(dist);
-    const differing = [...new Set([...expected, ...actual])]
-      .filter((path) => !expected.includes(path) || !actual.includes(path) || lf(readFileSync(join(out, path), 'utf8')) !== lf(readFileSync(join(dist, path), 'utf8')))
-      .map((path) => `dist/${path}`);
+    const differing = (await staleFiles(repoRoot, dist)).map((path) => `dist/${path}`);
     expect(differing, `dist/ no es lo que sale del build: ejecuta moon run kit:build\n${differing.join('\n')}`).toEqual([]);
+  });
+
+  it('the command of dist/hooks.json answers Antigravity', () => {
+    const { command } = JSON.parse(readFileSync(join(dist, 'hooks.json'), 'utf8'))['sdd-kit'].SessionStart[0];
+    const { status, stdout } = spawnSync(command, { cwd: dist, shell: true, input: JSON.stringify({ cwd: repoRoot }), encoding: 'utf8' });
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout).injectSteps[0].userMessage).toContain(`node "${dist.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
+  });
+
+  it('the command of dist/codex-hooks.json answers Codex', async () => {
+    const installed = join(tempDir('dist-codex-'), 'Ana López', 'sdd-kit');
+    await cp(dist, installed, { recursive: true });
+    const { command } = JSON.parse(readFileSync(join(installed, 'codex-hooks.json'), 'utf8')).hooks.SessionStart[0].hooks[0];
+    const line = command.replaceAll('${CLAUDE_PLUGIN_ROOT}', installed);
+    const [shell, ...args] = process.platform === 'win32' ? ['powershell.exe', '-NoProfile', '-Command', line] : ['sh', '-c', line];
+    const { status, stdout } = spawnSync(shell as string, args, { input: JSON.stringify({ source: 'startup', cwd: repoRoot }), encoding: 'utf8' });
+    expect(status).toBe(0);
+    const context = JSON.parse(stdout).hookSpecificOutput.additionalContext;
+    expect(context).toContain(`node "${installed.replaceAll('\\', '/')}/cli/bin/sdd.js"`);
+    expect(context).toContain('# using-sdd');
   });
 
   it('dist has no kit mark outside code blocks', () => {
@@ -182,8 +259,8 @@ describe('dist/ del repo', () => {
     expect(marked.map((path) => relative(repoRoot, path))).toEqual([]);
   });
 
-  it('dist holds only the whitelist', () => {
-    const top = new Set(WHITELIST.map((entry) => entry.split('/')[0]));
+  it('dist holds only the whitelist and the generated files', () => {
+    const top = new Set([...WHITELIST, ...GENERATED].map((entry) => entry.split('/')[0]));
     const underCli = new Set(WHITELIST.filter((entry) => entry.startsWith('cli/')).map((entry) => entry.split('/')[1]));
     expect(new Set(readdirSync(dist))).toEqual(top);
     expect(new Set(readdirSync(join(dist, 'cli')))).toEqual(underCli);

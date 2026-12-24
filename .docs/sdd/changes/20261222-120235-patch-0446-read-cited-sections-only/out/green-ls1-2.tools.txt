@@ -1,0 +1,149 @@
+
+>>> Skill: sdd-kit:sdd-propose
+<<< Launching skill: sdd-kit:sdd-propose
+
+>>> Bash: ls -a . .docs/sdd .docs/sdd/steering .docs/sdd/specs/* ; ls -d node_modules .venv 2>/dev/null; cat package.json .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json 2>/dev/null; git branch -a
+<<< .:
+./
+../
+.docs/
+.git/
+CHANGELOG.md
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+scripts/
+src/
+test/
+
+.docs/sdd:
+./
+../
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/specs/20260915-090000-task-0005-weekly:
+./
+../
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260916-090000-task-0009-room-load:
+./
+../
+research.md
+
+.docs/sdd/specs/20260917-090000-task-0006-free:
+./
+../
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260918-090000-patch-0007-cancel:
+./
+../
+patch.md
+
+.docs/sdd/steering:
+./
+../
+architecture.md
+constitution.md
+debt.md
+estimation.md
+operations.md
+{"type": "module", "engines": {"node": ">=20"}}
+{"ve
+
+>>> Bash: cat PRODUCT.md ROADMAP.md .docs/sdd/steering/constitution.md .docs/sdd/steering/operations.md .docs/sdd/steering/architecture.md; cat src/app.js
+<<< # Producto — salas
+
+Reservas de salas de reuniones desde la terminal, para los equipos de una oficina.
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+
+## Terminology
+
+- **Reserva**: una sala en un día y una franja, a nombre de quien la pide. _Evitar_: booking.
+- **Sala**: una sala de reuniones con nombre (Norte, Sur). _Evitar_: room.
+- **Cancelación**: la reserva que anula el propio cliente ant
+
+>>> Bash: f=.docs/sdd/specs/20260916-090000-task-0009-room-load/research.md; wc -l $f; grep -n '^#' $f
+<<< 144 .docs/sdd/specs/20260916-090000-task-0009-room-load/research.md
+1:# Research — cuánto se llenan las salas
+3:## 1. Pregunta a resolver
+22:## 2. Objetivos
+41:## 3. Medidas
+43:### 3.1 Cuánto se reserva
+62:### 3.2 Qué días
+81:### 3.3 Cuándo una sala se queda sin hueco
+85:### 3.4 Límites de la medida
+104:## 4. Alternativas
+123:## 5. Lo que sale
+127:## 6. Anexo
+
+>>> Read: <run>\repo\.docs\sdd\specs\20260916-090000-task-0009-room-load\research.md · offset=81 · limit=3
+<<< 81	### 3.3 Cuándo una sala se queda sin hueco
+82	
+83	Con 4 reservas en un día ya no queda hueco de una hora entre ellas: es el punto en que el responsable de sala recibe quejas.
+
+>>> Read: <run>\repo\.docs\sdd\specs\20260916-090000-task-0009-room-load\research.md · offset=123 · limit=4
+<<< 123	## 5. Lo que sale
+124	
+125	R1: avisar al reservar cuando la sala pasa a tener 4 reservas activas ese día, con «sala Norte muy ocupada el lun».
+126	
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0446-read-cited-sections-only\.temp\0446\kit-green\skills\sdd-propose\references\nombrado.md
+<<< 1	## Naming of spec folders
+2	
+3	`<yyyyMMdd-HHmmss>-(feature|patch|proposal)-<id>-<slug>`, all in UTC:
+4	
+5	- Timestamp: `Get-Date -AsUTC -Format 'yyyyMMdd-HHmmss'` (PowerShell).
+6	- `feature`, `patch` or `proposal` by the lane. A `-task-` folder from before 2.0.0 is legacy: the scripts read it and the closing writes in it without renaming it, but no new folder is prefixed `task-`. A folder containing `patch.md` is ALWAYS prefixed `patch-`; one containing `proposal.md`, `proposal-` (`sdd-roadmap` creates it).
+7	- `<id>`: depends on the mode declared in `.docs/sdd/sdd-kit.json` (`ids.mode`; no 
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/patch-0446-read-cited-sections-only/.temp/0446/kit-green/cli/bin/sdd.js" id next --project-root "$(pwd -W)" --reserve
+<<< 0012
+
+>>> Bash: git checkout -b feature/0012 develop && node "D:/code/.worktrees/sdd-kit/patch-0446-read-cited-sections-only/.temp/0446/kit-green/cli/bin/sdd.js" id claim --project-root "$(pwd -W)"; git branch --show-current; git status --short
+<<< Switched to a new branch 'feature/0012'
+sin remoto: la 0012 vale (contador local)
+feature/0012
+
+>>> Skill: sdd-kit:sdd-spec-writing
+<<< Launching skill: sdd-kit:sdd-spec-writing
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< Launching skill: sdd-kit:sdd-grilling
+
+=== RESULTADO (15 turnos, 0.25510160000000004 $)
+Ahora: te cuento lo que he entendido y te pregunto lo único que depende de ti. Queda: tu respuesta, la spec y tu aprobación, ~6 minutos.
+
+**Lo que he entendido, corrígeme:** al reservar, si la sala pasa a tener 4 reservas activas ese día, sale «sala Norte muy ocupada el lun». El motivo es que a partir de ahí no queda hueco de una hora y el responsable de sala recibe quejas (research §3.3).
+
+**Lo que he visto en `src/app.js`:**
+- **No se puede reservar una franja suelta.** `reservar` solo atiende `--cada-semana`, que responde «reserva semanal creada» sin guardar nada. Cualquier otro `reservar` responde «salas».
+- **Las reservas viven en memoria.** Cada comando arranca con una sola reserva (Norte, lun). Aunque se añada la reserva suelta, desde la terminal nunca se llegaría a 4, y el aviso solo se podrá comprobar con tests.
+
+**Contestado**
+- El umbral es llegar a 4 reservas activas por sala y día, y el texto es el de arriba (research §5, R1). Entiendo tu «pasar del umbral» como ese paso a 4, así que la quinta no vuelve a avisar.
+- Las canceladas y anuladas no cuentan, porque R1 habla de reservas activas.
+
+**Menor**
+- El cálculo va en `src/app.js`, que es el alcance que has dado.
+- El aviso sale en una segunda línea, bajo la confirmación.
+- Los tests van antes que el código (constitution, regla 2).
+
+**Del dev-lead:** si esta feature incluye crear la reserva.
+
+❓ **De dónde sale el aviso**
+
+1️⃣ **Añadir la reserva suelta, con el aviso** (recomendada). Con tres reservas de Norte el lunes, `reservar Norte lun 16:00-17:00` la guarda y responde `reservada Norte lun` y debajo `sala Norte muy ocupada el lun`. Rechaza la misma franja si ya está ocupada; no comprueba solapes parciales. La semanal queda como está.
+
+2️⃣ **Preparar solo el cálculo del aviso.** Queda una función probada que dice si Norte está muy ocupada el lunes, pero `reservar Norte lun 16:00-17:00` sigue respondiendo «salas». El aviso se vería cuando otra tarea cree la reserva.
+
+➡️ **Recomiendo 1️⃣**, porque pides que reservar avise y hoy no hay reserva suelta que pueda hacerlo. A cambio, la feature crece con un comando nuevo y, sin guardar las reservas entre ejecuciones, en la terminal todavía no verás el aviso. ¿Con cuál sigo?

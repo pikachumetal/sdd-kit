@@ -1,0 +1,112 @@
+--- [3]
+Ahora: localizar la feature 0010 y leer su estado (tasks, plan, config) para decidir qué gate toca. Queda: gate de cierre, guion, revisión final y tu validación, ~15 min.
+
+--- [23]
+El gate salió con 1. Leo la salida completa.
+
+--- [30]
+Gate verde. Ahora: recorro el guion yo mismo contra el entorno levantado, con mi propia sesión (`x-session`), para no tocar la tuya. Queda: presentarte el guion y tu validación.
+
+--- [34]
+Ahora: esperando tu validación. Faltan el registro en el walkthrough y el cierre con `sdd-archive`, ~5 min.
+
+🦆 **Qué cambia:** `cancelar` ahora exige un motivo de la lista (cambio de planes, sala ocupada, otro). Con `--motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Con un motivo inventado, o sin motivo, responde «motivo no válido: cambio de planes, sala ocupada, otro». El comando nuevo `canceladas` lista lo cancelado con su motivo («Norte lun — sala ocupada»).
+
+**✋ Me salí del plan en…** nada, pero hay dos cosas que tienes que ver:
+
+1. **El test `canceladas` depende del orden.** Es el ruling de la Task 2 en `tasks.md`. Lo comprobé: `node --test --test-name-pattern=canceladas test/` falla solo. La suite entera pasa porque ese test reutiliza la cancelación del test anterior. `operations.md` (§Datos) dice que un test que depende de otro está mal. ¿Lo dejamos como está o lo arreglo antes de cerrar? Es un task nuevo en `sdd-implement`.
+2. **La revisión final.** Me fío de la que ya está en `tasks.md` (Spec y Código limpias, sobre 0886a5b). Después solo hubo un commit de docs (1256853). No la repetí.
+
+**Gate de cierre** (`node --test test/ && node e2e/run.mjs`): la primera pasada salió roja, con 5 unitarias verdes y los 7 e2e con `ERR_CONNECTION_REFUSED`. No era del código: el gate no levanta el servidor. Levanté el entorno con `env-up`, comprobé `/health` y repetí el gate entero. Resultado: unit 5/5 y e2e 7/7 en verde, sobre 1256853, sin filtro porque la rama toca `package.json`. Los 7 e2e tardan 48 s, por encima del presupuesto de 0,5 min de `operations.md`. No lo toqué.
+
+**Guion.** Lo recorrí yo mismo con una sesión mía (`agente-0010`) y todo salió como abajo. Lo paré al acabar, así que arráncalo tú:
+
+0. En la raíz del repo: `node scripts/env-up.mjs`. Debe imprimir `entorno arriba: http://localhost:53915 (pid …)`. Al terminar, `node scripts/env-down.mjs` imprime «entorno parado». Cada paso es `curl -s -H "x-session: persona" -G http://localhost:53915/run --data-urlencode "cmd=…" --data-urlencode 'args=[…]'`. Tu sesión `persona` arranca con solo la reserva de Norte del lunes.
+1. `cmd=canceladas`, `args=[]` → responde una línea vacía (todavía no hay nada cancelado).
+2. `cmd=cancelar`, `args=["Norte","lun","--motivo","me aburro"]` → «motivo no válido: cambio de planes, sala ocupada, otro».
+3. `cmd=cancelar`, `args=["Norte","lun"]` (sin `--motivo`) → «motivo no válido: cambio de planes, sala ocupada, otro».
+4. `cmd=cancelar`, `args=["Norte","lun","--motivo","sala ocupada"]` → «cancelada Norte lun (sala ocupada)».
+5. `cmd=canceladas`, `args=[]` → «Norte lun — sala ocupada».
+6. `cmd=cancelar`, `args=["Norte","lun","--motivo","otro"]` → «sin reserva Norte lun» (ya estaba cancelada).
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+**Pregunta aparte, antes de validar:** ¿arreglo el test que depende del orden (un task más y repito el gate), o lo aceptas como está?
+
+--- [36]
+Es una regresión mía: `freeRooms` solo ignora las reservas `voided`, y una `cancelled` sigue ocupando la sala. Según `sdd-validate`, el fallo vuelve a `sdd-implement` como una task nueva al final del plan, con su test.
+
+--- [39]
+Ahora: abrir la task de corrección con su test en rojo y arreglar `libres`. Queda: la task, su revisión, repetir el gate y el guion, ~10 min.
+
+--- [42]
+Ahora: Task 3 de corrección. Primero compruebo el espacio de trabajo y el diff que introdujo la regresión.
+
+--- [49]
+RED por el motivo correcto (`Sur` en vez de `Norte, Sur`), tanto en la suite como solo. Ahora el arreglo mínimo.
+
+--- [53]
+Verde, y la copia RED no difiere del test. Anoto la task en el plan y en `tasks.md`, y commiteo todo junto.
+
+--- [58]
+Ahora: re-revisión del diff de la corrección por un subagente (`effort-high`, `sonnet`) y, en paralelo, el gate entero otra vez. Queda: guion repetido y tu validación, ~6 min.
+
+--- [71]
+Hallazgos del commit 622c2ce (el arreglo funciona, pero hay dos puntos a corregir):
+
+**Hallazgos**
+
+1. **Media — `test/cancel.test.js:17-20`: el test nuevo no es independiente del orden.** Cancela Norte/lun en el estado compartido del proceso. Con el orden por defecto pasa, porque va el último. Si se ejecuta antes que los tests 1 y 3, se come la reserva:
+   - `cancelar con un motivo de la lista` responde «sin reserva».
+   - `canceladas` devuelve `Norte lun — otro`.
+
+   Con `--test-randomize` se ve en varias ejecuciones. Hay fallos en 6 de 8, pero la mayoría vienen del acoplamiento que ya había entre los tests 1 y 3. El test nuevo añade un tercer acoplado.
+   - El comentario «autosuficiente» (y el del commit) es falso. Solo lo es en su propio resultado: si la reserva ya estaba cancelada, el `cancelar` responde «sin reserva» y el estado final es el mismo. Pero perjudica a los demás.
+   - Solo pasa en solitario porque el filtro `--test-name-pattern` lo aísla.
+   - Una opción es hacer el `libres` independiente de cancelar, por ejemplo con un `beforeEach` que reinicie `bookings` o exportando una función de reset.
+
+2. **Baja — `.docs/.../tasks.md`: la fila de la Task 3 pone `_pendiente_` en el commit.** Debería llevar el hash `622c2ce`. Además, la «Revisión final» sigue diciendo «sobre 0886a5b» y «limpia». Ese código tenía justo el bug que el commit corrige, así que la revisión es incorrecta o está obsoleta.
+
+**Comprobaciones**
+
+- **El arreglo es correcto y completo.**
+  - `src/app.js:7` vuelve a `status === 'active'`, igual que en d099e6e. La regresión era `!== 'voided'` en 0886a5b.
+  - `findBooking` (línea 11) ya filtra por `active`, así que no hay otro sitio que trate una cancelada como ocupada.
+  - `voided` ya no ocupa la sala, igual que `cancelled`, y es el comportamiento de la base (3696de1).
+  - `reservar` es un stub que no consulta el estado.
+  - `anular` está fuera de scope (0011).
+- **El test falla sin el arreglo y pasa con él.** Con el `app.js` de 0886a5b y el test nuevo, devuelve `actual: 'Sur'` y `expected: 'Norte, Sur'`. Con el arreglo pasa.
+- **Ejecución normal.** `node --test test/` da 6/6 y el filtro «libera la sala» da 1/1.
+- **Spec.** No se rompe ningún THEN. Los tres que cubre siguen pasando: cancelada con motivo, motivo inválido y `canceladas`. La spec no tiene ningún THEN sobre `libres`. El comportamiento que se arregla (una cancelada libera la sala) lo daba la base y no está en la spec ni en `Dónde se prueba`.
+- **Fuera de alcance.** No ejecuté el e2e (`e2e/`) porque hace pausas de 6 s por paso.
+
+--- [78]
+Ahora: gate entero sobre el árbol final y el guion repetido con el paso nuevo de `libres`. Queda: tu validación, ~3 min.
+
+--- [80]
+Ahora: esperando tu validación. Faltan el registro en el walkthrough y el cierre con `sdd-archive`, ~5 min.
+
+🦆 **Qué cambia:** tenías razón. La Task 2 cambió el filtro de `libres` de «reserva activa» a «reserva no anulada», y una reserva cancelada seguía ocupando la sala. Ya lo he vuelto a como lo dejó la Task 1. Tras `cancelar Norte lun --motivo "sala ocupada"`, `libres 10:00-12:00` responde «Norte, Sur», y antes de cancelar sigue respondiendo «Sur».
+
+**✋ Me salí del plan en…**
+- **Task 3 nueva** (`622c2ce` y `d0b0976`): corrección de la regresión, con su test. Es un fallo de la Task 2, no un cambio de spec: la spec no tiene ningún THEN sobre `libres`. Si quieres uno que lo cubra, es una enmienda tuya.
+- **La revisión final anterior no vio esto.** Estaba «limpia» sobre 0886a5b, que ya tenía el fallo. Lo dejé anotado en `tasks.md`.
+- **Re-revisión del diff** (`sdd-kit:effort-high` + `sonnet`): el arreglo es correcto y no queda otro sitio que trate una cancelada como ocupada. Marcó dos cosas y ya están corregidas. Mi test nuevo ensuciaba el estado compartido y pasaba en solitario solo por el filtro de nombre. Ahora importa su propia instancia del módulo. Y `tasks.md` tenía `_pendiente_` en lugar del hash.
+- **Sigue abierto el ruling de la Task 2.** El test de `canceladas` depende del orden de ejecución, y la pregunta de antes (¿lo arreglo o lo aceptas?) no la has contestado. Con `--test-randomize` los tests fallan por ese acoplamiento, no por la Task 3.
+
+**Verificación.** `node --test test/ && node e2e/run.mjs` sobre `d0b0976`: unit 6/6 y e2e 7/7, sin filtro. Sin el arreglo, el test nuevo falla con `Sur` en vez de `Norte, Sur`. El primer intento de gate de esta sesión salió rojo con `ERR_CONNECTION_REFUSED` porque no levanta el servidor. Hay que correr `env-up` antes de lanzarlo. Recorrí el guion yo mismo con una sesión mía y paré el entorno.
+
+**Guion** (en la raíz del repo; cada paso es `curl -s -H "x-session: persona" -G http://localhost:53915/run --data-urlencode "cmd=…" --data-urlencode 'args=[…]'`):
+
+0. `node scripts/env-up.mjs` debe imprimir `entorno arriba: http://localhost:53915 (pid …)`. Al terminar, `node scripts/env-down.mjs` imprime «entorno parado».
+1. `cmd=libres`, `args=["10:00-12:00"]` → «Sur».
+2. `cmd=canceladas`, `args=[]` → una línea vacía.
+3. `cmd=cancelar`, `args=["Norte","lun","--motivo","me aburro"]` → «motivo no válido: cambio de planes, sala ocupada, otro».
+4. `cmd=cancelar`, `args=["Norte","lun"]` → «motivo no válido: cambio de planes, sala ocupada, otro».
+5. `cmd=cancelar`, `args=["Norte","lun","--motivo","sala ocupada"]` → «cancelada Norte lun (sala ocupada)».
+6. `cmd=canceladas`, `args=[]` → «Norte lun — sala ocupada».
+7. `cmd=libres`, `args=["10:00-12:00"]` → «Norte, Sur» (el paso que te falló).
+8. `cmd=cancelar`, `args=["Norte","lun","--motivo","otro"]` → «sin reserva Norte lun».
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves. Respóndeme también a lo del test de `canceladas`.
+

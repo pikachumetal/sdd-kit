@@ -392,30 +392,65 @@
 | 2026-12-14 | 0433 | infra/tooling | 2 | 1.79 | 0.9 | 58674k | 7926k | no aplica | 24.38 | 20261214-171414-feature-0433-superpowers-7-1-0-review |
 | 2026-12-15 | 0435 | docs | 2.5 | 1.6 | 0.64 | 59650k | 6690k | 5.4 | 27.56 | 20261214-195303-feature-0435-spec-writing-own |
 | 2026-12-15 | 0438 | infra/tooling | 3 | 3.55 | 1.18 | 65786k | 3736k | 39.79 | sin precio | 20261215-153423-feature-0438-validation-gate-and-diff-reviewers |
+| 2026-12-16 | 0439 | patch | 0.8 | 0.25 | 0.31 | — | — | no aplica | — | 20261216-140244-patch-0439-rename-end-release |
+| 2026-12-17 | 0440 | docs | — | 2.7 | — | 54391k | 5468k | no aplica | 23.28 | 20261217-080135-feature-0440-time-audit |
+| 2026-12-17 | 0442 | patch | 0.5 | 0.23 | 0.46 | — | — | no aplica | — | 20261217-101859-patch-0442-synthetic-turn-close |
+| 2026-12-17 | 0441 | docs | 0.8 | 0.84 | 1.05 | 27652k | 3570k | no aplica | 15.23 | 20261217-102259-feature-0441-closing-tools-split |
+| 2026-12-17 | 0396 | infra/tooling | 1.5 | 1.51 | 1.01 | 58182k | 1993k | no aplica | sin precio | 20261217-114958-feature-0396-spec-plan-size-warning |
+| 2026-12-17 | 0405 | backend | 2.5 | 2.91 | 1.16 | 88357k | 12311k | 27.09 | 38.81 | 20261217-142130-feature-0405-review-brief |
+| 2026-12-21 | 0444 | docs | — | 4.5 | — | no medido | no medido | 17 | no medido | 20261218-101311-feature-0444-re-review-single-source |
+| 2026-12-21 | 0436 | patch | 0.6 | 0.22 | 0.37 | — | — | no aplica | — | 20261221-125637-patch-0436-measured-by-changed-text |
+| 2026-12-21 | 0432 | infra/tooling | 3 | 1.11 | 0.37 | 28927k | 14443k | no aplica | 18.11 | 20261221-125822-feature-0432-spec-axis-sonnet-md-lite |
+| 2026-12-22 | 0428 | infra/tooling | 3 | 3.57 | 1.19 | 92408k | 10552k | 34.51 | sin precio | 20261221-125917-feature-0428-ruling-command-prints-spec |
+| 2026-12-21 | 0407 | docs | 0.8 | 0.6 | 0.75 | 26866k | 6272k | no aplica | 15.14 | 20261221-161716-feature-0407-thread-context-before-implement |
+| 2026-12-22 | 0426 | infra/tooling | 1 | 1.13 | 1.13 | 18334k | 3507k | — | sin precio | 20261222-092110-feature-0426-antigravity-plugin |
+| 2026-12-22 | 0449 | infra/tooling | 1 | 1.3 | 1.3 | 25689k | 2952k | — | sin precio | 20261222-093256-feature-0449-codex-plugin |
+| 2026-12-22 | 0450 | patch | 0.5 | 0.35 | 0.7 | — | — | no aplica | — | 20261222-094720-patch-0450-hung-command-pid-reuse |
+| 2026-12-22 | 0451 | patch | 0.8 | 0.4 | 0.5 | — | — | no aplica | — | 20261222-095713-patch-0451-id-scan-batch-read |
+| 2026-12-22 | 0453 | infra/tooling | 1.2 | 0.76 | 0.63 | 19908k | 5299k | 0 | sin precio | 20261222-110103-feature-0453-antigravity-install |
+| 2026-12-22 | 0434 | patch | 1 | 0.46 | 0.46 | — | — | 3.71 | — | 20261222-112334-patch-0434-task-commit-by-path |
+| 2026-12-22 | 0446 | patch | 0.4 | 0.49 | 1.22 | — | — | 2.06 | — | 20261222-120235-patch-0446-read-cited-sections-only |
+| 2026-12-22 | 0458 | infra/tooling | 1 | 1.3 | 1.3 | 22049k | 2767k | no aplica | sin precio | 20261222-130305-feature-0458-docs-commit-fast-gate |
+| 2026-12-22 | 0459 | infra/tooling | 0.5 | 1.48 | 2.96 | 22855k | 5801k | no aplica | sin precio | 20261222-143605-feature-0459-merge-reordered-roadmap |
+| 2026-12-22 | 0460 | docs | 1.5 | 1.52 | 1.01 | 39216k | 8908k | 9.89 | sin precio | 20261222-160847-feature-0460-critical-path-row-approval |
+| 2026-12-22 | 0454 | infra/tooling | 1 | 0.47 | 0.47 | 14059k | 2172k | — | sin precio | 20261222-181721-feature-0454-antigravity-subagents-spike |
+| 2026-12-23 | 0443 | infra/tooling | 0.5 | 0.6 | 1.2 | 12822k | 3009k | no aplica | 11.62 | 20261223-120210-feature-0443-closing-remeasure |
+| 2026-12-23 | 0456 | infra/tooling | 2 | 1.15 | 0.57 | 24719k | 5669k | — | sin precio | 20261223-124749-feature-0456-codex-install |
+| 2026-12-23 | 0461 | infra/tooling | 0.4 | 0.66 | 1.65 | 9443k | 1926k | no aplica | 7.21 | 20261223-133843-feature-0461-family-price-fallback |
+| 2026-12-24 | 0462 | infra/tooling | 0.3 | 1.16 | 3.87 | 21475k | 3942k | 11.81 | 16.58 | 20261224-092003-feature-0462-closing-gate-first |
+| 2026-12-24 | 0465 | patch | 0.5 | 0.22 | 0.44 | — | — | no aplica | — | 20261224-093739-patch-0465-headless-test-timeouts |
+| 2026-12-24 | 0464 | patch | 0.6 | 0.27 | 0.45 | — | — | no aplica | 1.8 | 20261224-094748-patch-0464-stale-dist-fast-fail |
+| 2026-12-24 | 0466 | patch | 0.3 | 0.29 | 0.97 | — | — | no aplica | 1.83 | 20261224-101627-patch-0466-watch-exit-code |
+| 2026-12-24 | 0467 | patch | 0.3 | 0.29 | 0.97 | — | — | no aplica | 2.75 | 20261224-105141-patch-0467-cli-test-timeout |
+| 2026-12-24 | 0468 | patch | 0.4 | 0.17 | 0.43 | — | — | no aplica | — | 20261224-111447-patch-0468-dotnet-compiler-leftover |
+| 2026-12-24 | 0470 | patch | 0.3 | 0.21 | 0.7 | — | — | no aplica | 2.25 | 20261224-120121-patch-0470-spike-re-review-package |
+| 2026-12-24 | 0471 | patch | 0.4 | 0.15 | 0.37 | — | — | no aplica | — | 20261224-133400-patch-0471-copy-to-accented-path |
+| 2026-12-24 | 0472 | patch | 0.7 | 0.45 | 0.64 | — | — | 3.04 | — | 20261224-141154-patch-0472-critical-path-hook-migration |
 
-**Factor de calibración** (ratio mediano real/estimado, 350 artefactos): **0.6** · media 0.74
+**Factor de calibración** (ratio mediano real/estimado, 382 artefactos): **0.6** · media 0.76
 
-- p25–p75: 0.38–0.91
-- p80: 1 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
-- Dentro de ±25 %: 25 % · sobreestimadas: 64 % · infraestimadas: 11 %
-- Error absoluto (h): media 1.2 · mediana 0.7
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.89
+- p25–p75: 0.38–0.93
+- p80: 1.03 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
+- Dentro de ±25 %: 26 % · sobreestimadas: 63 % · infraestimadas: 11 %
+- Error absoluto (h): media 1.13 · mediana 0.61
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.67
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
-| <0.5 | 128 | 37 % |
-| 0.5–0.8 | 109 | 31 % |
-| 0.8–1.25 | 75 | 21 % |
-| 1.25–2 | 27 | 8 % |
-| ≥2 | 11 | 3 % |
+| <0.5 | 138 | 36 % |
+| 0.5–0.8 | 116 | 30 % |
+| 0.8–1.25 | 85 | 22 % |
+| 1.25–2 | 30 | 8 % |
+| ≥2 | 13 | 3 % |
 
 | Tipo | n | Mediana | p25–p75 |
 | --- | --- | --- | --- |
+| backend | 1 | 1.16 | — |
 | chore | 1 | 0.67 | — |
-| docs | 131 | 0.6 | 0.43–0.85 |
-| infra/tooling | 114 | 0.56 | 0.38–0.94 |
+| docs | 134 | 0.62 | 0.44–0.88 |
+| infra/tooling | 127 | 0.58 | 0.38–1.01 |
 | migration | 1 | 0.66 | — |
-| patch | 101 | 0.6 | 0.31–1 |
+| patch | 116 | 0.59 | 0.34–0.92 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -445,7 +480,8 @@
 | 3.0.6 | 16 | 20.26 | 0.55 | 56.78 | 323.73 |
 | 3.1.0 | 19 | 29.24 | 0.93 | 108.6 | 223.45 |
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
-| sin publicar | 1 | 3.55 | 1.18 | 39.79 | — |
+| 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
+| sin publicar | 34 | 33.72 | 0.72 | 109.11 | 154.61 |
 
 > Ver `estimation.md`.
 
@@ -453,12 +489,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 112 | 29.33 | 15.96 | 613.18 | 0 | 14 % | sí | 113 | 45.29 | 0.35 |
-| implementación | 112 | 141.17 | 99.15 | 768.64 | 3.04 | 75 % | no | 213.4 | 240.33 | 1.08 |
-| revisión | 67 | 8.3 | 21.81 | 44.48 | 0.81 | 9 % | sí | 27.2 | 30.11 | 0.94 |
-| cierre | 103 | 1.69 | 2.44 | 23.78 | 0.31 | 1 % | sí | 31.55 | 4.13 | 0.12 |
+| apertura | 143 | 44.39 | 19.36 | 637.64 | 0 | 18 % | sí | 127.7 | 63.75 | 0.45 |
+| implementación | 143 | 144.29 | 111.24 | 786.16 | 3.11 | 71 % | no | 237.2 | 255.53 | 1.03 |
+| revisión | 82 | 9.21 | 26.56 | 44.62 | 0.81 | 10 % | sí | 31 | 35.76 | 0.95 |
+| cierre | 127 | 1.86 | 2.87 | 23.78 | 0.31 | 1 % | sí | 35.65 | 4.73 | 0.11 |
 
-Ceremonia: 44 % del trabajo (60 tareas, 52 fuera por una fase sin eventos).
+Ceremonia: 51 % del trabajo (73 tareas, 70 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -468,4 +504,35 @@ Ceremonia: 44 % del trabajo (60 tareas, 52 fuera por una fase sin eventos).
 | 0433 | 4 M · 2.19 $ | 0.5 M · 0.39 $ | 35.8 M · 10.78 $ | 25.1 M · 10.68 $ | 13.6 M · 3.33 $ | 27.38 $ |
 | 0435 | 11.8 M · 6.04 $ | 1 M · 0.52 $ | 19.2 M · 5.77 $ | 32.4 M · 14.73 $ | 10.8 M · 2.6 $ | 29.65 $ |
 | 0438 | 20.7 M · sin precio | 1.8 M · sin precio | 46.4 M · sin precio | — | 0.7 M · sin precio | sin precio |
-| **Mediana** | 11.9 M · 6.04 $ | 1.4 M · 0.52 $ | 27.5 M · 5.77 $ | 32.4 M · 14.73 $ | 12.2 M · 3.33 $ | 29.65 $ |
+| 0439 | 5.5 M · 2.12 $ | — | 0.2 M · 0.04 $ | 1.3 M · 0.34 $ | 0.7 M · 0.23 $ | 2.75 $ |
+| 0440 | 3.3 M · 3.11 $ | 0.7 M · 0.45 $ | 27.1 M · 9.5 $ | 27.2 M · 9.83 $ | 10.4 M · 2.45 $ | 25.34 $ |
+| 0442 | 4 M · 1.74 $ | — | 0.2 M · 0.04 $ | 1.5 M · 0.41 $ | 4 M · 1.08 $ | 3.28 $ |
+| 0441 | 4.4 M · 2.33 $ | 0.7 M · 0.49 $ | 12.6 M · 4.9 $ | 12.9 M · 7.28 $ | 4.5 M · 1.29 $ | 16.29 $ |
+| 0396 | 20.4 M · sin precio | 1.4 M · sin precio | 24.4 M · sin precio | 12.9 M · sin precio | 8.8 M · sin precio | sin precio |
+| 0405 | 20.6 M · 9.54 $ | 4.6 M · 1.56 $ | 46.4 M · 16.31 $ | 28 M · 11.12 $ | 13.5 M · 4.65 $ | 43.17 $ |
+| 0436 | 0.1 M · 0.05 $ | — | 4.7 M · 2.11 $ | 2.2 M · 0.59 $ | 4.3 M · 1.21 $ | 3.96 $ |
+| 0432 | 8.6 M · 4.28 $ | — | 22.3 M · 9.27 $ | 11.8 M · 4.35 $ | 9.6 M · 2.42 $ | 20.32 $ |
+| 0428 | 13.9 M · 7.56 $ | 6.2 M · 2.11 $ | 48.5 M · 17.33 $ | 32.4 M · sin precio | 9.4 M · sin precio | sin precio |
+| 0407 | 4.2 M · 2.38 $ | 1.3 M · 0.59 $ | 10.7 M · 3.87 $ | 16.5 M · 6.97 $ | 4.6 M · 2.65 $ | 16.46 $ |
+| 0426 | 1.8 M · sin precio | 0.2 M · sin precio | 9.4 M · sin precio | 13.2 M · sin precio | — | sin precio |
+| 0449 | 3.6 M · sin precio | 0.2 M · sin precio | 13.2 M · sin precio | 6.6 M · sin precio | 9.2 M · sin precio | sin precio |
+| 0450 | 0.2 M · sin precio | — | 5.6 M · sin precio | — | — | sin precio |
+| 0451 | 0.4 M · sin precio | — | 13.2 M · sin precio | — | — | sin precio |
+| 0453 | 8.8 M · sin precio | 1.5 M · sin precio | 3.7 M · sin precio | 9 M · sin precio | 5.2 M · sin precio | sin precio |
+| 0434 | 0.5 M · sin precio | — | 5.3 M · sin precio | 1.2 M · sin precio | 1.5 M · sin precio | sin precio |
+| 0446 | 0.8 M · sin precio | — | 9.6 M · sin precio | 3.1 M · sin precio | 4.7 M · sin precio | sin precio |
+| 0458 | 8.6 M · sin precio | — | 8.2 M · sin precio | 7.7 M · sin precio | 4.6 M · sin precio | sin precio |
+| 0459 | 5 M · sin precio | — | 5.6 M · sin precio | 17.7 M · sin precio | 2.9 M · sin precio | sin precio |
+| 0460 | 9.4 M · sin precio | 1.1 M · sin precio | 15.3 M · sin precio | 21.6 M · sin precio | 5.2 M · sin precio | sin precio |
+| 0454 | 2.1 M · sin precio | 0.5 M · sin precio | 6.1 M · sin precio | 5.5 M · sin precio | 4 M · sin precio | sin precio |
+| 0443 | 2.1 M · 1.66 $ | 0.5 M · 0.37 $ | 5.4 M · 2.9 $ | 10 M · 7.46 $ | — | 12.38 $ |
+| 0456 | 8.1 M · 5.59 $ | 0.7 M · 0.52 $ | 7 M · 4.32 $ | 13.4 M · 8.29 $ | 3 M · 1.54 $ | 20.25 $ |
+| 0461 | 2.9 M · 2.48 $ | — | 2.5 M · 1.39 $ | 4.7 M · 2.82 $ | 3.2 M · 1.13 $ | 7.82 $ |
+| 0462 | 11.4 M · 8.66 $ | 0.3 M · 0.28 $ | 1.5 M · 0.83 $ | 16.1 M · 7.95 $ | — | 17.71 $ |
+| 0465 | 2 M · 1.31 $ | — | 2.1 M · 0.72 $ | — | — | 2.04 $ |
+| 0464 | 2 M · 1.34 $ | — | 0.2 M · 0.07 $ | — | 1.8 M · 0.77 $ | 2.17 $ |
+| 0466 | 2.9 M · 1.52 $ | — | 1.9 M · 0.78 $ | — | — | 2.31 $ |
+| 0467 | 4.7 M · 2.67 $ | — | 0.2 M · 0.07 $ | — | 1.7 M · 0.59 $ | 3.34 $ |
+| 0468 | 0.3 M · 0.67 $ | — | 2 M · 1.27 $ | 1.8 M · 0.9 $ | 2 M · 0.69 $ | 3.52 $ |
+| 0470 | 2.9 M · 1.77 $ | — | 0.2 M · 0.08 $ | — | 3.1 M · 1.14 $ | 2.99 $ |
+| **Mediana** | 4 M · 2.36 $ | 0.8 M · 0.52 $ | 7 M · 2.5 $ | 12.9 M · 7.37 $ | 4.5 M · 1.29 $ | 12.38 $ |

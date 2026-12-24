@@ -15,7 +15,7 @@ const pad = (value: number, width: number) => String(value).padStart(width, '0')
 function completeTime(index: number): Time {
   const type = index < 11 ? 'docs' : index < 17 ? 'patch' : 'chore';
   const cost = index === 0 ? '2,5 $' : index === 1 ? 'no medido' : '';
-  const sessions = ['1,25 $ (hilo 0,95 $ + subagentes 0,30 $)', 'sin precio (sin tabla pricing en sdd-kit.json)', '0,75 $ (hilo 0,75 $)'];
+  const sessions = ['1,25 $ (hilo 0,95 $ + subagentes 0,30 $)', 'sin precio (sin tabla pricing en sdd-kit.json)', '0,75 $ (hilo 0,75 $) (claude-opus-5-7 con precio de claude-opus-5-6)'];
   return { type, est: '1h', real: `${ratios[index]}h`.replace('.', ','), cost, session: sessions[index] ?? '' };
 }
 

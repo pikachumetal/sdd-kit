@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path';
 import { memoryIo } from '../../src/cli/io.ts';
 import { run } from '../../src/main.ts';
-import { fixtures, folderName, line, measure, newWorktree, opus, sonnet, tempDir } from './helpers.ts';
+import { fixtures, folderName, line, measure, newWorktree, opus, sonnet, tempDir, type Worktree } from './helpers.ts';
 
 const bothPrices = { 'claude-sonnet-5': sonnet, 'claude-opus-5-5': opus };
 const baseThread = '- Tokens del hilo: 2.605.005 — claude-sonnet-5 2.605.005';
@@ -43,9 +43,99 @@ describe('session tokens sin precio', () => {
     expect(line(output, 'Coste de la sesión')).toBe('- Coste de la sesión: sin precio (modelos sin precio: claude-opus-5-5)');
   });
 
-  it('cuenta el fast mode con su propio modelo, que necesita fila', async () => {
+  it('cuenta el fast mode con su propio modelo, que necesita su fila o la de otro :fast de su familia', async () => {
     const { output } = await measure(newWorktree(['fast'], { 'claude-sonnet-5': sonnet }));
     expect(line(output, 'Coste de la sesión')).toBe('- Coste de la sesión: sin precio (modelos sin precio: claude-sonnet-5:fast)');
+  });
+});
+
+describe('session tokens con el precio de la familia', () => {
+  const opus5 = { input: 5, cacheWrite5m: 6.25, cacheWrite1h: 10, cacheRead: 0.5, output: 25 };
+  const familyPrices = { 'claude-sonnet-5': sonnet, 'claude-opus-5': opus5, 'claude-opus-5-6': opus };
+
+  interface Models {
+    thread?: string;
+    agent: string;
+    fast?: boolean;
+  }
+
+  function withModels(prices: Record<string, unknown>, { thread = 'claude-sonnet-5', agent, fast = false }: Models): Worktree {
+    const worktree = newWorktree(['base'], prices);
+    const edit = (file: string, from: string, to: string): void => {
+      const path = join(worktree.folder, file);
+      writeFileSync(path, readFileSync(path, 'utf8').replaceAll(from, to));
+    };
+    edit('s1.jsonl', '"claude-sonnet-5"', `"${thread}"`);
+    edit('s1/subagents/agent-x1.jsonl', '"claude-opus-5-5"', `"${agent}"`);
+    if (fast) edit('s1/subagents/agent-x1.jsonl', '"speed":"standard"', '"speed":"fast"');
+    return worktree;
+  }
+
+  const costOf = async (worktree: Worktree): Promise<string | undefined> => line((await measure(worktree)).output, 'Coste de la sesión');
+
+  it('cuenta el modelo sin fila con el precio de la versión anterior y lo avisa', async () => {
+    const { output } = await measure(withModels(familyPrices, { agent: 'claude-opus-5-7' }));
+    expect(line(output, 'Coste de la sesión')).toBe('- Coste de la sesión: 1,25 $ (hilo 0,95 $ + subagentes 0,30 $) (claude-opus-5-7 con precio de claude-opus-5-6)');
+    expect(output).toMatch(/^\| Subagentes \| claude-opus-5-7 \| 10 \| 0 \| 0 \| 500\.000 \| 10\.000 \| 510\.010 \| 0,30 \|$/m);
+  });
+
+  it('nombra los dos modelos prestados y deja la cifra en la primera línea', async () => {
+    const { output } = await measure(withModels(familyPrices, { thread: 'claude-sonnet-5-7', agent: 'claude-opus-5-7' }));
+    expect(line(output, 'Coste de la sesión')).toBe(
+      '- Coste de la sesión: 1,25 $ (hilo 0,95 $ + subagentes 0,30 $) (claude-sonnet-5-7 con precio de claude-sonnet-5, claude-opus-5-7 con precio de claude-opus-5-6)',
+    );
+    const firstLine = output.split('\n').find((text) => text.startsWith('- Coste de la sesión: 1,25 $'))!;
+    expect(firstLine.length).toBeLessThanOrEqual(120);
+  });
+
+  it('avisa también sin subagentes', async () => {
+    const worktree = newWorktree([], { 'claude-sonnet-4-6': sonnet });
+    cpSync(join(fixtures, 'base/s1.jsonl'), join(worktree.folder, 's1.jsonl'));
+    expect(await costOf(worktree)).toBe('- Coste de la sesión: 0,95 $ (hilo 0,95 $) (claude-sonnet-5 con precio de claude-sonnet-4-6)');
+  });
+
+  it('cuenta un modelo anterior a la tabla con la versión más antigua', async () => {
+    expect(await costOf(withModels(familyPrices, { agent: 'claude-opus-4-8' }))).toBe(
+      '- Coste de la sesión: 1,45 $ (hilo 0,95 $ + subagentes 0,50 $) (claude-opus-4-8 con precio de claude-opus-5)',
+    );
+  });
+
+  it('toma el precio de la misma versión con otra fecha', async () => {
+    const haiku = { input: 1, cacheWrite5m: 1.25, cacheWrite1h: 2, cacheRead: 0.1, output: 5 };
+    const prices = { 'claude-sonnet-5': sonnet, 'claude-haiku-4-5-20251001': haiku };
+    expect(await costOf(withModels(prices, { agent: 'claude-haiku-4-5' }))).toBe(
+      '- Coste de la sesión: 1,05 $ (hilo 0,95 $ + subagentes 0,10 $) (claude-haiku-4-5 con precio de claude-haiku-4-5-20251001)',
+    );
+  });
+
+  it('cuenta un :fast sin fila con otro :fast de su familia', async () => {
+    const opusFast = { input: 8, cacheWrite5m: 10, cacheWrite1h: 16, cacheRead: 0.4, output: 40 };
+    const prices = { ...familyPrices, 'claude-opus-5-6:fast': opusFast };
+    expect(await costOf(withModels(prices, { agent: 'claude-opus-5-7', fast: true }))).toBe(
+      '- Coste de la sesión: 1,55 $ (hilo 0,95 $ + subagentes 0,60 $) (claude-opus-5-7:fast con precio de claude-opus-5-6:fast)',
+    );
+  });
+
+  it('con otra familia sin fila, solo nombra el modelo que falta', async () => {
+    expect(await costOf(withModels(familyPrices, { thread: 'claude-sonnet-5-7', agent: 'claude-fable-5-2' }))).toBe(
+      '- Coste de la sesión: sin precio (modelos sin precio: claude-fable-5-2)',
+    );
+  });
+
+  it('no salta una fila incompleta, ni la propia ni la que presta', async () => {
+    const incomplete = { input: 4, output: 20 };
+    const missing = '- Coste de la sesión: sin precio (modelos sin precio: claude-opus-5-7)';
+    expect(await costOf(withModels({ ...familyPrices, 'claude-opus-5-7': incomplete }, { agent: 'claude-opus-5-7' }))).toBe(missing);
+    expect(await costOf(withModels({ ...familyPrices, 'claude-opus-5-6': incomplete }, { agent: 'claude-opus-5-7' }))).toBe(missing);
+  });
+
+  it('con --json lista los precios prestados, y ninguno si la sesión queda sin precio', async () => {
+    const jsonCost = async (worktree: Worktree) => JSON.parse((await measure(worktree, ['--json'])).output).cost;
+    expect(await jsonCost(withModels(familyPrices, { agent: 'claude-opus-5-7' }))).toMatchObject({
+      usd: expect.closeTo(1.25, 3),
+      borrowedPrices: [{ model: 'claude-opus-5-7', from: 'claude-opus-5-6' }],
+    });
+    expect(await jsonCost(withModels(familyPrices, { thread: 'claude-sonnet-5-7', agent: 'claude-fable-5-2' }))).toMatchObject({ usd: null, borrowedPrices: [] });
   });
 });
 
@@ -177,7 +267,7 @@ describe('session tokens --json', () => {
         tokens: 510010,
         dispatches: [{ description: 'Revisión final de rama', model: 'claude-opus-5-5', tokens: 510010, minutes: 12, inProgress: false }],
       },
-      cost: { measured: true, usd: expect.closeTo(1.25, 3), threadUsd: expect.closeTo(0.95, 3), subagentsUsd: expect.closeTo(0.3, 3), missingModels: [] },
+      cost: { measured: true, usd: expect.closeTo(1.25, 3), threadUsd: expect.closeTo(0.95, 3), subagentsUsd: expect.closeTo(0.3, 3), missingModels: [], borrowedPrices: [] },
       real: expect.objectContaining({ measured: true }),
     });
   });

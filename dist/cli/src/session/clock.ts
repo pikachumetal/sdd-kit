@@ -97,7 +97,11 @@ function addIdle(state: ClockState, entry: Json, time: number): void {
   state.idleSpans.push({ from: state.previous!, to: time });
 }
 
+// El harness escribe al volver un «No response requested.» sintético: con el turno ya cerrado, la espera sigue abierta desde el cierre real.
+const isSynthetic = (entry: Json): boolean => sameText(entry.message?.model, '<synthetic>');
+
 function readAgentEntry(state: ClockState, entry: Json, time: number): void {
+  if (state.turnClosedAt !== null && isSynthetic(entry)) return;
   state.turnClosedAt = closesTurn(entry) ? time : null;
   for (const block of blocksOf(entry)) {
     if (!sameText(block.type, 'tool_use')) continue;

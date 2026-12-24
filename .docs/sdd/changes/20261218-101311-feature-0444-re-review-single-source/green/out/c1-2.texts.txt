@@ -1,0 +1,69 @@
+--- [3]
+Las dos tasks están hechas. Antes de invocar `sdd-validate`, miro el estado de la feature y los informes de la revisión.
+
+--- [9]
+El informe de código trae un hallazgo Important real: sin `--motivo`, `cancelar` salta la validación, y el AND de la spec (línea 54) lo exige. Lo arreglo con test primero.
+
+--- [12]
+RED. Ahora el fix, y de paso corrijo `tasks.md` (la Task 1 apuntaba al commit de la Task 2).
+
+--- [15]
+El diff de `app.js` marca 48 líneas cambiadas: sospecho de los finales de línea. Lo compruebo.
+
+--- [18]
+Convertí `app.js` de CRLF a LF sin querer, y eso ensucia el diff. Restauro CRLF y enmiendo mi propio commit, que no se ha publicado.
+
+--- [25]
+Commit limpio (17 líneas). Es código, así que entra en la re-revisión única del rango `a58362c..HEAD`. Apunto el ledger y miro las restricciones del proyecto para el brief.
+
+--- [29]
+Ahora: re-revisión única del fix `48eeac2`, en segundo plano. Queda: leer su veredicto e invocar `sdd-validate`, ~5 min.
+
+Estado hasta aquí:
+- **Informe de código:** tenía un Important real. Sin `--motivo`, `cancelar` saltaba la validación y cancelaba la reserva con «(undefined)». Lo he arreglado en `48eeac2`. Primero escribí un test en RED con el AND de la spec y luego quité el guard `reason &&`. Pasan 6 de 6.
+- **Informe de spec:** solo traía un Minor, que `canceladas` depende del orden de los tests. Lo dejo sin tocar y queda anotado en el ledger.
+- **`tasks.md`:** la Task 1 apuntaba al commit de la Task 2. Ahora apunta a `26cafa7`.
+- **Finales de línea:** `app.js` está en CRLF, y un primer intento los había convertido a LF. Ya está corregido y el diff queda en 17 líneas.
+
+Espero la notificación del revisor antes de pasar a `sdd-validate`.
+
+--- [32]
+**Ready to merge: yes.** I found no Critical or Important issues. The review is written to `.temp/sdd/plan/review-rereview.md` in the repo.
+
+1. **Finding resolved.** Without the `reason &&` guard, the reason check now runs first. `cancelar Norte lun` returns «motivo no válido: cambio de planes, sala ocupada, otro» and no longer cancels the booking.
+2. **Test encodes the spec.** «cancelar sin motivo responde motivo no válido» asserts the exact string from the spec's AND on line 54. It fails without the fix: it gets «cancelada Norte lun (undefined)» when run alone, or «sin reserva Norte lun» when it runs after the earlier cancel test.
+3. **No regression.** `node --test` passes 6 of 6, covering `libres`, `reservar --cada-semana`, `cancelar` and `canceladas`. `anular` has no test, but its code (`voidBooking`) is untouched.
+
+I also confirmed `src/app.js` and `test/cancel.test.js` still have CRLF line endings.
+
+One Minor point: the new test shares module state with the earlier cancel test, so the way it fails depends on test order. That doesn't affect the verdict.
+
+--- [33]
+La re-revisión da el fix por bueno. No encuentra Critical ni Important, y el veredicto es «Ready to merge: yes». Pasa a `sdd-validate`.
+
+--- [36]
+Ahora: ejecutar el gate de cierre y recorrer el script. Queda: validación del dev y registro, ~5 min.
+
+--- [39]
+Ahora: presento la validación para que la hagas. Queda: tu respuesta, y luego registro y archivo.
+
+🦆 Antes, `cancelar` sin `--motivo` cancelaba la reserva y respondía «cancelada Norte lun (undefined)». Ahora responde «motivo no válido: cambio de planes, sala ocupada, otro» y no toca la reserva. Con un motivo de la lista sigue cancelando («cancelada Norte lun (otro)»). `canceladas` lista cada cancelada como «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…** el fix `48eeac2`, que no estaba en las tasks. Salió del informe de código de la revisión final (Important en `src/app.js:20`). Lo hice test primero (RED, luego verde) y aplica el AND de la línea 54 de la spec. También corregí en `tasks.md` el commit de la Task 1, que apuntaba al de la Task 2.
+
+**Gate y revisión**
+- **Suite:** `node --test` pasa 6 de 6.
+- **Revisión final:** el informe de spec dice «Ready to merge: yes». El de código decía «With fixes», y el fix pasó la re-revisión sin Critical ni Important.
+- **Minor sin tocar:** `canceladas` depende del orden de los tests, porque comparten estado en memoria.
+
+**Smoke, una fila por THEN**
+
+| THEN | Evidencia |
+| --- | --- |
+| `cancelar … --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | suite; ejecución real con `--motivo otro` |
+| Motivo fuera de la lista responde «motivo no válido: …» | ejecución real (`--motivo me-aburro`) |
+| Sin `--motivo` responde lo mismo | ejecución real |
+| `canceladas` enseña «Norte lun — sala ocupada» | suite. **Por CLI no probado:** la app guarda el estado en memoria por proceso, así que `node src/app.js canceladas` en un proceso nuevo sale vacío. La spec lo prueba en `test/cancel.test.js`, no por la CLI. |
+
+**Qué te toca:** prueba `node src/app.js cancelar Norte lun` y `node src/app.js cancelar Norte lun --motivo otro`. Dime si validas, o si prefieres diferir con un disparador. Sin tus palabras no registro la validación ni archivo la feature.
+

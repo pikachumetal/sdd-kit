@@ -88,7 +88,7 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 - WHEN el hilo la procesa, con cualquier método
 - THEN el Important entra en una sola pasada de fix (en Native, el hilo con TDD; en SDD, un subagente con todos los hallazgos de todos los ejes), y el Minor, sin `review.minors` en `sdd-kit.json` o con `defer`, va al ledger como `Final: minor (deferred): <una línea>`
 - AND con `"review": {"minors": "fix"}` en `sdd-kit.json`, el Minor entra en esa misma pasada sin preguntar, y el ledger lo apunta como `Final: fixed <hallazgo> — <test> RED→GREEN, suite <N>/<N>` (si ningún test lo reproduce, `Final: fixed <hallazgo> — suite <N>/<N>`), nunca como `minor (deferred)`
-- AND justo antes de presentar la validación (con `validation.mode: field`, antes de pasar al cierre), despacha una sola re-revisión con `sdd-kit:effort-high` + `opus`, en segundo plano con su vigía de silencio, con la cabecera de `encargo-revision.md` y `re-review-prompt.md`, los hallazgos abiertos de todos los ejes y el «What to Check» de los ejes que salieron, sobre el paquete `sdd review package <plan> a1b2c3d HEAD`; apunta `Re-revisión: a1b2c3d..<head>, sdd-kit:effort-high + opus, <veredicto>`
+- AND justo antes de presentar la validación (con `validation.mode: field`, antes de pasar al cierre), despacha una sola re-revisión con `sdd-kit:effort-high` + `opus`, en segundo plano con su vigía de silencio, con el encargo que escribe `sdd review brief <plan> --re-review a1b2c3d --findings <fichero>`: la cabecera de `encargo-revision.md` y `re-review-prompt.md`, los hallazgos abiertos de todos los ejes, que el hilo escribe en ese fichero, y el «What to Check» de los ejes que salieron, que añade la orden, sobre el paquete de `a1b2c3d..HEAD`; apunta `Re-revisión: a1b2c3d..<head>, sdd-kit:effort-high + opus, <veredicto>`
 - AND en SDD la fix wave no lleva otra re-revisión: es esta
 - AND un Important que la re-revisión deja abierto en código que ya vio la revisión final, el hilo lo adjudica con `Final: Ruling:` y llega a ✋ en la presentación y en el walkthrough, sin otra pasada de fix ni otra re-revisión; uno que mete la propia pasada de fix no se adjudica («Un Important que mete la pasada de fix no se adjudica»)
 - AND si desde `a1b2c3d` solo hay commits que se revisan en el hilo, no despacha re-revisión
@@ -110,7 +110,7 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 - AND si el commit es documentación de menos de 20 líneas, lo anota como `revisado en el hilo: <sha> · <ficheros> · <n> líneas`
 - AND si la revisión final volvió limpia y no hubo re-revisión, ese commit abre la única, sobre `a1b2c3d..HEAD`
 - AND mientras quede un `sin revisar` o un «no verificado» sin resolver, ni la línea `Validación en campo:` ni el walkthrough dicen que la revisión quedó limpia: dicen cuántos quedan («…, 1 sin revisar»)
-- AND una vuelta del bucle de la validación posterior a la revisión final (un arreglo tras un fallo del dev-lead o tras la re-revisión) no es un commit suelto: se revisa una vez sobre su diff con `sdd-kit:effort-high` + `sonnet`, apunta `Revisión de vuelta: <sha>..<sha>, sdd-kit:effort-high + sonnet, <veredicto>` y un hallazgo suyo que queda abierto va a ✋ como `sin revisar: <sha>`, sin otra revisión
+- AND una vuelta del bucle de la validación posterior a la re-revisión no es un commit suelto: se revisa una vez sobre su diff con `sdd-kit:effort-high` + `sonnet`, sin línea propia en `tasks.md`, y un hallazgo suyo que queda abierto va a ✋ como `sin revisar: <sha>`, sin otra revisión; antes de la re-revisión, la vuelta abre la única como cualquier commit
 
 ### `tasks.md` registra cada eje
 
@@ -131,7 +131,7 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 
 - GIVEN los ejes despachados sobre `a1b2c3d`, y el hilo que commitea después `e4f5a6b` (un fix de la verificación visual)
 - WHEN los ejes leen el código y el historial
-- THEN trabajan en un worktree desanclado `review-0096-a1b2c3d`, creado con `git worktree add --detach` en `a1b2c3d`, donde se calcula el diff del paquete, y su encargo les dice que no miren ramas ni commits posteriores
+- THEN trabajan en un worktree desanclado `review-0096-a1b2c3d`, creado por `sdd review brief` con `git worktree add --detach` en `a1b2c3d`, donde se calcula el diff del paquete; la misma llamada escribe el encargo de cada eje, que el hilo despacha sin leer las plantillas ni rellenar huecos, y ese encargo les dice que no miren ramas ni commits posteriores
 - AND el paquete se escribe en el workspace del plan del worktree de la feature, no en el de `review-0096-a1b2c3d`, y sigue ahí después de `git worktree remove` del worktree de revisión
 - AND ningún informe cita `e4f5a6b`
 - AND la re-revisión se ancla igual, en el último sha de su tramo
@@ -140,18 +140,21 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 ### El paquete del revisor final sale del merge-base actual y sin evidencia
 
 - GIVEN una feature lite, sin `plan.md`, que tras su primer commit integró `develop` con un merge que trae los commits de otra feature (`skills/otra/SKILL.md`), y con `.docs/sdd/changes/<carpeta>/red/out.jsonl` en su rama
-- WHEN el hilo prepara el paquete del revisor final
+- WHEN el hilo prepara el paquete del revisor final con `sdd review brief <spec.md>`
 - THEN la sección de diff del paquete no contiene `skills/otra/SKILL.md` ni ningún fichero bajo `red/` o `green/`
 - AND la sección de commits lista solo los de la feature y el merge
 - AND el paquete se genera a la primera, con `spec.md` como plan
+- AND con `docs/gen.md` en la rama y `docs/gen.md linguist-generated` en `.gitattributes`, el diff no lo contiene; con `docs/plain.md` sin marcar, sí
 
 ### El paquete del revisor final deja fuera los borrados y la carpeta de la feature
 
 - GIVEN una rama que borra `docs/legacy-visual-spec.md` (500 líneas) y cinco fixtures, y trae `spec.md` y `plan.md` en su carpeta de `.docs/sdd/changes/`
 - WHEN el hilo prepara el paquete del revisor final
-- THEN el paquete no contiene el cuerpo de los ficheros borrados ni ningún fichero de la carpeta de la feature
+- THEN el paquete no contiene el cuerpo de los ficheros borrados ni, en una feature o un patch, ningún fichero de la carpeta de la feature
 - AND lista los borrados por nombre en su sección «Ficheros borrados»
 - AND cada eje lo lee en tramos de 400 líneas con `offset` y `limit`, y ningún `Read` devuelve `exceeds maximum allowed tokens (25000)`
+- AND en un spike (`mode: spike`) cuya rama añade en su carpeta `steps.mjs`, `research.md` y `out/tabla.md`, el diff contiene `steps.mjs` y no contiene `research.md`, `spec.md`, `plan.md` ni `out/tabla.md`
+- AND en la re-revisión de ese spike (`--re-review <sha>`), si la pasada de fix cambia `research.md`, `tasks.md`, `out/tabla.md` y `red/run.md`, el diff contiene los tres primeros y no contiene `red/run.md`
 
 ### El plan escribe la revisión final con sus ejes
 

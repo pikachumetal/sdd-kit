@@ -1,13 +1,13 @@
 ---
 name: sdd-roadmap
-description: Use when something must go into the roadmap of a project with .docs/sdd/ without doing it yet — «organízalo para el equipo», «apunta en el roadmap», «no lo arranques», items the PM created in the tracker (Azure DevOps, Jira), including the ones assigned to you to do, notes from a client meeting, «reordena», «la X va tras la Y», «el cliente ha cambiado una regla de algo ya planificado, actualiza lo que haga falta», «prepara la release N», «qué entra en la siguiente entrega», «dame el prompt de la <id>», «qué sigue», «dame la siguiente» — or to triage the technical debt or a ticket («tria el ticket», «triaje de la deuda», the «Por triar» rows). Not for doing the work now (that is sdd-propose) nor for closing a release (that is sdd-end-release).
+description: Use when something must go into the roadmap of a project with .docs/sdd/ without doing it yet — «organízalo para el equipo», «apunta en el roadmap», «no lo arranques», items the PM created in the tracker (Azure DevOps, Jira), including the ones assigned to you to do, notes from a client meeting, «reordena», «la X va tras la Y», «el cliente ha cambiado una regla de algo ya planificado, actualiza lo que haga falta», «prepara la release N», «qué entra en la siguiente entrega», «dame el prompt de la <id>», «qué sigue», «dame la siguiente» — or to triage the technical debt or a ticket («tria el ticket», «triaje de la deuda», the «Por triar» rows). Not for doing the work now (that is sdd-propose) nor for closing a release (that is sdd-release).
 ---
 
 # sdd-roadmap
 
 ## Overview
 
-The kit has three verbs: **plan** (`sdd-roadmap`) → **do** (`sdd-propose`) → **deliver** (`sdd-end-release`). This skill is the only door into the roadmap: the user brings something, the skill recognizes what it is and leaves the roadmap ready for someone else to start it, with the definition of anything big in a proposal (`proposal.md`) that is never rewritten.
+The kit has three verbs: **plan** (`sdd-roadmap`) → **do** (`sdd-propose`) → **deliver** (`sdd-release`). This skill is the only door into the roadmap: the user brings something, the skill recognizes what it is and leaves the roadmap ready for someone else to start it, with the definition of anything big in a proposal (`proposal.md`) that is never rewritten.
 Write everything the user reads in the language of their message —announcements, notes between tool calls, after a failed one too—, also while the reference you follow is in English.
 
 **Central principle: proposing is not deciding.** You bring the changes in order with your recommendation; what goes in, in what order and what is discarded is the user's decision.

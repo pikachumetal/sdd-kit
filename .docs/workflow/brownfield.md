@@ -55,7 +55,7 @@ El ciclo es el mismo que en greenfield, guiado por las skills:
 5. **Implementación** en la propia sesión por defecto, o con subagentes en los planes largos, y en los dos casos con los tests en rojo escritos antes del código de cada tarea, siempre: son el contrato de quien implementa. La revisión final de rama va por ejes (Spec, Código y, si el plan lo marca, Arquitectura).
 6. **Verificación**, que se detalla en el punto 2.2.
 7. **Validación**: el agente presenta lo hecho, su smoke y un guion de pruebas, y espera a que digas qué has probado y que funciona, o a que lo difieras con un disparador concreto. Qué contestar en cada parada lo cuenta la [guía de uso](usage-guide.md#4-qué-te-pregunta-el-agente-y-qué-contestar).
-8. **Cierre** con `walkthrough.md` y `sdd-archive`: delta fusionado en `capabilities/`, aprendizajes a los documentos vivos, retro, ADR candidatas, y la fila de Now y el registro de estimaciones actualizados. El cierre no toca `CHANGELOG.md`: lo sella `sdd-end-release`.
+8. **Cierre** con `walkthrough.md` y `sdd-archive`: delta fusionado en `capabilities/`, aprendizajes a los documentos vivos, retro, ADR candidatas, y la fila de Now y el registro de estimaciones actualizados. El cierre no toca `CHANGELOG.md`: lo sella `sdd-release`.
 
 Los artefactos viven en `.docs/sdd/changes/<fecha>-feature-<id>-<nombre>/`, como en greenfield. Un proyecto que viene de la 2.x tenía su `specs/`, que la migración a la 3.0.1 mueve a `changes/`.
 
@@ -89,7 +89,7 @@ Si el cambio se puede describir en una frase, va por un carril ligero (patch, co
 
 Igual que en el flujo original: presentación periódica, idealmente semanal, de lo implementado al cliente o a los stakeholders internos, y recogida de feedback con notas, capturas y decisiones. Las notas pasan por `sdd-roadmap`, que propone qué cambia en el roadmap, y cada fila nueva entra después por el ciclo de la fase 2.
 
-Si el trabajo se agrupa en entregas, `sdd-roadmap` prepara la siguiente y `sdd-end-release` corta la versión: `CHANGELOG.md` sellado, lo hecho fuera de Now, notas para el cliente y el merge y el tag, que confirmas tú; el repaso de la deuda por causa y, si la pides, la retro con números. En brownfield hay un tipo de feedback que importa especialmente: las peticiones que contradicen un supuesto documentado, porque son las que obligan a corregir el anclaje.
+Si el trabajo se agrupa en entregas, `sdd-roadmap` prepara la siguiente y `sdd-release` corta la versión: `CHANGELOG.md` sellado, lo hecho fuera de Now, notas para el cliente y el merge y el tag, que confirmas tú; el repaso de la deuda por causa y, si la pides, la retro con números. En brownfield hay un tipo de feedback que importa especialmente: las peticiones que contradicen un supuesto documentado, porque son las que obligan a corregir el anclaje.
 
 ## 4. Trazabilidad y estimación
 
@@ -111,7 +111,7 @@ Reducir el tiempo necesario para entregar cambios validados sobre un sistema exi
 
 ---
 
-*Estos documentos son la documentación temprana del kit y se mantienen al día con él: cuando una release cambia un carril, un artefacto o una regla que aquí se describe, se actualizan en el mismo cierre. Última revisión: kit v3.2.1, diciembre de 2026.*
+*Estos documentos son la documentación temprana del kit y se mantienen al día con él: cuando una release cambia un carril, un artefacto o una regla que aquí se describe, se actualizan en el mismo cierre. Última revisión: kit v3.3.0, diciembre de 2026.*
 
 ## Referencias
 

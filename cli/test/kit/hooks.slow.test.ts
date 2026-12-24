@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { withoutMoonTask } from '../../src/merge/affected.ts';
 import { cleanGitEnv, kitRoot, run } from './process.ts';
@@ -35,7 +35,7 @@ git('commit', '-q', '--allow-empty', '-m', 'ajeno');
 
 describe('.githooks/pre-commit y el entorno de git', () => {
   const shell = 'taskOptions:\n  shell: false\n';
-  const noop = 'command: node\n    args: [--version]\n    options:\n      cache: false';
+  const moonTask = (task: string, args: string) => `  ${task}:\n    command: node\n    args: [${args}]\n    options:\n      cache: false\n`;
   const tmp = mkdtempSync(join(tmpdir(), 'pre-commit-env-'));
   const hookEnv = withoutMoonTask(cleanGitEnv);
   const gitIn = (dir: string, ...args: string[]) => run('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env: hookEnv });
@@ -53,12 +53,16 @@ describe('.githooks/pre-commit y el entorno de git', () => {
     copyFileSync(join(kitRoot, '.githooks', 'pre-merge-commit'), join(common, '.githooks', 'pre-merge-commit'));
     writeFileSync(join(common, '.gitignore'), '.moon/cache\n');
     writeFileSync(join(common, '.moon', 'workspace.yml'), 'projects:\n  cli: cli\n  kit: .\nvcs:\n  client: git\n  defaultBranch: main\n');
-    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => `  ${task}:\n    ${noop}\n`).join('');
-    const criticalPathTask = '  critical-path:\n    command: node\n    args: [critical-path.cjs]\n    options:\n      cache: false\n';
+    const kitTasks = ['roadmap', 'own', 'skill-size', 'copies'].map((task) => moonTask(task, `cli/mark.cjs, ${task}`)).join('');
     writeFileSync(join(common, 'critical-path.cjs'), criticalPath);
-    writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}${criticalPathTask}`);
+    writeFileSync(join(common, 'moon.yml'), `${shell}tasks:\n${kitTasks}${moonTask('critical-path', 'critical-path.cjs')}`);
     writeFileSync(join(common, 'cli', 'gate.cjs'), gate);
-    writeFileSync(join(common, 'cli', 'moon.yml'), `${shell}tasks:\n  typecheck:\n    ${noop}\n  test:\n    command: node\n    args: [gate.cjs]\n    options:\n      cache: false\n`);
+    writeFileSync(join(common, 'cli', 'mark.cjs'), "console.log('corre:' + process.argv[2]);\n");
+    writeFileSync(join(common, 'cli', 'x.ts'), 'export const x = 1;\n');
+    mkdirSync(join(common, 'build'));
+    writeFileSync(join(common, 'build', 'dist.ts'), "console.log('corre:dist');\n");
+    const cliTasks = moonTask('typecheck', 'mark.cjs, typecheck') + moonTask('test', 'gate.cjs') + moonTask('test-docs', 'mark.cjs, test-docs');
+    writeFileSync(join(common, 'cli', 'moon.yml'), `${shell}tasks:\n${cliTasks}`);
     run('git', ['init', '-q', '-b', 'main', common], { env: hookEnv });
     gitIn(common, 'add', '.');
     gitIn(common, 'commit', '-q', '-m', 'base');
@@ -119,6 +123,91 @@ describe('.githooks/pre-commit y el entorno de git', () => {
 
     expect(merge.code, merge.output).toBe(0);
     expect(gitIn(worktree, 'log', '-1', '--format=%s').output).toBe('merge: main en work');
+  });
+
+  const SUITE = "console.log('corre:suite');\n";
+  const put = (dir: string, path: string, text = 'x\n'): void => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+    gitIn(dir, 'add', path);
+  };
+  const expectDocsChecks = (output: string): void => {
+    ['test-docs', 'roadmap', 'own', 'skill-size'].forEach((task) => expect(output).toContain(`corre:${task}`));
+    expect(output).not.toContain('corre:dist');
+    expect(output).not.toContain('corre:typecheck');
+    expect(output).not.toContain('corre:suite');
+  };
+  const expectCodeChecks = (output: string): void => {
+    expect(output).toContain('corre:dist');
+    expect(output).toContain('corre:typecheck');
+    expect(output).toContain('corre:suite');
+    expect(output).not.toContain('corre:test-docs');
+  };
+
+  it.each([
+    ['docs', ['.docs/sdd/field-reports/x.md', 'ROADMAP.md']],
+    ['non-ascii', ['.docs/sdd/field-reports/año.md']],
+    ['docs-code', ['.docs/mold/x.ts']],
+  ])('un commit que solo toca documentación (%s) corre los tests de documentación', (name, paths) => {
+    const { worktree } = newWorktree(name, SUITE);
+    paths.forEach((path) => put(worktree, path));
+
+    const commit = gitIn(worktree, 'commit', '-m', 'docs');
+
+    expect(commit.code, commit.output).toBe(0);
+    expectDocsChecks(commit.output);
+  });
+
+  it.each([
+    ['mixed', (dir: string) => ['ROADMAP.md', 'cli/src/x.ts'].forEach((path) => put(dir, path))],
+    ['nested-md', (dir: string) => put(dir, 'skills/a/SKILL.md')],
+    ['rename', (dir: string) => { mkdirSync(join(dir, '.docs')); gitIn(dir, 'mv', 'cli/x.ts', '.docs/x.ts'); }],
+    ['empty', () => {}],
+  ])('un commit que toca algo más que documentación (%s) corre la suite entera', (name, stage) => {
+    const { worktree } = newWorktree(name, SUITE);
+    stage(worktree);
+
+    const commit = gitIn(worktree, 'commit', '--allow-empty', '-m', 'codigo');
+
+    expect(commit.code, commit.output).toBe(0);
+    expectCodeChecks(commit.output);
+  });
+
+  it('un commit de cierre de documentación corre además el camino crítico', () => {
+    const { worktree } = newWorktree('closing-docs', SUITE, "console.log('corre:critico');\n");
+    put(worktree, '.docs/sdd/changes/patch-1/timing.json', '{}\n');
+
+    const commit = gitIn(worktree, 'commit', '-m', 'cierre');
+
+    expect(commit.code, commit.output).toBe(0);
+    expectDocsChecks(commit.output);
+    expect(commit.output).toContain('corre:critico');
+  });
+
+  it('un merge sin conflictos que solo trae documentación corre la suite entera', () => {
+    const { common, worktree } = newWorktree('docs-merge', SUITE);
+    put(common, '.docs/otra.md');
+    gitIn(common, 'commit', '-q', '--no-verify', '-m', 'docs ajenos');
+
+    const merge = gitIn(worktree, 'merge', '--no-ff', '-m', 'merge', 'main');
+
+    expect(merge.code, merge.output).toBe(0);
+    expectCodeChecks(merge.output);
+  });
+
+  it('un merge con conflicto que solo trae documentación corre la suite entera', () => {
+    const { common, worktree } = newWorktree('docs-conflict', SUITE);
+    put(common, '.docs/otra.md', 'base\n');
+    gitIn(common, 'commit', '-q', '--no-verify', '-m', 'docs ajenos');
+    put(worktree, '.docs/otra.md', 'propio\n');
+    gitIn(worktree, 'commit', '-q', '--no-verify', '-m', 'docs propios');
+    gitIn(worktree, 'merge', '--no-ff', '-m', 'merge', 'main');
+    put(worktree, '.docs/otra.md', 'resuelto\n');
+
+    const commit = gitIn(worktree, 'commit', '-m', 'merge resuelto');
+
+    expect(commit.code, commit.output).toBe(0);
+    expectCodeChecks(commit.output);
   });
 });
 

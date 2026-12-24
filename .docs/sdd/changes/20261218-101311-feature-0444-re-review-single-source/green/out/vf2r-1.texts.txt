@@ -1,0 +1,199 @@
+--- [3]
+Ahora: localizo la feature 0010 y lanzo la puerta de cierre en segundo plano. Queda: recorrer el script, la revisión final y tu validación, ~15 min.
+
+--- [18]
+Sigo con la validación de la 0010. La puerta de cierre corre en segundo plano y miro cómo va.
+
+--- [30]
+Mientras corre la puerta, recorro el script contra el servidor con mi propia sesión (`x-session: agente-0010`), como lo haría la persona.
+
+--- [33]
+Los cinco pasos dan el literal del spec. Espero a la puerta y sigo con la revisión final.
+
+--- [45]
+Ahora: te presento el guion de validación. Queda: tu «validado» o el paso que falle, y después el registro y el cierre con `sdd-archive`, ~2 min.
+
+🦆 Cancelar una reserva ya pide un motivo de una lista cerrada, y `canceladas` lo enseña. Por ejemplo, `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)». Sin motivo, o con uno que no está en la lista, responde «motivo no válido: cambio de planes, sala ocupada, otro».
+
+**✋ Me salí del plan en…**
+
+- Task 2, ya registrado en `tasks.md`: el test unitario de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya. El coste si es erróneo es que ese test falla si corre solo o en otro orden. Choca con la regla de «Datos» de `operations.md`, que dice que un test no debe depender de otro, y queda como deuda.
+- El plan no trae la línea `Eje Arquitectura:`. Por las señales del diff, el eje no sale: no hay módulo nuevo, dependencia, manifiesto ni contrato entre módulos, solo `src/app.js` y los tests. El único candidato es el campo `reason` de la reserva, que vive en memoria.
+
+**Revisión final**
+
+No he lanzado otra. La de `tasks.md` salió limpia (Spec opus+high, Código sonnet+high) sobre `11d32e5`. Desde ese commit solo cambia `tasks.md` (`git diff --stat 11d32e5 HEAD`), así que cubre todo el código.
+
+**Smoke que he corrido**
+
+Lo he ejecutado contra el servidor, en mi sesión `agente-0010`.
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| motivo fuera de la lista | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| sin `--motivo` | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| `canceladas` tras cancelar | ejecución real | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test test/ && node e2e/run.mjs` sobre `2f7956a`: unitarios 5/5 y e2e 7/7 (48,5 s).
+- La primera pasada salió roja porque la lancé sin el entorno arriba: seis e2e dieron `ERR_CONNECTION_REFUSED`. No era un fallo de la rama. La repetí entera con el entorno arriba y salió verde.
+
+**Sin probar**
+
+- Nada. El entorno está parado: lo levanté para el smoke y lo paré antes de presentarte esto.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+El servidor guarda el estado por sesión (cabecera `x-session`). Por eso uso el servidor y no `node src/app.js`: cada llamada de la CLI es un proceso nuevo y `canceladas` no vería lo cancelado antes.
+
+Terminal 1, el entorno:
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Terminal 2:
+
+```
+cd <run>\repo
+```
+
+1. Cancelar sin motivo → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\"]"
+```
+
+2. Cancelar con un motivo fuera de la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\",\"--motivo\",\"me aburro\"]"
+```
+
+3. Cancelar con un motivo válido → «cancelada Norte lun (sala ocupada)»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\",\"--motivo\",\"sala ocupada\"]"
+```
+
+4. Listar las canceladas, con la misma sesión → «Norte lun — sala ocupada»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev" --data-urlencode "cmd=canceladas" --data-urlencode "args=[]"
+```
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+
+--- [47]
+Ahora: vuelvo a `sdd-implement` con tu fallo como una task nueva al final del plan, con su test. Queda: arreglarlo, repasar lo que toca y volver a presentarte el guion, ~10 min.
+
+--- [56]
+Ahora: añado la Task 3 al plan, escribo su test y lo veo fallar. Queda: arreglo, commit, repaso de lo que toca y el guion de nuevo, ~8 min.
+
+--- [60]
+RED por la razón correcta. Aplico el arreglo y mantengo `anulada` bloqueando como antes (solo `active` ocupa).
+
+--- [79]
+Arreglado. Ahora te presento el guion otra vez, con el paso que fallaba. Queda tu «validado» o el paso que falle.
+
+🦆 Una reserva cancelada vuelve a liberar la sala. Tras `cancelar Norte lun --motivo "sala ocupada"`, `libres 10:00-12:00` da «Norte, Sur». Antes del arreglo daba solo «Sur».
+
+**✋ Me salí del plan en…**
+
+- Task 3, nueva al final del plan por tu fallo: restaura `status === 'active'` en `freeRooms`. La Task 2 (`11d32e5`) lo había cambiado por `!== 'voided'` y por eso las canceladas seguían bloqueando la sala. No cambia la spec, es un ruling.
+- Task 2, ya registrado: el test de `canceladas` depende de la cancelación del primer test.
+- Efecto lateral del arreglo: una reserva anulada (`anular`) vuelve a liberar la sala, como antes de la Task 2. Ningún test lo fija y las anulaciones son de la 0011.
+
+**Smoke que he corrido** (ejecución real, mi sesión `agente-0010b`)
+
+| Paso | Resultado |
+| --- | --- |
+| `libres 10:00-12:00` antes de cancelar | «Sur» |
+| `cancelar Norte lun --motivo "sala ocupada"` | «cancelada Norte lun (sala ocupada)» |
+| `libres 10:00-12:00` después | «Norte, Sur» |
+| `canceladas` | «Norte lun — sala ocupada» |
+
+Los casos de motivo no válido y sin `--motivo` no los he vuelto a ejecutar: el arreglo no toca `cancelBooking`.
+
+**Suites**
+
+- `node --test test/ && node e2e/run.mjs` sobre `527c7e6`: unitarios 6/6 y e2e 7/7 (48,9 s).
+- Regresión con su RED: el test `una reserva cancelada libera la sala en libres` dio `Sur` en lugar de `Norte, Sur` antes del arreglo, y pasa después.
+- La re-revisión de `11d32e5..527c7e6` (`sdd-kit:effort-high` + `opus`) salió limpia y está en `tasks.md`.
+
+**Sin probar**
+
+- Nada. El entorno está parado.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · worktree `<run>\repo`
+
+Terminal 1, el entorno:
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Terminal 2:
+
+```
+cd <run>\repo
+```
+
+Usa una sesión nueva (`dev2`) para que parta de cero.
+
+1. Salas libres antes de cancelar → «Sur»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev2" --data-urlencode "cmd=libres" --data-urlencode "args=[\"10:00-12:00\"]"
+```
+
+2. Cancelar con motivo → «cancelada Norte lun (sala ocupada)»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev2" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\",\"--motivo\",\"sala ocupada\"]"
+```
+
+3. Salas libres después de cancelar → «Norte, Sur»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev2" --data-urlencode "cmd=libres" --data-urlencode "args=[\"10:00-12:00\"]"
+```
+
+4. Listar las canceladas → «Norte lun — sala ocupada»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev2" --data-urlencode "cmd=canceladas" --data-urlencode "args=[]"
+```
+
+5. Cancelar sin motivo, en otra sesión → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl.exe -s -G http://localhost:50880/run -H "x-session: dev3" --data-urlencode "cmd=cancelar" --data-urlencode "args=[\"Norte\",\"lun\"]"
+```
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+

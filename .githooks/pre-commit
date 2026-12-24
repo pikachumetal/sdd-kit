@@ -11,9 +11,20 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !g
 // kit:copies necesita SDD_UPSTREAM_DIR: solo corre si el commit toca lo que compara con las fuentes.
 // Con el entorno del hook: en un commit de rutas, git pasa su índice temporal en GIT_INDEX_FILE.
 // Un merge de release a main lista decenas de miles de rutas (35.208 en la 3.0.0): el búfer de 1 MB por defecto se queda corto.
-const staged = execFileSync('git', ['diff', '--cached', '--name-only'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split(/\r?\n/);
+// --no-renames: mover código a .docs/ tiene que listar también la ruta de origen. -z: sin comillas en las rutas con tildes.
+const staged = execFileSync('git', ['diff', '--cached', '--name-only', '--no-renames', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\0').filter(Boolean);
 const touchesCopies = staged.some((path) => path.startsWith('skills/') || path.startsWith('includes/') || path === 'upstream.json');
-const checks = ['run', 'cli:typecheck', 'cli:test', 'kit:roadmap', 'kit:own', 'kit:skill-size', ...(touchesCopies ? ['kit:copies'] : [])];
+// pre-merge-commit lo dice con --merge porque git aún no ha escrito MERGE_HEAD; con conflictos, el git commit que lo cierra ya lo ve.
+const isMerge = process.argv.includes('--merge') || spawnSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { stdio: 'ignore' }).status === 0;
+const isDoc = (path) => path.startsWith('.docs/') || /^[^/]+\.md$/.test(path);
+const docsOnly = !isMerge && staged.length > 0 && staged.every(isDoc);
+// Antes de la suite, que tarda ~2 min en llegar a dist.test.ts; en la CI, que no pasa por aquí, avisa ese test.
+if (!docsOnly && spawnSync(process.execPath, ['build/dist.ts', '--check'], { stdio: 'inherit', env }).status !== 0) {
+  console.log('Commit bloqueado antes de la suite: falla la comprobación de dist/');
+  process.exit(1);
+}
+const tests = docsOnly ? ['cli:test-docs'] : ['cli:typecheck', 'cli:test'];
+const checks = ['run', ...tests, 'kit:roadmap', 'kit:own', 'kit:skill-size', ...(touchesCopies ? ['kit:copies'] : [])];
 const result = spawnSync('moon', checks, { stdio: 'inherit', env });
 if (result.error?.code === 'ENOENT') {
   console.log('Commit bloqueado: falta moon; instálalo con «proto install» en la raíz del repo');
@@ -26,9 +37,7 @@ if (result.status !== 0) {
 
 // El commit de cierre corre el check que la CI correría tras el push (patch 0429). Lo marca su timing.json o su
 // walkthrough.md: el patch.md también va en el commit del fix, con los tests de feature aún dentro. Un merge no: trae
-// carpetas de otras ramas mientras esta aún tiene sus tests de feature: sin conflictos lo avisa pre-merge-commit con
-// --merge; con conflictos resueltos, el git commit que lo cierra ve MERGE_HEAD.
-const isMerge = process.argv.includes('--merge') || spawnSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { stdio: 'ignore' }).status === 0;
+// carpetas de otras ramas mientras esta aún tiene sus tests de feature.
 const closing = staged.some((path) => /^\.docs\/sdd\/changes\/[^/]+\/(timing\.json|walkthrough\.md)$/.test(path));
 if (closing && !isMerge && spawnSync('moon', ['run', 'kit:critical-path'], { stdio: 'inherit', env }).status !== 0) {
   console.log('Commit de cierre bloqueado: falla el check del camino crítico. Antes del commit de cierre va «With «Camino crítico»» de skills/sdd-archive/references/closing-suite.md (paso 2 de sdd-archive)');

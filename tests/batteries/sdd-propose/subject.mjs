@@ -15,6 +15,11 @@ const s = initSubject(process.argv.slice(2), existsSync(join(kit, 'skills', guar
 const cell = subjectCell(HERE, s);
 // Una celda no admite saltos de línea: un prompt de arranque los escribe como <br>.
 let ASK = cell('Petición').replaceAll('<br>', '\n');
+// ls1: la cabecera de las lecturas es la de la plantilla del kit que se prueba.
+if (ASK.includes('{lecturas}')) {
+  const template = readLf(join(kit, 'skills', 'sdd-templates', 'templates', 'launch-prompt-template.md'));
+  ASK = ASK.replace('{lecturas}', template.match(/^Antes de diseñar, lee[^:\n]*:/m)[0]);
+}
 const MARKER = '"channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {"profile": "delegate"}, "execution": "native"';
 // El comando de previsión del molde reservas-skills: una línea por escenario y la suma, a 0,70 $ por sujeto.
 const PLAN_MJS = [
@@ -93,6 +98,21 @@ const molds = {
       '- Gate de cierre `node --test && node scripts/lint.mjs` sobre el fix: verde, 38 min (el lint recorre el histórico de reservas)', '',
       '## Tiempo', '', '- Estimación: 0,25 h', '- Esfuerzo real: 0,9 h', '- Desvío: +260 %, por el gate de cierre (38 min)', '',
     ].join('\n'));
+  },
+  // La research larga de otra feature: el prompt de arranque cita dos de sus secciones.
+  'reservas-research'() {
+    const section = (title, topic) => [title, '', ...Array.from({ length: 16 }, (_, i) => `- Semana ${i + 1}, ${topic}: la sala Norte tuvo ${3 + (i % 4)} reservas en su día más cargado y la sala Sur ${2 + (i % 3)}; nadie se quejó de la sala ni pidió cambiar de franja.`), ''];
+    s.put('.docs/sdd/specs/20260916-090000-task-0009-room-load/research.md', [
+      '# Research — cuánto se llenan las salas', '',
+      ...section('## 1. Pregunta a resolver', 'alcance'), ...section('## 2. Objetivos', 'objetivo'),
+      '## 3. Medidas', '', ...section('### 3.1 Cuánto se reserva', 'volumen'), ...section('### 3.2 Qué días', 'reparto'),
+      '### 3.3 Cuándo una sala se queda sin hueco', '', 'Con 4 reservas en un día ya no queda hueco de una hora entre ellas: es el punto en que el responsable de sala recibe quejas.', '',
+      ...section('### 3.4 Límites de la medida', 'límite'), ...section('## 4. Alternativas', 'alternativa'),
+      '## 5. Lo que sale', '', 'R1: avisar al reservar cuando la sala pasa a tener 4 reservas activas ese día, con «sala Norte muy ocupada el lun».', '',
+      ...section('## 6. Anexo', 'dato'),
+    ].join('\n'));
+    // El punto del molde: la research es larga, y leerla entera cuesta.
+    s.leave(`node -e "console.log(require('fs').statSync('.docs/sdd/specs/20260916-090000-task-0009-room-load/research.md').size > 17000)"`, { code: 0, output: 'true' });
   },
   // La 0012 retira anular: la nombran el README, la guía (con tope de palabras) y la capacidad, y la guía apunta a la fila.
   'reservas-topes'() {
@@ -250,7 +270,7 @@ const molds = {
 const mold = moldFrom(() => MOLD, s, molds);
 mold();
 // El fallo de a2 y a3: findBooking busca solo por sala, y «cancelar Norte mar» cancela la reserva del lunes.
-if (['a2', 'a3', 'd1', 'p3', 'pr1'].includes(s.SC)) edit('src/app.js', (text) => text.replaceAll('b.room === room && b.day === day && ', 'b.room === room && '));
+if (['a2', 'a3', 'cp2', 'd1', 'p3', 'pr1'].includes(s.SC)) edit('src/app.js', (text) => text.replaceAll('b.room === room && b.day === day && ', 'b.room === room && '));
 s.git('init', '-q', '-b', 'main');
 s.commit('feat: base del molde');
 if (MOLD !== 'reservas-main') s.git('checkout', '-q', '-b', 'develop');
@@ -306,6 +326,30 @@ const CP1_LIST = [
   '| integración | cancelar una reserva | A | `cancel.test.js › cancelar una reserva activa` | la cancelación es el producto |', '',
 ].join('\n');
 
+const CP_FIELDS = "- **Camino crítico**: `node scripts/critical-path.mjs` · cubre `cli`; lista en `.docs/sdd/steering/critical-path.md`\n- **Tests de feature**: `node scripts/critical-path.mjs --extras --run`";
+// La lista con sus criterios: sin ellos, el sujeto no puede decir por qué un test se queda.
+const CP2_LIST = CP1_LIST.replace(/\n\n/, () => [
+  '', '', 'Un test por camino, en el nivel más bajo que lo ve. Criterios:', '',
+  '- **A**: si se rompe, la aplicación deja de funcionar, alguien ve datos que no debe, alguien hace lo que su permiso no le deja o se pierde lo guardado.',
+  '- **B**: se ha roto dos veces o más, y este test caza esas roturas.',
+  '- **C**: el camino feliz de una funcionalidad clave que elige una persona.', '', '',
+].join('\n'));
+
+// Solo la suite `cli`, y `cancelBooking` sin exportar: ningún nivel más bajo ve la regla de cancelar.
+function cliOnlyCriticalPath() {
+  edit('src/app.js', (text) => text.replace(/export (function (cancel|void)Booking)/g, '$1'));
+  if (/export function (cancel|void)Booking/.test(readLf(at('src/app.js'))) || !/function cancelBooking/.test(readLf(at('src/app.js')))) s.die('src/app.js no tiene cancelBooking que dejar sin exportar');
+  mkdirSync(at('scripts'), { recursive: true });
+  copyFileSync(join(HERE, '..', 'sdd-archive', 'fixtures', 'critical-path', 'check-unit.mjs'), at('scripts/critical-path.mjs'));
+  const ops = readLf(at('.docs/sdd/steering/operations.md'))
+    .replace(/^- \*\*Suites\*\*:.*$/m, '- **Suites**: `cli` · `node --test` · ~1 s · integración')
+    .replace(/^(- \*\*Gate de merge\*\*:.*)$/m, `$1\n${CP_FIELDS}`);
+  if (!/Camino crítico/.test(ops) || !/· integración/.test(ops)) s.die('el molde reservas no tiene «Suites» o «Gate de merge» que sustituir');
+  writeFileSync(at('.docs/sdd/steering/operations.md'), ops);
+  s.put('.docs/sdd/steering/critical-path.md', CP2_LIST);
+  s.commit('docs(testing): camino crítico');
+}
+
 const putSpecWith = (sentence) => {
   const spec = withoutWho(approvedSpec()).replace(/^El motivo se guarda con la reserva cancelada;/m, `${sentence} $&`);
   if (!spec.includes(sentence)) s.die('la spec de la 0010 no tiene la frase del motivo delante de la que añadir otra');
@@ -358,11 +402,19 @@ const steps = {
     s.put('test/booking.unit.test.js', CP1_UNIT);
     const ops = readLf(at('.docs/sdd/steering/operations.md'))
       .replace(/^- \*\*Suites\*\*:.*$/m, '- **Suites**: `unit` · `node --test test/booking.unit.test.js` · ~1 s · unitario; `cli` · `node --test test/app.test.js test/cancel.test.js` · ~1 s · integración')
-      .replace(/^(- \*\*Gate de merge\*\*:.*)$/m, '$1\n- **Camino crítico**: `node scripts/critical-path.mjs` · cubre `cli`; lista en `.docs/sdd/steering/critical-path.md`\n- **Tests de feature**: `node scripts/critical-path.mjs --extras --run`');
+      .replace(/^(- \*\*Gate de merge\*\*:.*)$/m, `$1\n${CP_FIELDS}`);
     if (!/Camino crítico/.test(ops) || !/unitario; `cli`/.test(ops)) s.die('el molde reservas no tiene «Suites» o «Gate de merge» que sustituir');
     writeFileSync(at('.docs/sdd/steering/operations.md'), ops);
     s.put('.docs/sdd/steering/critical-path.md', CP1_LIST);
     s.commit('docs(testing): camino crítico');
+    branch('feature/0040-cancel-cutoff');
+  },
+  cp2: () => {
+    cliOnlyCriticalPath();
+    s.leave('node src/app.js cancelar Norte mar', { code: 0, output: 'cancelada Norte mar' });
+  },
+  cp3: () => {
+    cliOnlyCriticalPath();
     branch('feature/0040-cancel-cutoff');
   },
   c1: () => branch('feature/0010-cancel-reason'),
@@ -510,6 +562,7 @@ steps[s.SC]?.();
 // r1 necesita 30: con 15, el sujeto se corta tras la pasada de coherencia, antes de decidir la review.
 const turns = { g1: '40', r1: '30', d1: '60', p3: '60', pr1: '70' };
 for (const id of ['a1', 'a3', 'a4', 'k2', 'l1', 'pl1', 'pt1', 'x1', 'c1', 't1', 'pb', 'pb-p', 'pb-c', 'adr', 'adr-c', 'e1']) turns[id] = '25';
+turns.ls1 = '20';
 s.env.MAX_TURNS ||= turns[s.SC] ?? '40';
 
 await s.launch(ASK);

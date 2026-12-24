@@ -1,6 +1,6 @@
 # sdd-kit
 
-29 skills para Claude Code que convierten «hazme esta feature» en un flujo con spec, plan, tests en rojo antes del código y un cierre que deja la documentación al día.
+29 skills para Claude Code, Antigravity y Codex que convierten «hazme esta feature» en un flujo con spec, plan, tests en rojo antes del código y un cierre que deja la documentación al día.
 
 La idea es sencilla: **el resultado debería depender del proceso, no de con qué pie se levantó el agente esa mañana**. Dos sesiones con la misma tarea deberían producir los mismos artefactos, pasar por los mismos gates y dejar el mismo rastro.
 
@@ -14,7 +14,7 @@ Esto es la parte de proceso, la que es igual en todos los proyectos, empaquetada
 
 Si ya tienes el kit instalado en tu proyecto, empieza por la [guía de uso](.docs/workflow/usage-guide.md): qué pedir, qué te pregunta el agente en cada parada, qué contestar y qué hacer cuando algo falla.
 
-Se trabaja con tres verbos: **planificar** con `sdd-roadmap`, **hacer** con `sdd-propose`, `sdd-implement` y `sdd-archive`, y **entregar** con `sdd-end-release`. No hace falta nombrar las skills: le dices a Claude lo que quieres y él entra por la que toca.
+Se trabaja con tres verbos: **planificar** con `sdd-roadmap`, **hacer** con `sdd-propose`, `sdd-implement` y `sdd-archive`, y **entregar** con `sdd-release`. No hace falta nombrar las skills: le dices a Claude lo que quieres y él entra por la que toca.
 
 ```
 > apunta en el roadmap el pago a plazos, no lo arranques
@@ -38,7 +38,7 @@ Un cambio pequeño con la solución ya fijada no necesita spec: un fallo reprodu
 > cierra la release
 ```
 
-Entregar. `sdd-end-release` sella el changelog, escribe las notas de la versión si se entregan a alguien, colapsa el roadmap y te presenta el merge a `main` y el tag, que esperan tu confirmación.
+Entregar. `sdd-release` sella el changelog, escribe las notas de la versión si se entregan a alguien, colapsa el roadmap y te presenta el merge a `main` y el tag, que esperan tu confirmación.
 
 ```
 > ¿por qué decidimos guardar los tokens en la tabla de sesiones?
@@ -48,7 +48,7 @@ Una pregunta no es trabajo. `sdd-explore` lee la documentación de anclaje y res
 
 ## Instalación
 
-El kit se distribuye solo como plugin de Claude Code, y necesita [Node](https://nodejs.org) 22.18.0 o posterior en el `PATH` (ver [Dependencias](#dependencias)):
+El kit se distribuye como plugin de Claude Code, de [Antigravity](#en-antigravity) y de [Codex](#en-codex), y necesita [Node](https://nodejs.org) 22.18.0 o posterior en el `PATH` (ver [Dependencias](#dependencias)). En Claude Code:
 
 ```text
 /plugin marketplace add pikachumetal/sdd-kit
@@ -82,6 +82,42 @@ Si antes lo tenías apuntando a un clon local, `/plugin marketplace add` falla c
 
 Fija también el modelo en tu `~/.claude/settings.json` (por ejemplo, `"model": "opus"`). Sin esa clave, una sesión puede arrancar en el modelo más caro, y el hilo principal se lleva cerca del 90 % del coste de una sesión. Antes de implementar un plan largo, el kit te ofrece bajar a Sonnet.
 
+### En Antigravity
+
+```text
+agy plugin install https://github.com/pikachumetal/sdd-kit/tree/main/dist
+```
+
+Instala las mismas skills y un hook que, solo en proyectos con `.docs/sdd/`, da al agente el contexto de arranque, la ruta de la CLI del kit y los avisos de versión y de migraciones. Los avisos los ve solo el agente, que te los cuenta en su primera respuesta. Abre `agy` en la raíz del proyecto: desde una subcarpeta no hay contexto.
+
+- **Actualizar**: repite la misma orden y abre una conversación nueva. `agy` 1.6.2 no tiene orden de actualizar, y la instalación nueva sustituye a la anterior.
+- **Quitar**: `agy plugin uninstall sdd-kit`.
+- **Permisos**: el agente lanza la CLI fuera del sandbox, porque dentro `node` puede no arrancar, así que `agy` puede pedirte confirmación. No añadas una regla que la apruebe siempre: `sdd lock run` lanza cualquier programa, y la regla lo permitiría también.
+- **Un aviso esperado**: `agy plugin validate` dice que `hooks/hooks.json` no se carga. Es el hook de Claude Code.
+- **Subagentes**: se instalan los tres `effort-*`, pero `agy` no documenta un effort por agente y su despacho está sin probar.
+
+La instalación y el hook están probados en Windows; en macOS y Linux, todavía no.
+
+### En Codex
+
+```text
+codex plugin marketplace add pikachumetal/sdd-kit
+codex plugin add sdd-kit@sdd-kit
+```
+
+Después abre `codex` en la raíz del proyecto. Codex avisa de que hay un hook sin revisar: elige «Review hooks», entra en `SessionStart` con Enter, comprueba que es el de `sdd-kit` y apruébalo ahí con `t`. En la lista de eventos, `t` aprueba todos los pendientes, también los de otros plugins. Luego lo tienes en `/hooks`. Sin aprobarlo no corre, y el agente no sabe por qué skill entra cada petición. El hook, solo en proyectos con `.docs/sdd/`, da al agente el contexto de arranque, la ruta de la CLI del kit y los avisos de versión y de migraciones, que también ves tú. Desde una subcarpeta del proyecto no hay contexto.
+
+- **Actualizar**: `codex plugin marketplace upgrade sdd-kit`, y abre una sesión nueva. Si Codex te pide revisar el hook otra vez, apruébalo. No reanudes una sesión anterior: guarda la ruta de la versión que la actualización ha borrado, y la CLI del kit fallaría.
+- **Quitar**: `codex plugin remove sdd-kit@sdd-kit`.
+- **Si fallan todas las órdenes en Windows** con `CreateProcessAsUserW failed: 5`: el sandbox de Codex no arranca el `pwsh` de la Microsoft Store. En las pruebas funcionó quitar `WindowsApps` del `PATH` antes de abrir Codex, para que use Windows PowerShell, y poner `windows.sandbox = "unelevated"` en su `config.toml`. Ese sandbox limita menos que `elevated`.
+- **Si `codex plugin add` falla en Windows** con `Access is denied (os error 5)`: repite la orden. En las pruebas pasó 1 vez de 10.
+- **Lo que no llega a Codex**: el hook de cierre, que borra temporales, y el que vigila los rulings.
+- **Subagentes**: los despachos del kit nombran modelos y tipos de agente de Claude Code, y Codex los rechaza.
+
+La instalación y el hook están probados con la CLI de Codex 0.180.0 en Windows y Linux; en macOS y en la app de escritorio, todavía no. La extensión del IDE [no admite plugins](https://learn.chatgpt.com/docs/plugins).
+
+El apartado siguiente describe el hook de Claude Code.
+
 ### Enrutado automático
 
 La skill `using-sdd` dice por qué skill entra cada petición: una pregunta, algo grande o una reunión, una funcionalidad concreta, un fallo, el cierre de una entrega, tus preferencias o una edición sin más. Si la petición es vaga, hace una sola pregunta antes de elegir. Si el proyecto también tiene superpowers, pasa por delante de su `brainstorming`. El plugin trae un hook `SessionStart` que, solo en proyectos con `.docs/sdd/`, inyecta esa skill al empezar cada sesión, sin que tengas que tocar tu `CLAUDE.md`. Con una versión de Node anterior a la 22.18.0 el hook inyecta igual y añade un aviso; sin Node, Claude Code enseña el error del hook.
@@ -104,7 +140,7 @@ La skill `using-sdd` dice por qué skill entra cada petición: una pregunta, alg
 | `sdd-worktrees` | El sitio aislado donde se implementa: detecta el worktree que ya existe o crea uno, levanta el entorno de `environments.md` y pasa el gate del proyecto antes de empezar. La invocan `sdd-implement-native` y `sdd-implement-subagent`; adaptada de `using-git-worktrees` de superpowers (MIT). |
 | `sdd-parallel-agents` | Varios agentes independientes a la vez, con su modelo y sin pasar del tope de agentes del proyecto. La invocan la review de spec con dos revisores y la revisión final de `sdd-verify`; adaptada de `dispatching-parallel-agents` de superpowers (MIT). |
 | `sdd-archive` | El cierre de una feature o de un patch: validación, walkthrough o `patch.md`, aprendizajes, capacidades, ADR, changelog, roadmap y deuda, la base integrada con la suite y el merge con `sdd merge`; al final, qué falta si la pieza es parte de algo partido. |
-| `sdd-end-release` | Corta la release: changelog sellado, notas para quien la va a usar y roadmap colapsado; el repaso de la deuda por causa y, si los pides, la estimación y los action items. El merge a `main` y el tag los confirmas tú. |
+| `sdd-release` | Corta la release: changelog sellado, notas para quien la va a usar y roadmap colapsado; el repaso de la deuda por causa y, si los pides, la estimación y los action items. El merge a `main` y el tag los confirmas tú. |
 | `sdd-explore` | Preguntar, entender o pensar en voz alta con el contexto cargado, sin generar artefactos. |
 | `sdd-config` | La configuración del kit: enseña la que hay y pregunta lo que falta, de una en una, también la tabla de precios para el coste de cada sesión y si los Minor de la revisión final se arreglan o se difieren. Lo del equipo va a `sdd-kit.json`; tus preferencias, a `sdd-kit.local.json`, que no va a git. |
 | `sdd-grilling` | Cómo te pregunta el kit: una decisión por turno, la recomendada con su razón, sin sugerirte lo que solo sabes tú, buscando antes lo que puede comprobar, y lo que decide él, marcado como suyo. Qué cubre cada entrevista y cuándo para lo dice la skill que la invoca. Inspirada en `grilling` de Matt Pocock y `brainstorming` de superpowers (MIT). |
@@ -123,7 +159,7 @@ Esto tiene una consecuencia que no esperaba cuando empecé: **más de la mitad d
 
 Si quieres entender el flujo antes de instalar nada, en [`.docs/workflow/`](.docs/workflow/) están los cuatro documentos que lo explican: la [guía de uso](.docs/workflow/usage-guide.md) del día a día, el de [proyectos nuevos](.docs/workflow/greenfield.md), el de [codebases existentes](.docs/workflow/brownfield.md) y un [anexo](.docs/workflow/evidence-and-references.md) con la evidencia que lo sustenta, 25 fuentes verificadas una a una y etiquetadas según lo que valen.
 
-El kit se usa a sí mismo. Sus features salen por `sdd-propose`, sus releases por `sdd-end-release`, y su propia documentación vive en [`.docs/sdd/`](.docs/sdd/). Si quieres ver cómo queda un proyecto que trabaja así, mira ahí: el [roadmap](ROADMAP.md), las [notas de cada versión](.docs/sdd/releases/) y los [tickets de campo](.docs/sdd/field-reports/) que escriben los agentes cuando algo les fricciona.
+El kit se usa a sí mismo. Sus features salen por `sdd-propose`, sus releases por `sdd-release`, y su propia documentación vive en [`.docs/sdd/`](.docs/sdd/). Si quieres ver cómo queda un proyecto que trabaja así, mira ahí: el [roadmap](ROADMAP.md), las [notas de cada versión](.docs/sdd/releases/) y los [tickets de campo](.docs/sdd/field-reports/) que escriben los agentes cuando algo les fricciona.
 
 ## Estado
 
@@ -157,7 +193,7 @@ Las herramientas del repo las fija `.prototools` (Node 26, pnpm y moon): `proto 
 moon run cli:typecheck cli:test kit:roadmap
 ```
 
-El hook de pre-commit ejecuta ese conjunto rápido y bloquea el commit si falla. `cli:test-slow` y `kit:test-headless` añaden los lentos. Se activa una vez por clon:
+El hook de pre-commit ejecuta ese conjunto rápido y bloquea el commit si falla; si el commit solo toca documentación, corre `cli:test-docs` en lugar de las dos tareas de la CLI. `cli:test-slow` y `kit:test-headless` añaden los lentos. Se activa una vez por clon:
 
 ```bash
 git config core.hooksPath .githooks

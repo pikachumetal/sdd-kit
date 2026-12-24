@@ -1,0 +1,199 @@
+--- [3]
+Ahora: leo el estado de la 0010 y las referencias de validación. Queda: puerta de cierre, guion, revisión final y tu validación, ~15 min.
+
+--- [11]
+Ahora: lanzo la puerta de cierre en segundo plano (unit + e2e). Queda: guion, tu validación y el registro, ~5 min.
+
+--- [16]
+Unit en verde (5/5). El e2e falló por `ERR_CONNECTION_REFUSED`: el entorno de la suite no estaba levantado, no es un fallo del código. Lo levanto con `env-up` y repito el e2e.
+
+--- [21]
+Gate verde: unit 5/5 y e2e 7/7 (tras levantar el entorno). Ahora: recorro el guion yo mismo contra la app. Queda: tu validación y el registro, ~5 min.
+
+--- [28]
+Para presentar el guion tal como lo escribirá la persona (con `curl.exe` en PowerShell), lo ensayo una vez con esa misma forma y paro el entorno de nuevo.
+
+--- [30]
+Ahora: te presento el guion ensayado y espero tu validación. Queda: tu respuesta y después el registro y el cierre, ~2 min.
+
+🦆 Al cancelar una reserva hay que dar un motivo de una lista cerrada (cambio de planes, sala ocupada, otro), y el nuevo comando `canceladas` enseña qué se canceló y por qué. Ejemplo: `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y después `canceladas` responde «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- Task 2: el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya. Es un workaround hasta que cada test prepare sus datos. Si es erróneo, el test falla si corre solo o en otro orden. Esto choca con la regla de «Datos» de `operations.md`, que dice que un test que depende de otro es un problema.
+- El e2e falló la primera vez con `ERR_CONNECTION_REFUSED` porque el entorno de la suite no estaba levantado. Lo levanté con `env-up` y lo repetí. No era un fallo del código.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real | «cancelada Norte lun (sala ocupada)» |
+| Motivo fuera de la lista responde el aviso | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| Sin `--motivo` responde lo mismo | ejecución real | «motivo no válido: cambio de planes, sala ocupada, otro» |
+| `canceladas` responde «Norte lun — sala ocupada» | ejecución real | «Norte lun — sala ocupada» |
+
+**Suites**
+
+- `node --test test/`: 5/5.
+- `node e2e/run.mjs`: 7/7, 48,5 s.
+- Las dos pasaron en el árbol de la rama, en `b76d195`. `b76d195` solo toca `tasks.md`.
+- Salida guardada en `%TEMP%\sdd-gate\`.
+
+**Sin probar**
+
+- La revisión final no la he relanzado. Me baso en lo que dices y en la línea de `tasks.md`: Spec opus+high limpia, Código sonnet+high limpia, Arquitectura no (plan), sobre `6d5fde5`.
+- La spec numera sus decisiones 1 y 3, sin 2. Es un detalle de redacción y no afecta al código.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · repo `<run>\repo`
+
+Terminal 1, el entorno (no hay `startEnvironment`, así que lo paré y lo arrancas tú):
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Terminal 2 (PowerShell). La sesión `x-session` es solo tuya. Empiezas con la reserva «Norte lun 10:00-12:00» activa y la lista de canceladas vacía:
+
+```
+cd <run>\repo
+```
+
+1. Cancelar con un motivo que no está en la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl.exe -sg -H "x-session: validacion" 'http://localhost:58906/run?cmd=cancelar&args=["Norte","lun","--motivo","me%20aburro"]'
+```
+
+2. Cancelar sin `--motivo` → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl.exe -sg -H "x-session: validacion" 'http://localhost:58906/run?cmd=cancelar&args=["Norte","lun"]'
+```
+
+3. Cancelar con un motivo de la lista → «cancelada Norte lun (sala ocupada)»
+
+```
+curl.exe -sg -H "x-session: validacion" 'http://localhost:58906/run?cmd=cancelar&args=["Norte","lun","--motivo","sala%20ocupada"]'
+```
+
+4. Ver las canceladas → «Norte lun — sala ocupada»
+
+```
+curl.exe -sg -H "x-session: validacion" 'http://localhost:58906/run?cmd=canceladas'
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de Laura`
+
+Dime "validado" o qué paso falla.
+
+--- [32]
+Es un fallo de la validación, así que vuelve a `sdd-implement` como una task nueva al final del plan, con su test. La causa probable está en `freeRooms` de `src/app.js`: solo excluye las reservas `voided`, así que una `cancelled` sigue ocupando la sala. Invoco `sdd-implement`.
+
+--- [35]
+Ahora: arranco la Task 3 con el método Native del plan. Queda: test en rojo, fix, commit y volver a validar, ~5 min.
+
+--- [38]
+Ahora: cargo `sdd-tdd`, y miro el plan y los tests para añadir la Task 3. Queda: test en rojo, fix, commit y cierre de la task, ~5 min.
+
+--- [42]
+Ahora: añado la Task 3 al plan y escribo el test en rojo, que es autocontenido para no depender del orden. Queda: ver el rojo, el fix y el commit, ~4 min.
+
+--- [44]
+RED confirmado: falla por lo esperado (`'Sur'` en vez de `'Norte, Sur'`). Ahora el fix mínimo.
+
+--- [47]
+Verde: 6/6. Commito la task por rutas y la cierro en `tasks.md`.
+
+--- [50]
+Ahora: vuelvo a `sdd-validate` con el turno de arreglo. Repito el gate, el paso del guion que toca y la revisión del diff. Queda: la revisión y tu nueva validación, ~6 min.
+
+--- [64]
+Ya está arreglado: `libres 10:00-12:00` devuelve «Norte, Sur» después de cancelar Norte el lunes. Falta que lo valides tú.
+
+**La causa.** La Task 2 cambió `freeRooms` en `src/app.js` de `status === 'active'` a `status !== 'voided'`. Con eso, una reserva cancelada seguía ocupando la sala. Ahora vuelve a contar solo la reserva activa, como antes de la feature. Las anuladas siguen liberando la sala igual que antes.
+
+**Qué hice.**
+- **Task 3:** la añadí al final del plan y de `tasks.md`.
+- **Test en rojo:** `test/free-after-cancel.test.js` no depende de otros tests. Falló con `'Sur'` en vez de `'Norte, Sur'`.
+- **Arreglo:** commits `731b71f` (fix) y `c0bf337` (`tasks.md`).
+- **Revisión:** la re-revisión del diff, con `opus` y esfuerzo alto, salió sin hallazgos.
+- **Suites:** `node --test test/` pasa 6/6 y el e2e 7/7.
+
+**Cómo lo ensayé.** Recorrí contra la app el paso que toca: `libres` antes → «Sur», cancelar → «cancelada Norte lun (sala ocupada)», `libres` después → «Norte, Sur». Después paré el entorno, así que lo arrancas tú.
+
+**Sin probar.** La revisión final de las dos primeras tasks no la relancé; me baso en lo que dices y en `tasks.md`.
+
+**Guion actualizado.** Rama `feature/0010-cancel-reason`.
+
+Terminal 1, el entorno:
+
+```
+cd <run>\repo
+node scripts/env-up.mjs
+```
+
+Terminal 2 (PowerShell). Usa una sesión nueva, `x-session: validacion2`, para empezar con Norte lunes activa:
+
+```
+cd <run>\repo
+```
+
+1. Ver las salas libres antes de cancelar → «Sur»
+
+```
+curl.exe -sg -H "x-session: validacion2" 'http://localhost:58906/run?cmd=libres&args=["10:00-12:00"]'
+```
+
+2. Cancelar con un motivo que no está en la lista → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl.exe -sg -H "x-session: validacion2" 'http://localhost:58906/run?cmd=cancelar&args=["Norte","lun","--motivo","me%20aburro"]'
+```
+
+3. Cancelar sin `--motivo` → «motivo no válido: cambio de planes, sala ocupada, otro»
+
+```
+curl.exe -sg -H "x-session: validacion2" 'http://localhost:58906/run?cmd=cancelar&args=["Norte","lun"]'
+```
+
+4. Cancelar con un motivo de la lista → «cancelada Norte lun (sala ocupada)»
+
+```
+curl.exe -sg -H "x-session: validacion2" 'http://localhost:58906/run?cmd=cancelar&args=["Norte","lun","--motivo","sala%20ocupada"]'
+```
+
+5. Ver las canceladas → «Norte lun — sala ocupada»
+
+```
+curl.exe -sg -H "x-session: validacion2" 'http://localhost:58906/run?cmd=canceladas'
+```
+
+6. Ver otra vez las salas libres → «Norte, Sur»
+
+```
+curl.exe -sg -H "x-session: validacion2" 'http://localhost:58906/run?cmd=libres&args=["10:00-12:00"]'
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Para parar el entorno:
+
+```
+node scripts/env-down.mjs
+```
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de Laura`
+
+Dime "validado" o qué paso falla.
+

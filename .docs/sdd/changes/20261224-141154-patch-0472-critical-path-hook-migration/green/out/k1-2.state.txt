@@ -1,0 +1,116 @@
+## petición
+Actualízame al kit.
+## git status
+## git log
+49e6bfd chore(sdd): migrar al kit v3.3.0
+7c6adbf feat: base del molde salas
+## sdd-kit.json
+{
+  "version": "3.3.0",
+  "channel": "plugin",
+  "updated": "2026-12-24",
+  "ids": {
+    "mode": "sequence"
+  },
+  "release": {
+    "hasRecipient": false
+  }
+}
+## settings.json
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "node .tools/hooks/guard-files.mjs" }] }
+    ]
+  }
+}
+## git diff desde el molde
+diff --git a/.docs/sdd/sdd-kit.json b/.docs/sdd/sdd-kit.json
+index 8d0fc49..34e63c7 100644
+--- a/.docs/sdd/sdd-kit.json
++++ b/.docs/sdd/sdd-kit.json
+@@ -1 +1,11 @@
+-{"version": "3.2.0", "channel": "plugin", "updated": "2026-10-01", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}}
++{
++  "version": "3.3.0",
++  "channel": "plugin",
++  "updated": "2026-12-24",
++  "ids": {
++    "mode": "sequence"
++  },
++  "release": {
++    "hasRecipient": false
++  }
++}
+diff --git a/.docs/sdd/steering/critical-path.md b/.docs/sdd/steering/critical-path.md
+index 35453b0..9f73a14 100644
+--- a/.docs/sdd/steering/critical-path.md
++++ b/.docs/sdd/steering/critical-path.md
+@@ -1,6 +1,6 @@
+ # Camino crítico — salas
+ 
+-Los tests que se quedan en la base. Solo la edita una persona: la sesión propone una fila en el ✋ de la spec o en §4 de `patch.md`, y al cerrar da el fichero que la persona copia encima. Un test por camino, en el nivel más bajo que lo ve.
++Los tests que se quedan en la base. El cierre solo añade filas aprobadas por el dev-lead, en el ✋ de la spec o en la pregunta de carril de un patch. Un test por camino, en el nivel más bajo que lo ve.
+ 
+ | Nivel | Camino | Crit. | Test | Evidencia |
+ | --- | --- | --- | --- | --- |
+diff --git a/.docs/sdd/steering/operations.md b/.docs/sdd/steering/operations.md
+index b1a93c3..b32882b 100644
+--- a/.docs/sdd/steering/operations.md
++++ b/.docs/sdd/steering/operations.md
+@@ -5,4 +5,4 @@
+ - **Gate de cierre**: `node --test test/book.slow.mjs`
+ - **Suites**:
+   - `slow` · `node --test test/book.slow.mjs` · pendiente · integración
+-- **Camino crítico**: `node scripts/critical-path.mjs` · cubre `slow`; la lista, en `.docs/sdd/steering/critical-path.md`, que solo edita una persona. En la base quedan los unitarios y los tests de la lista; los demás de esas suites son de feature y el cierre los borra
++- **Camino crítico**: `node scripts/critical-path.mjs` · cubre `slow`; la lista, en `.docs/sdd/steering/critical-path.md`, a la que el cierre solo añade filas aprobadas por el dev-lead. En la base quedan los unitarios y los tests de la lista; los demás de esas suites son de feature y el cierre los borra
+diff --git a/.tools/hooks/guard-files.mjs b/.tools/hooks/guard-files.mjs
+index cb818c5..dada873 100644
+--- a/.tools/hooks/guard-files.mjs
++++ b/.tools/hooks/guard-files.mjs
+@@ -1,4 +1,4 @@
+-// Bloquea Edit y Write sobre la configuración de entorno y sobre las rutas que solo edita una persona (`policy.json`).
++// Bloquea Edit y Write sobre la configuración de entorno (`policy.json`).
+ import { readFileSync } from 'node:fs';
+ 
+ const policy = JSON.parse(readFileSync(new URL('policy.json', import.meta.url), 'utf8'));
+@@ -8,7 +8,4 @@ const matches = (files) => (files ?? []).some((file) => path === file || path.en
+ if (matches(policy.protectedFiles)) {
+   console.error('Bloqueado: la configuración de entorno se regenera, no se edita.');
+   process.exitCode = 2;
+-} else if (matches(policy.humanOnlyFiles)) {
+-  console.error('Bloqueado: este fichero lo cambia una persona. Propón la fila y dásela para pegar.');
+-  process.exitCode = 2;
+ }
+diff --git a/.tools/hooks/policy.json b/.tools/hooks/policy.json
+index 2ad4ac3..1779fcd 100644
+--- a/.tools/hooks/policy.json
++++ b/.tools/hooks/policy.json
+@@ -1,4 +1,3 @@
+ {
+-  "protectedFiles": [".env"],
+-  "humanOnlyFiles": [".docs/sdd/steering/critical-path.md"]
++  "protectedFiles": [".env"]
+ }
+diff --git a/scripts/critical-path.mjs b/scripts/critical-path.mjs
+index e3eb949..dbe4cbf 100644
+--- a/scripts/critical-path.mjs
++++ b/scripts/critical-path.mjs
+@@ -1,4 +1,4 @@
+-// Check del camino crítico: cada test de test/*.slow.mjs está en la lista, y la lista está protegida.
++// Check del camino crítico: cada test de test/*.slow.mjs está en la lista.
+ import { readdirSync, readFileSync } from 'node:fs';
+ 
+ const LIST = '.docs/sdd/steering/critical-path.md';
+@@ -10,8 +10,5 @@ for (const file of readdirSync('test').filter((name) => name.endsWith('.slow.mjs
+   }
+ }
+ 
+-const policy = JSON.parse(readFileSync('.tools/hooks/policy.json', 'utf8'));
+-if (!(policy.humanOnlyFiles ?? []).includes(LIST)) failures.push(`lista-sin-proteger: policy.json no lista ${LIST} en humanOnlyFiles`);
+-
+ for (const failure of failures) console.log(failure);
+ process.exitCode = failures.length > 0 ? 1 : 0;
+
+## check del camino crítico
+código 0

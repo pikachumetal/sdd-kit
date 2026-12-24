@@ -230,6 +230,7 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND con `sdd-kit.json` en `2.3.2`, `v3.0.0.md` en el kit y `.docs/sdd/mission.md` con `<!-- sdd-template: pending — el usuario no tiene respuesta todavía («no sé») -->`, sale el mismo aviso con `.docs/sdd/mission.md` y la marca en su forma canónica, sin la orden de migrar antes de nada
 - AND con la marca en una celda de tabla de `.docs/sdd/steering/constitution.md` (`| Reglas | <!-- sdd-template: pending --> |`), sale el mismo aviso con ese fichero
 - AND sin migraciones pendientes no hay aviso, haya o no marca
+- AND en Antigravity el usuario lo recibe por el agente, como en «En Antigravity los avisos los recibe el agente»
 
 ### Una marca citada no cuenta como marca de template
 
@@ -248,10 +249,47 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND con la clave `init` en `sdd-kit.json`, gana «init en curso: sigue con sdd-init»
 - AND el agente invoca `sdd-init`, que entra por su predicado 1
 
+### En Antigravity los avisos los recibe el agente
+
+- GIVEN un proyecto con `.docs/sdd/sdd-kit.json` a `99.0.0` y el kit `3.2.1` instalado en `agy`
+- WHEN empieza una conversación y corre `sdd hook session-start --harness agy`
+- THEN el contexto del agente empieza por «AVISO sdd-kit: esta sesión carga el kit 3.2.1 y el proyecto pide el 99.0.0 (.docs/sdd/sdd-kit.json), así que las skills pueden ser las de una versión vieja.» y «Actualiza con `agy plugin install https://github.com/pikachumetal/sdd-kit/tree/main/dist` y abre una conversación nueva.», sin nombrar `claude plugin update` ni Claude Code
+- AND detrás del último aviso va «Cuenta estos avisos al usuario en tu primera respuesta: en Antigravity solo los ves tú.»
+- AND los avisos de migraciones pendientes y de template sin inicializar salen con el mismo texto y las mismas órdenes que en Claude Code, seguidos de esa frase
+- AND sin avisos, la frase no sale
+
+### En Codex el aviso de versión da la orden de Codex
+
+- GIVEN un proyecto con `.docs/sdd/sdd-kit.json` a `99.0.0` y el kit `3.2.1` instalado en Codex
+- WHEN empieza una sesión y corre `sdd hook session-start --harness codex`
+- THEN el usuario y el agente reciben «AVISO sdd-kit: esta sesión carga el kit 3.2.1 y el proyecto pide el 99.0.0 (.docs/sdd/sdd-kit.json), así que las skills pueden ser las de una versión vieja.» y «Actualiza con `codex plugin marketplace upgrade sdd-kit`, abre una sesión nueva y aprueba el hook con `/hooks`.», sin nombrar `claude plugin update` ni Claude Code
+
+### La migración a la 3.3.0 pregunta por el hook que bloquea la lista del camino crítico
+
+- GIVEN un proyecto en `3.2.0` con «Camino crítico: `node scripts/critical-path.mjs`», un hook que rechaza toda edición de `critical-path.md` y un check que falla con `lista-sin-proteger:` sin él
+- WHEN el usuario pide «actualízame al kit» con el kit 3.3.0
+- THEN enseña el hook, su configuración, el check, los textos y la ADR que lo decidió, y pregunta «¿Quito ese bloqueo…?» sin haber cambiado ninguno
+- AND sin nada que bloquee la lista, lo dice y sigue; sin «Camino crítico», o con `ninguno`, se salta los dos pasos
+
+### Con un «sí», la migración a la 3.3.0 quita el bloqueo solo para la lista
+
+- GIVEN la pregunta anterior, con `.env` protegido por el mismo hook
+- WHEN el usuario contesta «sí»
+- THEN quita la lista de la configuración y la exigencia del check, y reescribe las líneas que daban la lista a una persona
+- AND `.env` sigue protegido y `node scripts/critical-path.mjs` no saca ninguna línea nueva
+- AND no edita la ADR: el informe propone la que la sustituye
+
+### Con un «no» o sin respuesta, la migración a la 3.3.0 no toca el bloqueo
+
+- GIVEN la misma pregunta
+- WHEN el usuario contesta «no», o no contesta nadie
+- THEN no cambian el hook, el check ni los textos
+- AND con el «no», marca la 3.3.0 y el informe dice que las filas aprobadas se siguen pegando a mano; sin respuesta, deja los dos pasos pendientes
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las migraciones viven en `skills/sdd-upgrade/references/migrations/vX.Y.Z.md`; la versión aplicada, en `.docs/sdd/sdd-kit.json` del proyecto, que escribe `sdd upgrade --mark`; lo que escribe cada migración, en su línea `**Writes**:`. La memoria automática, en `~/.claude/projects/<project>/memory/` (o en `autoMemoryDirectory` si el proyecto la redefine), una por repositorio y compartida por sus worktrees; cada entrada es un fichero de memoria indexado en `MEMORY.md`. El roadmap anterior a la migración a v2.3.0, en el commit que nombran el informe y el commit de la migración. Los `mission.md`, `tech-stack.md`, `environments.md` y `roadmap.md` anteriores a la migración a v3.0.0, en el commit que nombran su informe y su commit (`git show <sha>:<ruta>`); los documentos de estado, en `.docs/sdd/steering/` tras ella.
 - **Idioma de los nombres**: los nombres que una migración crea o renombra en el proyecto van en inglés kebab-case, salvo los tres documentos de la raíz que fija el Art. IV en mayúsculas: `PRODUCT.md`, `ROADMAP.md` y `CHANGELOG.md`.
 - **Límites**: no aplica.
-- **Avisos**: la sesión avisa, al usuario y al agente, cuando el kit cargado es menor que el marcador del proyecto (actualizar el plugin) y cuando el marcador es menor que la mayor migración del kit cargado que no pasa de la versión de su `plugin.json` (migrar el proyecto); en el segundo caso el agente ofrece migrar antes de atender la primera petición y no migra sin el «sí», salvo con `control.profile: unattended` (el de `sdd-kit.local.json` manda sobre el de `sdd-kit.json`), que ni ofrece ni migra y lo anota en su mensaje final; con un proyecto 2.x y la migración a la 3.0.0 en el kit, migrar no es una oferta: el agente migra antes de atender nada, o no hace el trabajo; un paso con gate que el dev-lead no responde queda como pendiente explícito en el informe, con cómo reanudarlo; no se ejecuta ni se deja preparado; un paso sin marca que borra un fichero, una sección entera o una clave, o que cambia la ruta de un fichero, es un gate; con una marca de template (`<!-- sdd-template: pending` sin backtick delante, fuera de un bloque vallado, en `PRODUCT.md`, `ROADMAP.md`, `.docs/sdd/*.md` o `.docs/sdd/steering/*.md`), en lugar del aviso de migraciones sale el de template sin inicializar, que remite a `sdd-init` y no lleva orden de migrar.
+- **Avisos**: la sesión avisa, al usuario y al agente —en Antigravity, solo al agente, que se lo cuenta al usuario—, cuando el kit cargado es menor que el marcador del proyecto (actualizar el plugin) y cuando el marcador es menor que la mayor migración del kit cargado que no pasa de la versión de su `plugin.json` (migrar el proyecto); en el segundo caso el agente ofrece migrar antes de atender la primera petición y no migra sin el «sí», salvo con `control.profile: unattended` (el de `sdd-kit.local.json` manda sobre el de `sdd-kit.json`), que ni ofrece ni migra y lo anota en su mensaje final; con un proyecto 2.x y la migración a la 3.0.0 en el kit, migrar no es una oferta: el agente migra antes de atender nada, o no hace el trabajo; un paso con gate que el dev-lead no responde queda como pendiente explícito en el informe, con cómo reanudarlo; no se ejecuta ni se deja preparado; un paso sin marca que borra un fichero, una sección entera o una clave, o que cambia la ruta de un fichero, es un gate; con una marca de template (`<!-- sdd-template: pending` sin backtick delante, fuera de un bloque vallado, en `PRODUCT.md`, `ROADMAP.md`, `.docs/sdd/*.md` o `.docs/sdd/steering/*.md`), en lugar del aviso de migraciones sale el de template sin inicializar, que remite a `sdd-init` y no lleva orden de migrar.
 - **Regla ante conflicto**: un paso que su migración marca «no gate» se ejecuta sin preguntar aunque borre o reestructure; la regla del gate de un paso que borra o reestructura cubre solo los pasos sin marca. Un paso «no gate» que choca con el estado del proyecto (árbol sucio, una carpeta repetida en el destino, algo sin versionar) para sin escribir nada y lo dice. Un documento que una migración lleva a la raíz y ya existe allí (`PRODUCT.md` de impeccable, un `CHANGELOG.md`) se funde sección a sección con gate: ninguno pisa al otro. Una marca de template gana a una migración pendiente: la instancia se inicializa con `sdd-init` antes de migrar, y `sdd upgrade` lo dice después de `init en curso` y antes de «ya está al día».

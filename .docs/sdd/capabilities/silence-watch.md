@@ -69,5 +69,6 @@ El vigía de silencio de cada subagente y de cada verificación lenta: cuándo a
 
 - GIVEN `longCommandMinutes: 20`
 - WHEN se ejecuta `sdd watch command -- node -e "setTimeout(()=>{},100)"` y el comando sale con 0
-- THEN el vigía termina con `TERMINADO: node -e setTimeout(()=>{},100) salió con 0` y `salida: <ruta del log>`, y no escribe `SILENCIO:`
-- AND con un comando que no escribe nada en 20 min 30 s, el vigía termina con `SILENCIO:` y el comando ya no corre
+- THEN el vigía termina con `TERMINADO: node -e setTimeout(()=>{},100) salió con 0` y `salida: <ruta del log>`, sale con 0 y no escribe `SILENCIO:`
+- AND con `node -e "process.exit(1)"`, escribe `TERMINADO: node -e process.exit(1) salió con 1` y sale con 1, el código del comando
+- AND con un comando que no escribe nada en 20 min 30 s, el vigía termina con `SILENCIO:`, sale con 0 y el comando ya no corre

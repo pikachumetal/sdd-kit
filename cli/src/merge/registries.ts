@@ -4,8 +4,9 @@ import { DomainError } from '../cli/args.ts';
 import { estimationLogPath } from '../cli/layout.ts';
 import { generateEstimationLog, writeEstimationLog } from '../estimation/log.ts';
 import { git } from '../git/git.ts';
+import { sortRoadmap } from '../roadmap/sort.ts';
 import type { MergeAttempt } from './attempt.ts';
-import { dedupeRows, idColumn, mergeKeyedHunk, TABLE_SEPARATOR, tableHeaders, type KeyedMerge } from './keyed.ts';
+import { dedupeRows, idColumn, lineKey, mergeKeyedHunk, TABLE_SEPARATOR, tableHeaders, type KeyedMerge } from './keyed.ts';
 import { MARKER, mergirafRuns, solveWithMergiraf } from './mergiraf.ts';
 import { mergeRequirementLines } from './requirement-lines.ts';
 import { failureReport } from './verify.ts';
@@ -24,6 +25,9 @@ interface Conflict {
   content: string;
   hunks: RegExpMatchArray[];
   headers: Set<string>;
+  base: string[];
+  // Solo ROADMAP.md lo ordena «roadmap sort»: en los demás registros no se mueve ninguna fila.
+  isRoadmap: boolean;
 }
 
 async function readConflict(worktree: string, file: string): Promise<Conflict | null> {
@@ -37,7 +41,23 @@ async function readConflict(worktree: string, file: string): Promise<Conflict | 
   // Un binario no lleva marcas: no hay nada que unir.
   if (hunks.length === 0) return null;
   const base = await git(worktree, ['show', `:1:${file}`]);
-  return { path, content, hunks, headers: tableHeaders(base.stdout.split(/\r?\n/)) };
+  const lines = base.stdout.split(/\r?\n/);
+  return { path, content, hunks, headers: tableHeaders(lines), base: lines, isRoadmap: file === 'ROADMAP.md' };
+}
+
+function rowsById(lines: string[]): Map<string, string[]> {
+  const rows = new Map<string, string[]>();
+  for (const line of lines.filter((candidate) => candidate.startsWith('|'))) {
+    const id = lineKey(line);
+    if (id !== null) rows.set(id, [...(rows.get(id) ?? []), line.trimEnd()]);
+  }
+  return rows;
+}
+
+// Git puede partir el movimiento de una fila en trozos que solo añaden: unidos, quedaría dos veces.
+function splitsARow(base: string[], merged: string): boolean {
+  const found = rowsById(merged.split('\n'));
+  return [...rowsById(base)].some(([id, rows]) => rows.length === 1 && new Set(found.get(id)).size > 1);
 }
 
 function writeMerged(path: string, merged: string): boolean {
@@ -63,7 +83,12 @@ function joinAdded(attempt: MergeAttempt, file: string, [ours, theirs]: string[]
 async function mergeAddedLines(attempt: MergeAttempt, file: string): Promise<boolean> {
   const conflict = await readConflict(attempt.worktree, file);
   if (conflict === null || conflict.hunks.some((match) => match[2] !== '')) return false;
-  return writeMerged(conflict.path, conflict.content.replace(HUNK, (_all, ours: string, _base: string, theirs: string) => joinAdded(attempt, file, [ours, theirs])));
+  const warnings: string[] = [];
+  const buffered = { ...attempt, report: (line: string) => { warnings.push(line); } };
+  const merged = conflict.content.replace(HUNK, (_all, ours: string, _base: string, theirs: string) => joinAdded(buffered, file, [ours, theirs]));
+  if ((conflict.isRoadmap && splitsARow(conflict.base, merged)) || !writeMerged(conflict.path, merged)) return false;
+  warnings.forEach((line) => attempt.report(line));
+  return true;
 }
 
 const toLines = (text: string) => (text === '' ? [] : text.replace(/\n$/, '').split('\n'));
@@ -78,11 +103,32 @@ function columnBefore(content: string, index: number): number {
   return 0;
 }
 
+const headingBefore = (content: string, index: number) => content.slice(0, index).split(/\r?\n/).findLast((line) => line.startsWith('## '));
+
 function mergeHunkById(attempt: MergeAttempt, hunk: RegExpMatchArray, conflict: Conflict): KeyedMerge | null {
   const [, ours, base, theirs] = hunk;
   const [first, second] = inDestinationOrder(attempt, ours, theirs);
-  const context = { headers: conflict.headers, column: columnBefore(conflict.content, hunk.index ?? 0) };
+  const at = hunk.index ?? 0;
+  const above = conflict.isRoadmap ? (headingBefore(conflict.content, at) ?? '') : undefined;
+  const context = { headers: conflict.headers, column: columnBefore(conflict.content, at), above };
   return mergeKeyedHunk({ ours: toLines(first), base: toLines(base), theirs: toLines(second) }, context);
+}
+
+// null: «roadmap sort» no puede con el fichero.
+function sortedRoadmap(text: string): string | null {
+  try {
+    return sortRoadmap(text.split('\n')).join('\n');
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
+}
+
+// null: decide una persona. Sin filas movidas, un fichero que «sort» no entiende se queda como lo dejó la unión.
+function finished(conflict: Conflict, joined: string, moved: boolean): string | null {
+  if (!conflict.isRoadmap) return joined;
+  if (splitsARow(conflict.base, joined)) return null;
+  return sortedRoadmap(joined) ?? (moved ? null : joined);
 }
 
 async function mergeRowsById(attempt: MergeAttempt, file: string): Promise<boolean> {
@@ -92,8 +138,9 @@ async function mergeRowsById(attempt: MergeAttempt, file: string): Promise<boole
   const resolved = merges.filter((merge): merge is KeyedMerge => merge !== null);
   if (resolved.length !== merges.length) return false;
   let next = 0;
-  const merged = conflict.content.replace(HUNK, () => linesToText(resolved[next++].lines));
-  if (!writeMerged(conflict.path, merged)) return false;
+  const joined = conflict.content.replace(HUNK, () => linesToText(resolved[next++].lines));
+  const merged = finished(conflict, joined, resolved.some((merge) => merge.reordered));
+  if (merged === null || !writeMerged(conflict.path, merged)) return false;
   reportDuplicates(attempt, file, resolved.flatMap((merge) => merge.duplicates));
   return true;
 }

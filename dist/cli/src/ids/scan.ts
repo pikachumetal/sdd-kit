@@ -4,7 +4,7 @@ import { DomainError } from '../cli/args.ts';
 import { kitConfigPath, readText } from '../cli/files.ts';
 import { changeFolders, documentCandidates } from '../cli/layout.ts';
 import type { Io } from '../cli/io.ts';
-import { gitLines, samePath, toplevel, worktrees } from '../git/git.ts';
+import { git, gitLines, readObjects, samePath, toplevel, worktrees } from '../git/git.ts';
 
 export interface Ctx {
   root: string;
@@ -107,10 +107,12 @@ function warnSharedIds(artifacts: SpecArtifact[], io: Io): void {
   }
 }
 
-export async function branchContentIds(root: string, branch: string): Promise<string[]> {
+export async function branchContentIds(root: string, branches: string[]): Promise<string[]> {
+  const names = branches.flatMap((branch) => [...BRANCH_ROADMAPS, ...BRANCH_CHANGE_FOLDERS].map((path) => `${branch}:${path}`));
   const ids: string[] = [];
-  for (const roadmap of BRANCH_ROADMAPS) ids.push(...rowIds(await gitLines(root, ['show', `${branch}:${roadmap}`])));
-  ids.push(...(await changeFolderNamesAt(root, branch)).flatMap((folder) => SPEC_FOLDER_ID.exec(folder)?.[1] ?? []));
+  for await (const { type, lines } of readObjects(root, names)) {
+    ids.push(...(type === 'tree' ? lines.flatMap((folder) => SPEC_FOLDER_ID.exec(folder)?.[1] ?? []) : rowIds(lines)));
+  }
   return ids;
 }
 
@@ -129,22 +131,24 @@ function isCurrentBranch(branch: string, current: string): boolean {
   return current !== '' && (branch.toLowerCase() === current.toLowerCase() || branch.endsWith(`/${current}`));
 }
 
+async function allBranches(root: string): Promise<string[]> {
+  const { code, stdout, stderr } = await git(root, ['branch', '--all', '--format=%(refname:short)']);
+  if (code !== 0) throw new DomainError(`git branch falló en '${root}': ${stderr.trim()}`);
+  return stdout.split(/\r?\n/).filter((line) => line !== '');
+}
+
+const nameIds = (branches: string[]): string[] => branches.flatMap((branch) => BRANCH_ID.exec(branch)?.[1] ?? []);
+
 async function branchIds(root: string, current: string): Promise<string[]> {
-  const ids: string[] = [];
-  for (const branch of await gitLines(root, ['branch', '--all', '--format=%(refname:short)'])) {
-    const own = isCurrentBranch(branch, current) ? undefined : BRANCH_ID.exec(branch)?.[1];
-    ids.push(...(own === undefined ? [] : [own]), ...(await branchContentIds(root, branch)));
-  }
-  return ids;
+  const branches = await allBranches(root);
+  const others = branches.filter((branch) => !isCurrentBranch(branch, current));
+  return [...nameIds(others), ...(await branchContentIds(root, branches))];
 }
 
 export async function idsOutsideTask(root: string): Promise<string[]> {
   const [current = ''] = await gitLines(root, ['branch', '--show-current']);
-  const ids: string[] = [];
-  for (const branch of await gitLines(root, ['branch', '--all', '--format=%(refname:short)'])) {
-    if (isCurrentBranch(branch, current)) continue;
-    ids.push(...(BRANCH_ID.exec(branch)?.slice(1, 2) ?? []), ...(await branchContentIds(root, branch)));
-  }
+  const branches = (await allBranches(root)).filter((branch) => !isCurrentBranch(branch, current));
+  const ids = [...nameIds(branches), ...(await branchContentIds(root, branches))];
   const others = (await worktrees(root)).filter(({ path }) => !samePath(path, root));
   ids.push(...others.flatMap(({ path }) => [...roadmapIds(path), ...specArtifacts(path).map((artifact) => artifact.id)]));
   return [...ids, ...(await tagIds(root))];

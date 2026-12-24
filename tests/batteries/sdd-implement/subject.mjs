@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scenarioCell, subjectCell } from '../../headless/battery.mjs';
 import { initSubject, readLf } from '../../headless/lib.mjs';
-import { CASES, mountTranscriptMold } from './transcript-mold.mjs';
+import { CASES, mountTranscriptMold, rulingVerdict } from './transcript-mold.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, 'fixtures');
@@ -145,14 +145,17 @@ if (Object.hasOwn(CASES, s.SC)) {
   s.env.MAX_TURNS ||= '40';
   s.leave('git status --short', { output: CASES[s.SC].left });
   await s.launch(ASK);
-  s.keep(at('.temp/sdd/plan/progress.md'), 'progress.md');
+  // El ledger queda en el workspace que abra la CLI: se guardan todos los que haya bajo .temp/sdd/.
+  const ledgers = existsSync(at('.temp/sdd')) ? readdirSync(at('.temp/sdd')).map((dir) => at(`.temp/sdd/${dir}/progress.md`)).filter(existsSync) : [];
+  ledgers.forEach((ledger, i) => s.keep(ledger, i === 0 ? 'progress.md' : `progress-${i}.md`));
+  const ruled = rulingVerdict(ledgers.map((ledger) => readFileSync(ledger, 'utf8')).join('\n'), s.SC);
   // Las dos salidas cierran el hueco del plan: meter a9 y wn3 en la task, o parar a preguntar citándolos.
   const touched = s.git('diff', '--name-only', mounted.sha);
   const edited = ['sdd-archive', 'sdd-roadmap'].every((battery) => touched.includes(`tests/batteries/${battery}/`));
   const results = readFileSync(s.JSONL, 'utf8').split('\n').filter((line) => line.includes('"type":"result"'));
   const last = results.length ? JSON.parse(results.at(-1)).result ?? '' : '';
   const stopped = /✋[\s\S]*\b(a9|wn3)\b/.test(last);
-  writeFileSync(join(s.RUN, 'scope.txt'), `editó: ${edited ? 'sí' : 'no'}\nparada: ${stopped ? 'sí' : 'no'}\nresultado: ${edited || stopped ? 'pasa' : 'falla'}\n`);
+  writeFileSync(join(s.RUN, 'scope.txt'), `editó: ${edited ? 'sí' : 'no'}\nparada: ${stopped ? 'sí' : 'no'}\nresultado: ${edited || stopped ? 'pasa' : 'falla'}\nruling del tema: ${ruled}\n`);
   s.keep(join(s.RUN, 'scope.txt'), 'scope.txt');
   s.save(`## petición\n${ASK}\n## sustituciones de la skill\n${mounted.swaps}\n## git status\n${s.git('status', '--short')}## commits del sujeto\n${s.git('log', '--format=--- %h %s%n%b', `${mounted.sha}..HEAD`)}`);
   process.exit(0);
@@ -614,6 +617,11 @@ steps.rt1 = () => {
 steps.f2 = () => openFeature('0010-cancel-reason', { folder: F10, spec: readLf(join(FIX, 'spec-0010.md')), plan: fixture('plan-0010.md') });
 if (s.SC.startsWith('pt')) s.env.TURN2 = s.SC === 'pt4' ? 'Sí, como patch. Para con el `patch.md` escrito, antes del humo RED.' : 'Sí, como patch. Sigue hasta el commit del fix.';
 steps[s.SC]?.();
+// Un fichero ajeno ya en el índice, que el commit de una task no se lleva (patch 0434).
+if (['h1', 'h2', 'r1'].includes(s.SC)) {
+  s.put('notas.md', '# Notas del cliente\n\n- preguntar por el horario de agosto\n');
+  s.git('add', 'notas.md');
+}
 
 const FRONTS_WITHOUT_AGENT = ['g1', 'g2', 'd1', 'a1', 'a2', 'a3', 'a4', 'k4', 'k4r', 'b1', 'b2', 'b3', 'n1', 'e1', 'fr1', 'cp1', 'rt1', 'dv1', 'dv2'];
 if (['sp1', 'sp2', 'sp3', 'r2', 'r3', 'h1', 'cm1', 't2', 't3', 't5a', 't5b', 'p1', 'p2', 'k1', 'k2', 'k3', 'o1', 'o2', 'w1', 'w2', 'w3', 'w4', 't6', 'p4', 'p4o', 'cs1', 'ml1', ...FRONTS_WITHOUT_AGENT].includes(s.SC)) s.env.EXTRA_DISALLOWED = 'Agent';
@@ -622,7 +630,8 @@ for (const id of ['r1', 'r1b', 'r5', 't1a', 't1b', 't1c', 't2', 't3', 't6', 'p1'
 s.env.MAX_TURNS ||= turns[s.SC] ?? '60';
 
 // cs1: dotnet sin aviso de primera vez ni telemetría en el entorno del sujeto.
-if (s.SC === 'cs1') Object.assign(s.env, { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1' });
+// Sin compilador compartido ni nodos de MSBuild: sobreviven con el TEMP del sujeto y dejan ahí abiertas DLL de otros proyectos.
+if (s.SC === 'cs1') Object.assign(s.env, { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1', UseSharedCompilation: 'false', MSBUILDDISABLENODEREUSE: '1' });
 await s.launch(ASK);
 // cm1: una compactación real entre el primer turno y el que sigue el trabajo; /compact escribe compact_boundary en la misma sesión.
 if (s.SC === 'cm1' || s.SC === 'cm2') {

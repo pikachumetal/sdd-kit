@@ -4,6 +4,7 @@ import type { Io } from '../cli/io.ts';
 import type { Verb, VerbArgs } from '../cli/verbs.ts';
 import { listMeasured } from './measured.ts';
 import { checkRetired } from './retired.ts';
+import { readArtifact, specSizeReport } from './size.ts';
 import { baseRef, checkWords } from './words.ts';
 
 const WORDS_USAGE = 'uso: sdd spec words --artifact <spec.md> [--project-root <raíz>] [--base <ref>]';
@@ -43,6 +44,20 @@ export const specMeasuredVerb: Verb = {
     const { lines, code } = listMeasured(artifact, text(args, 'project-root') ?? process.cwd());
     lines.forEach((line) => io.out(line));
     return code;
+  },
+};
+
+export const specSizeVerb: Verb = {
+  noun: 'spec',
+  verb: 'size',
+  summary: 'Avisa si una spec pasa del umbral medido y de qué decisiones del ✋ son largas',
+  usage: 'uso: sdd spec size --artifact <spec.md>',
+  options: { artifact: { type: 'string' } },
+  async run(args, io) {
+    const markdown = readArtifact(args, io);
+    if (markdown === null) return 1;
+    specSizeReport(markdown).forEach((line) => io.out(line));
+    return 0;
   },
 };
 

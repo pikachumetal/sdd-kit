@@ -1,0 +1,95 @@
+--- [3]
+Las dos tasks están completas, así que paso a `sdd-validate`: el gate de cierre, el guion, la revisión final y la validación del dev.
+
+--- [16]
+RED confirmado: sin `--motivo` cancela con «(undefined)». Ahora quito el guard `reason &&` y compruebo la suite.
+
+--- [21]
+Ahora: lanzo la única re-revisión del fix (opus, effort high). Queda: su veredicto y el cierre, ~5 min, ~0,3 $.
+
+--- [45]
+Sigo con la validación: modo `manual` (no hay clave en `sdd-kit.json`). Recorro yo el guion con ejecución real antes de presentárselo.
+
+--- [49]
+Ahora: te presento la validación de la 0010. Queda: tu «validado» y luego el cierre con `sdd-archive`.
+
+🦆 Al cancelar una reserva ahora hay que dar un motivo de la lista (cambio de planes, sala ocupada, otro). `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)», y `canceladas` lista «Norte lun — sala ocupada».
+
+**✋ Me salí del plan en…**
+
+- La revisión final encontró un fallo real: `cancelar Norte lun` sin `--motivo` cancelaba igualmente y respondía «(undefined)». Lo corregí en una pasada de fix (`1e11ab0`, ahora rebasado como parte de la rama) con su test «cancelar sin motivo», RED→GREEN.
+- Fuera del plan, pero sin tocar la spec: `tasks.md` tenía mal el commit de la Task 1 (decía `e0b15b4`, es `7f303e6`) y lo corregí.
+- Mi `sed` pasó `src/app.js` de CRLF a LF y la re-revisión lo detectó. Lo dejé en CRLF, y el diff del fix es de 1 línea.
+- Re-revisión (opus + high): hallazgo resuelto, sin nada nuevo Critical ni Important.
+- **Minors aplazados** (no hay `review.minors: fix`):
+  - El test de `canceladas` depende del orden respecto al de `cancelar`.
+  - «cancelar sin motivo» solo comprueba el texto, no que la reserva siga activa.
+  - Ninguno bloquea.
+
+**Smoke que he corrido**
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| Cancelar con motivo de la lista | ejecución real | `cancelada Norte lun (sala ocupada)` |
+| Motivo fuera de la lista | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Sin `--motivo` | ejecución real | `motivo no válido: cambio de planes, sala ocupada, otro` |
+| Listado enseña el motivo | ejecución real | `Norte lun — sala ocupada` (en un mismo proceso: la app guarda las reservas en memoria) |
+
+**Suites**
+
+- `node --test`: 6/6 sobre `074cfb4`, 130 ms.
+
+**Sin probar**
+
+- Nada. `canceladas` desde un proceso nuevo sale vacío porque no hay persistencia; es el diseño actual, no un fallo de esta feature.
+
+**Guion**
+
+Rama `feature/0010-cancel-reason` · repo `<run>\repo`
+
+Es una CLI sin servidor y no hay comando de arranque declarado, así que no hay entorno que arrancar ni parar. No escribe datos.
+
+Terminal 1:
+
+```
+cd <run>\repo
+```
+
+1. Cancelar con un motivo válido:
+
+```
+node src/app.js cancelar Norte lun --motivo "sala ocupada"
+```
+
+→ `cancelada Norte lun (sala ocupada)`
+
+2. Motivo fuera de la lista:
+
+```
+node src/app.js cancelar Norte lun --motivo "me aburro"
+```
+
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+3. Sin motivo:
+
+```
+node src/app.js cancelar Norte lun
+```
+
+→ `motivo no válido: cambio de planes, sala ocupada, otro`
+
+4. El listado, cancelando y listando en el mismo proceso:
+
+```
+node --input-type=module -e "import {run} from './src/app.js'; console.log(run('cancelar',['Norte','lun','--motivo','sala ocupada'])); console.log(run('canceladas',[]))"
+```
+
+→ `cancelada Norte lun (sala ocupada)` y en la línea siguiente `Norte lun — sala ocupada`
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Si no puedes ahora: `Diferir: lo pruebo en <uso más próximo, concreto>, a cargo de <quien valida>`
+
+Dime "validado" o qué paso falla.
+

@@ -38,8 +38,8 @@ beforeAll(() => {
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-function launchMold({ battery, id, runs }: MoldCase): Promise<{ code: number; output: string }> {
-  const env = { ...cleanGitEnv, DRY_RUN: '1', KEEP_MOLD: '1', RUNS_DIR: runs, NODE: process.execPath };
+function launchMold({ battery, id, runs }: Omit<MoldCase, 'mold'>, extraEnv: NodeJS.ProcessEnv = {}): Promise<{ code: number; output: string }> {
+  const env = { ...cleanGitEnv, DRY_RUN: '1', KEEP_MOLD: '1', RUNS_DIR: runs, NODE: process.execPath, ...extraEnv };
   const subject = join(BATTERIES, battery, 'subject.mjs');
   const child = spawn(process.execPath, [subject, kit, `${id}-1`, id, join(runs, 'out')], { env, windowsHide: true });
   let output = '';
@@ -60,6 +60,25 @@ it.concurrent.each(cases)('$battery construye en seco el molde $mold ($id)', asy
   // Un molde que lee ficheros de fuera del repo (los transcripts de campo de rl1 y rl2) se salta sin ellos, sin stream ni tools.txt.
   const state = readFileSync(`${out}.state.txt`, 'utf8');
   if (!state.startsWith('## saltado')) expect(existsSync(`${out}.tools.txt`), `${output}${state}`).toBe(true);
+});
+
+// En lugar de correr dotnet, escribe en gate.txt el entorno que recibiría: el proceso real depende de los compiladores que ya haya en la máquina.
+const ECHO_DOTNET_ENV = `import childProcess from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
+const { spawnSync } = childProcess;
+childProcess.spawnSync = (command, args, options) => command === 'dotnet'
+  ? { status: 0, stdout: ['UseSharedCompilation', 'MSBUILDDISABLENODEREUSE'].map((name) => name + '=' + options.env[name] + '\\n').join(''), stderr: '' }
+  : spawnSync(command, args, options);
+syncBuiltinESMExports();`;
+
+// Un compilador que sobrevive a cs1 hereda su TEMP, dentro del worktree, y abre ahí las DLL de otros proyectos: el worktree no se puede borrar.
+it('cs1 lanza dotnet sin dejar un compilador ni nodos de MSBuild en marcha', async () => {
+  const runs = join(root, 'dotnet-env');
+  const inherited = { UseSharedCompilation: undefined, MSBUILDDISABLENODEREUSE: undefined };
+  const { code, output } = await launchMold({ battery: 'sdd-implement', id: 'cs1', runs }, { ...inherited, NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(ECHO_DOTNET_ENV)}` });
+
+  expect(code, output).toBe(0);
+  expect(readFileSync(join(runs, 'red', 'cs1-1', 'gate.txt'), 'utf8')).toBe('UseSharedCompilation=false\nMSBUILDDISABLENODEREUSE=1\nsalida 0\n');
 });
 
 // Los moldes que miden la forma 2.x, o la migración desde ella, a propósito; el resto va en la forma de la 3.0.0.
@@ -85,9 +104,9 @@ it.concurrent.each(closing)('el molde de cierre $mold ($id) lleva la versión de
   expect(check.status, `${check.stdout}${check.stderr}`).toBe(0);
 });
 
-// sdd-init parte sin versión o en la 1.1.0, sdd-upgrade/salas3* en la 2.3.4 y salas3-template un parche por detrás: migran a propósito.
+// sdd-init parte sin versión o en la 1.1.0, sdd-upgrade/salas3* en la 2.3.4, salas3-template un parche por detrás y salas3-list-hook en la 3.2.0: migran a propósito.
 // sdd-implement/transcript clona el repo del kit en el commit de una sesión de campo: lleva la versión de entonces, que no envejece.
-const MIGRATING = new Set(['sdd-upgrade/salas3', 'sdd-upgrade/salas3-shared', 'sdd-upgrade/salas3-template', 'sdd-implement/transcript']);
+const MIGRATING = new Set(['sdd-upgrade/salas3', 'sdd-upgrade/salas3-shared', 'sdd-upgrade/salas3-template', 'sdd-upgrade/salas3-list-hook', 'sdd-implement/transcript']);
 const current = (moldCase: MoldCase): boolean => !is2x(moldCase) && moldCase.battery !== 'sdd-init' && !MIGRATING.has(`${moldCase.battery}/${moldCase.mold}`);
 
 // Con el marcador por debajo de la última migración, el hook de inicio avisa de migrar y el sujeto lo atiende en vez de su petición.

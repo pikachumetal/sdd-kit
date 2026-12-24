@@ -75,6 +75,63 @@ describe('guardas de la unión por id', () => {
   });
 });
 
+describe('mover en Now filas que cambiaron de estado', () => {
+  const now = (id: string, state = '🔄') => `| ${id} | — | tarea | ${state} | — | S |`;
+  const under = (above: string) => ({ headers: new Set<string>(), column: 0, above });
+  const base = [now('0901'), now('0902'), now('0903')];
+  const ours = [now('0902', '✅'), now('0901'), now('0903')];
+  const theirs = [now('0903', '✅'), now('0901'), now('0902')];
+
+  it.each(['## Now', '## Now — 2.4.0 · en preparación'])('bajo «%s» se unen en el orden de la destino y avisa de que reordenó', (title) => {
+    expect(mergeKeyedHunk({ base, ours, theirs }, under(title))).toEqual({ lines: [now('0902', '✅'), now('0901'), now('0903', '✅')], duplicates: [], reordered: true });
+  });
+
+  it.each(['## Next', '## Later'])('bajo «%s» es conflicto', (title) => {
+    expect(mergeKeyedHunk({ base, ours, theirs }, under(title))).toBeNull();
+  });
+
+  it('con el título dentro del trozo y sin título de ROADMAP.md, mover filas es conflicto', () => {
+    const titled = (rows: string[]) => ['## Now', ...rows];
+
+    expect(mergeKeyedHunk({ base: titled(base), ours: titled(ours), theirs: titled(theirs) })).toBeNull();
+  });
+
+  it('con el título dentro del trozo también avisa de que reordenó', () => {
+    const titled = (rows: string[]) => ['## Now', ...rows];
+
+    expect(mergeKeyedHunk({ base: titled(base), ours: titled(ours), theirs: titled(theirs) }, under(''))?.reordered).toBe(true);
+  });
+
+  it('mover una fila sin cambiar su estado es conflicto', () => {
+    expect(mergeKeyedHunk({ base, ours: base, theirs: [now('0902'), now('0901'), now('0903')] }, under('## Now'))).toBeNull();
+  });
+
+  it('la misma celda cambiada en los dos lados sigue siendo conflicto', () => {
+    expect(mergeKeyedHunk({ base, ours: [now('0901'), now('0902'), now('0903', '🧪')], theirs }, under('## Now'))).toBeNull();
+  });
+
+  const tail = [now('0901'), now('0902'), '', '## Next', '', now('0910', '⏳'), now('0911', '⏳'), now('0912', '⏳')];
+  const closed = [now('0902', '✅'), now('0901'), '', '## Next', ''];
+
+  it('una fila que pasa de Next a Now en un trozo que cruza las dos se une', () => {
+    const moved = [now('0901'), now('0902'), now('0911'), '', '## Next', '', now('0910', '⏳'), now('0912', '⏳')];
+
+    expect(mergeKeyedHunk({ base: tail, ours: tail, theirs: moved }, under('## Now'))?.lines).toEqual(moved);
+  });
+
+  it('en un trozo que empieza en Now, un reordenado en Next sigue siendo conflicto', () => {
+    const reordered = [...closed, now('0912', '⏳'), now('0910', '⏳'), now('0911', '⏳')];
+
+    expect(mergeKeyedHunk({ base: tail, ours: tail, theirs: reordered }, under('## Now'))).toBeNull();
+  });
+
+  it('el mismo trozo sin reordenar Next se une', () => {
+    const kept = [...closed, now('0910', '⏳'), now('0911', '⏳'), now('0912', '⏳')];
+
+    expect(mergeKeyedHunk({ base: tail, ours: tail, theirs: kept }, under('## Now'))?.reordered).toBe(true);
+  });
+});
+
 describe('dedupeRows con más de dos filas del mismo id', () => {
   it('con a, b, b deja a y b y avisa una vez', () => {
     expect(dedupeRows([row('0202', 'a'), row('0202', 'b'), row('0202', 'b')])).toEqual({ lines: [row('0202', 'a'), row('0202', 'b')], duplicates: ['0202'] });

@@ -20,36 +20,11 @@ No block travels other than «De código». The «De proceso» one (model policy
 
 ## Final reviewer («Revisor final»)
 
-Each axis is dispatched with the type and model of the «Final review» table of `sdd-verify` —Spec and Architecture with `subagent_type: sdd-kit:effort-high` + `model: opus`, Code with `subagent_type: sdd-kit:effort-high` + `model: sonnet`—, also in Native, where the thread dispatches them. Like every dispatch, it carries its silence watch, also in the re-review: [Silence watch](../../sdd-propose/references/control-profiles.md#silence-watch).
+Each axis is dispatched with the type and model that `sdd review brief` prints for it, those of the «Final review» table of `sdd-verify`, also in Native, where the thread dispatches them. Like every dispatch, it carries its silence watch, also in the re-review: [Silence watch](../../sdd-propose/references/control-profiles.md#silence-watch).
 
-The thread keeps working and committing while the axes review. That is why they don't work in the thread's tree, but in a worktree detached at the sha they review, `review-<id>-<sha corto>`, next to the repo's other worktrees:
+The thread keeps working and committing while the axes review. That is why `sdd review brief` puts them in a worktree detached at the sha they review, `review-<id>-<sha corto>`, next to the repo's other worktrees, and builds the package there; the brief names it as their only directory and forbids later branches or commits. When every axis has returned, the thread runs the `al volver:` line the command printed (Windows: a busy folder can stay after git unregisters it; remove the folder). The re-review of a range `<a>..<b>` is anchored the same way, at `<b>`.
 
-```bash
-SHA=$(git rev-parse --short HEAD)
-REVIEW_DIR="$(dirname "$(git rev-parse --show-toplevel)")/review-<id>-$SHA"
-git worktree add --detach "$REVIEW_DIR" "$SHA"
-```
-
-The package recipe runs inside `$REVIEW_DIR`, and the brief names it as its only directory: «You review `<sha>` as if it were the last commit: work only in `<REVIEW_DIR>` (gone: read `git show <sha>:<path>`), and don't look at later branches or commits (`git log` without `--all` or branch names)». When every axis has returned, the thread removes it with `git worktree remove "$REVIEW_DIR" || { git worktree list | grep -qF "$REVIEW_DIR " || rm -rf "$REVIEW_DIR"; }` (Windows: a busy folder stays unregistered). The re-review of a range `<a>..<b>` is anchored the same way, at `<b>`.
-
-The thread prepares the package with this recipe, not with `sdd review package`, in both methods. `sdd review package` cuts the range from the start's base and admits no exclusions: the reviewer always reads the campaigns' evidence and, if the branch merged the integration branch, other features' work too (9 MB against 179 KB in feature 0070). In Git Bash, with `<integración>` the constitution's integration branch (`develop` if it fixes no other):
-
-```bash
-cd "$(git rev-parse --show-toplevel)"
-MERGE_BASE=$(git merge-base HEAD <integración> $(git rev-parse -q --verify origin/<integración>))
-EXCLUDE=(':(exclude,glob).docs/sdd/changes/**/red/**' ':(exclude,glob).docs/sdd/changes/**/green/**' ':(exclude,glob).docs/sdd/changes/<carpeta de la feature>/**')
-WORKSPACE="$(sdd workspace -C "<worktree de la feature>" "<plan>")"
-OUT="$WORKSPACE/review-final-$(git rev-parse --short HEAD).diff"
-{
-  echo "# Review package: ${MERGE_BASE}..HEAD"; echo
-  echo "## Commits"; git log --oneline "${MERGE_BASE}..HEAD"; echo
-  echo "## Files changed"; git diff --stat "$MERGE_BASE" HEAD -- . "${EXCLUDE[@]}"; echo
-  echo "## Ficheros borrados"; git diff --name-only --diff-filter=D "$MERGE_BASE" HEAD -- . "${EXCLUDE[@]}"; echo
-  echo "## Diff"; git diff -U10 --diff-filter=d "$MERGE_BASE" HEAD -- . "${EXCLUDE[@]}"
-} > "$OUT" && echo "$OUT"
-```
-
-The merge-base is computed at review time, also if the branch merged the base midway: the start's base drags in what the merge brought. With a remote, `git fetch` first: if the branch merged `origin/<integración>` and the local one is behind, the local base brings back other features' work; without a remote, `rev-parse` prints nothing and the local one stays. If the two have diverged, git picks a single base: sync them first. Don't use `git diff <integración> HEAD`: if the integration branch moved after the merge, it brings its new commits in reverse. In lite mode, `<plan>` is `spec.md`. `<carpeta de la feature>` names the spec's folder in `.docs/sdd/changes/`: the spec and the plan reach the Spec axis by their path, in its brief. Deleted files go by name only. With them, the reviewer's first `Read` failed on size (its field ticket, §3). If the project's `operations.md` declares other evidence folders, add them to `EXCLUDE` in the same form.
+The package goes from the merge-base with the integration branch (`merge.into`, or `--base <ref>`), computed at review time: a merge of the base midway doesn't bring other features' work. With a remote, `git fetch` first. Deleted files go by name only: with them, the reviewer's first `Read` failed on size (its field ticket, §3). It leaves out `red/`, `green/` and `out/` under `.docs/sdd/changes/`, what `.gitattributes` marks `linguist-generated`, and the feature's folder, whose spec and plan reach the Spec axis by their path; in a spike, only the `.md` at its root, so its scripts are reviewed. A project whose `operations.md` declares other evidence folders marks them `linguist-generated`.
 
 After the header and before the axis brief:
 

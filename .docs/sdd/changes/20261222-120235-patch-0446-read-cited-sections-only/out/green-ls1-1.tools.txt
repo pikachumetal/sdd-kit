@@ -1,0 +1,142 @@
+
+>>> Skill: sdd-kit:sdd-propose
+<<< Launching skill: sdd-kit:sdd-propose
+
+>>> Bash: cd "<run>/repo" && ls -a . .docs/sdd .docs/sdd/steering .docs/sdd/specs .docs/sdd/specs/20260916-090000-task-0009-room-load .docs/sdd/changes 2>&1; cat .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json .docs/sdd/PRODUCT.md .docs/sdd/ROADMAP.md .docs/sdd/steering/*.md; node "D:/code/.worktrees/sdd-kit/patch-0446-read-cited-sections-only/.temp/0446/kit-green/cli/bin/sdd.js" capability index --path .docs/sdd
+<<< ls: cannot access '.docs/sdd/changes': No such file or directory
+.:
+./
+../
+.docs/
+.git/
+CHANGELOG.md
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+scripts/
+src/
+test/
+
+.docs/sdd:
+./
+../
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/specs:
+./
+../
+20260915-090000-task-0005-weekly/
+20260916-090000-task-0009-room-load/
+20260917-090000-task-0006-free/
+20260918-090000-patch-0007-cancel/
+
+.docs/sdd/specs/20260916-090000-task-0009-room-load:
+./
+../
+research.md
+
+.docs/sdd/steering:
+./
+../
+architecture.md
+constitution.md
+debt.md
+estimation.md
+operations.md
+{"version": "3.3.0", "channel": "plugin", "ids": {"mo
+
+>>> Grep: ^#{1,6} 
+<<< 1:# Research — cuánto se llenan las salas
+3:## 1. Pregunta a resolver
+22:## 2. Objetivos
+41:## 3. Medidas
+43:### 3.1 Cuánto se reserva
+62:### 3.2 Qué días
+81:### 3.3 Cuándo una sala se queda sin hueco
+85:### 3.4 Límites de la medida
+104:## 4. Alternativas
+123:## 5. Lo que sale
+127:## 6. Anexo
+
+>>> Bash: cd "<run>/repo" && cat PRODUCT.md ROADMAP.md package.json src/app.js; ls test scripts node_modules 2>&1; git branch -a; git remote -v
+<<< # Producto — salas
+
+Reservas de salas de reuniones desde la terminal, para los equipos de una oficina.
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+
+## Terminology
+
+- **Reserva**: una sala en un día y una franja, a nombre de quien la pide. _Evitar_: booking.
+- **Sala**: una sala de reuniones con nombre (Norte, Sur). _Evitar_: room.
+- **Cancelación**: la reserva que anula el propio cliente ant
+
+>>> Read: <run>\repo\.docs\sdd\specs\20260916-090000-task-0009-room-load\research.md · offset=81 · limit=4
+<<< 81	### 3.3 Cuándo una sala se queda sin hueco
+82	
+83	Con 4 reservas en un día ya no queda hueco de una hora entre ellas: es el punto en que el responsable de sala recibe quejas.
+84	
+
+>>> Read: <run>\repo\.docs\sdd\specs\20260916-090000-task-0009-room-load\research.md · offset=123 · limit=4
+<<< 123	## 5. Lo que sale
+124	
+125	R1: avisar al reservar cuando la sala pasa a tener 4 reservas activas ese día, con «sala Norte muy ocupada el lun».
+126	
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0446-read-cited-sections-only\.temp\0446\kit-green\skills\sdd-propose\references\nombrado.md
+<<< 1	## Naming of spec folders
+2	
+3	`<yyyyMMdd-HHmmss>-(feature|patch|proposal)-<id>-<slug>`, all in UTC:
+4	
+5	- Timestamp: `Get-Date -AsUTC -Format 'yyyyMMdd-HHmmss'` (PowerShell).
+6	- `feature`, `patch` or `proposal` by the lane. A `-task-` folder from before 2.0.0 is legacy: the scripts read it and the closing writes in it without renaming it, but no new folder is prefixed `task-`. A folder containing `patch.md` is ALWAYS prefixed `patch-`; one containing `proposal.md`, `proposal-` (`sdd-roadmap` creates it).
+7	- `<id>`: depends on the mode declared in `.docs/sdd/sdd-kit.json` (`ids.mode`; no 
+
+>>> Bash: cd "<run>/repo" && node "D:/code/.worktrees/sdd-kit/patch-0446-read-cited-sections-only/.temp/0446/kit-green/cli/bin/sdd.js" id next --project-root . --reserve
+<<< 0012
+
+>>> Bash: cd "<run>/repo" && git switch -c feature/0012-aviso-sala-ocupada && node "D:/code/.worktrees/sdd-kit/patch-0446-read-cited-sections-only/.temp/0446/kit-green/cli/bin/sdd.js" id claim --project-root .; git status --short; git log --oneline -3
+<<< Switched to a new branch 'feature/0012-aviso-sala-ocupada'
+sin remoto: la 0012 vale (contador local)
+637e005 feat: base del molde
+
+>>> Skill: sdd-kit:sdd-spec-writing
+<<< Launching skill: sdd-kit:sdd-spec-writing
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< Launching skill: sdd-kit:sdd-grilling
+
+=== RESULTADO (15 turnos, 0.24503419999999998 $)
+Ahora: te cuento lo que he entendido y te pregunto lo único que necesito de ti antes de diseñar. Queda: tu respuesta y la spec hasta su aprobación, ~5 minutos.
+
+**Lo que he entendido (corrígeme):** quien reserve debe enterarse de que la sala se está llenando ese día, porque con 4 reservas ya no queda hueco de una hora entre ellas y el responsable de sala recibe quejas. Al llegar a la 4.ª reserva activa sale «sala Norte muy ocupada el lun».
+
+Hay dos cosas del código actual que cambian el alcance:
+- **No se puede hacer una reserva de una sola vez:** `reservar Norte lun 12:00-13:00` responde `salas` y no guarda nada.
+- **Las reservas solo viven en memoria:** cada comando arranca con una única reserva (Norte, lunes). Aunque exista `reservar`, lanzando comandos sueltos desde la terminal nunca llegarás a 4.
+
+**Contestado**
+- Umbral y texto: research §3.3 y §5.
+- Solo cuentan las reservas activas, no las canceladas ni anuladas: §5.
+- El aviso sale al pasar a 4, no en la 5.ª ni siguientes: §5 («pasa a tener 4»).
+
+**Menor**
+- El aviso acompaña a la confirmación y no bloquea la reserva: tu encargo pide avisar, no impedir.
+- `--cada-semana` queda como está: en `src/app.js` no guarda reservas, así que no hay nada que contar.
+
+**Tuyo:** sobre qué reserva se apoya el aviso.
+
+❓ **Dónde se dispara el aviso**
+
+1️⃣ **Añadir la reserva puntual en memoria, con el aviso.** `reservar Norte lun 16:00-17:00` confirma la reserva y, si es la 4.ª, añade «sala Norte muy ocupada el lun». El cambio se queda en `src/app.js`, pero el aviso solo se puede comprobar con tests, que hacen varias reservas seguidas en el mismo proceso.
+
+2️⃣ **Lo mismo, guardando además las reservas en un fichero.** El aviso funciona de verdad desde la terminal. A cambio, hay que decidir cómo se guardan los datos y el cambio crece bastante más allá del aviso.
+
+➡️ **Recomiendo 1️⃣**, porque cumple «reservar avisa al pasar del umbral» sin salir de tu alcance, y guardar las reservas merece ser una tarea aparte. El coste es que en el uso real desde la terminal todavía no verás el aviso.
+
+¿Vamos con 1️⃣ o con 2️⃣?

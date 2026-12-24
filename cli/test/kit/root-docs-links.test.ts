@@ -6,7 +6,8 @@ import { brokenRelativeLinks } from './relative-links.ts';
 
 // La migración a la 3.0.0 cambió de carpeta estos documentos: un enlace relativo que no se reescribió no resuelve.
 const steering = readdirSync(join(repoRoot, '.docs/sdd/steering')).map((name) => `.docs/sdd/steering/${name}`);
-const docs = ['PRODUCT.md', 'ROADMAP.md', 'CHANGELOG.md', ...steering];
+// Todos los .md de la raíz: es lo que un commit de documentación puede romper.
+const docs = [...readdirSync(repoRoot).filter((name) => name.endsWith('.md')), ...steering];
 
 describe('documentos de la raíz y de steering/', () => {
   it.each(docs)('%s no tiene enlaces relativos rotos', (doc) => {
