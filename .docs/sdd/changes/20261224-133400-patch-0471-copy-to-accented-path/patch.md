@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-24
 branch: patch/0471-copy-to-accented-path
-commit:
+commit: 440f50989
 ---
 
 # Patch 0471 — tres tests copian el kit a una ruta con tilde también con Node 22.18.0 en Windows
@@ -61,3 +61,6 @@ Validación en campo: 2026-12-24 · gate de cierre verde · los tres ficheros, r
 
 - Estimación: 0,4 h, más el gate de cierre (5 min 54 s, patch 0467)
 - Inicio: 2026-12-24T13:34Z
+- Esfuerzo real: 0,15 h, aproximado con las marcas de los commits: la sesión trabajó desde el checkout de `develop` y `sdd session tokens` no la mide
+- Causa de la desviación: la causa ya estaba reproducida al abrir el patch; sin medir por separado
+- Coste de sujetos: no aplica
