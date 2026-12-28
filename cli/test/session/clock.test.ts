@@ -50,6 +50,14 @@ function notification(time: string, { summary, toolUseId }: { summary?: string; 
 const commandNotice = (time: string): Entry => notification(time, { summary: 'Background command "suite" completed (exit code 0)' });
 const agentNotice = (time: string, toolUseId: string): Entry => notification(time, { summary: 'Agent "Task 1" finished', toolUseId });
 
+// Con el turno abierto, el harness no escribe el aviso como mensaje de usuario, sino como un adjunto encolado.
+const queued = (entry: Entry): Entry => ({
+  type: 'attachment',
+  timestamp: entry.timestamp,
+  gitBranch: branch,
+  attachment: { type: 'queued_command', prompt: (entry.message as Entry).content, commandMode: 'task-notification' },
+});
+
 const firstSession: Entry[] = [
   user('12:26', 'arranca la 0181', { gitBranch: 'develop' }),
   user('12:26', '<system-reminder>contexto</system-reminder>', { isMeta: true, gitBranch: 'develop' }),
@@ -217,6 +225,29 @@ describe('session tokens: la espera a un proceso en segundo plano sale aparte', 
       closing(agent('11:05', 'k8')),
     ];
     expect(await realLine(worktreeWith({ s28: resumed }))).toBe(`- Esfuerzo real: 1,25 h — reloj de la sesión 1,25 h desde 2026-10-14T09:50Z, ${none}`);
+  });
+
+  it('un subagente que avisa con el turno abierto está en marcha hasta ese aviso', async () => {
+    const midTurn = [
+      ...launch('09:50', 'x9'),
+      closing(agent('10:00', 'q1')),
+      commandNotice('10:20'),
+      agent('10:21', 'q2'),
+      queued(agentNotice('10:40', 'x9')),
+      closing(agent('10:45', 'q3')),
+      commandNotice('11:15'),
+      closing(agent('11:20', 'q4')),
+    ];
+    expect(await realLine(worktreeWith({ s36: midTurn }))).toBe(
+      `- Esfuerzo real: 1,00 h — reloj de la sesión 1,50 h desde 2026-10-14T09:50Z, ${none}, sin 0,50 h de espera a procesos (1 espera)`,
+    );
+  });
+
+  it('un aviso encolado no parte un hueco ni alarga el reloj', async () => {
+    const gap = [agent('10:00', 'q5'), queued(commandNotice('10:50')), agent('11:30', 'q6'), closing(agent('11:35', 'q7')), queued(agentNotice('11:59', 'x10'))];
+    expect(await realLine(worktreeWith({ s37: gap }))).toBe(
+      `- Esfuerzo real: 0,08 h — reloj de la sesión 1,58 h desde 2026-10-14T10:00Z, ${none}, sin 1,50 h sin actividad (1 hueco)`,
+    );
   });
 
   it('un subagente que nunca avisa no está en marcha', async () => {

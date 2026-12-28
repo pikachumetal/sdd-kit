@@ -21,7 +21,7 @@ export interface TimingPhase {
   agentSeconds: number | null;
   execSeconds: number | null;
   waitSeconds: number | null;
-  // Los timing.json de antes de la feature 0474 no la llevan.
+  // Opcional: los timing.json ya escritos no la llevan.
   processSeconds?: number | null;
   idleSeconds: number | null;
   gateSeconds: number | null;

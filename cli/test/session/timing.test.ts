@@ -74,7 +74,7 @@ describe('session tokens --artifact', () => {
 
   it('las fases suman el reloj dentro del margen', async () => {
     const { timing } = await timingOf(worktreeWith(flow));
-    const total = ['agentSeconds', 'execSeconds', 'waitSeconds', 'idleSeconds'].reduce((all, key) => all + sum(timing, key), 0);
+    const total = ['agentSeconds', 'execSeconds', 'waitSeconds', 'processSeconds', 'idleSeconds'].reduce((all, key) => all + sum(timing, key), 0);
     expect(Math.abs(total - timing.clockSeconds)).toBeLessThanOrEqual(Math.max(60, timing.clockSeconds * 0.01));
     expect(timing.withinMargin).toBe(true);
   });
@@ -105,7 +105,7 @@ describe('session tokens --artifact', () => {
     expect(phaseOf(timing, 'cierre').processSeconds).toBeNull();
     expect(timing.totals.processSeconds).toBe(600);
     const total = ['agentSeconds', 'execSeconds', 'waitSeconds', 'processSeconds', 'idleSeconds'].reduce((all, key) => all + sum(timing, key), 0);
-    expect(total - sum(timing, 'idleSeconds')).toBe(timing.clockSeconds - 3960);
+    expect(total).toBe(timing.clockSeconds);
     expect(timing.withinMargin).toBe(true);
     const hours = (timing.totals.agentSeconds + timing.totals.execSeconds) / 3600;
     expect(line(output, 'Esfuerzo real')).toContain(`- Esfuerzo real: ${hours.toFixed(2).replace('.', ',')} h`);

@@ -53,6 +53,7 @@ const TASK_NOTIFICATION = '<task-notification>';
 const SUBAGENT_SUMMARY = '<summary>Agent "';
 const NOTICE_TOOL_USE = /<tool-use-id>([^<]+)<\/tool-use-id>/;
 const HARNESS_PREFIXES = [TASK_NOTIFICATION, '<system-reminder>', '<local-command-stdout>', '<local-command-stderr>', '<local-command-caveat>'];
+const QUEUED_NOTICE = 'queued-notice';
 const TURN_CLOSERS = ['end_turn', 'stop_sequence'];
 const MILLIS_PER_MINUTE = 60_000;
 const MILLIS_PER_HOUR = 60 * MILLIS_PER_MINUTE;
@@ -62,11 +63,19 @@ const roundToHundredths = (value: number): number => Math.round(value * 100) / 1
 const earlier = (first: number, second: number): number => Math.min(first, second);
 const later = (first: number, second: number): number => Math.max(first, second);
 
+// El aviso que llega con el turno abierto no es una entrada de usuario, sino un adjunto encolado: solo dice qué subagente acabó.
+function queuedNotice(entry: Json): Json | null {
+  const prompt = entry.attachment?.prompt;
+  if (!sameText(entry.attachment?.type, 'queued_command') || typeof prompt !== 'string' || !prompt.trim().startsWith(TASK_NOTIFICATION)) return null;
+  return { type: QUEUED_NOTICE, timestamp: entry.timestamp, message: { content: prompt } } as Json;
+}
+
 function parseEntry(text: string): Json | null {
   try {
     const parsed: unknown = JSON.parse(text);
-    if (!isRecord(parsed) || !(sameText(parsed.type, 'user') || sameText(parsed.type, 'assistant'))) return null;
-    return Number.isFinite(Date.parse(String(parsed.timestamp))) ? (parsed as Json) : null;
+    if (!isRecord(parsed) || !Number.isFinite(Date.parse(String(parsed.timestamp)))) return null;
+    if (sameText(parsed.type, 'user') || sameText(parsed.type, 'assistant')) return parsed as Json;
+    return queuedNotice(parsed as Json);
   } catch {
     return null;
   }
@@ -152,8 +161,12 @@ function readUserEntry(state: ClockState, entry: Json, time: number): void {
     if (!sameText(block.type, 'tool_result')) continue;
     closeTool(state, String(block.tool_use_id), time);
   }
-  if (isSubagentNotice(entry)) state.runningAgents.delete(noticeToolUse(entry) ?? '');
+  settleAgent(state, entry);
   if (state.turnClosedAt !== null) closeWait(state, entry, { from: state.turnClosedAt, to: time });
+}
+
+function settleAgent(state: ClockState, entry: Json): void {
+  if (isSubagentNotice(entry)) state.runningAgents.delete(noticeToolUse(entry) ?? '');
 }
 
 function closeWait(state: ClockState, entry: Json, span: Span): void {
@@ -190,18 +203,25 @@ function initialState(entries: Json[]): ClockState {
   };
 }
 
+const isQueuedNotice = (entry: Json): boolean => entry.type === QUEUED_NOTICE;
+
+const timeOf = (entry: Json): number => Date.parse(String(entry.timestamp));
+
+function readEntry(state: ClockState, entry: Json, time: number): void {
+  if (isQueuedNotice(entry)) return settleAgent(state, entry);
+  addOpenTurnGap(state, entry, time);
+  if (sameText(entry.type, 'assistant')) readAgentEntry(state, entry, time);
+  else readUserEntry(state, entry, time);
+  state.previous = time;
+}
+
 function timeline(file: string, range: Range): Timeline | null {
   const all = readText(file).split(/\r\n|\n|\r/).map(parseEntry).filter((entry): entry is Json => entry !== null);
-  const entries = all.filter((entry) => inRange(Date.parse(String(entry.timestamp)), range.from, range.to));
-  if (entries.length === 0) return null;
+  const entries = all.filter((entry) => inRange(timeOf(entry), range.from, range.to));
+  const times = entries.filter((entry) => !isQueuedNotice(entry)).map(timeOf);
+  if (times.length === 0) return null;
   const state = initialState(entries);
-  const times = entries.map((entry) => Date.parse(String(entry.timestamp)));
-  entries.forEach((entry, index) => {
-    addOpenTurnGap(state, entry, times[index]!);
-    if (sameText(entry.type, 'assistant')) readAgentEntry(state, entry, times[index]!);
-    else readUserEntry(state, entry, times[index]!);
-    state.previous = times[index]!;
-  });
+  entries.forEach((entry) => readEntry(state, entry, timeOf(entry)));
   const { waitSpans, processSpans, idleSpans, runSpans, calls } = state;
   return { from: range.anchored === true ? range.from! : times.reduce(earlier), to: times.reduce(later), waitSpans, processSpans, idleSpans, runSpans, calls: [...calls.values()] };
 }
