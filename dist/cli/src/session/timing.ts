@@ -62,8 +62,8 @@ function gateSecondsIn(phase: PhaseTimes, calls: ToolCall[] | null): number | nu
 }
 
 function phaseJson(phase: PhaseTimes, gate: number | null, estimateHours: number | null): TimingPhase {
-  const { name, ceremony, measured, reason, agentSeconds, execSeconds, waitSeconds, idleSeconds, tasks } = phase;
-  return { name, ceremony, measured, ...(reason === undefined ? {} : { reason }), agentSeconds, execSeconds, waitSeconds, idleSeconds, gateSeconds: gate, estimateHours, ...(tasks === undefined ? {} : { tasks }) };
+  const { name, ceremony, measured, reason, agentSeconds, execSeconds, waitSeconds, processSeconds, idleSeconds, tasks } = phase;
+  return { name, ceremony, measured, ...(reason === undefined ? {} : { reason }), agentSeconds, execSeconds, waitSeconds, processSeconds, idleSeconds, gateSeconds: gate, estimateHours, ...(tasks === undefined ? {} : { tasks }) };
 }
 
 const sumOf = (phases: TimingPhase[], read: (phase: TimingPhase) => number | null): number => phases.reduce((total, phase) => total + (read(phase) ?? 0), 0);
@@ -79,7 +79,8 @@ export interface TimingInput {
   cost: TimingCost;
 }
 
-const phasesSeconds = ({ agentSeconds, execSeconds, waitSeconds, idleSeconds }: MeasuredTiming['totals']): number => agentSeconds + execSeconds + waitSeconds + idleSeconds;
+const phasesSeconds = ({ agentSeconds, execSeconds, waitSeconds, processSeconds = 0, idleSeconds }: MeasuredTiming['totals']): number =>
+  agentSeconds + execSeconds + waitSeconds + processSeconds + idleSeconds;
 
 export function buildTiming({ timelines, commits, branch, clockSeconds, folder, docsPath, warn, cost }: TimingInput): MeasuredTiming {
   const gateCommand = readGateCommand(docsPath);
@@ -91,6 +92,7 @@ export function buildTiming({ timelines, commits, branch, clockSeconds, folder, 
     agentSeconds: sumOf(phases, (phase) => phase.agentSeconds),
     execSeconds: sumOf(phases, (phase) => phase.execSeconds),
     waitSeconds: sumOf(phases, (phase) => phase.waitSeconds),
+    processSeconds: sumOf(phases, (phase) => phase.processSeconds ?? null),
     idleSeconds: sumOf(phases, (phase) => phase.idleSeconds),
     gateSeconds: gateCommand === null ? null : sumOf(phases, (phase) => phase.gateSeconds),
   };

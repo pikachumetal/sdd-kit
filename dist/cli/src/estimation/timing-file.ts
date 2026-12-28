@@ -21,6 +21,8 @@ export interface TimingPhase {
   agentSeconds: number | null;
   execSeconds: number | null;
   waitSeconds: number | null;
+  // Los timing.json de antes de la feature 0474 no la llevan.
+  processSeconds?: number | null;
   idleSeconds: number | null;
   gateSeconds: number | null;
   estimateHours: number | null;
@@ -49,7 +51,7 @@ export interface MeasuredTiming {
   measured: true;
   clockSeconds: number;
   withinMargin: boolean;
-  totals: { agentSeconds: number; execSeconds: number; waitSeconds: number; idleSeconds: number; gateSeconds: number | null };
+  totals: { agentSeconds: number; execSeconds: number; waitSeconds: number; processSeconds?: number; idleSeconds: number; gateSeconds: number | null };
   gateCommand: string | null;
   phases: TimingPhase[];
   cost?: TimingCost;

@@ -69,7 +69,7 @@ describe('session tokens --artifact', () => {
     expect(timing.measured).toBe(true);
     expect(timing.phases.map((phase: Record<string, unknown>) => [phase.name, phase.ceremony])).toEqual([['apertura', true], ['implementacion', false], ['revision', true], ['cierre', true]]);
     expect(phaseOf(timing, 'implementacion').tasks[0]).toMatchObject({ task: 1, source: 'events' });
-    for (const phase of timing.phases) expect(Object.keys(phase)).toEqual(expect.arrayContaining(['agentSeconds', 'execSeconds', 'waitSeconds', 'idleSeconds']));
+    for (const phase of timing.phases) expect(Object.keys(phase)).toEqual(expect.arrayContaining(['agentSeconds', 'execSeconds', 'waitSeconds', 'processSeconds', 'idleSeconds']));
   });
 
   it('las fases suman el reloj dentro del margen', async () => {
@@ -86,6 +86,29 @@ describe('session tokens --artifact', () => {
     expect(output).toBe(plain.output);
     const hours = (sum(timing, 'agentSeconds') + sum(timing, 'execSeconds')) / 3600;
     expect(hours.toFixed(2).replace('.', ',')).toBe(/Esfuerzo real: ([\d,]+) h/.exec(line(output, 'Esfuerzo real')!)![1]);
+  });
+
+  it('la espera a un proceso va en processSeconds, y las fases siguen sumando el reloj', async () => {
+    const waiting: Entry[] = [
+      skillCall('13:48:00', 's1', 'sdd-kit:sdd-propose'),
+      result('13:48:00', 's1'),
+      skillCall('14:54:00', 's2', 'sdd-kit:sdd-implement'),
+      result('14:54:00', 's2'),
+      agent('15:00:00', [{ type: 'text', text: 'espero a la suite' }], 'end_turn'),
+      { type: 'user', timestamp: at('15:10:00'), gitBranch: branch, message: { role: 'user', content: '<task-notification><summary>Background command "suite" completed (exit code 0)</summary></task-notification>' } },
+      skillCall('15:35:00', 's3', 'sdd-kit:sdd-verify'),
+      result('15:35:00', 's3'),
+      agent('15:59:00', [{ type: 'text', text: 'hecho' }], 'end_turn'),
+    ];
+    const { timing, output } = await timingOf(worktreeWith(waiting));
+    expect(phaseOf(timing, 'implementacion')).toMatchObject({ processSeconds: 600, execSeconds: 0, waitSeconds: 0, agentSeconds: 1860 });
+    expect(phaseOf(timing, 'cierre').processSeconds).toBeNull();
+    expect(timing.totals.processSeconds).toBe(600);
+    const total = ['agentSeconds', 'execSeconds', 'waitSeconds', 'processSeconds', 'idleSeconds'].reduce((all, key) => all + sum(timing, key), 0);
+    expect(total - sum(timing, 'idleSeconds')).toBe(timing.clockSeconds - 3960);
+    expect(timing.withinMargin).toBe(true);
+    const hours = (timing.totals.agentSeconds + timing.totals.execSeconds) / 3600;
+    expect(line(output, 'Esfuerzo real')).toContain(`- Esfuerzo real: ${hours.toFixed(2).replace('.', ',')} h`);
   });
 
   it('sin --artifact no escribe nada, y regenerarlo deja el fichero idéntico', async () => {
@@ -293,6 +316,13 @@ describe('la línea de esperas y huecos', () => {
     expect(output.split('\n').at(-1)).toMatch(/^- Esperas y huecos: 14:59Z 45 min; /);
   });
 
+  it('nombra la espera a un proceso en su orden de hora y con su marca', async () => {
+    const notice: Entry = { type: 'user', timestamp: '2026-11-03T08:00:00.000Z', gitBranch: branch, message: { role: 'user', content: '<task-notification><summary>Background command "suite" completed (exit code 0)</summary></task-notification>' } };
+    const entries = [closed('14:59:00'), typed('15:44:00'), closed('15:45:00'), typed('15:57:00'), closed('17:00:00'), notice];
+    const { output } = await measure(worktreeWith(entries), ['--branch', branch]);
+    expect(line(output, 'Esperas y huecos')).toBe('- Esperas y huecos: 14:59Z 45 min; 15:45Z 12 min; 15:57Z 63 min; 17:00Z 900 min (proceso)');
+  });
+
   it('no sale sin esperas ni huecos, ni en --json', async () => {
     const noStops = [typed('10:00:00'), agent('10:05:00', [{ type: 'text', text: 'sigo' }])];
     expect(line((await measure(worktreeWith(noStops), ['--branch', branch])).output, 'Esperas y huecos')).toBeUndefined();
@@ -316,7 +346,10 @@ describe('fixture de transcript real', () => {
     const timing = JSON.parse(readFileSync(join(folder, 'timing.json'), 'utf8'));
     expect(timing.phases.map((phase: { measured: boolean }) => phase.measured)).toEqual([true, true, true, true]);
     expect(timing.withinMargin).toBe(true);
-    expect(((timing.totals.agentSeconds + timing.totals.execSeconds) / 3600).toFixed(2)).toBe('1.40');
+    // Sus 14 avisos perdieron el resumen al anonimizarlo: sin él, son esperas a procesos.
+    const { agentSeconds, execSeconds, processSeconds } = timing.totals;
+    expect(((agentSeconds + execSeconds) / 3600).toFixed(2)).toBe('0.65');
+    expect(((agentSeconds + execSeconds + processSeconds) / 3600).toFixed(2)).toBe('1.40');
     expect(phaseOf(timing, 'implementacion').tasks.map((task: { task: number }) => task.task)).toEqual([1, 2]);
   });
 });
