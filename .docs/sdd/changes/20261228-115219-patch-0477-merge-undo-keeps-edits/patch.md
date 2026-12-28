@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-28
 branch: patch/0477-merge-undo-keeps-edits
-commit: 
+commit: 32d6f19bd
 ---
 
 # Patch 0477 — `sdd merge` no borra lo que alguien edita en el checkout de la rama destino mientras dura el merge
@@ -52,6 +52,11 @@ Los otros `git merge --abort` (`attempt.ts` y `registries.ts`) pierden algo más
 
 ## 4. Verificación
 
+Gate: `moon run cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió, en verde · cli:test: corrió 3314/3329 (15 saltados) · 57 s, sobre `32d6f19bd`
+
+- Fila propuesta: ninguna: el cierre borra el test
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → 14 de 14 en 2 min 10 s · borrados: los 11 de `merge/undo.slow.test.ts` (14 casos con sus variantes); están en `32d6f19bd`
+
 | # | Caso (`undo.slow.test.ts`) | Antes | Después |
 | --- | --- | --- | --- |
 | 1 | editado durante el fetch un fichero que la rama cambia | ❌ edición perdida | ✅ sale con 1 y la edición sigue |
@@ -78,10 +83,15 @@ Reviewer (sonnet), 4 Important y 5 Minor. Confirma la causa raíz:
 - Minor: nombre `live` → `liveTempWorktrees`.
 - Minor: rutas sin test → casos 10 y 11.
 
+Validación en campo: 2026-12-28 · gate de cierre verde · `undo.slow.test.ts` 14 de 14, con repos y hooks de git de verdad · `test/merge` 140 de 140 · no probado: un `sdd merge` real con una persona editando a la vez, ni Linux o macOS con esos 14 casos
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,5 h, más el gate de cierre (1 min 16 s, patch 0476)
 - Inicio: 2026-12-28T11:48Z
+- Esfuerzo real: 0,48 h — reloj de la sesión 0,52 h desde 2026-12-28T11:48Z, sin 0 min de espera al dev-lead (0 esperas), sin 0,03 h de espera a procesos (1 espera)
+- Coste de la sesión: 4,49 $ (hilo 3,86 $ + subagentes 0,63 $), antes del cierre
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
