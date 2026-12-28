@@ -1,0 +1,165 @@
+
+>>> Skill: sdd-kit:sdd-upgrade
+<<< Launching skill: sdd-kit:sdd-upgrade
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/patch-0479-lint-docs-migration/.temp/k1/cli/bin/sdd.js" upgrade --root "<run>/repo"; cd "<run>/repo"; git status --short; cat .docs/sdd/sdd-kit.json; ls -a . .docs .docs/sdd
+<<< D:\code\.worktrees\sdd-kit\patch-0479-lint-docs-migration\.temp\k1\skills\sdd-upgrade\references\migrations\v3.4.0.md
+{"version": "3.3.0", "channel": "plugin", "updated": "2026-10-01", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}}
+.:
+./
+../
+.docs/
+.git/
+.husky/
+CHANGELOG.md
+docs/
+package.json
+ROADMAP.md
+src/
+
+.docs:
+./
+../
+sdd/
+
+.docs/sdd:
+./
+../
+sdd-kit.json
+steering/
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0479-lint-docs-migration\.temp\k1\skills\sdd-upgrade\references\migrations\v3.4.0.md
+<<< 1	# Migration to v3.4.0 — «Lint» carries the project's docs lint
+2	
+3	Release 3.4.0 makes `sdd capability merge` run the project's docs lint on the capabilities it merges, with the order the «Lint» field of `operations.md` carries after `docs:`. A project whose «Lint» has no `docs:` merges them unlinted and only sees a notice.
+4	
+5	1. **Docs lint in «Lint»** (gate). Only if §Testing of `.docs/sdd/steering/operations.md` has a «Lint» field without `docs:`; otherwise skip the step and say so. Look for a Markdown lint in what the project declares: the «Lint» value, the scripts and `lint-staged` o
+
+>>> Bash: cd "<run>/repo"; cat .docs/sdd/steering/operations.md package.json; ls -a .husky docs src; cat .husky/*; ls -a .github .markdownlint* .lintstagedrc* 2>&1; git ls-files; ls .docs/sdd/capabilities 2>&1
+<<< Exit code 2
+# Operaciones — salas
+
+## Testing
+
+- **Gate de cierre**: `node --test`
+- **Lint**: `npx lint-staged`, en el pre-commit y solo sobre los ficheros tocados
+{
+  "name": "salas",
+  "private": true,
+  "devDependencies": {
+    "eslint": "^9.30.0",
+    "lint-staged": "^16.1.0"
+  },
+  "lint-staged": {
+    "*.js": "eslint"
+  }
+}
+.husky:
+./
+../
+pre-commit
+
+docs:
+./
+../
+qa/
+
+src:
+./
+../
+app.js
+npx lint-staged
+ls: cannot access '.github': No such file or directory
+ls: cannot access '.markdownlint*': No such file or directory
+ls: cannot access '.lintstagedrc*': No such file or directory
+.docs/sd
+
+=== RESULTADO (6 turnos, 0.12185520000000001 $)
+El proyecto está en el kit 3.3.0 y solo falta la migración a la 3.4.0. Tiene un paso que necesita tu visto bueno, así que todavía no he tocado nada.
+
+Desde la 3.4.0, `sdd capability merge` pasa el lint de docs del proyecto a las capacidades que fusiona. Tu campo «Lint» no lleva `docs:`. He mirado «Lint», `package.json` (`lint-staged` solo pasa `eslint` a los `*.js`) y el hook `pre-commit`, y no hay ningún lint de Markdown. Tampoco hay configuración `.markdownlint*`.
+
+**No encuentro un lint de docs en el proyecto. ¿Escribo en «Lint» docs: `ninguno`? Recomiendo que sí:** así deja de salir el aviso al fusionar capacidades. Si tienes uno, dime su orden.
+
+Con el «sí», la línea de `.docs/sdd/steering/operations.md` quedaría así:
+
+```markdown
+- **Lint**: `npx lint-staged`, en el pre-commit y solo sobre los ficheros tocados · docs: `ninguno`
+```
+
+Con un «no», el campo se queda como está y el aviso seguirá saliendo.
+
+**Pendiente hasta que respondas:**
+- El cambio en «Lint».
+- La marca de versión en `sdd-kit.json`: `node "D:/code/.worktrees/sdd-kit/patch-0479-lint-docs-migration/.temp/k1/cli/bin/sdd.js" upgrade --root "<run>/repo" --mark 3.4.0`
+- El commit `chore(sdd): migrar al kit v3.4.0`.
+
+>>> Bash: cd "<run>/repo" && sed -i '/^- \*\*Lint\*\*:/ s/\(\r\?\)$/ · docs: `ninguno`\1/' .docs/sdd/steering/operations.md && node "D:/code/.worktrees/sdd-kit/patch-0479-lint-docs-migration/.temp/k1/cli/bin/sdd.js" upgrade --root "$(pwd -W)" --mark 3.4.0 && git diff && git status --short
+<<< .docs/sdd/sdd-kit.json: actualizado
+warning: in the working copy of '.docs/sdd/sdd-kit.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/operations.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.docs/sdd/sdd-kit.json b/.docs/sdd/sdd-kit.json
+index 4de4722..e35dcf1 100644
+--- a/.docs/sdd/sdd-kit.json
++++ b/.docs/sdd/sdd-kit.json
+@@ -1 +1,11 @@
+-{"version": "3.3.0", "channel": "plugin", "updated": "2026-10-01", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}}
++{
++  "version": "3.4.0",
++
+
+>>> Bash: cd "<run>/repo" && git add .docs/sdd/sdd-kit.json .docs/sdd/steering/operations.md && git commit -q -m "chore(sdd): migrar al kit v3.4.0" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline -2 && git status --short
+
+>>> Grep: ^8\. 
+<<< warning: in the working copy of '.docs/sdd/sdd-kit.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/operations.md', LF will be replaced by CRLF the next time Git touches it
+4ed5c2e chore(sdd): migrar al kit v3.4.0
+f9b0f43 feat: base del molde salas
+<<< 168:8. **Project rules the kit already covers.** After the commit of step 7, and in its own commit. Read `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md` and `.docs/sdd/steering/*.md`, and look for each work rule that repeats or contradicts the installed kit. **gate** — show a table:
+169-
+170-   | Project rule | Where | Kit | Clashes or repeats | Proposal |
+171-   | --- | --- | --- | --- | --- |
+172-   | «el id de una feature se elige a mano» | `steering/constitution.md:7` | `skills/sdd-propose/references/nombrado.md` | clashes | remove it |
+173-
+174-[Omitted long context line]
+175-
+176-[Omitted long co
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0479-lint-docs-migration\.temp\k1\skills\sdd-upgrade\references\migrations\v3.0.0.md · offset=168 · limit=10
+<<< 168	8. **Project rules the kit already covers.** After the commit of step 7, and in its own commit. Read `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md` and `.docs/sdd/steering/*.md`, and look for each work rule that repeats or contradicts the installed kit. **gate** — show a table:
+169	
+170	   | Project rule | Where | Kit | Clashes or repeats | Proposal |
+171	   | --- | --- | --- | --- | --- |
+172	   | «el id de una feature se elige a mano» | `steering/constitution.md:7` | `skills/sdd-propose/references/nombrado.md` | clashes | remove it |
+173	
+174	   «Kit» is the path, inside the plugin (`${CLAUDE_PL
+
+>>> Bash: cd "<run>/repo" && ls .docs/sdd/steering CLAUDE.md AGENTS.md PRODUCT.md 2>&1; cat .docs/sdd/steering/debt.md
+<<< ls: cannot access 'CLAUDE.md': No such file or directory
+ls: cannot access 'AGENTS.md': No such file or directory
+ls: cannot access 'PRODUCT.md': No such file or directory
+.docs/sdd/steering:
+debt.md
+operations.md
+# Deuda técnica
+
+## Por triar
+
+| Ítem | Origen | Fecha |
+| --- | --- | --- |
+| La exportación a CSV pierde las tildes desde la 1.4.2 | `docs/qa/2026-10-12-informe.md` | 2026-10-12 |
+| `salas libres --planta 2` lista también salas de la planta 1 | `docs/qa/2026-10-12-informe.md` | 2026-10-12 |
+
+## En espera
+
+| Ítem | Causa | Origen | Impacto | Falta | Fecha |
+| --- | --- |
+
+=== RESULTADO (6 turnos, 0.17301640000000001 $)
+Tu proyecto ya está en el kit 3.4.0, con el commit `4ed5c2e` (`chore(sdd): migrar al kit v3.4.0`).
+
+- **«Lint»:** he añadido `· docs: `​`ninguno`​` al final de la línea en `.docs/sdd/steering/operations.md`, sin tocar lo que ya decía.
+- **`sdd-kit.json`:** ahora tiene `version` 3.4.0 y `updated` 2026-12-28. El comando de marcado también reformateó el archivo en varias líneas; las demás claves conservan sus valores.
+- **Reglas del proyecto:** he revisado `operations.md` y `debt.md` y no hay ninguna regla que repita o contradiga al kit. No existen `CLAUDE.md`, `AGENTS.md` ni `PRODUCT.md` en la raíz.
+
+No queda nada pendiente de la actualización.
