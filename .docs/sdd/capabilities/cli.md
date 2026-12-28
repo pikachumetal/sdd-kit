@@ -422,6 +422,7 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 - AND con `review-0010-a1b2c3d` ya creado en `a1b2c3d` lo reutiliza y reescribe el paquete y los encargos de `a1b2c3d`
 - AND con `merge.into: main`, el merge-base sale de `main`; `--base <ref>` manda sobre `merge.into`
 - AND en modo lite, sin `plan.md`, con `<spec.md>`: el bloque «De código» es la primera sección de `constitution.md` cuyo encabezado contiene «Calidad de código» o «Code quality» (en este repo, «Art. X — Calidad de código»), hasta el siguiente encabezado de su nivel o superior; con `--constraints reglas.md` es el contenido de `reglas.md`, también si hay plan
+- AND si `git worktree add` falla con `unable to stat just-written file` y no deja carpeta, lo repite hasta tres intentos en total e imprime antes de cada repetición `aviso: git worktree add falló y se repite (intento <n> de 3): <error de git>`; al tercer fallo, en cuanto falla con otro error o si quedó la carpeta, sale con 1 y `git worktree add: <error de git>`
 
 ### `sdd review brief --re-review` prepara la re-revisión
 

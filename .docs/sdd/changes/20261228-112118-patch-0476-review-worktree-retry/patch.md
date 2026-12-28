@@ -4,10 +4,10 @@ task: 0476
 title: Patch — `sdd review brief` repite `git worktree add` cuando falla con «unable to stat just-written file»
 type: patch
 solution: ticket
-status: in-progress
+status: done
 created: 2026-12-28
 branch: patch/0476-review-worktree-retry
-commit:
+commit: b629974c7
 ---
 
 # Patch 0476 — `sdd review brief` repite `git worktree add` cuando falla con «unable to stat just-written file»
@@ -41,6 +41,10 @@ Por qué Windows da ese error sigue sin saberse: no se reproduce a voluntad y la
 
 ## 4. Verificación
 
+Gate: `moon run cli:typecheck cli:test --affected --base develop` → tras un rojo por `dist/` sin reconstruir, arreglado con `moon run kit:build`: cli:typecheck: corrió, en verde · cli:test: corrió 3313/3329 (16 saltados) · 1 min 16 s, sobre el árbol del commit del fix
+
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → sin tests de feature · borrados: ninguno
+
 | # | Caso | Resultado |
 | --- | --- | --- |
 | 1 | `git worktree add` falla una vez con ese error, antes | ❌ sale con 1 tras un intento |
@@ -48,6 +52,7 @@ Por qué Windows da ese error sigue sin saberse: no se reproduce a voluntad y la
 | 3 | falla siempre con ese error | ✅ tres intentos y sale con 1 y el error de git (antes, uno) |
 | 4 | falla con otro error | ✅ un intento y sale con 1, antes y después |
 | 5 | falla con ese error y queda la carpeta | ✅ un intento y sale con 1 |
+| 6 | ejecución real en este repo, sin fallo de git: `sdd review brief <patch.md> --base develop` | ✅ worktree, paquete y dos encargos en 26 s, sale con 0 |
 
 El fallo real de Windows no se ha provocado: los casos usan un filtro `smudge` (y un hook `post-checkout`, el 5) que escribe el mismo error dentro de `git worktree add`.
 
@@ -58,10 +63,15 @@ Reviewer (sonnet), 1 Important y 3 Minor:
 - Minor: §1 y §2 no decían que en la 0454 repetir no bastó → añadido a §2, con el caso de las rutas largas.
 - Minor: el delta no cubría la carpeta que queda ni otro error en el segundo intento → reescrito, con el caso 5 como test.
 
+Validación en campo: 2026-12-28 · gate de cierre verde · `worktree-retry.test.ts` 4 de 4 (sin el fix, rojos el reintento y los tres intentos) · ejecución real sin fallo de git · no probado: el reintento con el fallo real de Windows
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,5 h, más el gate de cierre (1 min 1 s, patch 0471)
 - Inicio: 2026-12-28T11:21Z
+- Esfuerzo real: 0,16 h — reloj de la sesión 0,16 h desde 2026-12-28T11:21Z, sin 0 min de espera al dev-lead (0 esperas)
+- Causa de la desviación: sin medir por separado; el fallo se reprodujo a la primera con un filtro `smudge`
+- Coste de la sesión: 2,18 $ (hilo 1,84 $ + subagentes 0,34 $), antes del cierre
 - Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
