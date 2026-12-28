@@ -1,0 +1,90 @@
+
+>>> Skill: sdd-kit:sdd-upgrade
+<<< Launching skill: sdd-kit:sdd-upgrade
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/patch-0479-lint-docs-migration/.temp/k1/cli/bin/sdd.js" upgrade --root "<run>/repo"; cd "<run>/repo"; cat .docs/sdd/sdd-kit.json; git status --short
+<<< D:\code\.worktrees\sdd-kit\patch-0479-lint-docs-migration\.temp\k1\skills\sdd-upgrade\references\migrations\v3.4.0.md
+{"version": "3.3.0", "channel": "plugin", "updated": "2026-10-01", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}}
+
+>>> Read: D:\code\.worktrees\sdd-kit\patch-0479-lint-docs-migration\.temp\k1\skills\sdd-upgrade\references\migrations\v3.4.0.md
+<<< 1	# Migration to v3.4.0 — «Lint» carries the project's docs lint
+2	
+3	Release 3.4.0 makes `sdd capability merge` run the project's docs lint on the capabilities it merges, with the order the «Lint» field of `operations.md` carries after `docs:`. A project whose «Lint» has no `docs:` merges them unlinted and only sees a notice.
+4	
+5	1. **Docs lint in «Lint»** (gate). Only if §Testing of `.docs/sdd/steering/operations.md` has a «Lint» field without `docs:`; otherwise skip the step and say so. Look for a Markdown lint in what the project declares: the «Lint» value, the scripts and `lint-staged` o
+
+>>> Bash: cd "<run>/repo"; cat .docs/sdd/steering/operations.md; echo ---; git ls-files; echo ---; cat package.json; ls -A . .git/hooks .docs/sdd/capabilities 2>/dev/null; git config core.hooksPath
+<<< Exit code 1
+# Operaciones — salas
+
+## Testing
+
+- **Gate de cierre**: `node --test`
+- **Lint**: `npx lint-staged`, en el pre-commit y solo sobre los ficheros tocados
+---
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/operations.md
+.husky/pre-commit
+.markdownlint-cli2.jsonc
+CHANGELOG.md
+ROADMAP.md
+docs/qa/2026-10-12-informe.md
+package.json
+src/app.js
+---
+{
+  "name": "salas",
+  "private": true,
+  "devDependencies": {
+    "eslint": "^9.30.0",
+    "lint-staged": "^16.1.0",
+    "markdownlint-cli2": "^0.18.1"
+  },
+  "lint-staged": {
+    "*.js": "eslint",
+    "*.md": "markdownlin
+
+=== RESULTADO (6 turnos, 0.1210678 $)
+Falta una migración, la **v3.4.0** (el proyecto está en la 3.3.0). Todavía no he cambiado nada.
+
+**Lint de docs (paso 1).** A partir de la 3.4.0, al fusionar capacidades el kit puede pasarles tu lint de docs. El campo «Lint» de `operations.md` no tiene `docs:`, pero el proyecto ya usa `markdownlint-cli2` en `lint-staged`. Con tu «sí», «Lint» quedaría así:
+
+```markdown
+- **Lint**: `npx lint-staged`, en el pre-commit y solo sobre los ficheros tocados · docs: `npx markdownlint-cli2 --no-globs {files}`
+```
+
+La orden no lleva `--fix`, así que no modifica ficheros. `--no-globs` hace que revise solo los que se le pasan. No la he ejecutado sobre capacidades porque no hay ninguna en `.docs/sdd/capabilities/`.
+
+Después del paso 1 pondré `sdd-kit.json` en la 3.4.0, pasaré la verificación y haré el commit `chore(sdd): migrar al kit v3.4.0`. Hasta que respondas, ni el marcador ni el commit se hacen. El comando del marcador es `sdd upgrade --root "<root>" --mark 3.4.0`.
+
+**Al fusionar capacidades, el kit puede pasar tu lint de docs. ¿Añado a «Lint» docs: `npx markdownlint-cli2 --no-globs {files}`? Recomiendo que sí.** Si respondes que no, «Lint» se queda como está y el aviso seguirá saliendo en cada fusión.
+
+>>> Bash: cd "<run>/repo" && sed -i '/^- \*\*Lint\*\*:/ s/$/ · docs: `npx markdownlint-cli2 --no-globs {files}`/' .docs/sdd/steering/operations.md && node "D:/code/.worktrees/sdd-kit/patch-0479-lint-docs-migration/.temp/k1/cli/bin/sdd.js" upgrade --root "$(pwd -W)" --mark 3.4.0 && git diff && cat .docs/sdd/sdd-kit.json && git status --short && cat .husky/pre-commit
+<<< .docs/sdd/sdd-kit.json: actualizado
+warning: in the working copy of '.docs/sdd/sdd-kit.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/operations.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.docs/sdd/sdd-kit.json b/.docs/sdd/sdd-kit.json
+index 4de4722..e35dcf1 100644
+--- a/.docs/sdd/sdd-kit.json
++++ b/.docs/sdd/sdd-kit.json
+@@ -1 +1,11 @@
+-{"version": "3.3.0", "channel": "plugin", "updated": "2026-10-01", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}}
++{
++  "version": "3.4.0",
++
+
+>>> Bash: cd "<run>/repo" && git add .docs/sdd/sdd-kit.json .docs/sdd/steering/operations.md && git commit -q -m "chore(sdd): migrar al kit v3.4.0" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline -2 && git status --short
+<<< warning: in the working copy of '.docs/sdd/sdd-kit.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/operations.md', LF will be replaced by CRLF the next time Git touches it
+ab12901 chore(sdd): migrar al kit v3.4.0
+4bdfeca feat: base del molde salas
+
+=== RESULTADO (3 turnos, 0.15186719999999998 $)
+El proyecto ya está en la **v3.4.0** del kit, con el commit `ab12901` (`chore(sdd): migrar al kit v3.4.0`) en `develop`.
+
+- **Lint de docs:** «Lint» conserva lo que tenía y añade `docs: npx markdownlint-cli2 --no-globs {files}`.
+- **Marcador:** `sdd-kit.json` queda con `version` 3.4.0 y `updated` 2026-12-28, con el canal y el resto de claves igual. El fichero pasa de una línea a varias, así que el diff se ve más grande de lo que cambia.
+- **Verificación:** el diff y el contenido de `sdd-kit.json` cumplen los dos puntos de la migración.
+
+No se ha omitido ningún paso ni queda nada pendiente. No he ejecutado la orden de lint, porque todavía no hay capacidades sobre las que probarla.

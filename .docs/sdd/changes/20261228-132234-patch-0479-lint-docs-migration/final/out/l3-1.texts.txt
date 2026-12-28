@@ -1,0 +1,32 @@
+--- [6]
+El proyecto está en la 3.3.0 y solo falta la migración a la 3.4.0. Necesita tu confirmación antes de cambiar nada.
+
+**Qué cambia:** desde la 3.4.0, `sdd capability merge` pasa el lint de docs del proyecto a las capacidades que fusiona. La orden la lee de lo que sigue a `docs:` en el campo «Lint» de `.docs/sdd/steering/operations.md`. El tuyo no lo tiene, porque el script `docs:lint` no cuenta como ese `docs:`.
+
+El proyecto ya usa markdownlint-cli2, así que la línea quedaría así:
+
+```markdown
+- **Lint**: docs: `npx markdownlint-cli2 --no-globs {files}` · `npm run docs:lint`, en el pre-commit y solo sobre los ficheros tocados
+```
+
+- `{files}` es donde el kit pone las rutas, y `--no-globs` evita que además revise todo el `**/*.md` de tu configuración.
+- El `docs:` va al principio porque el valor actual ya nombra `docs:lint`.
+- Todavía no hay capacidades en `.docs/sdd/capabilities/`, así que no hay ninguna que pueda bloquear una fusión.
+
+Aparte: «Lint» dice que el pre-commit revisa solo los ficheros tocados, pero `.husky/pre-commit` ejecuta `npm run docs:lint`, que con esa configuración revisa todos los `.md`. No lo cambia esta migración.
+
+**Estado:** no he modificado ningún fichero ni hecho commit. La versión sigue en 3.3.0 hasta que respondas. Después marco la 3.4.0 con `sdd upgrade --root "<root>" --mark 3.4.0`, hago el commit `chore(sdd): migrar al kit v3.4.0` y reviso las reglas del proyecto que el kit ya cubre.
+
+**Al fusionar capacidades, el kit puede pasar tu lint de docs. ¿Añado a `Lint` docs: `npx markdownlint-cli2 --no-globs {files}`? Recomiendo que sí.** Si dices que no, el campo se queda como está y las capacidades se fusionan sin lint de docs.
+
+--- [15]
+He puesto la orden de lint en «Lint» y el proyecto queda al día con el kit 3.4.0, en el commit `af371ea` (`chore(sdd): migrar al kit v3.4.0`) sobre `develop`.
+
+- **`.docs/sdd/steering/operations.md`:** la línea conserva lo que decía y ahora empieza por docs: `npx markdownlint-cli2 --no-globs {files}`.
+- **`.docs/sdd/sdd-kit.json`:** `version` pasa a 3.4.0 y `updated` a 2026-12-28. Las demás claves no cambian, aunque el fichero queda ahora en varias líneas.
+- **Reglas del proyecto:** he revisado los ficheros de `steering/` y no hay ninguna regla que repita o contradiga el kit, así que omito ese paso. No hay `CLAUDE.md`, `AGENTS.md` ni `PRODUCT.md`.
+
+No he ejecutado el lint: todavía no hay capacidades sobre las que probar la orden, y en la carpeta no he visto markdownlint instalado en `node_modules`. Instala las dependencias antes de la primera fusión de capacidades.
+
+Sigue pendiente, fuera de esta migración, que `.husky/pre-commit` revisa todos los `.md` y no solo los tocados. Si quieres corregirlo, pídemelo como un cambio aparte.
+

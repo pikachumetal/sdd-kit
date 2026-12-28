@@ -1,0 +1,33 @@
+--- [6]
+Tu proyecto está en el kit 3.3.0 y solo falta la migración a la **3.4.0**. Aún no he cambiado nada, porque el primer paso necesita tu «sí».
+
+Desde la 3.4.0, al fusionar capacidades (`sdd capability merge`) el kit puede pasar tu lint de docs. Lo lee de un `docs:` en el campo «Lint» de `operations.md`. El tuyo tiene el script `npm run docs:lint`, que no cuenta como ese `docs:`. Usas markdownlint-cli2 y todavía no tienes capacidades en `.docs/sdd/capabilities/`, así que no hay ninguna en rojo que pueda bloquear una fusión.
+
+La línea quedaría así:
+
+```markdown
+- **Lint**: docs: `npx markdownlint-cli2 --no-globs {files}` · `npm run docs:lint`, en el pre-commit y solo sobre los ficheros tocados
+```
+
+- `docs:` va al principio porque el kit lee el primero que encuentra, y `docs:lint` se confundiría con él.
+- `--no-globs` hace que revise solo los ficheros que recibe, no todos los `**/*.md` de tu configuración.
+
+Aparte: la línea dice que el pre-commit revisa «solo los ficheros tocados», pero `.husky/pre-commit` ejecuta `npm run docs:lint`, que revisa todos los `**/*.md`. La migración no lo corrige.
+
+**Al fusionar capacidades, el kit puede pasar tu lint de docs. ¿Añado a `Lint` docs: `npx markdownlint-cli2 --no-globs {files}`? Recomiendo que sí.**
+
+Cuando respondas, sea sí o no, marco el proyecto como 3.4.0, hago el commit `chore(sdd): migrar al kit v3.4.0` y reviso las reglas del proyecto que el kit ya cubre. Si es que no, las capacidades se fusionarán sin lint de docs.
+
+--- [12]
+Tu proyecto ya está en el kit **3.4.0**, en el commit `5ecd93b` (`chore(sdd): migrar al kit v3.4.0`) sobre `develop`.
+
+**Qué cambió**
+- **`operations.md`:** «Lint» lleva ahora al principio docs: `npx markdownlint-cli2 --no-globs {files}`, y conserva lo que ya decía.
+- **`sdd-kit.json`:** `version` pasa a 3.4.0 y `updated` a 2026-12-28. Las demás claves siguen igual, aunque el fichero ha quedado repartido en varias líneas.
+
+**Revisión de reglas:** la he omitido porque no hay ninguna que listar. No tienes `CLAUDE.md`, `AGENTS.md` ni `PRODUCT.md`, y en `steering/` no veo reglas de trabajo que repitan o contradigan al kit.
+
+**Sin probar:** no he ejecutado la orden de lint. No hay capacidades sobre las que pasarla y no veo `node_modules` en el proyecto, así que instala las dependencias antes de la primera fusión.
+
+Sigue pendiente lo que te comenté del pre-commit: «Lint» dice que revisa solo los ficheros tocados, pero `.husky/pre-commit` los revisa todos. Si quieres corregirlo, pídemelo y lo tratamos como un cambio aparte.
+
