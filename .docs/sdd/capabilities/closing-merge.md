@@ -30,6 +30,8 @@ El merge del cierre con `sdd merge`: la política declarada, el destino, el turn
 - THEN no fusiona ahí y sale con 1 con `destino sacado: el checkout de '<into>' en '<ruta>' tiene cambios sin commitear; el merge se haría encima de ellos, así que no se toca.`, el `git diff --stat HEAD` del checkout, `sin seguimiento: <ficheros>` si los hay, y el bloque `Salidas:` (commit de quien los hizo y relanzar, llevarlos a la feature y dejar el merge para luego)
 - AND la salida «Llevarlos a la rama de la feature: solo tocan registros (roadmap, changelog, deuda, estimation-log).» solo aparece si todos los ficheros sucios son `.docs/sdd/roadmap.md`, `.docs/sdd/changelog.md`, `ROADMAP.md`, `CHANGELOG.md`, `.docs/sdd/steering/debt.md` o `estimation-log.md`; con `.gitignore` o un `docs/roadmap.md` modificados, las salidas son dos
 - AND no hace `stash`, `reset` ni commit de lo ajeno
+- AND si alguien edita `app.txt` en ese checkout después de la comprobación, mientras dura el merge, y el merge falla (git no empieza porque la rama cambia `app.txt`, un hook lo rechaza, o el push no sale), sale con 1 y la edición sigue en `app.txt`, fuera del índice; la rama destino vuelve a su commit de antes
+- AND si git no puede deshacer el merge sin perder esa edición, no lo fuerza y añade al error `base: el merge no se pudo deshacer sin perder cambios; la rama estaba en <hash>`; en un hotfix, uno por cada rama que no se pudo deshacer
 
 ### Un merge que el entorno deniega se informa con su evidencia
 
