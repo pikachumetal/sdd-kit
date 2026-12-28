@@ -13,8 +13,8 @@ const TABLE = join(DIR, 'battery.md');
 const SPEC = join(CWD, 'spec');
 const RUNS = join(CWD, 'scratchpad', 'runs');
 const KIT = join(CWD, 'kit');
-const OUT = join(RUNS, 'dry', 'battery', 'out');
-const REAL_OUT = join(SPEC, 'battery', 'out');
+const OUT = join(SPEC, 'battery', 'out');
+const DRY_OUT = join(RUNS, 'dry', 'battery', 'out');
 
 const TOY = `# Batería de juguete
 
@@ -635,9 +635,14 @@ const env = (overrides: Record<string, string> = {}) => ({
   KIT_DIR: KIT,
   SUBJECT_CAP: '20',
   COST_CAP: '20',
-  DRY_RUN: '1',
   ...overrides,
 });
+
+// Una tanda real sobre su ensayo en seco, hecho antes con otras dependencias: fake solo ve la real.
+async function runReal(overrides: Record<string, string>, fake: ReturnType<typeof fakeDeps>, options?: Parameters<typeof runBattery>[3]) {
+  await runBattery(env({ ...overrides, DRY_RUN: '1', SUBJECT_CAP: '20', COST_CAP: '20' }), CWD, fakeDeps(fake.deps.fs).deps);
+  return runBattery(env(overrides), CWD, fake.deps, options);
+}
 
 describe('runBattery', () => {
   it('no lanza ningún sujeto si subject.mjs no compila, y da la línea del error', async () => {
@@ -664,7 +669,7 @@ describe('runBattery', () => {
   it('lanza solo el tramo pedido, cada índice con el modelo de su escenario', async () => {
     const fs = toyFs();
     const fake = fakeDeps(fs);
-    const code = await runBattery(env({ STEPS: 'roadmap' }), CWD, fake.deps);
+    const code = await runReal({ STEPS: 'roadmap' }, fake);
     expect(fake.launched.map((request) => [request.args[1], request.env.MODEL, request.env.SUBJECT])).toEqual([
       ['r2-1', 'opus', '1'],
       ['r1-1', 'sonnet', '1'],
@@ -678,15 +683,15 @@ describe('runBattery', () => {
   // Una tanda de pago, con su pasada en seco hecha: la pasada en seco repetida sí borra sus salidas, porque es gratis.
   async function realWithSaved(overrides: Record<string, string>, saved: string) {
     const fs = toyFs();
-    await runBattery(env(overrides), CWD, fakeDeps(fs).deps);
-    fs.write(join(REAL_OUT, `${saved}.tools.txt`), finished('marca'));
+    await runBattery(env({ ...overrides, DRY_RUN: '1' }), CWD, fakeDeps(fs).deps);
+    fs.write(join(OUT, `${saved}.tools.txt`), finished('marca'));
     return fs;
   }
 
   it('no relanza una batería cuyas etiquetas ya tienen salida en su fase', async () => {
     const fs = await realWithSaved({ STEPS: 'roadmap' }, 'r1-1');
     const fake = fakeDeps(fs);
-    await expect(runBattery(env({ STEPS: 'roadmap', DRY_RUN: '' }), CWD, fake.deps)).rejects.toThrow(`ya existe r1-1 en ${REAL_OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
+    await expect(runBattery(env({ STEPS: 'roadmap' }), CWD, fake.deps)).rejects.toThrow(`ya existe r1-1 en ${OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
     expect(fake.launched).toEqual([]);
   });
 
@@ -694,7 +699,7 @@ describe('runBattery', () => {
     const fs = toyFs();
     tools(fs, 'r2-1', finished('>>> Skill: sdd-kit:sdd-propose'));
     const fake = fakeDeps(fs);
-    const code = await runBattery(env({ SCENARIOS: 'f1' }), CWD, fake.deps);
+    const code = await runReal({ SCENARIOS: 'f1' }, fake);
     expect(fake.launched.map((request) => request.args[1])).toEqual(['f1-1']);
     expect(fake.log.filter((line) => / · umbral /.test(line)).map((line) => line.split(' ')[0])).toEqual(['f1']);
     expect(code).toBe(1);
@@ -704,7 +709,7 @@ describe('runBattery', () => {
     const fs = toyFs();
     tools(fs, 'f1-1', finished('>>> Skill: sdd-kit:sdd-roadmap'));
     const fake = fakeDeps(fs);
-    expect(await runBattery(env({ SCENARIOS: 'r2' }), CWD, fake.deps)).toBe(0);
+    expect(await runReal({ SCENARIOS: 'r2' }, fake)).toBe(0);
     expect(fake.launched.map((request) => request.args[1])).toEqual(['r2-1']);
   });
 
@@ -722,28 +727,28 @@ describe('runBattery', () => {
 
   it('SCENARIOS y STEPS se cruzan: lanza solo lo que está en los dos', async () => {
     const fake = fakeDeps(toyFs());
-    await runBattery(env({ STEPS: 'roadmap', SCENARIOS: 'r2 f1' }), CWD, fake.deps);
+    await runReal({ STEPS: 'roadmap', SCENARIOS: 'r2 f1' }, fake);
     expect(fake.launched.map((request) => request.args[1])).toEqual(['r2-1']);
   });
 
   it('SCENARIOS no relanza en silencio un escenario ya medido', async () => {
     const fs = await realWithSaved({ SCENARIOS: 'f1' }, 'f1-1');
     const fake = fakeDeps(fs);
-    await expect(runBattery(env({ SCENARIOS: 'f1', DRY_RUN: '' }), CWD, fake.deps)).rejects.toThrow(`ya existe f1-1 en ${REAL_OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
+    await expect(runBattery(env({ SCENARIOS: 'f1' }), CWD, fake.deps)).rejects.toThrow(`ya existe f1-1 en ${OUT}: borra esa carpeta, cambia PHASE o reanuda con --resume`);
     expect(fake.launched).toEqual([]);
   });
 
   it('pasa la copia del kit en ruta absoluta respecto al cwd de quien lanza', async () => {
     const fs = toyFs();
     const fake = fakeDeps(fs);
-    await runBattery(env({ STEPS: 'directa', KIT_DIR: 'kit' }), CWD, fake.deps);
+    await runReal({ STEPS: 'directa', KIT_DIR: 'kit' }, fake);
     expect(fake.launched[0].args[0]).toBe(KIT);
   });
 
   it('sale con 1 si algún escenario queda en rojo', async () => {
     const fs = toyFs();
     const fake = fakeDeps(fs);
-    expect(await runBattery(env({ STEPS: 'feature' }), CWD, fake.deps)).toBe(1);
+    expect(await runReal({ STEPS: 'feature' }, fake)).toBe(1);
   });
 
   it('sale con 3 y lo dice si la tabla no tiene ningún escenario', async () => {
@@ -760,7 +765,7 @@ describe('runBattery', () => {
       fake.launched.push(request);
       return { pid: 1, exited: Promise.resolve(0) };
     };
-    expect(await runBattery(env({ STEPS: 'directa' }), CWD, fake.deps)).toBe(3);
+    expect(await runReal({ STEPS: 'directa' }, fake)).toBe(3);
     expect(fake.log.at(-1)).toBe('t1 · 0/1 · umbral 1/1 · sin evidencia · sin tools.txt: t1-1');
   });
 });
@@ -770,27 +775,27 @@ describe('N sustituye n y umbral', () => {
 
   it('N=1 con SCENARIOS=r1 lanza solo r1-1 y juzga 1/1', async () => {
     const fake = fakeDeps(toyFs());
-    expect(await runBattery(env({ N: '1', SCENARIOS: 'r1' }), CWD, fake.deps)).toBe(0);
+    expect(await runReal({ N: '1', SCENARIOS: 'r1' }, fake)).toBe(0);
     expect(labels(fake)).toEqual(['r1-1']);
     expect(fake.log).toContain('r1 · 1/1 · umbral 1/1 · verde');
   });
 
   it('N=3 sobre r1 (n = 2) lanza r1-1, r1-2 y r1-3 con umbral 3/3', async () => {
     const fake = fakeDeps(toyFs());
-    await runBattery(env({ N: '3', SCENARIOS: 'r1' }), CWD, fake.deps);
+    await runReal({ N: '3', SCENARIOS: 'r1' }, fake);
     expect(labels(fake)).toEqual(['r1-1', 'r1-2', 'r1-3']);
     expect(fake.log).toContain('r1 · 3/3 · umbral 3/3 · verde');
   });
 
   it('N=1 sin SCENARIOS ni STEPS deja n = 1 en todos', async () => {
     const fake = fakeDeps(toyFs());
-    await runBattery(env({ N: '1' }), CWD, fake.deps);
+    await runReal({ N: '1' }, fake);
     expect(labels(fake).sort()).toEqual(['a1-1', 'd1-1', 'f1-1', 'r1-1', 'r2-1', 't1-1']);
   });
 
   it('N=01 deja n = 1 y umbral 1/1', async () => {
     const fake = fakeDeps(toyFs());
-    await runBattery(env({ N: '01', SCENARIOS: 'r1' }), CWD, fake.deps);
+    await runReal({ N: '01', SCENARIOS: 'r1' }, fake);
     expect(labels(fake)).toEqual(['r1-1']);
     expect(fake.log).toContain('r1 · 1/1 · umbral 1/1 · verde');
   });
@@ -915,7 +920,7 @@ describe('run --resume', () => {
 
   it('lanza solo lo que falta', async () => {
     const fake = fakeDeps(savedFs('r1-1', 'r1-2', 'd1-1'));
-    await runBattery(env({ SCENARIOS: 'r1 d1' }), CWD, fake.deps, RESUME);
+    await runReal({ SCENARIOS: 'r1 d1' }, fake, RESUME);
     expect(labels(fake)).toEqual(['d1-2']);
     expect(fake.log).toContain('reanudo: guardadas 3, lanzo 1');
     expect(lineOf(fake.log, 'r1')).toBeDefined();
@@ -924,7 +929,7 @@ describe('run --resume', () => {
 
   it('con todo guardado no lanza y da el veredicto', async () => {
     const fake = fakeDeps(savedFs('r1-1', 'r1-2', 'd1-1', 'd1-2'));
-    await runBattery(env({ SCENARIOS: 'r1 d1' }), CWD, fake.deps, RESUME);
+    await runReal({ SCENARIOS: 'r1 d1' }, fake, RESUME);
     expect(fake.launched).toEqual([]);
     expect(fake.log).toContain('reanudo: guardadas 4, lanzo 0');
     expect(lineOf(fake.log, 'r1')).toBe('r1 · 2/2 · umbral 2/2 · verde');
@@ -932,7 +937,7 @@ describe('run --resume', () => {
 
   it('con N=1 mira solo -1', async () => {
     const fake = fakeDeps(savedFs('r1-1', 'd1-1'));
-    await runBattery(env({ SCENARIOS: 'r1 d1', N: '1' }), CWD, fake.deps, RESUME);
+    await runReal({ SCENARIOS: 'r1 d1', N: '1' }, fake, RESUME);
     expect(fake.launched).toEqual([]);
     expect(fake.log).toContain('reanudo: guardadas 2, lanzo 0');
   });
@@ -942,10 +947,10 @@ describe('run --resume', () => {
     [false, ['d1-2']],
   ])('una marca de d1-2 con el PID vivo = %s', async (alive, launched) => {
     const fs = savedFs('r1-1', 'r1-2', 'd1-1');
-    fs.write(join(RUNS, 'dry', 'live', 'battery.d1-2'), '7\n');
+    fs.write(join(RUNS, 'live', 'battery.d1-2'), '7\n');
     const fake = fakeDeps(fs);
     fake.deps.isAlive = () => alive;
-    await runBattery(env({ SCENARIOS: 'r1 d1' }), CWD, fake.deps, RESUME);
+    await runReal({ SCENARIOS: 'r1 d1' }, fake, RESUME);
     expect(labels(fake)).toEqual(launched);
   });
 
@@ -953,15 +958,14 @@ describe('run --resume', () => {
     const fs = savedFs('r1-1', 'r1-2', 'd1-1');
     fs.write(join(SPEC, 'spec.md'), '# Spec\n\n## Previsión de coste\n\n| Tanda | Sujetos (batería) | $ |\n| --- | --- | --- |\n| Suma | 3 | 1 |\n');
     const fake = fakeDeps(fs);
-    const { SUBJECT_CAP: _cap, ...withoutCap } = env({ SCENARIOS: 'r1 d1' });
-    await runBattery(withoutCap, CWD, fake.deps, RESUME);
+    await runReal({ SCENARIOS: 'r1 d1', SUBJECT_CAP: '' }, fake, RESUME);
     expect(fake.launched).toEqual([]);
     expect(fake.log).toContain(`techo de 3 sujetos de la previsión de ${join(SPEC, 'spec.md')} alcanzado: decide el dev-lead; subirlo exige enmendar la spec`);
   });
 
   it('con SCENARIOS mira solo lo filtrado', async () => {
     const fake = fakeDeps(savedFs('f1-1', 'r1-1'));
-    await runBattery(env({ SCENARIOS: 'r1' }), CWD, fake.deps, RESUME);
+    await runReal({ SCENARIOS: 'r1' }, fake, RESUME);
     expect(labels(fake)).toEqual(['r1-2']);
     expect(fake.log).toContain('reanudo: guardadas 1, lanzo 1');
   });
@@ -1043,15 +1047,15 @@ describe('las variables que faltan', () => {
 });
 
 describe('el techo de coste de la campaña', () => {
-  const spent = (fs: MemoryFs, cost: string) => fs.write(join(RUNS, 'dry', 'red', 'out', 'x-1.tools.txt'), `=== RESULTADO (1 turnos, ${cost} $)\n`);
+  const spent = (fs: MemoryFs, cost: string) => fs.write(join(SPEC, 'red', 'out', 'x-1.tools.txt'), `=== RESULTADO (1 turnos, ${cost} $)\n`);
 
   it('con COST_CAP ya gastado en otras fases sale con 3 sin lanzar, y dice que el techo es de toda la campaña (ticket de la 0314 §1)', async () => {
     const fs = toyFs();
     spent(fs, '7.22');
     const fake = fakeDeps(fs);
-    await expect(runBattery(env({ COST_CAP: '2' }), CWD, fake.deps)).rejects.toMatchObject({
+    await expect(runReal({ COST_CAP: '2' }, fake)).rejects.toMatchObject({
       code: 3,
-      message: `COST_CAP=2 es el techo de toda la campaña de ${join(RUNS, 'dry')}: van 7.22 $ gastados; pásalo como total, no por tanda`,
+      message: `COST_CAP=2 es el techo de toda la campaña de ${SPEC}: van 7.22 $ gastados; pásalo como total, no por tanda`,
     });
     expect(fake.launched).toEqual([]);
   });
@@ -1060,9 +1064,9 @@ describe('el techo de coste de la campaña', () => {
     const fs = toyFs();
     spent(fs, '0.5404');
     const fake = fakeDeps(fs);
-    await expect(runBattery(env({ COST_CAP: '0.54' }), CWD, fake.deps)).rejects.toMatchObject({
+    await expect(runReal({ COST_CAP: '0.54' }, fake)).rejects.toMatchObject({
       code: 3,
-      message: `COST_CAP=0.54 es el techo de toda la campaña de ${join(RUNS, 'dry')}: van 0.54 $ gastados; pásalo como total, no por tanda`,
+      message: `COST_CAP=0.54 es el techo de toda la campaña de ${SPEC}: van 0.54 $ gastados; pásalo como total, no por tanda`,
     });
     expect(fake.launched).toEqual([]);
   });
@@ -1072,7 +1076,7 @@ describe('el techo de coste de la campaña', () => {
     spent(fs, '7.22');
     for (const label of ['r1-1', 'r1-2']) tools(fs, label, finished('>>> Skill: sdd-kit:sdd-roadmap'));
     const fake = fakeDeps(fs);
-    expect(await runBattery(env({ SCENARIOS: 'r1', COST_CAP: '2' }), CWD, fake.deps, { resume: true })).toBe(0);
+    expect(await runReal({ SCENARIOS: 'r1', COST_CAP: '2' }, fake, { resume: true })).toBe(0);
     expect(fake.log).toContain('r1 · 2/2 · umbral 2/2 · verde');
   });
 
@@ -1081,7 +1085,7 @@ describe('el techo de coste de la campaña', () => {
     spent(fs, '7.22');
     tools(fs, 'r1-1', finished('>>> Skill: sdd-kit:sdd-roadmap'));
     const fake = fakeDeps(fs);
-    await expect(runBattery(env({ SCENARIOS: 'r1', COST_CAP: '2' }), CWD, fake.deps, { resume: true })).rejects.toMatchObject({ code: 3 });
+    await expect(runReal({ SCENARIOS: 'r1', COST_CAP: '2' }, fake, { resume: true })).rejects.toMatchObject({ code: 3 });
     expect(fake.launched).toEqual([]);
   });
 });
@@ -1102,15 +1106,15 @@ describe('el precio de plan de cada escenario', () => {
   const R1 = ['Apunta lo del filtro.', '0.28'] as [string, string];
   const firstCost = async (fs: MemoryFs, overrides: Record<string, string>) => {
     const fake = fakeDeps(fs);
-    await runBattery(env({ N: '1', ...overrides }), CWD, fake.deps, { specsRoot: SPECS });
+    await runReal({ N: '1', ...overrides }, fake, { specsRoot: SPECS });
     return fake.launched[0].env.SUBJECT_COST;
   };
 
   it('no lanza el sujeto que el precio de plan de su escenario saca del techo (ticket de la 0310 §2)', async () => {
     const fs = pricedFs({ 'r1-1': R1 });
-    fs.write(join(RUNS, 'dry', 'red', 'out', 'x-1.tools.txt'), '=== RESULTADO (1 turnos, 1.38 $)\n');
+    fs.write(join(SPEC, 'red', 'out', 'x-1.tools.txt'), '=== RESULTADO (1 turnos, 1.38 $)\n');
     const fake = fakeDeps(fs);
-    await runBattery(env({ SCENARIOS: 'r1', SUBJECT_CAP: '8', COST_CAP: '1.58' }), CWD, fake.deps, { specsRoot: SPECS });
+    await runReal({ SCENARIOS: 'r1', SUBJECT_CAP: '8', COST_CAP: '1.58' }, fake, { specsRoot: SPECS });
     expect(fake.launched).toEqual([]);
     expect(fake.log).toContain('techo de 1.58 $ alcanzado (1.38 $ gastados, 0 en curso a 0.28 $)');
   });
@@ -1232,11 +1236,12 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
 
   async function dry(fs: MemoryFs, overrides: Record<string, string> = {}, options: Parameters<typeof fakeWith>[1] = {}) {
     const fake = fakeWith(fs, options);
-    await runBattery(env({ STEPS: 'roadmap', ...overrides }), CWD, fake.deps);
+    await runBattery(dryEnv(overrides), CWD, fake.deps);
     return fake;
   }
 
-  const realEnv = (overrides: Record<string, string> = {}) => env({ STEPS: 'roadmap', DRY_RUN: '', ...overrides });
+  const dryEnv = (overrides: Record<string, string> = {}) => env({ STEPS: 'roadmap', DRY_RUN: '1', ...overrides });
+  const realEnv = (overrides: Record<string, string> = {}) => env({ STEPS: 'roadmap', ...overrides });
   const labels = (fake: ReturnType<typeof fakeDeps>) => fake.launched.map((request) => request.args[1]);
 
   it('frena sin marca con código 4 y no lanza', async () => {
@@ -1264,7 +1269,7 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
 
   it('un molde roto no deja marca; tampoco un sujeto sin tools.txt', async () => {
     const fs = toyFs();
-    await dry(fs, {}, { left: (label) => (label === 'r1-1' && fs.write(join(OUT, 'r1-1.mold.txt'), 'molde roto: x\n'), LEFT) });
+    await dry(fs, {}, { left: (label) => (label === 'r1-1' && fs.write(join(DRY_OUT, 'r1-1.mold.txt'), 'molde roto: x\n'), LEFT) });
     expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
     expect(fs.exists(join(CHECKED, 'r2.txt'))).toBe(true);
 
@@ -1274,11 +1279,11 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
     Object.assign(fake.deps, {
       launch: (request: LaunchRequest) => {
         const launched = launch(request);
-        if (request.args[1] === 'r2-1') other.remove(join(OUT, 'r2-1.tools.txt'));
+        if (request.args[1] === 'r2-1') other.remove(join(DRY_OUT, 'r2-1.tools.txt'));
         return launched;
       },
     });
-    await runBattery(env({ STEPS: 'roadmap' }), CWD, fake.deps);
+    await runBattery(dryEnv(), CWD, fake.deps);
     expect(other.exists(join(CHECKED, 'r2.txt'))).toBe(false);
   });
 
@@ -1371,7 +1376,7 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
     await dry(fs);
     fs.write(join(DIR, 'subject.mjs'), 'otro molde\n');
     const fake = fakeWith(fs);
-    await runBattery(env({ STEPS: 'roadmap' }), CWD, fake.deps, { resume: true });
+    await runBattery(dryEnv(), CWD, fake.deps, { resume: true });
     expect(fake.launched).toEqual([]);
     await expect(runBattery(realEnv(), CWD, fakeWith(fs).deps)).rejects.toMatchObject({ code: 4, message: NOT_CHECKED('r1, r2') });
   });
@@ -1383,14 +1388,14 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
     Object.assign(cut.deps, {
       launch: (request: LaunchRequest) => {
         const launched = launch(request);
-        if (request.args[1] === 'r1-2') fs.remove(join(OUT, 'r1-2.tools.txt'));
+        if (request.args[1] === 'r1-2') fs.remove(join(DRY_OUT, 'r1-2.tools.txt'));
         return launched;
       },
     });
-    await runBattery(env({ STEPS: 'roadmap' }), CWD, cut.deps);
+    await runBattery(dryEnv(), CWD, cut.deps);
     expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(false);
     const resumed = fakeWith(fs);
-    await runBattery(env({ STEPS: 'roadmap' }), CWD, resumed.deps, { resume: true });
+    await runBattery(dryEnv(), CWD, resumed.deps, { resume: true });
     expect(labels(resumed)).toEqual(['r1-2']);
     expect(fs.exists(join(CHECKED, 'r1.txt'))).toBe(true);
   });
@@ -1410,6 +1415,97 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
     const fake = fakeWith(fs);
     await runBattery(realEnv(), CWD, fake.deps, { resume: true });
     expect(labels(fake)).toEqual(['r2-1', 'r1-1', 'r1-2']);
+  });
+
+  describe('el final de la pasada en seco', () => {
+    const READY = 'en seco: no se ha medido nada; falta lanzar la tanda real sin DRY_RUN=1';
+    const PENDING = (ids: string) => `en seco: no se ha medido nada; falta resolver ${ids} y lanzar la tanda real sin DRY_RUN=1`;
+    const REAL_WORDS = /rojo|umbral|\d\s*\$/;
+
+    async function dryEnd(fake: ReturnType<typeof fakeWith>, overrides: Record<string, string> = {}, options: { resume?: boolean } = {}) {
+      const code = await runBattery(dryEnv(overrides), CWD, fake.deps, options);
+      return { code, log: fake.log };
+    }
+
+    // Un sujeto que muere antes de guardar: sin tools.txt.
+    function losing(fs: MemoryFs, lost: string, fake = fakeWith(fs)) {
+      const launch = fake.deps.launch;
+      Object.assign(fake.deps, {
+        launch: (request: LaunchRequest) => {
+          const launched = launch(request);
+          if (request.args[1] === lost) fs.remove(join(DRY_OUT, `${lost}.tools.txt`));
+          return launched;
+        },
+      });
+      return fake;
+    }
+
+    const breaking = (fs: MemoryFs, labels: string[]) =>
+      fakeWith(fs, { left: (label) => (labels.includes(label) && fs.write(join(DRY_OUT, `${label}.mold.txt`), 'molde roto: «node x» salió con 2 (esperado 0)\n'), LEFT) });
+
+    it('con todos los moldes listos sale con 0 y dice que falta la tanda real, pase o no la puerta', async () => {
+      const { code, log } = await dryEnd(fakeWith(toyFs()), { STEPS: 'feature roadmap' });
+      expect(log.slice(-4)).toEqual(['r1 · en seco: molde listo', 'r2 · en seco: molde listo', 'f1 · en seco: molde listo', READY]);
+      expect(code).toBe(0);
+    });
+
+    it('un molde roto sale con 1, con el motivo de cada etiqueta', async () => {
+      const { code, log } = await dryEnd(breaking(toyFs(), ['r1-1', 'r1-2']));
+      const reason = '«node x» salió con 2 (esperado 0)';
+      expect(log.slice(-3)).toEqual([`r1 · en seco: molde roto en r1-1: ${reason}; r1-2: ${reason}`, 'r2 · en seco: molde listo', PENDING('r1')]);
+      expect(code).toBe(1);
+    });
+
+    it('un sujeto que no acabó sale con 3 y manda a su error', async () => {
+      const { code, log } = await dryEnd(losing(toyFs(), 'r1-2'));
+      expect(log.slice(-3)).toEqual(['r1 · en seco: falta ensayar r1-2: su sujeto no acabó, mira su error más arriba', 'r2 · en seco: molde listo', PENDING('r1')]);
+      expect(code).toBe(3);
+    });
+
+    it.each([
+      ['r1-1', 'r2-1'],
+      ['r2-1', 'r1-1'],
+    ])('con %s sin acabar y %s con el molde roto sale con 1', async (lost, broken) => {
+      const fs = toyFs();
+      const { code, log } = await dryEnd(losing(fs, lost, breaking(fs, [broken])));
+      expect(log.at(-1)).toBe(PENDING('r1, r2'));
+      expect(code).toBe(1);
+    });
+
+    it('con --resume, lo ensayado con otro molde sale con 3 y pide relanzar sin --resume', async () => {
+      const fs = toyFs();
+      await dry(fs);
+      fs.write(join(DIR, 'subject.mjs'), 'otro molde\n');
+      const { code, log } = await dryEnd(fakeWith(fs), {}, { resume: true });
+      expect(log.slice(-3)).toEqual([
+        'r1 · en seco: falta ensayar r1-1, r1-2 con el molde actual: relanza sin --resume',
+        'r2 · en seco: falta ensayar r2-1 con el molde actual: relanza sin --resume',
+        PENDING('r1, r2'),
+      ]);
+      expect(code).toBe(3);
+    });
+
+    it('un escenario nuevo sin declarar su punto sale con 3, y ninguna línea lleva «rojo», «umbral» ni un importe, tampoco con un cortado', async () => {
+      const fs = toyFs();
+      fs.write(join(RUNS, 'dry', 'live', 'battery.z-1'), '77\n');
+      const { code, log } = await dryEnd(fakeWith(fs, { git: baseOf(WITHOUT_R1), left: () => '' }));
+      expect(log.slice(-3)).toEqual(['r1 · en seco: falta declarar su punto: añade s.leave o una fila mold:', 'r2 · en seco: molde listo', PENDING('r1')]);
+      expect(log).toContain('cortados sin salida: 1');
+      expect(log.filter((line) => REAL_WORDS.test(line))).toEqual([]);
+      expect(code).toBe(3);
+    });
+
+    it.each([
+      ['sin --resume', {}, ['r2-1', 'r1-1', 'r1-2']],
+      ['con --resume y algo pendiente', { resume: true }, ['r2-1', 'r1-2']],
+    ])('corren todos los sujetos aunque lo ensayado en otra fase ya pase los dos techos, %s', async (_name, options, expected) => {
+      const fs = toyFs();
+      fs.write(join(RUNS, 'dry', 'red', 'out', 'x-1.tools.txt'), '=== RESULTADO (1 turnos, 7.22 $)\n');
+      if ('resume' in options) fs.write(join(DRY_OUT, 'r1-1.tools.txt'), finished('ensayado'));
+      const fake = fakeWith(fs);
+      await dryEnd(fake, { COST_CAP: '0.5', SUBJECT_CAP: '1' }, options);
+      expect(labels(fake)).toEqual(expected);
+    });
   });
 
   describe('un escenario nuevo declara su punto', () => {
@@ -1458,7 +1554,8 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
 
     it('la pasada en seco dice en su log que un escenario nuevo no declara su punto', async () => {
       const fake = await dry(toyFs(), {}, { git, left: () => '' });
-      expect(fake.log).toContain(UNDECLARED);
+      expect(fake.log).toContain('r1 · en seco: falta declarar su punto: añade s.leave o una fila mold:');
+      expect(fake.log).not.toContain(UNDECLARED);
     });
 
     it('un git show que falla con la batería en la base no la da por nueva: avisa y no aplica la regla', async () => {

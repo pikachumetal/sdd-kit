@@ -97,7 +97,7 @@ export function readConfig(env, cwd, fs) {
   return campaignConfig(subjectEnv, maxParallel, cap);
 }
 
-// Un ensayo en seco no escribe en la carpeta de la spec ni cuenta para sus techos, y sus marcas van con sus salidas.
+// Un ensayo en seco no escribe en la carpeta de la spec ni tiene techos, y sus marcas van con sus salidas.
 function campaignConfig(env, maxParallel, cap) {
   const { RUNS_DIR: runsDir, KIT_DIR: kitDir } = env;
   const dryRun = env.DRY_RUN === '1';
@@ -193,6 +193,7 @@ function subjectCapMessage({ subjectCap, forecastPath }) {
 // Un cortado no gasta el techo de sujetos, solo COST_CAP a SUBJECT_COST: con él, el dev-lead subía el techo
 // por controles que no corrieron (ticket de la feature 0410 §2).
 function capReached(config, deps, live) {
+  if (config.dryRun) return false;
   if (countFinished(config, deps.fs) + live.running + 1 > config.subjectCap) {
     deps.log(subjectCapMessage(config));
     return true;
@@ -369,17 +370,24 @@ function folderReport(config, deps) {
     if (costs.length === 0) continue;
     const missing = costs.filter((cost) => cost === null).length;
     const sum = costs.reduce((total, cost) => total + (cost ?? 0), 0);
-    deps.log(`${basename(dirname(dir))}: ${costs.length} sujetos · ${formatCost(sum)} $${missing ? ` · ${missing} sin RESULTADO` : ''}`);
+    const amount = config.dryRun ? '' : ` · ${formatCost(sum)} $`;
+    deps.log(`${basename(dirname(dir))}: ${costs.length} sujetos${amount}${missing ? ` · ${missing} sin RESULTADO` : ''}`);
   }
 }
 
 function finalReport(config, deps) {
   folderReport(config, deps);
   const { cut } = countLive(config, deps);
-  if (cut > 0) deps.log(`cortados sin salida: ${cut} (contados a ${config.subjectCost} $ cada uno)`);
-  if (config.dryRun) deps.log(`en seco: salidas en ${config.out}`);
-  const subjects = countFinished(config, deps.fs) + cut;
-  deps.log(`sujetos de la campaña: ${subjects} · coste acumulado: ${formatCost(totalSpent(config, deps.fs, cut))} $`);
+  const cutLine = `cortados sin salida: ${cut}`;
+  const totalLine = `sujetos de la campaña: ${countFinished(config, deps.fs) + cut}`;
+  if (config.dryRun) {
+    if (cut > 0) deps.log(cutLine);
+    deps.log(totalLine);
+    deps.log(`en seco: no se ha medido nada; salidas en ${config.out}`);
+    return;
+  }
+  if (cut > 0) deps.log(`${cutLine} (contados a ${config.subjectCost} $ cada uno)`);
+  deps.log(`${totalLine} · coste acumulado: ${formatCost(totalSpent(config, deps.fs, cut))} $`);
 }
 
 export const hasResult = (text) => text.includes('=== RESULTADO');
@@ -418,7 +426,7 @@ async function launchScenarios(config, deps) {
 }
 
 export async function runCampaign(config, deps) {
-  if (config.capNotice) deps.log(config.capNotice);
+  if (config.capNotice && !config.dryRun) deps.log(config.capNotice);
   deps.fs.mkdir(config.live);
   deps.fs.mkdir(config.otherLive);
   await sweepCut(config, deps);
