@@ -4,10 +4,10 @@ task: 0479
 title: Patch — la migración de la próxima versión propone la orden `docs:` de «Lint»
 type: patch
 solution: dev-lead
-status: in-progress
+status: done
 created: 2026-12-28
 branch: patch/0479-lint-docs-migration
-commit:
+commit: 4cc1ad42e
 ---
 
 # Patch 0479 — la migración de la próxima versión propone la orden `docs:` de «Lint»
@@ -39,6 +39,8 @@ Comprobado lo que da por existente: `cli/src/capabilities/lint.ts` lee `` docs: 
 
 ## 4. Verificación
 
+Gate: `moon run cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió, en verde · cli:test: corrió 3344/3359 (15 saltados) · 54 s, sobre `4cc1ad42e`
+
 | # | Caso | Resultado |
 | --- | --- | --- |
 | 1 | RED: `l1` y `l2` con el kit de `develop` | ❌ 0 de 2: «no hay migraciones pendientes» |
@@ -49,6 +51,8 @@ Comprobado lo que da por existente: `cli/src/capabilities/lint.ts` lee `` docs: 
 | 6 | `kit:own`, `kit:skill-size` y los moldes de `sdd-upgrade` en `molds.test.ts` | ✅ en verde; moldes, 27 de 27 |
 
 Evidencia, con lo que queda sin medir: [tests/sdd-upgrade-0479.md](../../../../tests/sdd-upgrade-0479.md).
+
+Validación en campo: 2026-12-28 · gate de cierre verde · `l1`, `l2` y `l3`, 6 de 6 con el texto final · no probado: lo que la evidencia lista como sin medir
 
 Reviewer (sonnet):
 
@@ -61,6 +65,8 @@ Reviewer (sonnet):
 
 - Estimación: 0,5 h, más el gate de cierre (57 s, patch 0477)
 - Inicio: 2026-12-28T13:22Z
+- Esfuerzo real: 0,24 h — reloj de la sesión 0,24 h desde 2026-12-28T13:22Z, sin 0 min de espera al dev-lead (0 esperas)
+- Causa de la desviación: sin esperas ni huecos; los sujetos corrieron en paralelo y la migración 3.3.0 sirvió de molde
 - Coste de sujetos: 2,21 $ en 12 sujetos Sonnet — RED 0,31 $; GREEN 0,64 $; texto final 1,25 $
 
 ## 6. Delta de capacidad
