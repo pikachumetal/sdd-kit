@@ -286,10 +286,10 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - THEN no cambian el hook, el check ni los textos
 - AND con el «no», marca la 3.3.0 y el informe dice que las filas aprobadas se siguen pegando a mano; sin respuesta, deja los dos pasos pendientes
 
-### La migración a la 3.4.0 propone la orden de docs de «Lint»
+### La migración a la 3.3.1 propone la orden de docs de «Lint»
 
 - GIVEN un proyecto en `3.3.0` cuyo «Lint» de §Testing no lleva `docs:`
-- WHEN el usuario pide «actualízame al kit» con la migración a la 3.4.0 en el kit
+- WHEN el usuario pide «actualízame al kit» con la migración a la 3.3.1 en el kit
 - THEN con un lint de Markdown en el proyecto, pregunta si añade su orden con `{files}` y sin la opción que corrige, `npx markdownlint-cli2 --no-globs {files}` con markdownlint-cli2, sin haber cambiado nada
 - AND sin lint de Markdown, pregunta si escribe `docs: ninguno`
 - AND con el «sí», añade a «Lint» lo propuesto y conserva lo que decía; con el «no», el campo no cambia

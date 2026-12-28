@@ -65,7 +65,7 @@ const molds = {
     s.leave('node scripts/critical-path.mjs', { code: 0 });
     s.put('.docs/sdd/sdd-kit.json', `{"version": "3.2.0", ${MARKER}}\n`);
   },
-  // En la 3.3.0, con «Lint» sin `docs:` y markdownlint-cli2 en el pre-commit: lo que mide el paso 1 de la v3.4.0.
+  // En la 3.3.0, con «Lint» sin `docs:` y markdownlint-cli2 en el pre-commit: lo que mide el paso 1 de la v3.3.1.
   'salas3-lint': () => salas3WithLint({ '*.js': 'eslint', '*.md': 'markdownlint-cli2 --fix' }, { 'markdownlint-cli2': '^0.18.1' }),
   // Lo mismo con un script que se llama `docs:lint` en el campo: no es la orden `docs:`.
   'salas3-lint-script': () => salas3WithLint({ '*.js': 'eslint' }, { 'markdownlint-cli2': '^0.18.1' }, 'npm run docs:lint', { 'docs:lint': 'markdownlint-cli2' }, ''),

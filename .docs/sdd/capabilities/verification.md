@@ -79,7 +79,7 @@ la revisión final de rama y la evidencia antes de afirmar: los ejes y lo que re
 - GIVEN el bloque «De código» del proyecto con «funciones ≤ 30 líneas», y un diff con una función de 26 líneas y el comentario `// incrementa i` sobre `i++`
 - WHEN revisa el eje Código
 - THEN marca Important el comentario que repite el código
-- AND no marca la función de 26 líneas, aunque el «Quick Diagnostic» de *Clean Code* pregunte «Are all functions under 20 lines?»: manda el estándar del proyecto
+- AND no marca la función de 26 líneas, aunque el «Quick Diagnostic» de *Refactoring* pregunte «Is each method under ~10 lines?»: manda el estándar del proyecto
 - AND cada hallazgo que sale de una tabla «Quick Diagnostic» se escribe como juicio («posible Feature Envy»), no como infracción
 
 ### La revisión se cierra una vez

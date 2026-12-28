@@ -93,7 +93,7 @@ Subagent (sdd-kit:effort-high, model: sonnet):
 
     **The five books.** The tables below come from five books of good design. Two rules bind them:
 
-    - **The repo overrides.** A documented repo standard always wins: «Code constraints», above. Where it endorses something a row would flag, suppress the row. If the standard says «functions of 40 lines at most» and a function has 35, the length rows (Clean Code «under 20 lines», Refactoring «under ~10 lines») are suppressed: don't report the length, as Important or as Minor, nor as «still long». Another row (a function that does two things) needs its own evidence.
+    - **The repo overrides.** A documented repo standard always wins: «Code constraints», above. Where it endorses something a row would flag, suppress the row. If the standard says «functions of 40 lines at most» and a function has 35, the length rows (Clean Code «read in one go», Refactoring «under ~10 lines») are suppressed: don't report the length, as Important or as Minor, nor as «still long». Another row (a function that does two things) needs its own evidence.
     - **Always a judgement call.** Each row is a labelled heuristic («possible Feature Envy»), never a hard violation. Like any standard here, skip anything tooling already enforces.
 
     A row that asks about the process, the team or the person (estimates, learning time, time spent on design, commit habits) is not about the diff: skip it.
@@ -103,9 +103,9 @@ Subagent (sdd-kit:effort-high, model: sonnet):
     | Question | If No | Action |
     |----------|-------|--------|
     | Can you understand each function without reading its body? | Names don't reveal intent | Rename to describe what it does |
-    | Are all functions under 20 lines? | Functions do too many things | Extract sub-operations into named helpers |
-    | Zero commented-out code blocks? | Dead code creating confusion | Delete — version control has history |
-    | Is error handling separate from business logic? | Try-catch clutters the main flow | Extract handlers; exceptions over return codes |
+    | Can every function be read in one go, doing one thing, with no boolean flag argument? | Functions do too many things | Extract sub-operations that hide real detail; split a flag into two functions unless callers are fixed |
+    | Does every comment say something the code can't, or label a step in a function that stays whole, with no commented-out code? | Noise hides the comments that matter | Delete it, or rename so the comment isn't needed |
+    | Is error handling separate from business logic, with no null returned to mean "nothing" or "failed"? | Try-catch and null checks clutter the main flow | Extract handlers; exceptions over return codes; empty collections over null |
     | Does every class have a single responsibility? | Classes accumulate unrelated duties | Split into focused, well-named classes |
     | Is there a test for every public method? | No safety net for changes | Add tests before changing further |
     | Are test names descriptive of behavior? | Failures are hard to interpret | Rename to `shouldDoXWhenY` |
@@ -121,7 +121,7 @@ Subagent (sdd-kit:effort-high, model: sonnet):
     | Can you name the smell you're fixing? | Refactoring by instinct, not catalog | Identify the smell, apply its prescribed refactoring |
     | Is each method under ~10 lines? | Long Methods likely | Extract Method into named steps |
     | Does each class have one reason to change? | Divergent Change or Large Class | Extract Class to separate responsibilities |
-    | Are there duplicated code blocks? | The most expensive smell | Extract shared logic into common method/base class |
+    | Is the code free of duplicated blocks? | Duplicated Code: the most expensive smell | Extract shared logic into common method/base class |
     | Do conditionals use polymorphism where apt? | Switch Statements remain | Replace Conditional with Polymorphism |
     | Are you committing after each step? | Risk losing work, mixing changes | Commit after every green-to-green transformation |
     | Is the code easier to read after your change? | Refactoring added complexity | Revert and try a different approach |
@@ -146,8 +146,9 @@ Subagent (sdd-kit:effort-high, model: sonnet):
     | Can I change the database without touching business logic? | Orthogonality violation | Introduce repository/adapter pattern |
     | Do I have an end-to-end slice working? | Missing tracer bullet | Build one vertical slice before expanding |
     | Is every business rule defined in exactly one place? | DRY violation | Identify the authoritative source; remove duplicates |
-    | Would a new developer call this codebase "clean"? | Broken windows present | Schedule a dedicated cleanup sprint |
+    | Would a new developer call this codebase "clean"? | Broken windows present | Fix one window in every PR; board up the rest with tracked tickets |
     | Do my estimates include ranges and confidence levels? | Estimation problem | Switch to PERT or range-based estimates |
+    | Do module boundaries check their inputs and fail loudly? | Missing contracts | Add precondition checks at the boundary; raise, don't repair |
     | Can I roll back this deployment in under 5 minutes? | Reversibility gap | Add feature flags and blue-green deploys |
     | Am I learning something new every week? | Knowledge portfolio stagnant | Schedule weekly learning time and track it |
 
