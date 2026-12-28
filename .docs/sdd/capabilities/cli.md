@@ -452,8 +452,11 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 - GIVEN el kit 3.2.1 instalado en `agy` en `C:\Users\Ana López\.gemini\config\plugins\sdd-kit`, un proyecto en `D:\code\facturas` con `.docs/sdd/sdd-kit.json` en `3.1.0`, y `CLAUDE_PROJECT_DIR` con la ruta de otro proyecto
 - WHEN `agy` ejecuta en la raíz del plugin `node ./cli/bin/sdd.js hook session-start --harness agy` con `{"hookEventName":"SessionStart","cwd":"D:\\code\\facturas","conversationId":"ec33ebf9"}` en stdin
 - THEN escribe `{"injectSteps":[{"userMessage":"<texto>"}]}`, sin `systemMessage` ni `hookSpecificOutput`, y sale con 0
-- AND `<texto>` lleva, en este orden, el aviso de migraciones de `D:\code\facturas`, la frase que pide contarlo, la orden de ofrecerlas, el texto de la CLI y `using-sdd`
+- AND `<texto>` lleva, en este orden, el aviso de migraciones de `D:\code\facturas`, la frase que pide contarlo, la orden de ofrecerlas, el texto de la CLI, la traducción de los despachos y `using-sdd`
 - AND el texto de la CLI es «La CLI del kit se lanza con `node "<raíz>/cli/bin/sdd.js" <verbo>`: donde una skill escriba `${CLAUDE_PLUGIN_ROOT}`, pon `<raíz>`. Ejecútala siempre fuera del sandbox (`BypassSandbox: true`), desde el primer intento: dentro, `node` puede no arrancar.», con `<raíz>` = `C:/Users/Ana López/.gemini/config/plugins/sdd-kit`: la carpeta de donde se cargó `sdd.js`, absoluta y con `/`
+- AND la traducción empieza por «Los despachos de subagentes de las skills y de los planes están escritos para Claude Code. Al escribir un plan, déjalos así, aunque la plantilla pida «effort: no disponible». Al lanzarlos en Antigravity, traduce cada uno con esta tabla; manda sobre lo que diga la skill, también si no encuentras el tipo de agente:»
+- AND su tabla lleva `sdd-kit:effort-<nivel>` y `general-purpose` a `TypeName: self`; `opus` y `fable`, a `Model: inherit`; `sonnet` y `haiku`, a `Model: flash` si el modelo de la sesión es Gemini y a `Model: inherit` con cualquier otro
+- AND acaba con «El effort no se traduce: vale el de la sesión. Si el encargo lanza `node`, dile al subagente que lo ejecute fuera del sandbox (`BypassSandbox: true`).»
 - AND sin avisos, `<texto>` empieza por el texto de la CLI
 - AND con Node 20.11.0, `sdd-kit necesita Node 22.18 o posterior; tienes 20.11.0` va en `<texto>` como último aviso, y sale con 0
 - AND con un `cwd` sin `.docs/sdd/`, vacío o ausente, o con una entrada que no es JSON, escribe `{}` y sale con 0, también con Node 20.11.0
@@ -465,8 +468,9 @@ la CLI del kit: cómo se invoca, qué verbos y opciones tiene, su salida y sus c
 - GIVEN el kit 3.2.1 instalado en Codex en `C:\Users\Ana López\.codex\plugins\cache\sdd-kit\sdd-kit\3.2.1`, un proyecto en `D:\code\facturas` con `.docs/sdd/sdd-kit.json` en `3.1.0`, y `CLAUDE_PROJECT_DIR` con la ruta de otro proyecto
 - WHEN Codex ejecuta `sdd hook session-start --harness codex` con `{"hook_event_name":"SessionStart","source":"startup","cwd":"D:\\code\\facturas"}` en stdin
 - THEN escribe `{"systemMessage":"<avisos>","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"<texto>"}}`, y sale con 0
-- AND `<texto>` lleva, en este orden, el aviso de migraciones de `D:\code\facturas`, la orden de ofrecerlas, el texto de la CLI y `using-sdd`
+- AND `<texto>` lleva, en este orden, el aviso de migraciones de `D:\code\facturas`, la orden de ofrecerlas, el texto de la CLI, la traducción de los despachos y `using-sdd`
 - AND el texto de la CLI es «La CLI del kit se lanza con `node "<raíz>/cli/bin/sdd.js" <verbo>`: donde una skill escriba `${CLAUDE_PLUGIN_ROOT}`, pon `<raíz>`.», con `<raíz>` = `C:/Users/Ana López/.codex/plugins/cache/sdd-kit/sdd-kit/3.2.1`: la carpeta de donde se cargó `sdd.js`, absoluta y con `/`
+- AND la traducción empieza por «Los despachos de subagentes de las skills y de los planes están escritos para Claude Code. Al escribir un plan, déjalos así, aunque la plantilla pida «effort: no disponible». Al lanzarlos en Codex, traduce cada uno con esta tabla; manda sobre lo que diga la skill, también si no encuentras el tipo de agente:», y su tabla dice, para `spawn_agent`: `sdd-kit:effort-<nivel>`, sin tipo de agente y con `reasoning_effort: <nivel>`; `general-purpose`, sin tipo de agente; `opus`, `sonnet`, `haiku` y `fable`, sin modelo, porque hereda el de la sesión
 - AND sin avisos no lleva `systemMessage`, y `<texto>` empieza por el texto de la CLI
 - AND con Node 20.11.0, `sdd-kit necesita Node 22.18 o posterior; tienes 20.11.0` va como último aviso, y sale con 0
 - AND con `source` `clear`, `compact`, `fork`, otro valor o ninguno, responde igual que con `startup`

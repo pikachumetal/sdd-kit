@@ -21,6 +21,15 @@ const pluginRoot = join(fixtures, 'plugin');
 const project = (name: string): string => join(fixtures, 'projects', name);
 const NODE = '26.10.0';
 const CODEX_CONTEXT_CHARS = 7500;
+const DISPATCH = [
+  'Los despachos de subagentes de las skills y de los planes están escritos para Claude Code. Al escribir un plan, déjalos así, aunque la plantilla pida «effort: no disponible». Al lanzarlos en Codex, traduce cada uno con esta tabla; manda sobre lo que diga la skill, también si no encuentras el tipo de agente:',
+  '',
+  '| El kit dice | En `spawn_agent` |',
+  '| --- | --- |',
+  '| `sdd-kit:effort-<nivel>` | sin tipo de agente, con `reasoning_effort: <nivel>` |',
+  '| `general-purpose` | sin tipo de agente |',
+  '| `opus`, `sonnet`, `haiku` o `fable` | sin modelo: hereda el de la sesión |',
+].join('\n');
 const temps: string[] = [];
 
 afterEach(() => {
@@ -64,7 +73,7 @@ describe('sdd hook session-start --harness codex', () => {
     expect(code).toBe(0);
     expect(Object.keys(JSON.parse(output))).toEqual(['systemMessage', 'hookSpecificOutput']);
     expect(JSON.parse(output).hookSpecificOutput.hookEventName).toBe('SessionStart');
-    const positions = ['trae migraciones hasta la', 'ofrece aplicarlas', cliText(pluginRoot), '# using-sdd'].map((piece) => context(output).indexOf(piece));
+    const positions = ['trae migraciones hasta la', 'ofrece aplicarlas', cliText(pluginRoot), '| El kit dice |', '# using-sdd'].map((piece) => context(output).indexOf(piece));
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
@@ -73,6 +82,12 @@ describe('sdd hook session-start --harness codex', () => {
     const output = codexSessionStartOutput(project('up-to-date'), pluginRoot, NODE);
     expect(context(output).startsWith(`${cliText(pluginRoot)}\n\n`)).toBe(true);
     expect(JSON.parse(output)).not.toHaveProperty('systemMessage');
+  });
+
+  it('translates the kit dispatches', () => {
+    const text = context(codexSessionStartOutput(project('up-to-date'), pluginRoot, NODE));
+    expect(text).toContain(`\n\n${DISPATCH}\n\n`);
+    expect(text).not.toContain('TypeName');
   });
 
   it('gives the CLI path of a folder with spaces', async () => {
@@ -87,7 +102,7 @@ describe('sdd hook session-start --harness codex', () => {
     expect(JSON.parse(output).systemMessage).toBe(warning);
     expect(context(output).startsWith(warning)).toBe(true);
     expect(output).not.toContain('claude plugin update');
-    expect(output).not.toContain('Claude Code');
+    expect(output).not.toContain('reinicia Claude Code');
   });
 
   it('warns about an old Node last', () => {

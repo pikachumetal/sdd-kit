@@ -181,11 +181,29 @@ function agyCliText(pluginRoot) {
   return `${cliText(pluginRoot)} Ejecútala siempre fuera del sandbox (\`BypassSandbox: true\`), desde el primer intento: dentro, \`node\` puede no arrancar.`;
 }
 
+const AGY_DISPATCH_TABLE = `| El kit dice | Tu modelo es Gemini | Cualquier otro modelo |
+| --- | --- | --- |
+| \`sdd-kit:effort-<nivel>\` o \`general-purpose\` | \`TypeName: self\` | \`TypeName: self\` |
+| \`opus\` o \`fable\` | \`Model: inherit\` | \`Model: inherit\` |
+| \`sonnet\` o \`haiku\` | \`Model: flash\` | \`Model: inherit\` |
+
+El effort no se traduce: vale el de la sesión. Si el encargo lanza \`node\`, dile al subagente que lo ejecute fuera del sandbox (\`BypassSandbox: true\`).`;
+
+const CODEX_DISPATCH_TABLE = `| El kit dice | En \`spawn_agent\` |
+| --- | --- |
+| \`sdd-kit:effort-<nivel>\` | sin tipo de agente, con \`reasoning_effort: <nivel>\` |
+| \`general-purpose\` | sin tipo de agente |
+| \`opus\`, \`sonnet\`, \`haiku\` o \`fable\` | sin modelo: hereda el de la sesión |`;
+
+function dispatchText(tool, table) {
+  return `Los despachos de subagentes de las skills y de los planes están escritos para Claude Code. Al escribir un plan, déjalos así, aunque la plantilla pida «effort: no disponible». Al lanzarlos en ${tool}, traduce cada uno con esta tabla; manda sobre lo que diga la skill, también si no encuentras el tipo de agente:\n\n${table}`;
+}
+
 export function agySessionStartOutput(projectDir, pluginRoot, nodeVersion) {
   const session = sessionContext({ projectDir, pluginRoot, nodeVersion, updateOrder: AGY_UPDATE_ORDER });
   if (!session) return AGY_NOTHING;
   const warnings = session.warnings.length > 0 ? [...session.warnings, AGY_TELL_ORDER] : [];
-  const userMessage = [...warnings, ...session.order, agyCliText(pluginRoot), session.skill].join('\n\n');
+  const userMessage = [...warnings, ...session.order, agyCliText(pluginRoot), dispatchText('Antigravity', AGY_DISPATCH_TABLE), session.skill].join('\n\n');
   return `${JSON.stringify({ injectSteps: [{ userMessage }] })}\n`;
 }
 
@@ -193,7 +211,7 @@ export function codexSessionStartOutput(projectDir, pluginRoot, nodeVersion) {
   const session = sessionContext({ projectDir, pluginRoot, nodeVersion, updateOrder: CODEX_UPDATE_ORDER });
   if (!session) return '';
   const systemMessage = session.warnings.join('\n\n');
-  const additionalContext = [...session.warnings, ...session.order, cliText(pluginRoot), session.skill].join('\n\n');
+  const additionalContext = [...session.warnings, ...session.order, cliText(pluginRoot), dispatchText('Codex', CODEX_DISPATCH_TABLE), session.skill].join('\n\n');
   return `${JSON.stringify({ ...(systemMessage && { systemMessage }), hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })}\n`;
 }
 

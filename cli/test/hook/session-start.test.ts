@@ -40,6 +40,10 @@ function projectAt(version: string): string {
 }
 
 describe('sdd hook session-start', () => {
+  it('does not translate the dispatches in Claude Code', () => {
+    expect(sessionStartOutput(project('up-to-date'), pluginRoot, '26.10.0')).not.toContain('El kit dice');
+  });
+
   it.each(['pending-migration', 'outdated-kit', 'up-to-date', 'no-config'])('matches the bash hook output for %s', (name) => {
     expect(sessionStartOutput(project(name), pluginRoot, '26.10.0')).toBe(expected(name));
   });

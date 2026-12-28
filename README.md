@@ -94,7 +94,7 @@ Instala las mismas skills y un hook que, solo en proyectos con `.docs/sdd/`, da 
 - **Quitar**: `agy plugin uninstall sdd-kit`.
 - **Permisos**: el agente lanza la CLI fuera del sandbox, porque dentro `node` puede no arrancar, así que `agy` puede pedirte confirmación. No añadas una regla que la apruebe siempre: `sdd lock run` lanza cualquier programa, y la regla lo permitiría también.
 - **Un aviso esperado**: `agy plugin validate` dice que `hooks/hooks.json` no se carga. Es el hook de Claude Code.
-- **Subagentes**: se instalan los tres `effort-*`, pero `agy` no documenta un effort por agente y su despacho está sin probar.
+- **Subagentes**: el agente traduce los despachos del kit con una tabla que recibe al arrancar. Corren con el modelo y el effort de tu sesión; en una sesión Gemini, los que el kit pide a Sonnet van a `flash`, que trae su propio effort.
 
 La instalación y el hook están probados en Windows; en macOS y Linux, todavía no.
 
@@ -112,7 +112,7 @@ Después abre `codex` en la raíz del proyecto. Codex avisa de que hay un hook s
 - **Si fallan todas las órdenes en Windows** con `CreateProcessAsUserW failed: 5`: el sandbox de Codex no arranca el `pwsh` de la Microsoft Store. En las pruebas funcionó quitar `WindowsApps` del `PATH` antes de abrir Codex, para que use Windows PowerShell, y poner `windows.sandbox = "unelevated"` en su `config.toml`. Ese sandbox limita menos que `elevated`.
 - **Si `codex plugin add` falla en Windows** con `Access is denied (os error 5)`: repite la orden. En las pruebas pasó 1 vez de 10.
 - **Lo que no llega a Codex**: el hook de cierre, que borra temporales, y el que vigila los rulings.
-- **Subagentes**: los despachos del kit nombran modelos y tipos de agente de Claude Code, y Codex los rechaza.
+- **Subagentes**: el agente traduce los despachos del kit con una tabla que recibe al arrancar. Corren con el modelo de tu sesión y el effort que pide el kit.
 
 La instalación y el hook están probados con la CLI de Codex 0.180.0 en Windows y Linux; en macOS y en la app de escritorio, todavía no. La extensión del IDE [no admite plugins](https://learn.chatgpt.com/docs/plugins).
 
