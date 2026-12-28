@@ -395,12 +395,13 @@ describe('runCampaign', () => {
     const realCut = kitFs();
     mark(realCut, join(RUNS, 'live'), 'red.z-1', 77);
     const dry = fakeDeps(realCut);
-    await runCampaign(readConfig(baseEnv({ SUBJECT_CAP: '1', DRY_RUN: '1' }), CWD, realCut), dry.deps);
+    await runCampaign(readConfig(baseEnv({ DRY_RUN: '1' }), CWD, realCut), dry.deps);
     const dryCut = kitFs();
     mark(dryCut, join(RUNS, 'dry', 'live'), 'red.w-1', 78);
     const real = fakeDeps(dryCut);
     await runCampaign(readConfig(baseEnv({ SUBJECT_CAP: '1' }), CWD, dryCut), real.deps);
-    expect(dry.launched).toHaveLength(1);
+    expect(dry.log).toContain('sujetos de la campaña: 1');
+    expect(dry.log.filter((line) => line.startsWith('cortados'))).toEqual([]);
     expect(real.launched).toHaveLength(1);
   });
 
@@ -456,7 +457,15 @@ describe('runCampaign', () => {
     await runCampaign(readConfig(baseEnv({ DRY_RUN: '1' }), CWD, fs), fake.deps);
     const out = join(RUNS, 'dry', 'red', 'out');
     expect(fs.exists(join(out, 'a-1.tools.txt'))).toBe(true);
-    expect(fake.log).toContain(`en seco: salidas en ${out}`);
+    expect(fake.log).toEqual(['red: 1 sujetos', 'sujetos de la campaña: 1', `en seco: no se ha medido nada; salidas en ${out}`]);
+  });
+
+  it('en seco no frena ni el techo de coste ni el de sujetos, y no avisa de cuál usa', async () => {
+    const fs = kitFs();
+    const fake = fakeDeps(fs);
+    await runCampaign(readConfig(baseEnv({ DRY_RUN: '1', SCENARIOS: 'a b c', SUBJECT_CAP: '1', COST_CAP: '0.5' }), CWD, fs), fake.deps);
+    expect(fake.launched.map((request) => request.args[1])).toEqual(['a-1', 'b-1', 'c-1']);
+    expect(fake.log.filter((line) => /techo|SUBJECT_CAP/.test(line))).toEqual([]);
   });
 });
 
