@@ -4,6 +4,21 @@ import { delimiter, extname, isAbsolute, join } from 'node:path';
 
 export const COMMAND_NOT_FOUND = 127;
 
+const OPERATORS = ['&&', '||', ';', '|', '>', '<'];
+
+// Una comilla sin cerrar llega hasta el final, como hacía un shell al leer el resto.
+const WORD = /(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\s"'])+/g;
+const QUOTED = /"[^"]*(?:"|$)|'[^']*(?:'|$)/g;
+const unquote = (quoted: string) => quoted.slice(1, quoted.length > 1 && quoted.endsWith(quoted[0]) ? -1 : undefined);
+
+export function splitCommand(text: string, chained: (operator: string) => Error): string[] {
+  return (text.match(WORD) ?? []).map((word) => {
+    const operator = OPERATORS.find((candidate) => word.replace(QUOTED, '').includes(candidate));
+    if (operator !== undefined) throw chained(operator);
+    return word.replace(QUOTED, unquote);
+  });
+}
+
 function isFile(path: string): boolean {
   try {
     return statSync(path).isFile();

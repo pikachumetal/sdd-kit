@@ -120,6 +120,7 @@ el cierre de una feature o de un patch con `sdd-archive`: lo que comprueba antes
 - GIVEN `sdd merge --sync`, en una llamada propia cuya salida se lee antes de cualquier gate o push, que da `base: conflicto en .docs/sdd/roadmap.md.`, donde la rama pone el prefijo `**[Feature 0235, 2026-10-28: parcial — …]**` a una fila de deuda cuyo «Destino» la base cambió de `**Esperar 2.º ticket**` a `**Actuar → 0236**`
 - WHEN el cierre lee el conflicto, en cualquier perfil
 - THEN deja la fila con el prefijo de la rama y el «Destino» de la base, commitea el merge de sincronización con el hook, repite el gate y sigue el cierre
+- AND antes de ese commit, si «Lint» de `operations.md` tiene una orden `docs:`, la corre sobre los `.md` que ha resuelto y arregla lo que señala en las líneas que ha juntado: una de 137 columnas con tope de 120 sale ahí, y no en el gate; una línea que el merge no ha juntado no se toca ni para el commit
 - AND el cuerpo del commit y el mensaje final llevan `Conflicto de la base resuelto por el agente: .docs/sdd/roadmap.md — el prefijo de cierre de la rama y el «Destino» de la base en la fila «…»`
 - AND lo mismo con una frase que la base añade al final de una línea de `.docs/sdd/steering/operations.md` que la rama reescribe, si no dice lo contrario que la línea de la rama: queda la línea de la rama más la frase de la base
 - AND lo mismo fuera de `.docs/`, en cualquier `*.md`: dos adiciones en la línea `**Escribe**` de una migración quedan juntas, y dos filas contiguas de una tabla que toca cada lado quedan con el cambio de cada uno
