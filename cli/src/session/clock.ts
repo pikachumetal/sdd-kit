@@ -9,6 +9,8 @@ export interface Clock {
   start: string;
   waitMinutes: number;
   waits: number;
+  processMinutes: number;
+  processWaits: number;
   idleMinutes: number;
   idleGaps: number;
   sessions: number;
@@ -26,6 +28,7 @@ export interface ToolCall extends Span {
 
 export interface Timeline extends Span {
   waitSpans: Span[];
+  processSpans: Span[];
   idleSpans: Span[];
   runSpans: Span[];
   calls: ToolCall[];
@@ -38,13 +41,19 @@ interface ClockState {
   answered: Set<string>;
   running: Map<string, number>;
   calls: Map<string, ToolCall>;
+  notifiedAgents: Set<string>;
+  runningAgents: Set<string>;
   waitSpans: Span[];
+  processSpans: Span[];
   idleSpans: Span[];
   runSpans: Span[];
 }
 
 const TASK_NOTIFICATION = '<task-notification>';
+const SUBAGENT_SUMMARY = '<summary>Agent "';
+const NOTICE_TOOL_USE = /<tool-use-id>([^<]+)<\/tool-use-id>/;
 const HARNESS_PREFIXES = [TASK_NOTIFICATION, '<system-reminder>', '<local-command-stdout>', '<local-command-stderr>', '<local-command-caveat>'];
+const QUEUED_NOTICE = 'queued-notice';
 const TURN_CLOSERS = ['end_turn', 'stop_sequence'];
 const MILLIS_PER_MINUTE = 60_000;
 const MILLIS_PER_HOUR = 60 * MILLIS_PER_MINUTE;
@@ -54,11 +63,19 @@ const roundToHundredths = (value: number): number => Math.round(value * 100) / 1
 const earlier = (first: number, second: number): number => Math.min(first, second);
 const later = (first: number, second: number): number => Math.max(first, second);
 
+// El aviso que llega con el turno abierto no es una entrada de usuario, sino un adjunto encolado: solo dice qué subagente acabó.
+function queuedNotice(entry: Json): Json | null {
+  const prompt = entry.attachment?.prompt;
+  if (!sameText(entry.attachment?.type, 'queued_command') || typeof prompt !== 'string' || !prompt.trim().startsWith(TASK_NOTIFICATION)) return null;
+  return { type: QUEUED_NOTICE, timestamp: entry.timestamp, message: { content: prompt } } as Json;
+}
+
 function parseEntry(text: string): Json | null {
   try {
     const parsed: unknown = JSON.parse(text);
-    if (!isRecord(parsed) || !(sameText(parsed.type, 'user') || sameText(parsed.type, 'assistant'))) return null;
-    return Number.isFinite(Date.parse(String(parsed.timestamp))) ? (parsed as Json) : null;
+    if (!isRecord(parsed) || !Number.isFinite(Date.parse(String(parsed.timestamp)))) return null;
+    if (sameText(parsed.type, 'user') || sameText(parsed.type, 'assistant')) return parsed as Json;
+    return queuedNotice(parsed as Json);
   } catch {
     return null;
   }
@@ -83,6 +100,10 @@ function isTypedByUser(entry: Json): boolean {
 
 const isTaskNotification = (entry: Json): boolean => typedText(entry)?.trim().startsWith(TASK_NOTIFICATION) === true;
 
+const isSubagentNotice = (entry: Json): boolean => isTaskNotification(entry) && typedText(entry)!.includes(SUBAGENT_SUMMARY);
+
+const noticeToolUse = (entry: Json): string | undefined => NOTICE_TOOL_USE.exec(typedText(entry) ?? '')?.[1];
+
 const closesTurn = (entry: Json): boolean => TURN_CLOSERS.some((reason) => sameText(entry.message?.stop_reason, reason));
 
 // Una llamada sin resultado (sesión cortada) no está en curso: si lo estuviera, la noche tras el corte contaría como trabajo.
@@ -91,10 +112,20 @@ function answeredTools(entries: Json[]): Set<string> {
   return new Set(results.map((block) => String(block.tool_use_id)));
 }
 
-function addIdle(state: ClockState, entry: Json, time: number): void {
+// Solo está en segundo plano el subagente que avisa: el de primer plano o el que muere con la sesión quedaría en marcha para siempre.
+function notifiedAgents(entries: Json[]): Set<string> {
+  return new Set(entries.filter(isSubagentNotice).map(noticeToolUse).filter((id): id is string => id !== undefined));
+}
+
+// Un subagente hace el trabajo estimado; un proceso corre solo. Con los dos en marcha, manda el subagente.
+const endsProcessWait = (state: ClockState, entry: Json): boolean => isTaskNotification(entry) && !isSubagentNotice(entry) && state.runningAgents.size === 0;
+
+function addOpenTurnGap(state: ClockState, entry: Json, time: number): void {
   const gap = state.previous === null ? 0 : time - state.previous;
-  if (state.turnClosedAt !== null || state.running.size > 0 || gap <= IDLE_MILLIS || isTaskNotification(entry)) return;
-  state.idleSpans.push({ from: state.previous!, to: time });
+  if (state.turnClosedAt !== null || state.running.size > 0 || gap <= IDLE_MILLIS) return;
+  const span = { from: state.previous!, to: time };
+  if (endsProcessWait(state, entry)) state.processSpans.push(span);
+  else if (!isTaskNotification(entry)) state.idleSpans.push(span);
 }
 
 // El harness escribe al volver un «No response requested.» sintético: con el turno ya cerrado, la espera sigue abierta desde el cierre real.
@@ -108,6 +139,7 @@ function readAgentEntry(state: ClockState, entry: Json, time: number): void {
     const id = String(block.id);
     state.calls.set(id, { name: String(block.name), input: { skill: block.input?.skill, command: block.input?.command }, from: time, to: time });
     if (state.answered.has(id)) state.running.set(id, time);
+    if (state.notifiedAgents.has(id)) state.runningAgents.add(id);
     if (sameText(block.name, 'AskUserQuestion')) state.questions.set(id, time);
   }
 }
@@ -129,11 +161,20 @@ function readUserEntry(state: ClockState, entry: Json, time: number): void {
     if (!sameText(block.type, 'tool_result')) continue;
     closeTool(state, String(block.tool_use_id), time);
   }
-  if (state.turnClosedAt === null) return;
-  if (isTypedByUser(entry)) state.waitSpans.push({ from: state.turnClosedAt, to: time });
-  if (isTaskNotification(entry)) state.runSpans.push({ from: state.turnClosedAt, to: time });
-  // El hueco que acaba en el aviso de una tarea en segundo plano es trabajo, no espera al dev-lead.
-  if (isTypedByUser(entry) || isTaskNotification(entry)) state.turnClosedAt = null;
+  settleAgent(state, entry);
+  if (state.turnClosedAt !== null) closeWait(state, entry, { from: state.turnClosedAt, to: time });
+}
+
+function settleAgent(state: ClockState, entry: Json): void {
+  if (isSubagentNotice(entry)) state.runningAgents.delete(noticeToolUse(entry) ?? '');
+}
+
+function closeWait(state: ClockState, entry: Json, span: Span): void {
+  if (isTypedByUser(entry)) state.waitSpans.push(span);
+  else if (endsProcessWait(state, entry)) state.processSpans.push(span);
+  else if (isTaskNotification(entry)) state.runSpans.push(span);
+  else return;
+  state.turnClosedAt = null;
 }
 
 interface Range {
@@ -153,26 +194,36 @@ function initialState(entries: Json[]): ClockState {
     answered: answeredTools(entries),
     running: new Map(),
     calls: new Map(),
+    notifiedAgents: notifiedAgents(entries),
+    runningAgents: new Set(),
     waitSpans: [],
+    processSpans: [],
     idleSpans: [],
     runSpans: [],
   };
 }
 
+const isQueuedNotice = (entry: Json): boolean => entry.type === QUEUED_NOTICE;
+
+const timeOf = (entry: Json): number => Date.parse(String(entry.timestamp));
+
+function readEntry(state: ClockState, entry: Json, time: number): void {
+  if (isQueuedNotice(entry)) return settleAgent(state, entry);
+  addOpenTurnGap(state, entry, time);
+  if (sameText(entry.type, 'assistant')) readAgentEntry(state, entry, time);
+  else readUserEntry(state, entry, time);
+  state.previous = time;
+}
+
 function timeline(file: string, range: Range): Timeline | null {
   const all = readText(file).split(/\r\n|\n|\r/).map(parseEntry).filter((entry): entry is Json => entry !== null);
-  const entries = all.filter((entry) => inRange(Date.parse(String(entry.timestamp)), range.from, range.to));
-  if (entries.length === 0) return null;
+  const entries = all.filter((entry) => inRange(timeOf(entry), range.from, range.to));
+  const times = entries.filter((entry) => !isQueuedNotice(entry)).map(timeOf);
+  if (times.length === 0) return null;
   const state = initialState(entries);
-  const times = entries.map((entry) => Date.parse(String(entry.timestamp)));
-  entries.forEach((entry, index) => {
-    addIdle(state, entry, times[index]!);
-    if (sameText(entry.type, 'assistant')) readAgentEntry(state, entry, times[index]!);
-    else readUserEntry(state, entry, times[index]!);
-    state.previous = times[index]!;
-  });
-  const { waitSpans, idleSpans, runSpans, calls } = state;
-  return { from: range.anchored === true ? range.from! : times.reduce(earlier), to: times.reduce(later), waitSpans, idleSpans, runSpans, calls: [...calls.values()] };
+  entries.forEach((entry) => readEntry(state, entry, timeOf(entry)));
+  const { waitSpans, processSpans, idleSpans, runSpans, calls } = state;
+  return { from: range.anchored === true ? range.from! : times.reduce(earlier), to: times.reduce(later), waitSpans, processSpans, idleSpans, runSpans, calls: [...calls.values()] };
 }
 
 export const formatMinute = (millis: number): string => `${new Date(millis).toISOString().slice(0, 16)}Z`;
@@ -196,14 +247,17 @@ export function clockOf(timelines: Timeline[], selector: Selector): Clock | null
   if (timelines.length === 0) return null;
   const clockMillis = clockMillisOf(timelines, selector);
   const waitMillis = timelines.reduce((total, item) => total + spansMillis(item.waitSpans), 0);
+  const processMillis = timelines.reduce((total, item) => total + spansMillis(item.processSpans), 0);
   const idleMillis = timelines.reduce((total, item) => total + spansMillis(item.idleSpans), 0);
   return {
     clockMillis,
-    hours: roundToHundredths((clockMillis - waitMillis - idleMillis) / MILLIS_PER_HOUR),
+    hours: roundToHundredths((clockMillis - waitMillis - processMillis - idleMillis) / MILLIS_PER_HOUR),
     clockHours: roundToHundredths(clockMillis / MILLIS_PER_HOUR),
     start: formatMinute(timelines.map((item) => item.from).reduce(earlier)),
     waitMinutes: Math.round(waitMillis / MILLIS_PER_MINUTE),
     waits: timelines.reduce((total, item) => total + item.waitSpans.length, 0),
+    processMinutes: Math.round(processMillis / MILLIS_PER_MINUTE),
+    processWaits: timelines.reduce((total, item) => total + item.processSpans.length, 0),
     idleMinutes: Math.round(idleMillis / MILLIS_PER_MINUTE),
     idleGaps: timelines.reduce((total, item) => total + item.idleSpans.length, 0),
     sessions: timelines.length,

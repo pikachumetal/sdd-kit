@@ -37,6 +37,7 @@ export interface PhaseTimes {
   agentSeconds: number | null;
   execSeconds: number | null;
   waitSeconds: number | null;
+  processSeconds: number | null;
   idleSeconds: number | null;
   tasks?: TaskTimes[];
 }
@@ -111,27 +112,44 @@ interface Millis {
   agent: number;
   exec: number;
   wait: number;
+  process: number;
   idle: number;
 }
 
 function timesIn(line: Timeline, window: Span): Millis {
   const inLine = { from: Math.max(window.from, line.from), to: Math.min(window.to, line.to) };
-  if (inLine.to <= inLine.from) return { agent: 0, exec: 0, wait: 0, idle: 0 };
+  if (inLine.to <= inLine.from) return { agent: 0, exec: 0, wait: 0, process: 0, idle: 0 };
   const wait = coveredMillis(line.waitSpans, inLine);
   const idle = coveredMillis(line.idleSpans, inLine);
-  const stopped = coveredMillis([...line.waitSpans, ...line.idleSpans], inLine);
-  const exec = coveredMillis([...line.runSpans, ...line.waitSpans, ...line.idleSpans], inLine) - stopped;
-  return { agent: inLine.to - inLine.from - stopped - exec, exec, wait, idle };
+  const process = coveredMillis(line.processSpans, inLine);
+  const stops = [...line.waitSpans, ...line.processSpans, ...line.idleSpans];
+  const stopped = coveredMillis(stops, inLine);
+  const exec = coveredMillis([...line.runSpans, ...stops], inLine) - stopped;
+  return { agent: inLine.to - inLine.from - stopped - exec, exec, wait, process, idle };
+}
+
+interface PhaseSeconds {
+  agentSeconds: number;
+  execSeconds: number;
+  waitSeconds: number;
+  processSeconds: number;
+  idleSeconds: number;
 }
 
 const toSeconds = (millis: number): number => Math.round(millis / 1000);
 
-function secondsIn(timelines: Timeline[], window: Span): { agentSeconds: number; execSeconds: number; waitSeconds: number; idleSeconds: number } {
+function secondsIn(timelines: Timeline[], window: Span): PhaseSeconds {
   const totals = timelines.map((line) => timesIn(line, window)).reduce(
-    (sum, item) => ({ agent: sum.agent + item.agent, exec: sum.exec + item.exec, wait: sum.wait + item.wait, idle: sum.idle + item.idle }),
-    { agent: 0, exec: 0, wait: 0, idle: 0 },
+    (sum, item) => ({ agent: sum.agent + item.agent, exec: sum.exec + item.exec, wait: sum.wait + item.wait, process: sum.process + item.process, idle: sum.idle + item.idle }),
+    { agent: 0, exec: 0, wait: 0, process: 0, idle: 0 },
   );
-  return { agentSeconds: toSeconds(totals.agent), execSeconds: toSeconds(totals.exec), waitSeconds: toSeconds(totals.wait), idleSeconds: toSeconds(totals.idle) };
+  return {
+    agentSeconds: toSeconds(totals.agent),
+    execSeconds: toSeconds(totals.exec),
+    waitSeconds: toSeconds(totals.wait),
+    processSeconds: toSeconds(totals.process),
+    idleSeconds: toSeconds(totals.idle),
+  };
 }
 
 interface TaskSpan extends Span {
@@ -171,7 +189,7 @@ function tasksIn(timelines: Timeline[], { events, window, tasksInPlan }: TaskSou
 
 function emptyPhase(name: PhaseName, previous: PhaseName): PhaseTimes {
   const window = { from: 0, to: 0 };
-  const nothing = { agentSeconds: null, execSeconds: null, waitSeconds: null, idleSeconds: null };
+  const nothing = { agentSeconds: null, execSeconds: null, waitSeconds: null, processSeconds: null, idleSeconds: null };
   return { name, ceremony: name !== 'implementacion', measured: false, reason: `sin eventos: su tiempo queda en ${previous}`, window, ...nothing };
 }
 

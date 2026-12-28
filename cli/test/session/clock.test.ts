@@ -41,7 +41,22 @@ function synthetic(time: string, id: string): Entry {
   return { ...entry, message: { ...(entry.message as Entry), model: '<synthetic>' } };
 }
 
-const notification = (time: string): Entry => user(time, '<task-notification>tarea terminada</task-notification>');
+function notification(time: string, { summary, toolUseId }: { summary?: string; toolUseId?: string } = {}): Entry {
+  const id = toolUseId === undefined ? '' : `<tool-use-id>${toolUseId}</tool-use-id>\n`;
+  const text = summary === undefined ? '' : `<summary>${summary}</summary>\n`;
+  return user(time, `<task-notification>\n${id}<status>completed</status>\n${text}</task-notification>`);
+}
+
+const commandNotice = (time: string): Entry => notification(time, { summary: 'Background command "suite" completed (exit code 0)' });
+const agentNotice = (time: string, toolUseId: string): Entry => notification(time, { summary: 'Agent "Task 1" finished', toolUseId });
+
+// Con el turno abierto, el harness no escribe el aviso como mensaje de usuario, sino como un adjunto encolado.
+const queued = (entry: Entry): Entry => ({
+  type: 'attachment',
+  timestamp: entry.timestamp,
+  gitBranch: branch,
+  attachment: { type: 'queued_command', prompt: (entry.message as Entry).content, commandMode: 'task-notification' },
+});
 
 const firstSession: Entry[] = [
   user('12:26', 'arranca la 0181', { gitBranch: 'develop' }),
@@ -121,6 +136,8 @@ describe('session tokens mide el esfuerzo real', () => {
       start: '2026-10-14T12:26Z',
       waitMinutes: 20,
       waits: 2,
+      processMinutes: 0,
+      processWaits: 0,
       idleMinutes: 0,
       idleGaps: 0,
     });
@@ -141,19 +158,159 @@ describe('session tokens mide el esfuerzo real', () => {
   });
 });
 
-describe('session tokens: la espera a una tarea en segundo plano es trabajo', () => {
-  it('el hueco que acaba en una notificación de tarea no es espera', async () => {
-    const background = [user('09:50', 'arranca'), closing(agent('10:00', 'i1')), notification('10:18'), user('10:19', 'ok'), closing(agent('10:30', 'i2'))];
-    expect(await realLine(worktreeWith({ s12: background }))).toBe(
-      '- Esfuerzo real: 0,67 h — reloj de la sesión 0,67 h desde 2026-10-14T09:50Z, sin 0 min de espera al dev-lead (0 esperas)',
+describe('session tokens: la espera a un proceso en segundo plano sale aparte', () => {
+  const launch = (time: string, id: string, name = 'Agent'): Entry[] => [toolUse(time, id, name), toolResult(time, id)];
+  const none = 'sin 0 min de espera al dev-lead (0 esperas)';
+
+  const overnight = [
+    onDay(user('16:00', 'arranca'), '2026-10-21'),
+    onDay(closing(agent('17:00', 'i1')), '2026-10-21'),
+    onDay(commandNotice('08:00'), '2026-10-22'),
+    onDay(closing(agent('09:00', 'i2')), '2026-10-22'),
+  ];
+
+  it('la noche que acaba en el aviso de un comando no cuenta, y la línea la nombra', async () => {
+    expect(await realLine(worktreeWith({ s12: overnight }))).toBe(
+      `- Esfuerzo real: 2,00 h — reloj de la sesión 17,00 h desde 2026-10-21T16:00Z, ${none}, sin 15,00 h de espera a procesos (1 espera)`,
     );
   });
 
-  it('una notificación 133 min después del cierre también es trabajo', async () => {
-    const longTask = [closing(agent('10:00', 'j1')), notification('12:13'), closing(agent('12:20', 'j2'))];
-    expect(await realLine(worktreeWith({ s13: longTask }))).toBe(
-      '- Esfuerzo real: 2,33 h — reloj de la sesión 2,33 h desde 2026-10-14T10:00Z, sin 0 min de espera al dev-lead (0 esperas)',
+  it('da la espera a procesos en --json', async () => {
+    const worktree = worktreeWith({ s12: overnight });
+    const io = memoryIo();
+    await run(['session', 'tokens', '--path', worktree.path, '--projects-root', worktree.projects, '--branch', branch, '--json'], io);
+    expect(JSON.parse(io.stdout[0]!).real).toMatchObject({ hours: 2, processMinutes: 900, processWaits: 1, waitMinutes: 0, idleMinutes: 0 });
+  });
+
+  it('con el turno cerrado aparta también una espera corta', async () => {
+    const short = [user('09:50', 'arranca'), closing(agent('10:00', 'j1')), commandNotice('10:18'), closing(agent('10:30', 'j2'))];
+    expect(await realLine(worktreeWith({ s13: short }))).toBe(
+      `- Esfuerzo real: 0,37 h — reloj de la sesión 0,67 h desde 2026-10-14T09:50Z, ${none}, sin 0,30 h de espera a procesos (1 espera)`,
     );
+  });
+
+  it('la espera a un subagente es trabajo', async () => {
+    const subagent = [user('09:50', 'arranca'), closing(agent('10:00', 'j1')), agentNotice('10:18', 'x1'), closing(agent('10:30', 'j2'))];
+    expect(await realLine(worktreeWith({ s24: subagent }))).toBe(`- Esfuerzo real: 0,67 h — reloj de la sesión 0,67 h desde 2026-10-14T09:50Z, ${none}`);
+  });
+
+  it.each([
+    ['sin resumen', undefined],
+    ['de una sesión cortada', '2 background agents didn\'t finish before the previous session ended: "Final review"'],
+    ['de un monitor', 'Monitor "Esperar la CI" completed'],
+  ])('un aviso %s es de un proceso', async (_case, summary) => {
+    const entries = [user('09:50', 'arranca'), closing(agent('10:00', 'j1')), notification('10:18', { summary }), closing(agent('10:30', 'j2'))];
+    expect(await realLine(worktreeWith({ s25: entries }))).toContain('sin 0,30 h de espera a procesos (1 espera)');
+  });
+
+  it('con un subagente en marcha, la espera a un comando es trabajo', async () => {
+    const both = [...launch('09:50', 'x2'), closing(agent('10:00', 'k1')), commandNotice('10:20'), closing(agent('10:21', 'k2')), agentNotice('10:40', 'x2'), closing(agent('10:45', 'k3'))];
+    expect(await realLine(worktreeWith({ s26: both }))).toBe(`- Esfuerzo real: 0,92 h — reloj de la sesión 0,92 h desde 2026-10-14T09:50Z, ${none}`);
+  });
+
+  it('un subagente que ya avisó no retiene la espera', async () => {
+    const done = [...launch('09:50', 'x3'), agentNotice('10:05', 'x3'), closing(agent('10:10', 'k4')), commandNotice('10:40'), closing(agent('10:45', 'k5'))];
+    expect(await realLine(worktreeWith({ s27: done }))).toContain('sin 0,50 h de espera a procesos (1 espera)');
+  });
+
+  it('un subagente reanudado vuelve a estar en marcha', async () => {
+    const resumed = [
+      ...launch('09:50', 'x4'),
+      agentNotice('10:05', 'x4'),
+      ...launch('10:08', 'x5', 'SendMessage'),
+      closing(agent('10:10', 'k6')),
+      commandNotice('10:40'),
+      closing(agent('10:41', 'k7')),
+      agentNotice('11:00', 'x5'),
+      closing(agent('11:05', 'k8')),
+    ];
+    expect(await realLine(worktreeWith({ s28: resumed }))).toBe(`- Esfuerzo real: 1,25 h — reloj de la sesión 1,25 h desde 2026-10-14T09:50Z, ${none}`);
+  });
+
+  it('un subagente que avisa con el turno abierto está en marcha hasta ese aviso', async () => {
+    const midTurn = [
+      ...launch('09:50', 'x9'),
+      closing(agent('10:00', 'q1')),
+      commandNotice('10:20'),
+      agent('10:21', 'q2'),
+      queued(agentNotice('10:40', 'x9')),
+      closing(agent('10:45', 'q3')),
+      commandNotice('11:15'),
+      closing(agent('11:20', 'q4')),
+    ];
+    expect(await realLine(worktreeWith({ s36: midTurn }))).toBe(
+      `- Esfuerzo real: 1,00 h — reloj de la sesión 1,50 h desde 2026-10-14T09:50Z, ${none}, sin 0,50 h de espera a procesos (1 espera)`,
+    );
+  });
+
+  it('un aviso encolado no parte un hueco ni alarga el reloj', async () => {
+    const gap = [agent('10:00', 'q5'), queued(commandNotice('10:50')), agent('11:30', 'q6'), closing(agent('11:35', 'q7')), queued(agentNotice('11:59', 'x10'))];
+    expect(await realLine(worktreeWith({ s37: gap }))).toBe(
+      `- Esfuerzo real: 0,08 h — reloj de la sesión 1,58 h desde 2026-10-14T10:00Z, ${none}, sin 1,50 h sin actividad (1 hueco)`,
+    );
+  });
+
+  it('un subagente que nunca avisa no está en marcha', async () => {
+    const dead = [
+      ...launch('16:50', 'x6').map((entry) => onDay(entry, '2026-10-21')),
+      onDay(closing(agent('17:00', 'k9')), '2026-10-21'),
+      onDay(commandNotice('08:00'), '2026-10-22'),
+      onDay(closing(agent('08:10', 'k10')), '2026-10-22'),
+    ];
+    expect(await realLine(worktreeWith({ s29: dead }))).toContain('sin 15,00 h de espera a procesos (1 espera)');
+  });
+
+  it('si el usuario escribe antes del aviso, ese hueco es espera al dev-lead', async () => {
+    const typed = [user('09:50', 'arranca'), closing(agent('10:00', 'v1')), user('10:12', 'sigue'), closing(agent('10:15', 'v2')), commandNotice('10:18'), closing(agent('10:30', 'v3'))];
+    expect(await realLine(worktreeWith({ s30: typed }))).toBe(
+      '- Esfuerzo real: 0,42 h — reloj de la sesión 0,67 h desde 2026-10-14T09:50Z, sin 12 min de espera al dev-lead (1 espera), sin 0,05 h de espera a procesos (1 espera)',
+    );
+  });
+
+  it('suma varias esperas', async () => {
+    const twice = [user('09:50', 'arranca'), closing(agent('10:00', 'w1')), commandNotice('10:18'), closing(agent('10:20', 'w2')), commandNotice('10:40'), closing(agent('10:45', 'w3'))];
+    expect(await realLine(worktreeWith({ s31: twice }))).toBe(
+      `- Esfuerzo real: 0,28 h — reloj de la sesión 0,92 h desde 2026-10-14T09:50Z, ${none}, sin 0,63 h de espera a procesos (2 esperas)`,
+    );
+  });
+
+  it('nombra las esperas a procesos antes que los huecos', async () => {
+    const mixed = [user('08:00', 'arranca'), closing(agent('08:10', 'z1')), commandNotice('08:40'), agent('08:45', 'z2'), agent('10:45', 'z3'), closing(agent('10:50', 'z4'))];
+    expect(await realLine(worktreeWith({ s32: mixed }))).toBe(
+      `- Esfuerzo real: 0,33 h — reloj de la sesión 2,83 h desde 2026-10-14T08:00Z, ${none}, sin 0,50 h de espera a procesos (1 espera), sin 2,00 h sin actividad (1 hueco)`,
+    );
+  });
+
+  describe('con el turno abierto por una interrupción', () => {
+    const interrupted = (notice: Entry, before: Entry[] = []): Entry[] => [
+      ...before,
+      agent('10:00', 'n1'),
+      user('10:01', [{ type: 'text', text: '[Request interrupted by user]' }]),
+      notice,
+      closing(agent('11:35', 'n2')),
+    ];
+
+    it('aparta la espera a un comando que pasa de 60 min', async () => {
+      expect(await realLine(worktreeWith({ s17: interrupted(commandNotice('11:30')) }))).toBe(
+        `- Esfuerzo real: 0,10 h — reloj de la sesión 1,58 h desde 2026-10-14T10:00Z, ${none}, sin 1,48 h de espera a procesos (1 espera)`,
+      );
+    });
+
+    it('una espera de 39 min es trabajo', async () => {
+      const entries = [...interrupted(commandNotice('10:40')).slice(0, 3), closing(agent('10:45', 'n2'))];
+      expect(await realLine(worktreeWith({ s33: entries }))).toBe(`- Esfuerzo real: 0,75 h — reloj de la sesión 0,75 h desde 2026-10-14T10:00Z, ${none}`);
+    });
+
+    it('la espera a un subagente es trabajo', async () => {
+      expect(await realLine(worktreeWith({ s34: interrupted(agentNotice('11:30', 'x7')) }))).toBe(
+        `- Esfuerzo real: 1,58 h — reloj de la sesión 1,58 h desde 2026-10-14T10:00Z, ${none}`,
+      );
+    });
+
+    it('con un subagente en marcha, la espera a un comando es trabajo', async () => {
+      const entries = [...interrupted(commandNotice('11:30'), launch('09:55', 'x8')), agentNotice('11:40', 'x8')];
+      expect(await realLine(worktreeWith({ s35: entries }))).toBe(`- Esfuerzo real: 1,75 h — reloj de la sesión 1,75 h desde 2026-10-14T09:55Z, ${none}`);
+    });
   });
 });
 
@@ -162,11 +319,11 @@ describe('session tokens: la compactación no cierra la espera de un turno', () 
     const compacted = [
       closing(agent('07:33', 'k1')),
       user('08:28', 'This session is being continued from a previous conversation', { isCompactSummary: true }),
-      notification('09:46'),
+      commandNotice('09:46'),
       closing(agent('10:00', 'k2')),
     ];
     expect(await realLine(worktreeWith({ s14: compacted }))).toBe(
-      '- Esfuerzo real: 2,45 h — reloj de la sesión 2,45 h desde 2026-10-14T07:33Z, sin 0 min de espera al dev-lead (0 esperas)',
+      '- Esfuerzo real: 0,23 h — reloj de la sesión 2,45 h desde 2026-10-14T07:33Z, sin 0 min de espera al dev-lead (0 esperas), sin 2,22 h de espera a procesos (1 espera)',
     );
   });
 });
@@ -193,13 +350,6 @@ describe('session tokens descuenta los huecos sin actividad', () => {
     const io = memoryIo();
     await run(['session', 'tokens', '--path', worktree.path, '--projects-root', worktree.projects, '--branch', branch, '--json'], io);
     expect(JSON.parse(io.stdout[0]!).real).toMatchObject({ idleMinutes: 585, idleGaps: 1 });
-  });
-
-  it('el hueco que acaba en una notificación de tarea es trabajo también con el turno abierto', async () => {
-    const interrupted = [agent('10:00', 'n1'), user('10:01', [{ type: 'text', text: '[Request interrupted by user]' }]), notification('11:30'), closing(agent('11:35', 'n2'))];
-    expect(await realLine(worktreeWith({ s17: interrupted }))).toBe(
-      '- Esfuerzo real: 1,58 h — reloj de la sesión 1,58 h desde 2026-10-14T10:00Z, sin 0 min de espera al dev-lead (0 esperas)',
-    );
   });
 
   it('la entrada sintética del harness no reabre un turno ya cerrado', async () => {
