@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DomainError } from '../cli/args.ts';
-import { changedFiles, git } from '../git/git.ts';
+import { changedFiles, git, gitLines } from '../git/git.ts';
 import { duplicateIdWarnings } from '../roadmap/duplicates.ts';
 import { dedupeNewRows, repeatedIdentities } from './keyed.ts';
 import { KEYED_REGISTRIES } from './registries.ts';
@@ -49,8 +49,13 @@ export async function cleanRegistries(worktree: string, destination: string, rep
   const registries = KEYED_REGISTRIES.filter((file) => !uncommitted.includes(file));
   for (const file of registries) removed.push(...(await cleanFile({ worktree, destination, report }, file)));
   if (removed.length === 0) return;
-  await git(worktree, ['add', '--', ...registries.filter((file) => existsSync(join(worktree, file)))]);
+  const present = registries.filter((file) => existsSync(join(worktree, file)));
+  await git(worktree, ['add', '--', ...present]);
+  const [cleaned] = await gitLines(worktree, ['write-tree']);
   const body = `Filas: ${[...new Set(removed)].join(', ')}.`;
   const committed = await git(worktree, ['commit', '-m', 'docs(registros): quita las filas repetidas del merge', '-m', body]);
-  if (committed.code !== 0) throw new DomainError('registros: no se pudo commitear la limpieza de filas repetidas');
+  if (committed.code === 0) return;
+  const editedMeanwhile = (await git(worktree, ['diff', '--quiet', cleaned, '--', ...present])).code !== 0;
+  if (!editedMeanwhile) await git(worktree, ['checkout', 'HEAD', '--', ...present]);
+  throw new DomainError('registros: no se pudo commitear la limpieza de filas repetidas');
 }

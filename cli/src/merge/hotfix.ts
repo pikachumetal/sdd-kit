@@ -177,10 +177,10 @@ async function integrateHotfix(job: Job, plan: HotfixPlan, paths: Checkouts): Pr
     if (job.options.push && plan.remote !== null) await pushAll(paths.stable, plan, plan.remote);
     await report(job, plan, { ...paths, tagged, unpublished });
   } catch (error) {
-    await undoFailedMerge(paths.back, backBefore);
-    await undoFailedMerge(paths.stable, stableBefore);
+    const backFailure = await undoFailedMerge(paths.back, backBefore, error);
+    const failure = await undoFailedMerge(paths.stable, stableBefore, backFailure);
     if (tagged && plan.tag !== null) await git(paths.stable, ['tag', '-d', plan.tag]);
-    throw await explainFailure(error, { worktree: failedAt, io: job.io });
+    throw await explainFailure(failure, { worktree: failedAt, io: job.io });
   }
 }
 

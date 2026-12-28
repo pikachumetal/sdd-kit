@@ -19,6 +19,7 @@ import {
   shortHead,
   syncBaseBranch,
   undoFailedMerge,
+  undoMerge,
   unpublishedCommits,
   unpublishedLines,
 } from './steps.ts';
@@ -95,8 +96,7 @@ async function integrate(path: string, job: Job): Promise<void> {
     if (pushedTo !== null) await publish(path, job, pushedTo);
     await reportMerge(path, job, { to: pushedTo, unpublished });
   } catch (error) {
-    await undoFailedMerge(path, before);
-    throw error;
+    throw await undoFailedMerge(path, before, error);
   }
 }
 
@@ -116,8 +116,8 @@ async function integrateAndVerify(job: Job, remote: string | null, verifiedAt: s
   const [mergeBase] = await gitLines(root, ['merge-base', base, 'HEAD']);
   // Lo que toca la rama se mide hasta su punta sin la integración: lo que trae la base no es suyo.
   const [tip] = await gitLines(root, ['rev-parse', 'HEAD']);
-  await integrateRef(root, base, { report: io.out });
-  if (base !== policy.into) await integrateRef(root, policy.into, { report: io.out });
+  await integrateRef(root, base, io.out);
+  if (base !== policy.into) await integrateRef(root, policy.into, io.out);
   await verifyMerge(root, { command: options.verify, verifiedAt, branch: tip, mergeBase }, io);
   return (await gitLines(root, ['rev-parse', 'HEAD']))[0];
 }
@@ -143,15 +143,16 @@ async function publishVerified(path: string, job: Job, target: Target): Promise<
   const { route, unpublished } = target;
   await syncBaseBranch(path, { into: policy.into, remote: route.remote }, io.out);
   const [before] = await gitLines(path, ['rev-parse', 'HEAD']);
+  let outcome: Outcome;
   try {
-    const outcome = await mergeAndPush(path, job, { ...target, before });
-    if (outcome !== 'published') await undoFailedMerge(path, before);
-    else await reportMerge(path, job, { to: options.push ? route.remote : null, unpublished });
-    return outcome;
+    outcome = await mergeAndPush(path, job, { ...target, before });
+    if (outcome === 'published') await reportMerge(path, job, { to: options.push ? route.remote : null, unpublished });
   } catch (error) {
-    await undoFailedMerge(path, before);
-    throw error;
+    throw await undoFailedMerge(path, before, error);
   }
+  const refused = outcome === 'published' ? null : await undoMerge(path, before);
+  if (refused !== null) throw new DomainError(refused);
+  return outcome;
 }
 
 async function verifyUntilPublished(job: Job, route: Route): Promise<void> {
@@ -178,9 +179,9 @@ async function mergeVerified(job: Job, route: Route): Promise<void> {
   try {
     await verifyUntilPublished(job, route);
   } catch (error) {
-    await undoFailedMerge(root, start);
+    const failure = await undoFailedMerge(root, start, error);
     const base = route.remote === null ? policy.into : `${route.remote}/${policy.into}`;
-    throw await explainFailure(error, { worktree: root, io, base });
+    throw await explainFailure(failure, { worktree: root, io, base });
   }
 }
 

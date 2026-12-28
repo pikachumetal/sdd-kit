@@ -5,6 +5,7 @@ import { estimationLogPath } from '../cli/layout.ts';
 import { generateEstimationLog, writeEstimationLog } from '../estimation/log.ts';
 import { git } from '../git/git.ts';
 import { sortRoadmap } from '../roadmap/sort.ts';
+import { abortMerge } from './abort.ts';
 import type { MergeAttempt } from './attempt.ts';
 import { dedupeRows, idColumn, lineKey, mergeKeyedHunk, TABLE_SEPARATOR, tableHeaders, type KeyedMerge } from './keyed.ts';
 import { MARKER, mergirafRuns, solveWithMergiraf } from './mergiraf.ts';
@@ -193,7 +194,7 @@ async function commitResolution(worktree: string, conflicted: string[]): Promise
   await stageResolution(worktree, conflicted);
   const { code, stdout, stderr } = await git(worktree, ['commit', '--no-edit']);
   if (code === 0) return;
-  await git(worktree, ['merge', '--abort']);
+  await abortMerge(worktree);
   const output = `${stdout}\n${stderr}`.split(/\r?\n/).filter((line) => line !== '');
   throw new DomainError(`verificación: el hook rechazó el merge.\n${failureReport(output)}`);
 }
