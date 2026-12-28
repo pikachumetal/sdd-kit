@@ -15,7 +15,7 @@ const task = (verb: 'start' | 'done', number: number, minute: number): ToolCall 
   call('Bash', minute, { command: `node cli/bin/sdd.js task ${verb} "$P" ${number}` });
 
 function timeline(calls: ToolCall[], last: number, spans: Partial<Timeline> = {}): Timeline {
-  return { from: 0, to: at(last), waitSpans: [], idleSpans: [], runSpans: [], calls, ...spans };
+  return { from: 0, to: at(last), waitSpans: [], processSpans: [], idleSpans: [], runSpans: [], calls, ...spans };
 }
 
 const noCommits: Commit[] = [];
@@ -89,6 +89,13 @@ describe('reparto por fase', () => {
     const line = timeline(fullFlow, 60, { runSpans: [{ from: at(12), to: at(20) }], waitSpans: [{ from: at(14), to: at(16) }] });
     const { execSeconds, waitSeconds } = phase('implementacion', line);
     expect([execSeconds, waitSeconds]).toEqual([360, 120]);
+  });
+
+  it('parte entre dos fases la espera a un proceso, que no es ejecución ni agente', () => {
+    const line = timeline(fullFlow, 60, { processSpans: [{ from: at(28), to: at(35) }] });
+    const { agentSeconds, execSeconds, processSeconds } = phase('implementacion', line);
+    expect([agentSeconds, execSeconds, processSeconds]).toEqual([1200 - 120, 0, 120]);
+    expect(phase('revision', line).processSeconds).toBe(300);
   });
 
   it('una fase sin eventos da null y su tiempo queda en la anterior', () => {

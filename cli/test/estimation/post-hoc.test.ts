@@ -46,4 +46,15 @@ describe('bloque de tiempo de un patch con las líneas de cierre', () => {
     expect(row(text, onTimeFolder)).toBe(`| 2026-10-10 | 0202 | patch | 1 | 0.82 | 0.82 | — | — | — | — | ${onTimeFolder} |`);
     expect(warnings).toEqual([]);
   });
+
+  it('con una espera a procesos lee el esfuerzo real, no la espera', () => {
+    const real = '- Esfuerzo real: 2,00 h — reloj de la sesión 17,00 h desde 2026-10-21T16:00Z, sin 0 min de espera al dev-lead (0 esperas),\n  sin 15,00 h de espera a procesos (1 espera)';
+    const walkthroughFolder = '20261011-100000-feature-0203-night';
+    const { text, warnings } = build(project({
+      [`specs/${onTimeFolder}/patch.md`]: patch(onTimeFolder, ['- Estimación: 1h', real]),
+      [`specs/${walkthroughFolder}/walkthrough.md`]: `## 2. Tiempo y coste: estimado vs real\n\n- Tipo: docs\n- Estimación de implementación (del plan): 1h\n${real}\n`,
+    }));
+    for (const folder of [onTimeFolder, walkthroughFolder]) expect(row(text, folder)).toContain('| 1 | 2 | 2 |');
+    expect(warnings).toEqual([]);
+  });
 });
