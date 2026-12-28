@@ -429,21 +429,23 @@
 | 2026-12-28 | 0474 | infra/tooling | 0.75 | 0.49 | 0.65 | 13949k | 4770k | no aplica | 12.82 | 20261228-102121-feature-0474-separate-process-wait-time |
 | 2026-12-28 | 0473 | infra/tooling | 0.8 | 1.14 | 1.42 | 15299k | 4294k | no aplica | 12.7 | 20261228-102530-feature-0473-sync-with-unrelated-changes |
 | 2026-12-28 | 0476 | patch | 0.5 | 0.16 | 0.32 | — | — | no aplica | 2.18 | 20261228-112118-patch-0476-review-worktree-retry |
+| 2026-12-28 | 0478 | patch | 0.3 | 0.18 | 0.6 | — | — | no aplica | 1.63 | 20261228-115157-patch-0478-cleanup-subfolder-registries |
+| 2026-12-28 | 0477 | patch | 0.5 | 0.48 | 0.96 | — | — | no aplica | 4.49 | 20261228-115219-patch-0477-merge-undo-keeps-edits |
 | 2026-12-28 | 0475 | infra/tooling | 1.2 | 0.58 | 0.48 | 20936k | 3376k | 2.97 | 15.09 | 20261228-120947-feature-0475-lint-merged-capabilities |
 
-**Factor de calibración** (ratio mediano real/estimado, 386 artefactos): **0.6** · media 0.76
+**Factor de calibración** (ratio mediano real/estimado, 388 artefactos): **0.6** · media 0.76
 
 - p25–p75: 0.38–0.93
 - p80: 1.03 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 26 % · sobreestimadas: 63 % · infraestimadas: 11 %
-- Error absoluto (h): media 1.13 · mediana 0.61
-- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.65
+- Error absoluto (h): media 1.12 · mediana 0.59
+- Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.62
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 140 | 36 % |
-| 0.5–0.8 | 117 | 30 % |
-| 0.8–1.25 | 85 | 22 % |
+| 0.5–0.8 | 118 | 30 % |
+| 0.8–1.25 | 86 | 22 % |
 | 1.25–2 | 31 | 8 % |
 | ≥2 | 13 | 3 % |
 
@@ -454,7 +456,7 @@
 | docs | 134 | 0.62 | 0.44–0.88 |
 | infra/tooling | 130 | 0.58 | 0.39–1.01 |
 | migration | 1 | 0.66 | — |
-| patch | 117 | 0.57 | 0.32–0.9 |
+| patch | 119 | 0.6 | 0.33–0.93 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -486,7 +488,7 @@
 | 3.2.0 | 19 | 21.81 | 0.8 | 96.09 | 193.43 |
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
 | 3.3.0 | 34 | 33.72 | 0.72 | 109.11 | 154.61 |
-| sin publicar | 4 | 2.37 | 0.57 | 2.97 | 42.79 |
+| sin publicar | 6 | 3.03 | 0.63 | 2.97 | 48.91 |
 
 > Ver `estimation.md`.
 
@@ -494,12 +496,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 147 | 44.66 | 19.71 | 638.23 | 0 | 18 % | sí | 129 | 64.37 | 0.45 |
-| implementación | 147 | 144.46 | 111.63 | 786.16 | 3.11 | 71 % | no | 239.95 | 256.09 | 1.02 |
+| apertura | 149 | 44.69 | 19.81 | 638.23 | 0 | 18 % | sí | 129 | 64.5 | 0.45 |
+| implementación | 149 | 144.55 | 112.04 | 786.16 | 3.13 | 71 % | no | 239.95 | 256.59 | 1.02 |
 | revisión | 85 | 9.32 | 27.45 | 44.62 | 0.81 | 10 % | sí | 31 | 36.77 | 0.95 |
-| cierre | 130 | 1.88 | 3.03 | 23.78 | 0.31 | 1 % | sí | 35.65 | 4.91 | 0.11 |
+| cierre | 131 | 1.88 | 3.07 | 23.78 | 0.31 | 1 % | sí | 35.65 | 4.95 | 0.11 |
 
-Ceremonia: 51 % del trabajo (76 tareas, 71 fuera por una fase sin eventos).
+Ceremonia: 51 % del trabajo (76 tareas, 73 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -543,5 +545,7 @@ Ceremonia: 51 % del trabajo (76 tareas, 71 fuera por una fase sin eventos).
 | 0474 | 4.3 M · 3.52 $ | — | 3.8 M · 1.95 $ | 8 M · 4.56 $ | 4.3 M · 3.33 $ | 13.36 $ |
 | 0473 | 4.5 M · 3.5 $ | — | 3 M · 1.71 $ | 11.6 M · 7.22 $ | 2.8 M · 1.11 $ | 13.55 $ |
 | 0476 | 4 M · 2.1 $ | — | 1.5 M · 0.56 $ | — | — | 2.67 $ |
+| 0478 | 2.6 M · 1.28 $ | — | 0 M · 0 $ | 0.2 M · 0.07 $ | 2.4 M · 0.98 $ | 2.33 $ |
+| 0477 | 0.3 M · 0.68 $ | — | 2.3 M · 1.88 $ | 5.9 M · 2.34 $ | — | 4.9 $ |
 | 0475 | 6.8 M · 4.65 $ | — | 10.4 M · 5.22 $ | 6.8 M · 5.04 $ | 0.3 M · 0.17 $ | 15.09 $ |
-| **Mediana** | 4.2 M · 2.43 $ | 0.8 M · 0.52 $ | 6.1 M · 2.03 $ | 11.7 M · 7.22 $ | 4.3 M · 1.25 $ | 13.36 $ |
+| **Mediana** | 4 M · 2.36 $ | 0.8 M · 0.52 $ | 5.6 M · 1.91 $ | 10.8 M · 6.97 $ | 4.3 M · 1.21 $ | 12.38 $ |

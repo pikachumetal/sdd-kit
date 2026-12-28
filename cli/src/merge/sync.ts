@@ -3,7 +3,7 @@ import type { Io } from '../cli/io.ts';
 import { gitLines } from '../git/git.ts';
 import { resolveMergePolicy } from './policy.ts';
 import { resolveProjectRoot, type MergeOptions } from './run.ts';
-import { assertBaseSparesChanges, assertNothingStaged, fetchBase, integrateRef, isIntegrated, remoteForBranch, undoKeepingChanges } from './steps.ts';
+import { assertBaseSparesChanges, assertNothingStaged, fetchBase, integrateRef, isIntegrated, remoteForBranch } from './steps.ts';
 
 const REFUSED: [keyof MergeOptions, string][] = [
   ['into', '--into'], ['tag', '--tag'], ['order', '--order'], ['push', '--push'], ['noPush', '--no-push'], ['verify', '--verify'], ['verifiedAt', '--verified-at'], ['check', '--check'], ['branch', '--branch'],
@@ -24,5 +24,5 @@ export async function syncBranch(options: MergeOptions, io: Io): Promise<void> {
   const base = await fetchBase(root, { into, remote: await remoteForBranch(root, into) });
   if (await isIntegrated(root, base)) return io.out(`base: al día: '${base}' ya está en '${branch}'`);
   await assertBaseSparesChanges(root, base, { branch, report: io.out });
-  await integrateRef(root, base, { report: io.out, undo: undoKeepingChanges });
+  await integrateRef(root, base, io.out);
 }

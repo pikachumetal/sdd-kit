@@ -65,11 +65,17 @@ async function addWorktree(repo: string, spec: TempWorktreeSpec): Promise<string
   return path;
 }
 
+const liveTempWorktrees = new Set<string>();
+
+export const isLiveTempWorktree = (path: string) => liveTempWorktrees.has(path);
+
 export async function withWorktreeFolder<T>(repo: string, spec: TempWorktreeSpec, body: (path: string) => Promise<T>): Promise<T> {
   const path = await addWorktree(repo, spec);
+  liveTempWorktrees.add(path);
   try {
     return await body(path);
   } finally {
+    liveTempWorktrees.delete(path);
     await removeWorktree(repo, path, spec.warn ?? warnToStderr);
   }
 }
