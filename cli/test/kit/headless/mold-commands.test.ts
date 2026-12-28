@@ -129,37 +129,36 @@ afterAll(async () => {
 });
 
 describe('el ensayo en seco ejecuta lo que el molde deja', () => {
-  it('un comando declarado que sale con error da rojo, nombra el escenario y no escribe el stream de su sujeto', () => {
+  it('un comando declarado que sale con error da molde roto, nombra el escenario y no escribe el stream de su sujeto', () => {
     expect(result.status, result.output).toBe(1);
-    expect(lineOf('roto'), result.output).toMatch(/^roto · 0\/1 · umbral 1\/1 · rojo/);
-    expect(lineOf('roto')).toContain('molde roto en roto-1: molde roto: «node -e "process.exit(2)"» salió con 2 (esperado 0)');
+    expect(lineOf('roto'), result.output).toBe('roto · en seco: molde roto en roto-1: «node -e "process.exit(2)"» salió con 2 (esperado 0)');
     expect(filesNamed(runs, 'roto-1.jsonl')).toEqual([]);
   });
 
   it('un comando con el código y la salida que declara pasa, y se ejecutó de verdad', () => {
-    expect(lineOf('codigo'), result.output).toBe('codigo · 1/1 · umbral 1/1 · verde');
+    expect(lineOf('codigo'), result.output).toBe('codigo · en seco: molde listo');
     expect(existsSync(join(runs, 'battery', 'codigo-1', 'repo', 'ran.txt'))).toBe(true);
   });
 
   it('una salida que no contiene el texto declarado da molde roto', () => {
-    expect(lineOf('salida'), result.output).toContain(`molde roto en salida-1: molde roto: «node -e "console.log('adios')"» no contiene «hola»`);
+    expect(lineOf('salida'), result.output).toContain(`molde roto en salida-1: «node -e "console.log('adios')"» no contiene «hola»`);
   });
 
   it('una fila mold: que casa con el molde montado da molde roto con su fila', () => {
-    expect(lineOf('casa'), result.output).toContain('molde roto en casa-1: molde roto: walkthrough.md casa /^Validación en campo:/ (fila M1)');
+    expect(lineOf('casa'), result.output).toContain('molde roto en casa-1: walkthrough.md casa /^Validación en campo:/ (fila M1)');
   });
 
   it('una fila mold: sobre un fichero que no existe deja pasar el escenario: la señal no está', () => {
-    expect(lineOf('ausente'), result.output).toBe('ausente · 1/1 · umbral 1/1 · verde');
+    expect(lineOf('ausente'), result.output).toBe('ausente · en seco: molde listo');
   });
 
   it('un comando que no termina da molde roto al tope y no deja vivo el proceso que lanzó', async () => {
-    expect(lineOf('colgado'), result.output).toContain(`molde roto en colgado-1: molde roto: «${HANG}» no terminó en 5 s`);
+    expect(lineOf('colgado'), result.output).toContain(`molde roto en colgado-1: «${HANG}» no terminó en 5 s`);
     expect(await hungIsAlive(hungRepo)).toBe(false);
   });
 
   it('una fila mold: que no casa deja pasar el escenario', () => {
-    expect(lineOf('nocasa'), result.output).toBe('nocasa · 1/1 · umbral 1/1 · verde');
+    expect(lineOf('nocasa'), result.output).toBe('nocasa · en seco: molde listo');
   });
 });
 

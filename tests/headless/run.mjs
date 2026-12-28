@@ -4,7 +4,7 @@
 //      [SUBJECT_CAP=<sujetos>] COST_CAP=<$> [SUBJECT_COST=<$>] [MAX_PARALLEL=<n>] node tests/headless/run.mjs
 // El techo de sujetos es la fila Suma de «Previsión de coste» en SPEC_DIR/spec.md: superarlo lo decide el dev-lead, y subirlo exige enmendar la spec.
 // SUBJECT_CAP solo la aprieta; sin la spec o sin un número en Suma, es el techo y lo avisa. COST_CAP es el de la previsión. Los dos cuentan todas las fases de SPEC_DIR.
-// Con DRY_RUN=1 las salidas van a RUNS_DIR/dry/<fase>/out y los techos cuentan solo las de RUNS_DIR/dry.
+// Con DRY_RUN=1 las salidas van a RUNS_DIR/dry/<fase>/out, ningún techo frena y el final no lleva importes: no se ha medido nada.
 // Cada sujeto lanzado deja su PID en RUNS_DIR/live/<fase>.<etiqueta> (en seco, RUNS_DIR/dry/live/) mientras corre: con el proceso vivo está en curso,
 // y si muere sin dejar <etiqueta>.tools.txt queda cortado y cuenta como SUBJECT_COST, no en el techo de sujetos.
 // Por escenario: espera mientras haya MAX_PARALLEL (5) sujetos en curso bajo RUNS_DIR, de esta fase o de otra; no lanza
