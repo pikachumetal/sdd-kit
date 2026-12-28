@@ -529,19 +529,17 @@ function stampPending(rows, check, isPending) {
   }
 }
 
-const hasStamp = (dryOut, label, fs, fingerprint) => fs.exists(stampOf(dryOut, label)) && fs.read(stampOf(dryOut, label)) === fingerprint;
-
-function dryOutcome(row, dryOut, fs, fingerprint) {
-  const at = (label, kind) => join(dryOut, `${label}.${kind}.txt`);
-  const labels = rowLabels(row);
-  const stamped = (label) => fingerprint === undefined || hasStamp(dryOut, label, fs, fingerprint);
-  if (labels.some((label) => !fs.exists(at(label, 'tools')) || fs.exists(at(label, 'mold')) || !stamped(label))) return null;
-  return labels.map((label) => [label, fs.exists(at(label, 'left')) ? fs.read(at(label, 'left')) : '']);
+// Lo que escribieron los comandos de s.leave de cada etiqueta.
+function leftOutputs(row, { out, fs }) {
+  return rowLabels(row).map((label) => {
+    const path = join(out, `${label}.left.txt`);
+    return [label, fs.exists(path) ? fs.read(path) : ''];
+  });
 }
 
 // Un escenario nuevo sin s.leave ni fila mold: pasa en seco sin comprobar nada del punto que mide.
-const undeclared = (row, outcome, { table, base, fs }) =>
-  isNew(row, base) && moldRowsOf(table, row.Id, fs).length === 0 && outcome.every(([, text]) => text === '');
+const undeclared = (row, check) =>
+  isNew(row, check.base) && moldRowsOf(check.table, row.Id, check.fs).length === 0 && leftOutputs(row, check).every(([, text]) => text === '');
 
 function dryCheck({ table, rows, config }, deps) {
   const dir = join(config.runsDir, 'dry', config.phase);
@@ -556,30 +554,40 @@ function clearDry(rows, { fs, out, mark }) {
   for (const row of rows) fs.remove(mark(row.Id));
 }
 
-// Lo que impide marcar un escenario ensayado, con su código de salida; null si su molde está listo.
-function dryProblem(row, outcome, check) {
-  const { out, fs, fingerprints } = check;
+// Un molde roto o un sujeto sin salida, con su código de salida; null si todas las etiquetas se ensayaron.
+function unrehearsed(row, { out, fs }) {
   const failures = moldFailures(row, out, fs);
   if (failures.length > 0) {
     return { code: 1, text: `molde roto en ${failures.map(({ label, failure }) => `${label}: ${failure.replace(/^molde roto: /, '')}`).join('; ')}` };
   }
   const unsaved = rowLabels(row).filter((label) => !fs.exists(join(out, `${label}.tools.txt`)));
-  if (unsaved.length > 0) return { code: 3, text: `falta ensayar ${unsaved.join(', ')}: su sujeto no acabó, mira su error más arriba` };
-  const stale = rowLabels(row).filter((label) => !hasStamp(out, label, fs, fingerprints.get(row.Id)));
-  if (stale.length > 0) return { code: 3, text: `falta ensayar ${stale.join(', ')} con el molde actual: relanza sin --resume` };
-  return undeclared(row, outcome, check) ? { code: 3, text: 'falta declarar su punto: añade s.leave o una fila mold:' } : null;
+  return unsaved.length > 0 ? { code: 3, text: `falta ensayar ${unsaved.join(', ')}: su sujeto no acabó, mira su error más arriba` } : null;
 }
+
+function staleLabels(row, { out, fs, fingerprints }) {
+  const isCurrent = (path) => fs.exists(path) && fs.read(path) === fingerprints.get(row.Id);
+  return rowLabels(row).filter((label) => !isCurrent(stampOf(out, label)));
+}
+
+// Lo que impide marcar un escenario; null si su molde está listo.
+function dryProblem(row, check) {
+  const failed = unrehearsed(row, check);
+  if (failed) return failed;
+  const stale = staleLabels(row, check);
+  if (stale.length > 0) return { code: 3, text: `falta ensayar ${stale.join(', ')} con el molde actual: relanza sin --resume` };
+  return undeclared(row, check) ? { code: 3, text: 'falta declarar su punto: añade s.leave o una fila mold:' } : null;
+}
+
+const markText = (row, check) => `huella: ${check.fingerprints.get(row.Id)}\n${leftOutputs(row, check).map(([label, text]) => `## ${label}\n${text}`).join('')}`;
 
 // El final de un ensayo: nunca un veredicto, que se leyó como el de una tanda real. «molde listo» y la marca salen del mismo dato.
 function finishDry(rows, check, log) {
   const pending = [];
   for (const row of rows) {
-    const fingerprint = check.fingerprints.get(row.Id);
-    const outcome = dryOutcome(row, check.out, check.fs, fingerprint);
-    const problem = dryProblem(row, outcome, check);
+    const problem = dryProblem(row, check);
     log(`${row.Id} · en seco: ${problem?.text ?? 'molde listo'}`);
     if (problem) pending.push({ id: row.Id, code: problem.code });
-    else check.fs.write(check.mark(row.Id), `huella: ${fingerprint}\n${outcome.map(([label, text]) => `## ${label}\n${text}`).join('')}`);
+    else check.fs.write(check.mark(row.Id), markText(row, check));
   }
   const toSolve = pending.length > 0 ? `resolver ${pending.map(({ id }) => id).join(', ')} y ` : '';
   log(`en seco: no se ha medido nada; falta ${toSolve}lanzar la tanda real sin DRY_RUN=1`);
@@ -592,10 +600,7 @@ function refuseUnchecked(rows, check) {
   const valid = (row) => fs.exists(check.mark(row.Id)) && fs.read(check.mark(row.Id)).split('\n')[0] === `huella: ${check.fingerprints.get(row.Id)}`;
   const unchecked = rows.filter((row) => !valid(row));
   if (unchecked.length === 0) return;
-  const silent = unchecked.filter((row) => {
-    const outcome = dryOutcome(row, check.out, fs);
-    return outcome !== null && undeclared(row, outcome, check);
-  });
+  const silent = unchecked.filter((row) => !unrehearsed(row, check) && undeclared(row, check));
   const missing = unchecked.filter((row) => !silent.includes(row)).map((row) => row.Id);
   const lines = [
     ...(missing.length ? [`sin pasada en seco del molde actual: ${missing.join(', ')} — lánzala con DRY_RUN=1, el mismo RUNS_DIR y la misma PHASE`] : []),

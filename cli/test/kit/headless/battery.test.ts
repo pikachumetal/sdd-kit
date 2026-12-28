@@ -1428,8 +1428,7 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
     }
 
     // Un sujeto que muere antes de guardar: sin tools.txt.
-    function losing(fs: MemoryFs, lost: string) {
-      const fake = fakeWith(fs);
+    function losing(fs: MemoryFs, lost: string, fake = fakeWith(fs)) {
       const launch = fake.deps.launch;
       Object.assign(fake.deps, {
         launch: (request: LaunchRequest) => {
@@ -1461,6 +1460,16 @@ describe('freno de la pasada en seco (battery.mjs run)', () => {
       const { code, log } = await dryEnd(losing(toyFs(), 'r1-2'));
       expect(log.slice(-3)).toEqual(['r1 · en seco: falta ensayar r1-2: su sujeto no acabó, mira su error más arriba', 'r2 · en seco: molde listo', PENDING('r1')]);
       expect(code).toBe(3);
+    });
+
+    it.each([
+      ['r1-1', 'r2-1'],
+      ['r2-1', 'r1-1'],
+    ])('con %s sin acabar y %s con el molde roto sale con 1', async (lost, broken) => {
+      const fs = toyFs();
+      const { code, log } = await dryEnd(losing(fs, lost, breaking(fs, [broken])));
+      expect(log.at(-1)).toBe(PENDING('r1, r2'));
+      expect(code).toBe(1);
     });
 
     it('con --resume, lo ensayado con otro molde sale con 3 y pide relanzar sin --resume', async () => {
