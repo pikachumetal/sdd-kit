@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DomainError, UsageError } from '../cli/args.ts';
-import { linesOf, sectionOf } from './markdown.ts';
+import { linesOf, sectionOf } from '../cli/markdown.ts';
 
 const NO_CONSTRAINTS = 'no encuentro el bloque «De código»: pásalo con --constraints <fichero>';
 const ARCHITECTURE_LINE = /^\**Eje Arquitectura\**\s*:\s*\**\s*(.*?)\s*$/;

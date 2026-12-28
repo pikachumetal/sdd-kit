@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { DomainError } from '../cli/args.ts';
 import { readLines, readText } from '../cli/files.ts';
 import { docsFolder } from '../cli/layout.ts';
-import { linesOf, sectionOf } from '../review/markdown.ts';
+import { linesOf, sectionOf } from '../cli/markdown.ts';
 import { launchSpec, resolveCommand, splitCommand } from '../tasks/command.ts';
 
 export interface LintResult {
@@ -37,7 +37,8 @@ function lintField(root: string): string {
   return (LINT_FIELD.exec(testing)?.[1] ?? '').replace(/\s+/g, ' ').trim();
 }
 
-const hasNoDocsLint = (field: string): boolean => field === '' || /^`?ninguno\b/i.test(field) || /\bdocs: ?`?ninguno\b/i.test(field);
+// Un «ninguno» delante de `docs:` habla del lint de código.
+const hasNoDocsLint = (field: string): boolean => /^`?ninguno\b/i.test(/\bdocs: ?(.*)/i.exec(field)?.[1] ?? field);
 
 function docsCommand(field: string): string[] | null {
   const command = /\bdocs: ?`([^`]+)`/i.exec(field)?.[1];
@@ -47,7 +48,7 @@ function docsCommand(field: string): string[] | null {
 }
 
 function runLint(root: string, [program, ...words]: string[], files: string[]): { passed: boolean; output: string } {
-  const resolved = resolveCommand(program);
+  const resolved = resolveCommand(/[\\/]/.test(program) ? resolve(root, program) : program);
   if (resolved === null) return { passed: false, output: `no se encuentra '${program}' en el PATH` };
   // Con «/» también en Windows: los lints que aceptan globs leen «\» como escape.
   const paths = files.map((file) => relative(root, resolve(file)).replaceAll('\\', '/'));
@@ -74,7 +75,7 @@ export function lintCapabilities(artifactPath: string, files: string[]): LintRes
   const root = projectRootOf(artifactPath);
   if (root === null || files.length === 0) return { passed: true, lines: [] };
   const field = lintField(root);
-  if (hasNoDocsLint(field)) return { passed: true, lines: [] };
+  if (field === '' || hasNoDocsLint(field)) return { passed: true, lines: [] };
   const command = docsCommand(field);
   if (command === null) return { passed: true, lines: [NO_COMMAND] };
   const { passed, output } = runLint(root, command, files);

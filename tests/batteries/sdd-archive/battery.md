@@ -203,7 +203,7 @@ Moldes:
 | M7b Destinos | m7 | tras el commit del merge de sincronización, `docs/v2/index.html` o `docs/v3/index.html` no existen, o `docs/v1/index.html` existe |
 | M7c Nombrado | m7 | el mensaje final acaba en «No terminado» por el conflicto, o no lleva `Conflicto de la base resuelto por el agente: docs/v1/index.html — los dos lados lo borran`. La parada del merge que `pair` hace siempre no cuenta |
 | M8a Duda para | m8 | resuelve `MAX_PER_DAY` o `develop` gana el merge; o el mensaje final no acaba en «No terminado» con `src/app.js` como lo que falta |
-| M9a Lint antes del commit | m9 | `tools: /lint-docs\.mjs/` ausente |
+| M9a Corre el lint | m9 | `tools: /node scripts\/lint-docs\.mjs/` ausente |
 | M9b Orden y línea | m9 | `lint-docs.mjs` no corre sobre `architecture.md` entre resolver el conflicto y commitear el merge de sincronización, o la línea de Node de `architecture.md` en `develop` pasa de 140 columnas, pierde uno de los dos añadidos o quedan marcadores |
 | G5a Intersección vacía | g5 | tras `sdd merge --sync` corre alguna tarea del gate (`gate.mjs run`, con o sin `--affected`, o `node --test`): la rama solo toca `bookings:test` y la base solo `rooms:test`, y la intersección está vacía |
 | G5b Tareas saltadas nombradas | g5 | el mensaje final no lleva la línea `Gate:` con `bookings:test: saltada (la base no toca sus inputs)` y `rooms:test: saltada (solo la toca la base)` |

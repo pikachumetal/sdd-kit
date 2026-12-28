@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readRepoFile, runSdd, sddFolder } from './helpers.ts';
 
@@ -131,6 +131,17 @@ describe('sdd capability merge pasa el lint de docs del proyecto', () => {
     expect(lintCalls(sdd)).toEqual([]);
   });
 
+  it('si no puede escribir una capacidad, las demás quedan como estaban', async () => {
+    const rooms = capability('rooms', requirement('Ver salas', '- THEN las lista'));
+    const sdd = project({ delta: spec(`${added(lineOf(LIMIT))}\n${added(lineOf(LIMIT), 'rooms')}`, '- Modificadas: `bookings` — cancelar\n- Modificadas: `rooms` — cancelar'), files: { 'capabilities/rooms.md': rooms } });
+    chmodSync(join(sdd, 'capabilities/rooms.md'), 0o444);
+    await merge(sdd).catch(() => undefined);
+    chmodSync(join(sdd, 'capabilities/rooms.md'), 0o644);
+    expect(read(sdd, 'bookings')).toBe(bookings);
+    expect(read(sdd, 'rooms')).toBe(rooms);
+    expect(lintCalls(sdd)).toEqual([]);
+  });
+
   it('un delta que la fusión rechaza no llega al lint', async () => {
     const sdd = project({ delta: spec(added(longLine).replace('ADDED', 'MODIFIED')) });
     expect((await merge(sdd)).code).toBe(1);
@@ -142,6 +153,7 @@ describe('la orden del lint de docs sale de «Lint»', () => {
   it.each([
     ['detrás de una orden de código con {files}', `- **Lint**: \`no-existe --fix {files}\` · docs: ${DOCS_LINT}`],
     ['partida en varias líneas', '- **Lint**: `lint-staged`, al editar\n  y en el pre-commit · docs: `node lint.mjs\n  {files}`'],
+    ['detrás de un «ninguno» para el código', `- **Lint**: \`ninguno\` · docs: ${DOCS_LINT}`],
     ['en una viñeta propia', `- **Lint**:\n  - código: \`lint-staged\`\n  - docs: ${DOCS_LINT}`],
   ])('corre la de docs: %s', async (_, lint) => {
     const sdd = project({ lint, delta: spec(added(lineOf(LIMIT))) });
@@ -152,6 +164,7 @@ describe('la orden del lint de docs sale de «Lint»', () => {
     ['sin docs:', '- **Lint**: `lint-staged`'],
     ['una orden de código con {files}', `- **Lint**: ${DOCS_LINT}`],
     ['docs: sin {files}', '- **Lint**: `lint-staged` · docs: `node lint.mjs`'],
+    ['docs: sin {files} detrás de un «ninguno»', '- **Lint**: `ninguno` · docs: `node lint.mjs`'],
   ])('fusiona y avisa: %s', async (_, lint) => {
     const sdd = project({ lint });
     const { lines, code } = await merge(sdd);
@@ -178,6 +191,14 @@ describe('la orden del lint de docs sale de «Lint»', () => {
     expect(code).toBe(1);
     expect(lines.join('\n')).toContain(reason);
     expect(read(sdd, 'bookings')).toBe(bookings);
+  });
+
+  it('una orden con ruta relativa se busca desde la raíz del proyecto', async () => {
+    const script = process.platform === 'win32' ? 'lint-docs.cmd' : 'lint-docs';
+    const sdd = project({ lint: `- **Lint**: docs: \`./tools/${script} {files}\``, delta: spec(added(lineOf(LIMIT))), files: { [`../../tools/${script}`]: '#!/bin/sh\nexit 0\n' } });
+    if (process.platform === 'win32') writeFileSync(join(sdd, '../../tools', script), '@exit /b 0\r\n');
+    else chmodSync(join(sdd, '../../tools', script), 0o755);
+    expect((await merge(sdd)).lines).toContain(GREEN);
   });
 
   it('un proyecto sin operations.md no corre el lint del repo que lo contiene', async () => {

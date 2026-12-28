@@ -8,7 +8,7 @@ import { decisionIndex } from '../decisions/index.ts';
 import { ledgerPath } from '../tasks/rulings.ts';
 import { AXES, HOLES, type Axis, type HoleKey } from './holes.ts';
 import { e2eFields } from './inputs.ts';
-import { linesOf, sectionOf } from './markdown.ts';
+import { linesOf, sectionOf } from '../cli/markdown.ts';
 import type { PreparedReview } from './prepare.ts';
 
 export const TEMPLATE_FILES: Record<Axis, string> = {

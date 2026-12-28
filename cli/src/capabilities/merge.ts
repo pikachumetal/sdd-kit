@@ -243,7 +243,20 @@ function mergeCapability(run: Run, entries: Delta[]): Document | undefined {
 
 function snapshot(files: string[]): () => void {
   const contents = files.map((file) => ({ file, bytes: existsSync(file) ? readFileSync(file) : null }));
-  return () => contents.forEach(({ file, bytes }) => (bytes === null ? rmSync(file, { force: true }) : writeFileSync(file, bytes)));
+  return () => contents.forEach(({ file, bytes }) => {
+    if (bytes === null) rmSync(file, { force: true });
+    else if (!existsSync(file) || !readFileSync(file).equals(bytes)) writeFileSync(file, bytes);
+  });
+}
+
+function writeOrRestore(kept: Document[], deleted: string[], restore: () => void): void {
+  try {
+    kept.forEach(saveDocument);
+    deleted.forEach((file) => rmSync(file));
+  } catch (error) {
+    restore();
+    throw error;
+  }
 }
 
 function lintedOrFailed(artifactPath: string, files: string[]): LintResult {
@@ -258,8 +271,7 @@ function lintedOrFailed(artifactPath: string, files: string[]): LintResult {
 function writeLinted(run: Run, artifactPath: string, documents: Document[]): MergeResult {
   const restore = snapshot(documents.map((document) => document.file));
   const kept = documents.filter((document) => !run.deleted.includes(document.file));
-  kept.forEach(saveDocument);
-  run.deleted.forEach((file) => rmSync(file));
+  writeOrRestore(kept, run.deleted, restore);
   const { passed, lines } = lintedOrFailed(artifactPath, kept.map((document) => document.file));
   if (passed) return { lines: [...run.messages, ...lines], code: 0 };
   restore();
