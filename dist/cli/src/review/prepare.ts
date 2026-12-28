@@ -13,6 +13,7 @@ export interface ReviewRequest {
   plan: string;
   base?: string;
   reReview?: string;
+  warn?: (message: string) => void;
 }
 
 export interface PreparedReview {
@@ -50,6 +51,8 @@ const ALWAYS_EXCLUDED = [
   ':(exclude,attr:linguist-generated)',
 ];
 const OUTPUT_EXCLUDED = ':(exclude,glob).docs/sdd/changes/**/out/**';
+const ADD_ATTEMPTS = 3;
+const JUST_WRITTEN = /^.*unable to stat just-written file.*$/m;
 const FEATURE_ID = /-(?:feature|patch|task)-(\d+)-/;
 
 async function revParse(cwd: string, args: string[]): Promise<string | null> {
@@ -129,10 +132,15 @@ function featureId(folder: string): string {
   return FEATURE_ID.exec(basename(folder))?.[1] ?? basename(folder);
 }
 
-async function ensureWorktree(root: string, path: string, range: Range): Promise<void> {
-  if (!(await needsWorktree(root, path, range))) return;
-  const added = await git(root, ['worktree', 'add', '--quiet', '--detach', path, range.head]);
-  if (added.code !== 0) throw new DomainError(`git worktree add: ${added.stderr.trim()}`);
+// Git para Windows falla a ratos con ese error, sin causa conocida, y repetir la orden suele bastar.
+async function addWorktree(root: string, { path, head }: { path: string; head: string }, warn: ReviewRequest['warn']): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const added = await git(root, ['worktree', 'add', '--quiet', '--detach', path, head]);
+    if (added.code === 0) return;
+    const passing = JUST_WRITTEN.exec(added.stderr);
+    if (passing === null || attempt === ADD_ATTEMPTS || existsSync(path)) throw new DomainError(`git worktree add: ${added.stderr.trim()}`);
+    warn?.(`git worktree add falló y se repite (intento ${attempt + 1} de ${ADD_ATTEMPTS}): ${passing[0].trim()}`);
+  }
 }
 
 function packageName(request: ReviewRequest, range: Range): string {
@@ -144,7 +152,7 @@ export async function prepareReview(request: ReviewRequest): Promise<PreparedRev
   const range = await rangeOf(feature.root, request);
   const id = featureId(feature.folder);
   const worktree = join(dirname(feature.root), `review-${id}-${range.sha}`);
-  await ensureWorktree(feature.root, worktree, range);
+  if (await needsWorktree(feature.root, worktree, range)) await addWorktree(feature.root, { path: worktree, head: range.head }, request.warn);
   const workspace = await workspaceFor(request.plan);
   const paths = pathspecs(feature, request.reReview !== undefined);
   const packagePath = join(workspace, packageName(request, range));

@@ -79,7 +79,8 @@ export const reviewBriefVerb: Verb = {
   async run(args, io) {
     const options = optionsOf(args);
     const inputs = await briefInputs(options);
-    const review = await prepareReview({ plan: options.plan, base: options.base ?? undefined, reReview: options.reReview ?? undefined });
+    const warn = (message: string) => io.out(`aviso: ${message}`);
+    const review = await prepareReview({ plan: options.plan, base: options.base ?? undefined, reReview: options.reReview ?? undefined, warn });
     report(review, await writeBriefs(review, inputs), io);
     return 0;
   },
