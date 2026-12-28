@@ -4,6 +4,27 @@ Formato: [Keep a Changelog 1.1.0](https://keepachangelog.com/). Changelog técni
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-28
+
+smoke: pendiente
+
+### Changed
+
+- **Feature 0475** — `sdd capability merge` pasa el lint de docs del proyecto a las capacidades que fusiona, y las deja como estaban si falla. → [ref](.docs/sdd/changes/20261228-120947-feature-0475-lint-merged-capabilities/)
+- **Patch 0479** — La migración a la 3.3.1 propone la orden `docs:` del campo «Lint», o `ninguno` si el proyecto no tiene lint de docs. → [ref](.docs/sdd/changes/20261228-132234-patch-0479-lint-docs-migration/)
+- **Feature 0457** — En Codex y Antigravity, el contexto de arranque lleva una tabla que traduce el tipo y el modelo de los subagentes del kit. → [ref](.docs/sdd/changes/20261228-152615-feature-0457-dispatch-outside-claude-code/)
+- **Copias de Wondel** — Las tablas de *Clean Code*, *Refactoring* y *The Pragmatic Programmer* del revisor de código suben a la v1.11.0.
+
+### Fixed
+
+- **Patch 0477** — `sdd merge` ya no borra lo que alguien edita en el checkout de la rama destino mientras fusiona. → [ref](.docs/sdd/changes/20261228-115219-patch-0477-merge-undo-keeps-edits/)
+- **Feature 0473** — `sdd merge --sync` integra la base aunque haya un fichero ajeno modificado, si la base no lo toca. → [ref](.docs/sdd/changes/20261228-102530-feature-0473-sync-with-unrelated-changes/)
+- **Patch 0478** — `sdd merge` respeta las filas repetidas de la rama destino también con el proyecto en una subcarpeta. → [ref](.docs/sdd/changes/20261228-115157-patch-0478-cleanup-subfolder-registries/)
+- **Feature 0474** — `sdd session tokens` da aparte la espera a un proceso en segundo plano y no la cuenta como esfuerzo. → [ref](.docs/sdd/changes/20261228-102121-feature-0474-separate-process-wait-time/)
+- **Patch 0481** — `sdd session tokens` mide la rama entera antes de fusionarla, aunque la reserva del id ya esté fusionada. → [ref](.docs/sdd/changes/20261228-162234-patch-0481-clock-ignores-claim-merge/)
+- **Patch 0476** — `sdd review brief` repite `git worktree add` cuando Windows falla con «unable to stat just-written file». → [ref](.docs/sdd/changes/20261228-112118-patch-0476-review-worktree-retry/)
+- **Feature 0480** — El ensayo en seco de una batería no cuenta dinero ni da veredicto. → [ref](.docs/sdd/changes/20261228-132830-feature-0480-dry-run-no-verdict/)
+
 ## [3.3.0] - 2026-12-24
 
 smoke: pendiente
