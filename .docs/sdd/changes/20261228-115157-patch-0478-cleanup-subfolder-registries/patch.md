@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-28
 branch: patch/0478-cleanup-subfolder-registries
-commit: <hash>
+commit: 9f5b92d00
 ---
 
 # Patch 0478 — `sdd merge` respeta las filas repetidas de la rama destino con el proyecto en una subcarpeta
@@ -16,7 +16,7 @@ Validación: dev-lead — `validation.mode: field`.
 
 ## Capacidades
 
-- Ninguna, porque ninguna capacidad describe qué filas repetidas respeta la limpieza de los registros
+- Ninguna, porque el fix devuelve `sdd merge` a lo que ya dice `merge-records`
 
 ## 1. Síntoma
 
@@ -39,7 +39,10 @@ Evidencia, con la CLI de `dist/` en un repo desechable con dos filas `**0009**` 
 
 ## 4. Verificación
 
+Gate: `moon run cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió, en verde · cli:test: corrió 3314/3329 (15 saltados) · 51 s, sobre `9f5b92d00`
+
 - Fila propuesta: ninguna: el cierre borra el test
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → 1 de 1 · borrados: `merge/registries.slow.test.ts › los registros se unen por id › con el proyecto en una subcarpeta, --sync no toca una fila que ya estaba repetida en develop` (está en `9f5b92d00`)
 
 | # | Caso | Resultado |
 | --- | --- | --- |
@@ -50,7 +53,13 @@ Evidencia, con la CLI de `dist/` en un repo desechable con dos filas `**0009**` 
 
 Reviewer (sonnet): sin hallazgos. Fuera del patch encontró dos lecturas de `cli/src/merge/registries.ts` y `cli/src/merge/numbering.ts` con el mismo problema de rutas en una subcarpeta; van al ticket.
 
+Validación en campo: 2026-12-28 · gate de cierre verde · el test del fix, rojo antes y verde después · CLI construida sobre un repo desechable, con el proyecto en `sub/` y en la raíz · no probado: un proyecto real en una subcarpeta
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,3 h, más el gate de cierre (1 min 16 s, patch 0476)
 - Inicio: 2026-12-28T11:51Z
+- Esfuerzo real: 0,18 h — reloj de la sesión 0,18 h desde 2026-12-28T11:51Z, sin 0 min de espera al dev-lead (0 esperas)
+- Causa de la desviación: sin medir por separado; la propuesta del ticket valió tal cual
+- Coste de la sesión: 1,63 $ (hilo 1,19 $ + subagentes 0,45 $), antes del cierre
+- Coste de sujetos: no aplica
