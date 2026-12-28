@@ -9,7 +9,7 @@ import { kitEvents, type Commit } from './phases.ts';
 import { buildTiming, unmeasuredTiming } from './timing.ts';
 import { readPrices, sessionCost, type SessionCost } from './cost.ts';
 import { notMeasuredLines, reportLines, mainModel } from './format.ts';
-import { formatMinute, type Clock, type Timeline } from './clock.ts';
+import { formatMinute, type Clock, type Span, type Timeline } from './clock.ts';
 import { isEmpty, readSession, sessionFiles, type Session } from './session.ts';
 import { defaultProjectsRoots, transcriptFolders } from './transcripts.ts';
 import { measureWindow, mergedAt, repositoryOf, type Repository } from './window.ts';
@@ -102,9 +102,12 @@ function windowLine({ folder, from }: WindowInfo): string {
 }
 
 function stopsLine(timelines: Timeline[]): string[] {
-  const stops = timelines.flatMap((line) => [...line.waitSpans, ...line.idleSpans]).sort((first, second) => first.from - second.from);
+  const marked = (spans: Span[], mark = '') => spans.map((span) => ({ ...span, mark }));
+  const stops = timelines
+    .flatMap((line) => [...marked(line.waitSpans), ...marked(line.processSpans, ' (proceso)'), ...marked(line.idleSpans)])
+    .sort((first, second) => first.from - second.from);
   if (stops.length === 0) return [];
-  const items = stops.map(({ from, to }) => `${new Date(from).toISOString().slice(11, 16)}Z ${Math.round((to - from) / 60_000)} min`);
+  const items = stops.map(({ from, to, mark }) => `${new Date(from).toISOString().slice(11, 16)}Z ${Math.round((to - from) / 60_000)} min${mark}`);
   return [`- Esperas y huecos: ${items.join('; ')}`];
 }
 
@@ -138,8 +141,8 @@ function dispatchesJson(session: Session): object {
 
 function realJson(clock: Clock | null): object {
   if (clock === null) return { measured: false, reason: 'sin respuestas del hilo en los transcripts' };
-  const { hours, clockHours, start, waitMinutes, waits, idleMinutes, idleGaps } = clock;
-  return { measured: true, hours, clockHours, start, waitMinutes, waits, idleMinutes, idleGaps };
+  const { hours, clockHours, start, waitMinutes, waits, processMinutes, processWaits, idleMinutes, idleGaps } = clock;
+  return { measured: true, hours, clockHours, start, waitMinutes, waits, processMinutes, processWaits, idleMinutes, idleGaps };
 }
 
 export function toJson(measurement: Measurement): object {

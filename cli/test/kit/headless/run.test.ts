@@ -105,7 +105,7 @@ it('lanza, cuenta e informa con un sujeto en node', () => {
   const env = campaignEnv(FAKE_SUBJECT);
   const result = runCampaign(env);
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain('sujetos de la campaña: 2 · coste acumulado: 1.00 $');
+  expect(result.stdout).toMatch(/sujetos de la campaña: 2\r?\nen seco: no se ha medido nada; salidas en .*\r?\n$/);
   const live = join(env.RUNS_DIR as string, 'dry', 'live');
   expect(existsSync(live) ? readdirSync(live).filter((name) => !name.startsWith('.')) : []).toEqual([]);
 });

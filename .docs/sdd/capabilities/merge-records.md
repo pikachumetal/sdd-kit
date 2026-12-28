@@ -77,6 +77,7 @@ Cómo une `sdd merge` los registros que solo añaden líneas (roadmap, deuda, es
 - AND si las dos filas `0210` tienen texto distinto, se quedan las dos, no hay commit de limpieza, y la salida dice `registros: dos filas distintas con el id '0210' en .docs/sdd/roadmap.md; se quedan las dos, revísalas`
 - AND vale igual en `ROADMAP.md`, `CHANGELOG.md`, `.docs/sdd/changelog.md` y `.docs/sdd/steering/debt.md`, dentro de cada sección: `**Feature 0210**` en `### Added` y en `### Changed` no se toca
 - AND un id que ya estaba repetido en la rama destino antes del merge no se toca ni se avisa
+- AND con `--sync`, un `CHANGELOG.md` modificado sin commitear que repite la entrada `**Feature 0210**` en `### Added`, y que la base no toca, se queda como está: la limpieza no quita esa repetición ni lo mete en su commit
 - AND si el commit de limpieza falla, el merge se deshace, la rama destino queda como estaba y el script sale con 1 con `registros: no se pudo commitear la limpieza de filas repetidas`
 
 ### Dentro de un requisito de una capacidad se unen los THEN y AND que cambia cada lado

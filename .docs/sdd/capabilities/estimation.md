@@ -119,6 +119,7 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 - THEN el hilo suma 2.605.005 tokens: `msg_C` queda fuera
 - AND sin `--branch`, el hilo suma 3.505.005
 - AND con `feature/0068` fusionada en `merge.into` (su último commit de merge, a las 10:00Z), las respuestas de la rama posteriores a las 10:00Z no cuentan, en ninguna de las cuatro líneas
+- AND si ese merge solo llevó la reserva del id y a la rama le quedan commits de trabajo sin fusionar, la rama sigue abierta: cuentan sus respuestas hasta la última
 
 ### Sin `--projects-root`, junta todas las configuraciones de Claude Code
 
@@ -171,12 +172,12 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 - GIVEN un worktree con un transcript que empieza a las 12:26 en `develop`, pasa a `feature/0181` a las 12:40 y termina a las 13:35, con un turno del agente que se cierra a las 12:40 y el usuario contesta a las 12:58, y una pregunta del agente a las 13:28 que el usuario contesta a las 13:30
 - WHEN se ejecuta `sdd session tokens --path <worktree> --branch feature/0181`
 - THEN la cuarta línea es `- Esfuerzo real: 0,82 h — reloj de la sesión 1,15 h desde 2026-10-14T12:26Z, sin 20 min de espera al dev-lead (2 esperas)`
-- AND una espera va del cierre de turno del agente (una respuesta con `stop_reason` `end_turn` o `stop_sequence`) al siguiente mensaje tecleado, o de una llamada a `AskUserQuestion` a su resultado; un mensaje tecleado con el turno abierto no abre ni cierra una espera
+- AND una espera va del cierre de turno del agente (una respuesta con `stop_reason` `end_turn` o `stop_sequence`) al siguiente mensaje tecleado, si antes no llega el aviso de una tarea en segundo plano, o de una llamada a `AskUserQuestion` a su resultado; un mensaje tecleado con el turno abierto no abre ni cierra una espera
 - AND el resumen de una compactación (`isCompactSummary`), una entrada `isMeta` o una etiqueta del harness no es un mensaje tecleado: no abre ni cierra una espera
 - AND con el turno ya cerrado, la respuesta sintética que escribe el harness al volver (`model` `<synthetic>`, «No response requested.») no lo cierra de nuevo: GIVEN el turno se cierra a las 19:00, la sintética llega a las 07:00 del día siguiente y el usuario escribe a las 07:30, THEN la espera va de las 19:00 a las 07:30
 - AND con dos transcripts de la rama, el reloj suma los dos, el inicio es el del más antiguo y la línea dice `reloj de 2 sesiones`
 - AND un transcript sin ninguna respuesta de la rama pedida no cuenta
-- AND `--json` lleva `real: { measured: true, hours: 0.82, clockHours: 1.15, start: "2026-10-14T12:26Z", waitMinutes: 20, waits: 2, idleMinutes: 0, idleGaps: 0 }`
+- AND `--json` lleva `real: { measured: true, hours: 0.82, clockHours: 1.15, start: "2026-10-14T12:26Z", waitMinutes: 20, waits: 2, processMinutes: 0, processWaits: 0, idleMinutes: 0, idleGaps: 0 }`
 - AND `sdd estimation log` lee esa línea como real 0,82 en un walkthrough y en §5 de un `patch.md`
 
 ### Una estimación de patch escrita al cerrar queda `post hoc` y no calibra
@@ -203,18 +204,11 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 - AND si otra rama local sin transcripts propios se creó a las 10:30Z, la ventana de la 0211 acaba a las 10:30Z
 - AND sin reflog de la rama, las cuatro dicen `no medido (sin reflog de feature/0211-y: no se sabe cuándo se creó)`
 
-### La espera a una tarea en segundo plano es trabajo
-
-- GIVEN un transcript de la rama donde el agente cierra el turno a las 10:00, la siguiente entrada es una notificación de tarea (`<task-notification>`) a las 10:18, el usuario escribe a las 10:19 y el agente trabaja hasta cerrar a las 10:30
-- WHEN se ejecuta `sdd session tokens --branch <rama>`
-- THEN la línea dice `sin 0 min de espera al dev-lead (0 esperas)` y el esfuerzo real es el reloj entero
-- AND si la notificación llega 133 min después del cierre del turno, el hueco también es trabajo
-
 ### La compactación no cierra la espera de un turno
 
-- GIVEN un transcript de la rama donde el agente cierra el turno a las 07:33 esperando una tarea en segundo plano, Claude Code compacta la conversación a las 08:28 (una entrada `isCompactSummary`), la notificación de la tarea llega a las 09:46 y el agente trabaja hasta cerrar a las 10:00
+- GIVEN un transcript de la rama donde el agente cierra el turno a las 07:33 esperando un comando en segundo plano, Claude Code compacta la conversación a las 08:28 (una entrada `isCompactSummary`), el aviso del comando llega a las 09:46 y el agente trabaja hasta cerrar a las 10:00
 - WHEN se ejecuta `sdd session tokens --branch <rama>`
-- THEN la línea dice `sin 0 min de espera al dev-lead (0 esperas)` y `reloj de la sesión 2,45 h`, con esfuerzo real 2,45 h
+- THEN la línea dice `sin 0 min de espera al dev-lead (0 esperas), sin 2,22 h de espera a procesos (1 espera)` y `reloj de la sesión 2,45 h`, con esfuerzo real 0,23 h
 
 ### La sesión descuenta los huecos sin actividad
 
@@ -224,7 +218,7 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 - AND `--json` lleva `idleMinutes: 585, idleGaps: 1`
 - AND un hueco cuenta como sin actividad si pasa de 60 min entre dos entradas seguidas, con el turno del agente abierto y sin herramienta en curso: una llamada cuyo resultado llega después en el transcript
 - AND un subagente en primer plano que tarda 90 min es una herramienta en curso: su hueco es trabajo
-- AND un hueco que acaba en una notificación de tarea es trabajo también con el turno abierto: GIVEN el usuario interrumpe al agente a las 10:01 y la notificación llega a las 11:30, THEN no hay hueco sin actividad
+- AND un hueco de más de 60 min que acaba en el aviso de un proceso, con el turno abierto y sin herramienta en curso, es espera a un proceso: GIVEN el usuario interrumpe al agente a las 10:01 y el aviso llega a las 11:30, THEN no hay hueco sin actividad y la línea lleva `sin 1,48 h de espera a procesos (1 espera)`; si el aviso es de un subagente, o un subagente en segundo plano sigue en marcha, es trabajo
 - AND un hueco dentro de una espera cuenta solo como espera
 - AND sin huecos, la línea acaba en `(<n> esperas)`, como hoy
 
@@ -232,9 +226,11 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 
 - GIVEN el transcript de una feature con `sdd-propose` a las 13:48, el commit de apertura a las 14:54, `sdd-implement` a las 14:54, `sdd task start` de la task 1 a las 14:57, `sdd-verify` a las 15:35 y `sdd-retro` a las 15:59
 - WHEN se ejecuta `sdd session tokens --path <worktree> --branch <rama> --artifact <carpeta>`
-- THEN `<carpeta>/timing.json` lleva `version: 1` y las fases `apertura`, `implementacion`, `revision` y `cierre`, en ese orden, cada una con `agentSeconds`, `execSeconds`, `waitSeconds`, `idleSeconds` y `ceremony` (`true` salvo en `implementacion`)
+- THEN `<carpeta>/timing.json` lleva `version: 1` y las fases `apertura`, `implementacion`, `revision` y `cierre`, en ese orden, cada una con `agentSeconds`, `execSeconds`, `waitSeconds`, `processSeconds`, `idleSeconds` y `ceremony` (`true` salvo en `implementacion`)
+- AND `processSeconds` es la espera a procesos en segundo plano, que no suma en `execSeconds`; un `timing.json` escrito sin esa clave se lee igual
+- AND GIVEN en `implementacion` (de 14:54 a 15:35) un turno cerrado a las 15:00 y el aviso de un comando a las 15:10, sin más paradas ni herramientas que tarden, THEN esa fase lleva `processSeconds: 600`, `execSeconds: 0`, `waitSeconds: 0` y `agentSeconds: 1860`
 - AND `implementacion` lleva `tasks` con la task 1, `source: "events"`
-- AND `|agente + ejecución + espera + hueco − reloj|`, sumado en todas las fases, es de 60 s o menos, o del 1 % del reloj si es mayor, y `withinMargin` es `true`
+- AND `|agente + ejecución + espera + espera a procesos + hueco − reloj|`, sumado en todas las fases, es de 60 s o menos, o del 1 % del reloj si es mayor, y `withinMargin` es `true`
 - AND agente + ejecución de todas las fases da el `Esfuerzo real` de la cuarta línea, con la misma salida en las cuatro líneas que sin `--artifact` mientras el artefacto no lleve `Inicio:`
 - AND fuera del margen, el fichero lleva `withinMargin: false`, la CLI avisa por stderr con las dos cifras y sale con 0
 - AND sin `--artifact` no escribe ningún fichero
@@ -286,6 +282,7 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 - GIVEN una feature con dos esperas en el transcript, de 45 min a las 14:59Z y de 12 min a las 15:40Z
 - WHEN se ejecuta `sdd session tokens --branch <rama>`
 - THEN imprime `- Esperas y huecos: 14:59Z 45 min; 15:40Z 12 min`, la última línea, también tras `Medición`
+- AND una espera a un proceso sale en su orden de hora y con su marca: GIVEN esas dos esperas y un turno cerrado a las 17:00Z cuyo proceso avisa 900 min después, THEN la línea es `- Esperas y huecos: 14:59Z 45 min; 15:40Z 12 min; 17:00Z 900 min (proceso)`
 - AND sin esperas ni huecos, con «no medido» o en `--json`, esa línea no sale
 - AND con una desviación de más del ±30 %, `sdd-archive` escribe en «Causa de la desviación» esas horas y minutos, o «sin medir»
 
@@ -390,10 +387,30 @@ Cómo se acumulan los tiempos de features y patches en `estimation-log.md` y qui
 - AND con `--json`, `cost.borrowedPrices` es `[{ "model": "claude-opus-5-7", "from": "claude-opus-5-6" }]`, y `[]` sin precios prestados o si la sesión queda «sin precio»
 - AND `sdd estimation log` lee 1.25 en `Sesión ($)` de esa línea
 
+### La espera a un proceso en segundo plano sale aparte
+
+- GIVEN un transcript de la rama donde el agente trabaja desde las 16:00 del 2026-10-21, cierra el turno a las 17:00 con un comando en segundo plano en marcha, su aviso (`<task-notification>` con `<summary>Background command "suite" completed (exit code 0)</summary>`) llega a las 08:00 del 2026-10-22 y el agente trabaja hasta cerrar a las 09:00
+- WHEN se ejecuta `sdd session tokens --branch <rama>`
+- THEN la cuarta línea es `- Esfuerzo real: 2,00 h — reloj de la sesión 17,00 h desde 2026-10-21T16:00Z, sin 0 min de espera al dev-lead (0 esperas), sin 15,00 h de espera a procesos (1 espera)`
+- AND `--json` lleva `processMinutes: 900, processWaits: 1`
+- AND con el turno cerrado no hay tope: GIVEN la sesión empieza a las 09:50, el agente cierra el turno a las 10:00, el aviso de un comando llega a las 10:18 y el agente cierra a las 10:30, THEN la línea es `- Esfuerzo real: 0,37 h — reloj de la sesión 0,67 h desde 2026-10-14T09:50Z, sin 0 min de espera al dev-lead (0 esperas), sin 0,30 h de espera a procesos (1 espera)`
+- AND la espera a un subagente es trabajo: GIVEN esa misma sesión, pero con el `<summary>` del aviso empezando por `Agent "`, THEN la línea es `- Esfuerzo real: 0,67 h — reloj de la sesión 0,67 h desde 2026-10-14T09:50Z, sin 0 min de espera al dev-lead (0 esperas)`
+- AND un aviso cuyo `<summary>` no empieza por `Agent "`, o que no lo lleva, es de un proceso; también el de una sesión cortada (`2 background agents didn't finish before the previous session ended`)
+- AND si el aviso de un proceso llega con un subagente en segundo plano todavía en marcha, la espera es trabajo: GIVEN un subagente lanzado a las 09:50 que avisa a las 10:40, un turno cerrado a las 10:00 y el aviso de un comando a las 10:20, THEN no hay espera a procesos
+- AND un subagente que ya avisó no retiene la espera: GIVEN uno lanzado a las 09:50 que avisa a las 10:05, un turno cerrado a las 10:10 y el aviso de un comando a las 10:40, THEN la línea lleva `sin 0,50 h de espera a procesos (1 espera)`
+- AND un subagente reanudado vuelve a estar en marcha: GIVEN uno que ya avisó, reanudado con `SendMessage` a las 10:08, que avisa a las 11:00, un turno cerrado a las 10:10 y el aviso de un comando a las 10:40, THEN no hay espera a procesos
+- AND un subagente sin aviso propio en el transcript, en primer plano o muerto con la sesión, no está en marcha: GIVEN uno lanzado a las 16:50 que nunca avisa, un turno cerrado a las 17:00 y el aviso de un comando a las 08:00 del día siguiente, THEN la línea lleva `sin 15,00 h de espera a procesos (1 espera)`
+- AND con el turno abierto solo se aparta si pasa de 60 min: GIVEN el usuario interrumpe al agente a las 10:01 y el aviso de un comando llega a las 10:40, THEN no hay espera a procesos
+- AND si el usuario escribe antes del aviso, ese hueco es espera al dev-lead: GIVEN la sesión empieza a las 09:50, el agente cierra a las 10:00, el usuario escribe a las 10:12, el agente cierra a las 10:15, el aviso de un comando llega a las 10:18 y el agente cierra a las 10:30, THEN la línea es `- Esfuerzo real: 0,42 h — reloj de la sesión 0,67 h desde 2026-10-14T09:50Z, sin 12 min de espera al dev-lead (1 espera), sin 0,05 h de espera a procesos (1 espera)`
+- AND varias esperas se suman: GIVEN la sesión empieza a las 09:50, el agente cierra a las 10:00, avisa un comando a las 10:18, el agente cierra a las 10:20, avisa otro a las 10:40 y el agente cierra a las 10:45, THEN la línea es `- Esfuerzo real: 0,28 h — reloj de la sesión 0,92 h desde 2026-10-14T09:50Z, sin 0 min de espera al dev-lead (0 esperas), sin 0,63 h de espera a procesos (2 esperas)`
+- AND con esperas a procesos y huecos sin actividad, la línea nombra primero las esperas a procesos
+- AND sin esperas a procesos, la línea es la de siempre
+- AND `sdd estimation log` lee la línea del primer escenario como real 2 en un walkthrough y en §5 de un `patch.md`, y no 15
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: los bloques de tiempo de `walkthrough.md` (§2) y de `patch.md` (§5) de cada carpeta de artefactos, con la estimación previa del patch y su hora de inicio en §5, escritas antes del fix, y la marca `post hoc` si la estimación llega en el commit de cierre; el desglose por fase, en `timing.json` de cada carpeta de artefactos, y el estimado de cada fase, en su `plan.md`; el coste por fase, en `cost` de ese mismo `timing.json`, con sus cinco fases (`spec`, `plan`, `implementacion`, `revision`, `cierre`), y su revisión empieza en `sdd-validate`, no en el último `sdd-verify` como la del reloj; `sdd merge` vuelve a medir ese `cost` al arrancar y lo deja en el último commit que crea en el destino (el de merge o su commit de limpieza de registros); el esfuerzo real y las esperas, de los transcripts de Claude Code; para una rama sin transcripts propios, de los transcripts de los demás worktrees del repo, entre la creación de la rama (su reflog) y su último merge en `merge.into`; el log, generado, en la carpeta de `estimation.md`; la persona y la versión marcada del kit de cada cierre, del historial de git (autor del commit más antiguo de su artefacto y `sdd-kit.json` en ese commit); el informe, solo por stdout.
 - **Idioma de los nombres**: columnas, etiquetas y avisos del log y del informe en castellano, como las plantillas que lee; las claves de `timing.json` en inglés y sus nombres de fase sin tilde, como contrato que leen otros verbos; en las tablas, la fase con tilde (`implementación`, `revisión`).
-- **Límites**: la ventana de una rama sin transcripts propios va de la primera entrada de su reflog hasta su último merge en `merge.into`, la creación de otra rama local sin transcripts propios o ahora, lo que llegue antes. Un hueco sin actividad pasa de 60 min. Las fases suman el reloj con un margen de 60 s o del 1 % del reloj, lo que sea mayor. En el informe, un grupo con menos de 5 cierres lleva su mediana como orientativa. El coste del cierre cuenta hasta que arranca `sdd merge`: lo posterior (la verificación, el ticket, el aviso a `develop`) no entra. La enmienda de el último commit que crea `sdd merge` en el destino, con su hook, corre dentro del cerrojo de merge; la medida, fuera.
+- **Límites**: la ventana de una rama sin transcripts propios va de la primera entrada de su reflog hasta su último merge en `merge.into`, la creación de otra rama local sin transcripts propios o ahora, lo que llegue antes. Un merge en `merge.into` solo es el final de la rama si no le quedan commits sin fusionar, sin contar los de merge; con la reserva del id fusionada y ningún commit posterior, la medida acaba en ese merge. Un hueco sin actividad pasa de 60 min, igual que la espera a un proceso con el turno abierto; con el turno cerrado, la espera a un proceso no tiene tope ni mínimo. Las fases suman el reloj con un margen de 60 s o del 1 % del reloj, lo que sea mayor. En el informe, un grupo con menos de 5 cierres lleva su mediana como orientativa. El coste del cierre cuenta hasta que arranca `sdd merge`: lo posterior (la verificación, el ticket, el aviso a `develop`) no entra. La enmienda de el último commit que crea `sdd merge` en el destino, con su hook, corre dentro del cerrojo de merge; la medida, fuera.
 - **Avisos**: por stderr y sin cambiar el código de salida: un bloque de tiempo sin esfuerzo real legible (la fila se excluye), un log mantenido a mano que se sobrescribe, un documento presente en sus dos rutas, un `timing.json` fuera del margen (al escribirlo y, con la tarea fuera de la tabla, al generar el log o el informe), un informe sin historial de git, con `--release`, los cierres que no caen en ninguna release, y `timing: no remedido (<motivo>)` de `sdd merge`. La línea `- Medición: por ventana …` no es un aviso: es parte de la salida, por stdout, como `timing: remedido hasta el merge (<carpeta>)` de `sdd merge`. Los errores de `--release` (versión sin fecha en el changelog, o sin changelog) no son avisos: salen con 1. El precio prestado de `Coste de la sesión` tampoco es un aviso por stderr: va dentro de esa línea, por stdout.
-- **Regla ante conflicto**: con un documento en su ruta 3.0.0 y en la 2.x a la vez (`steering/estimation.md` y `estimation.md`, `CHANGELOG.md` y `<docs>/changelog.md`), manda la 3.0.0 y el verbo avisa por stderr del otro, también `estimation report` con `--release`. Las carpetas de artefactos (`changes/` y `specs/`) se leen las dos. Con el mismo `<carpeta>/<fichero>` en las dos, el autor es el del commit más antiguo de cualquiera de ellas. El `cost` que escribe `sdd merge` sustituye al del cierre; gana la medida más reciente, y relanzar `sdd merge` tras deshacer un merge vuelve a medir. «Idioma de los nombres» no cambia: ya dice claves de `timing.json` en inglés y fases sin tilde. Con dos filas de `pricing` de la misma familia y versión, presta la primera de la tabla.
+- **Regla ante conflicto**: con un documento en su ruta 3.0.0 y en la 2.x a la vez (`steering/estimation.md` y `estimation.md`, `CHANGELOG.md` y `<docs>/changelog.md`), manda la 3.0.0 y el verbo avisa por stderr del otro, también `estimation report` con `--release`. Las carpetas de artefactos (`changes/` y `specs/`) se leen las dos. Con el mismo `<carpeta>/<fichero>` en las dos, el autor es el del commit más antiguo de cualquiera de ellas. El `cost` que escribe `sdd merge` sustituye al del cierre; gana la medida más reciente, y relanzar `sdd merge` tras deshacer un merge vuelve a medir. «Idioma de los nombres» no cambia: ya dice claves de `timing.json` en inglés y fases sin tilde. Con dos filas de `pricing` de la misma familia y versión, presta la primera de la tabla. Si el aviso de un proceso llega con un subagente en segundo plano en marcha, manda el subagente: la espera es trabajo.

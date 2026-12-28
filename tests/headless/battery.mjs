@@ -14,11 +14,13 @@
 // run sale con el código del veredicto: 0 si todos los escenarios pasan su umbral, 1 con algún rojo, 3 si solo falta evidencia o no hay escenarios,
 // y con 4 sin lanzar nada si a algún escenario le falta su pasada en seco;
 // y con 3 sin lanzar nada si lo gastado en toda la campaña ya alcanza COST_CAP. Cada sujeto cuenta contra COST_CAP con el precio de plan de su escenario.
+// Con DRY_RUN=1 no hay veredicto ni techos: `<id> · en seco: molde listo|molde roto en …|falta …` por escenario y una última línea con lo que falta.
+// Sale con 1 si algún molde está roto, con 3 si a algún escenario le falta algo y con 0 si todos están listos.
 // Con 0 y `puerta verde`, la conducta la lee el hilo: una fila en prosa sale de `sin leer` solo con una línea `<etiqueta> · <fila> · «<cita>»`
 // en <out>/readings.txt por sujeto que pasa, con la cita (3 palabras o más) literal en su texts.txt o en <out>/<etiqueta>/. `verde` solo si todas sus filas son de máquina:
 // `tools: /<regex>/` presente|ausente, `tools: /<a>/ antes de /<b>/`, y `file: <fichero> /<regex>/`, que falla si en <salida>/<etiqueta>/ falta el fichero (lo guarda s.keep) o la línea, y `text: /<regex>/`, que falla si <salida>/<etiqueta>.texts.txt falta o no casa, también con emoji.
 // `mold: <fichero> /<regex>/` es del molde montado, no de la salida: con DRY_RUN=1 el sujeto la evalúa antes de lanzar, junto a los comandos
-// de s.leave, y si el fichero existe y casa deja <etiqueta>.mold.txt; el escenario sale rojo con «molde roto en <etiqueta>: …».
+// de s.leave, y si el fichero existe y casa deja <etiqueta>.mold.txt; el escenario sale con «molde roto en <etiqueta>: …».
 // Lo que hace fallar el primer lanzamiento: KIT_DIR es una copia sin .docs/ ni tests/, sacada con git archive <commit>:dist;
 // SUBJECT_CAP acumula entre fases de SPEC_DIR, no cuenta la tanda, y la previsión de la spec manda sobre él (cabecera de run.mjs); y el id de un escenario choca dentro de una fase («ya existe»), también entre baterías con el mismo SPEC_DIR y PHASE.
 // En seco no choca: DRY_RUN=1 run sin --resume borra las salidas en seco y la marca de lo que lanza (con sus carpetas de s.keep), también
@@ -356,12 +358,14 @@ function verdictNotes({ noTools, unfinished, unloaded, failedChecks, brokenMolds
 }
 
 // La primera línea de <etiqueta>.mold.txt, que el sujeto en seco deja al encontrar el molde roto.
-function brokenMoldsOf(row, outDir, fs) {
-  return Array.from({ length: Number(row.n) }, (_, i) => `${row.Id}-${i + 1}`).flatMap((label) => {
+function moldFailures(row, outDir, fs) {
+  return rowLabels(row).flatMap((label) => {
     const path = join(outDir, `${label}.mold.txt`);
-    return fs.exists(path) ? [`molde roto en ${label}: ${fs.read(path).split(/\r?\n/)[0]}`] : [];
+    return fs.exists(path) ? [{ label, failure: fs.read(path).split(/\r?\n/)[0] }] : [];
   });
 }
+
+const brokenMoldsOf = (row, outDir, fs) => moldFailures(row, outDir, fs).map(({ label, failure }) => `molde roto en ${label}: ${failure}`);
 
 function judgeRows(batteryPath, selected, { outDir, fs }) {
   const rubric = readRubric(batteryPath, readScenarios(batteryPath, fs), fs);
@@ -438,6 +442,7 @@ export function batteryPlan(env, cwd, fs) {
 // Con un COST_CAP por tanda y fases anteriores que ya lo gastaron, la tanda no lanzaba nada y el aviso se perdía entre
 // los veredictos: se para antes, con un solo mensaje.
 function refuseSpentCap(config, deps) {
+  if (config.dryRun) return;
   const spent = campaignSpent(config, deps);
   if (spent < Number(config.costCap)) return;
   throw new BatteryError(`COST_CAP=${config.costCap} es el techo de toda la campaña de ${config.root}: van ${spent.toFixed(2)} $ gastados; pásalo como total, no por tanda`, 3);
@@ -524,17 +529,17 @@ function stampPending(rows, check, isPending) {
   }
 }
 
-function dryOutcome(row, dryOut, fs, fingerprint) {
-  const at = (label, kind) => join(dryOut, `${label}.${kind}.txt`);
-  const labels = rowLabels(row);
-  const stamped = (label) => fingerprint === undefined || (fs.exists(stampOf(dryOut, label)) && fs.read(stampOf(dryOut, label)) === fingerprint);
-  if (labels.some((label) => !fs.exists(at(label, 'tools')) || fs.exists(at(label, 'mold')) || !stamped(label))) return null;
-  return labels.map((label) => [label, fs.exists(at(label, 'left')) ? fs.read(at(label, 'left')) : '']);
+// Lo que escribieron los comandos de s.leave de cada etiqueta.
+function leftOutputs(row, { out, fs }) {
+  return rowLabels(row).map((label) => {
+    const path = join(out, `${label}.left.txt`);
+    return [label, fs.exists(path) ? fs.read(path) : ''];
+  });
 }
 
 // Un escenario nuevo sin s.leave ni fila mold: pasa en seco sin comprobar nada del punto que mide.
-const undeclared = (row, outcome, { table, base, fs }) =>
-  isNew(row, base) && moldRowsOf(table, row.Id, fs).length === 0 && outcome.every(([, text]) => text === '');
+const undeclared = (row, check) =>
+  isNew(row, check.base) && moldRowsOf(check.table, row.Id, check.fs).length === 0 && leftOutputs(row, check).every(([, text]) => text === '');
 
 function dryCheck({ table, rows, config }, deps) {
   const dir = join(config.runsDir, 'dry', config.phase);
@@ -549,16 +554,45 @@ function clearDry(rows, { fs, out, mark }) {
   for (const row of rows) fs.remove(mark(row.Id));
 }
 
-function writeMarks(rows, check, log) {
-  for (const row of rows) {
-    const outcome = dryOutcome(row, check.out, check.fs, check.fingerprints.get(row.Id));
-    if (!outcome) continue;
-    if (undeclared(row, outcome, check)) {
-      log(`${row.Id} es nuevo y no declara su punto: añade s.leave o una fila mold:`);
-      continue;
-    }
-    check.fs.write(check.mark(row.Id), `huella: ${check.fingerprints.get(row.Id)}\n${outcome.map(([label, text]) => `## ${label}\n${text}`).join('')}`);
+// Un molde roto o un sujeto sin salida, con su código de salida; null si todas las etiquetas se ensayaron.
+function unrehearsed(row, { out, fs }) {
+  const failures = moldFailures(row, out, fs);
+  if (failures.length > 0) {
+    return { code: 1, text: `molde roto en ${failures.map(({ label, failure }) => `${label}: ${failure.replace(/^molde roto: /, '')}`).join('; ')}` };
   }
+  const unsaved = rowLabels(row).filter((label) => !fs.exists(join(out, `${label}.tools.txt`)));
+  return unsaved.length > 0 ? { code: 3, text: `falta ensayar ${unsaved.join(', ')}: su sujeto no acabó, mira su error más arriba` } : null;
+}
+
+function staleLabels(row, { out, fs, fingerprints }) {
+  const isCurrent = (path) => fs.exists(path) && fs.read(path) === fingerprints.get(row.Id);
+  return rowLabels(row).filter((label) => !isCurrent(stampOf(out, label)));
+}
+
+// Lo que impide marcar un escenario; null si su molde está listo.
+function dryProblem(row, check) {
+  const failed = unrehearsed(row, check);
+  if (failed) return failed;
+  const stale = staleLabels(row, check);
+  if (stale.length > 0) return { code: 3, text: `falta ensayar ${stale.join(', ')} con el molde actual: relanza sin --resume` };
+  return undeclared(row, check) ? { code: 3, text: 'falta declarar su punto: añade s.leave o una fila mold:' } : null;
+}
+
+const markText = (row, check) => `huella: ${check.fingerprints.get(row.Id)}\n${leftOutputs(row, check).map(([label, text]) => `## ${label}\n${text}`).join('')}`;
+
+// El final de un ensayo: nunca un veredicto, que se leyó como el de una tanda real. «molde listo» y la marca salen del mismo dato.
+function finishDry(rows, check, log) {
+  const pending = [];
+  for (const row of rows) {
+    const problem = dryProblem(row, check);
+    log(`${row.Id} · en seco: ${problem?.text ?? 'molde listo'}`);
+    if (problem) pending.push({ id: row.Id, code: problem.code });
+    else check.fs.write(check.mark(row.Id), markText(row, check));
+  }
+  const toSolve = pending.length > 0 ? `resolver ${pending.map(({ id }) => id).join(', ')} y ` : '';
+  log(`en seco: no se ha medido nada; falta ${toSolve}lanzar la tanda real sin DRY_RUN=1`);
+  if (pending.length === 0) return 0;
+  return pending.some(({ code }) => code === 1) ? 1 : 3;
 }
 
 function refuseUnchecked(rows, check) {
@@ -566,10 +600,7 @@ function refuseUnchecked(rows, check) {
   const valid = (row) => fs.exists(check.mark(row.Id)) && fs.read(check.mark(row.Id)).split('\n')[0] === `huella: ${check.fingerprints.get(row.Id)}`;
   const unchecked = rows.filter((row) => !valid(row));
   if (unchecked.length === 0) return;
-  const silent = unchecked.filter((row) => {
-    const outcome = dryOutcome(row, check.out, fs);
-    return outcome !== null && undeclared(row, outcome, check);
-  });
+  const silent = unchecked.filter((row) => !unrehearsed(row, check) && undeclared(row, check));
   const missing = unchecked.filter((row) => !silent.includes(row)).map((row) => row.Id);
   const lines = [
     ...(missing.length ? [`sin pasada en seco del molde actual: ${missing.join(', ')} — lánzala con DRY_RUN=1, el mismo RUNS_DIR y la misma PHASE`] : []),
@@ -593,9 +624,9 @@ export async function runBattery(env, cwd, deps, { resume = false, specsRoot = S
   const launch = (overrides) => runCampaign(readConfig(priced(overrides), cwd, deps.fs), deps);
   const maxN = Math.max(0, ...rows.map((row) => Number(row.n)));
   for (let index = 1; index <= maxN; index++) await launchIndex(rows, index, launch, isPending);
+  if (config.dryRun) return finishDry(rows, check, deps.log);
   const result = judgeRows(table, rows, { outDir: config.out, fs: deps.fs });
   for (const line of result.lines) deps.log(line);
-  if (config.dryRun) writeMarks(rows, check, deps.log);
   return exitCode(result);
 }
 

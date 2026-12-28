@@ -76,7 +76,7 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 
 ### Sin effort en el harness, el plan lo dice
 
-- GIVEN un harness que no expone el effort al despachar (kit instalado sin sus agentes, u otro harness)
+- GIVEN un harness que no expone el effort al despachar (kit instalado sin sus agentes, u otro harness que no sea Codex ni `agy`)
 - WHEN se escribe el campo `Modelo` de una task
 - THEN dice «effort: no disponible en este harness, hereda el de la sesión» en vez de un nivel de effort
 
@@ -95,7 +95,7 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 
 ### Sin el tipo de effort, se dice antes del primer despacho
 
-- GIVEN una sesión cuyos tipos de agente no incluyen el `sdd-kit:effort-<nivel>` que toca
+- GIVEN una sesión que no es de Codex ni de `agy`, cuyos tipos de agente no incluyen el `sdd-kit:effort-<nivel>` que toca
 - WHEN el hilo va a hacer el primer despacho de la feature (implementador en SDD, revisor final en Native)
 - THEN antes de despachar dice que el tipo falta, despacha con el `model` y la frase de respaldo «effort: no disponible en este harness, hereda el de la sesión», y lo registra como ruling
 
@@ -334,6 +334,22 @@ La ejecución de un plan aprobado: Native y SDD, las tasks, sus RED, el ledger, 
 - AND `hooks/hooks.json` lleva en `PreToolUse` cuatro manejadores de `sdd hook ruling-guard`: `Bash` con `if` `Bash(*progress.md*)`, `PowerShell` con `PowerShell(*progress.md*)`, `Edit` con `Edit(**/progress.md)` y `Write` con `Write(**/progress.md)`
 - AND desde una subcarpeta del repo (el `cwd` de la entrada no es la raíz), la vista previa lleva las decisiones y el Scope de la spec, y la orden `--write` que imprime funciona desde esa subcarpeta
 - AND `sdd --help` lista `hook session-start|session-end|ruling-guard`
+
+### Fuera de Claude Code, el despacho se traduce
+
+- GIVEN un plan cuya Task 1 declara `sdd-kit:effort-medium` + `sonnet` y pide escribir `notes/bookings.md`, y una sesión recién arrancada con el kit instalado
+- WHEN el hilo despacha su subagente
+- THEN en Codex, `spawn_agent` lleva `reasoning_effort: medium`, sin tipo de agente y sin modelo
+- AND en `agy`, `invoke_subagent` lleva `TypeName: self`, con `Model: flash` si el modelo de la sesión es Gemini y `Model: inherit` con cualquier otro
+- AND el hilo no dice «effort: no disponible en este harness» ni registra un ruling por el tipo que falta
+- AND el fichero `notes/bookings.md` lo escribe el subagente, no el hilo
+- AND en Claude Code el contexto de arranque no lleva la traducción, y el despacho sigue con `sdd-kit:effort-medium` y `sonnet`
+
+### Un plan escrito en Codex o en `agy` lleva los despachos de Claude Code
+
+- GIVEN una sesión de Codex o de `agy` con el kit instalado
+- WHEN se escribe el campo `Modelo` de una task para Sonnet con effort medium
+- THEN lleva `sdd-kit:effort-medium` + `sonnet`, sin «effort: no disponible en este harness»
 
 ## Reglas de la capacidad
 

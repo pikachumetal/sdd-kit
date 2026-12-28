@@ -286,6 +286,15 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - THEN no cambian el hook, el check ni los textos
 - AND con el «no», marca la 3.3.0 y el informe dice que las filas aprobadas se siguen pegando a mano; sin respuesta, deja los dos pasos pendientes
 
+### La migración a la 3.3.1 propone la orden de docs de «Lint»
+
+- GIVEN un proyecto en `3.3.0` cuyo «Lint» de §Testing no lleva `docs:`
+- WHEN el usuario pide «actualízame al kit» con la migración a la 3.3.1 en el kit
+- THEN con un lint de Markdown en el proyecto, pregunta si añade su orden con `{files}` y sin la opción que corrige, `npx markdownlint-cli2 --no-globs {files}` con markdownlint-cli2, sin haber cambiado nada
+- AND sin lint de Markdown, pregunta si escribe `docs: ninguno`
+- AND con el «sí», añade a «Lint» lo propuesto y conserva lo que decía; con el «no», el campo no cambia
+- AND con la orden o `ninguno` tras `docs:` ya en «Lint», o sin el campo, se salta el paso y lo dice; un script que se llama `docs:<algo>` no cuenta, y con él lo propuesto va al principio del valor
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las migraciones viven en `skills/sdd-upgrade/references/migrations/vX.Y.Z.md`; la versión aplicada, en `.docs/sdd/sdd-kit.json` del proyecto, que escribe `sdd upgrade --mark`; lo que escribe cada migración, en su línea `**Writes**:`. La memoria automática, en `~/.claude/projects/<project>/memory/` (o en `autoMemoryDirectory` si el proyecto la redefine), una por repositorio y compartida por sus worktrees; cada entrada es un fichero de memoria indexado en `MEMORY.md`. El roadmap anterior a la migración a v2.3.0, en el commit que nombran el informe y el commit de la migración. Los `mission.md`, `tech-stack.md`, `environments.md` y `roadmap.md` anteriores a la migración a v3.0.0, en el commit que nombran su informe y su commit (`git show <sha>:<ruta>`); los documentos de estado, en `.docs/sdd/steering/` tras ella.

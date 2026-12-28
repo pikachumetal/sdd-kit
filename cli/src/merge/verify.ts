@@ -6,7 +6,7 @@ import { StringDecoder } from 'node:string_decoder';
 import { DomainError, UsageError } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import { git, gitLines } from '../git/git.ts';
-import { launchSpec, resolveCommand } from '../tasks/command.ts';
+import { launchSpec, resolveCommand, splitCommand } from '../tasks/command.ts';
 import { branchOnly, noCross, planGate, queryTasks, readMoonGate, withoutMoonTask, type Plan } from './affected.ts';
 
 export interface Verification {
@@ -17,24 +17,11 @@ export interface Verification {
 
 const LINE_BREAK = /\r?\n/;
 
-const OPERATORS = ['&&', '||', ';', '|', '>', '<'];
-
 function chained(operator: string): UsageError {
   return new UsageError(`--verify: el gate encadena comandos con '${operator}'; hazlo una tarea de moon o un script de package.json`);
 }
 
-// Una comilla sin cerrar llega hasta el final, como hacía un shell al leer el resto.
-const WORD = /(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\s"'])+/g;
-const QUOTED = /"[^"]*(?:"|$)|'[^']*(?:'|$)/g;
-const unquote = (quoted: string) => quoted.slice(1, quoted.length > 1 && quoted.endsWith(quoted[0]) ? -1 : undefined);
-
-export function parseGate(text: string): string[] {
-  return (text.match(WORD) ?? []).map((word) => {
-    const operator = OPERATORS.find((candidate) => word.replace(QUOTED, '').includes(candidate));
-    if (operator !== undefined) throw chained(operator);
-    return word.replace(QUOTED, unquote);
-  });
-}
+export const parseGate = (text: string): string[] => splitCommand(text, chained);
 
 export class VerificationFailed extends DomainError {
   readonly contrast: string[] | null;

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { architectureLineOf, codeConstraints, e2eFields, reviewFocusOf } from '../../src/review/inputs.ts';
-import { linesOf, sectionOf } from '../../src/review/markdown.ts';
+import { linesOf, sectionOf } from '../../src/cli/markdown.ts';
 
 const PLAN_TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'skills', 'sdd-templates', 'templates', 'plan-template.md');
 

@@ -68,3 +68,23 @@ La fusión del delta en `capabilities/` con `sdd capability merge`: qué lee, qu
 - AND ejecutada otra vez con `bookings.md` ya borrado, escribe `bookings.md: ya estaba borrado` y sale con 0
 - AND un `REMOVED` cuyo título ya no está, en una capacidad que ya no tenía requisitos, no la vacía esta fusión: escribe `ya no estaba` y no para
 - AND la línea `- Retiradas:` lleva el nombre y el motivo, vale en una spec y en un `patch.md`, y su capacidad lleva su subsección en el delta como las demás; sin motivo, escribe `spec.md: «bookings» está en «Retiradas» sin motivo: escríbelo tras el nombre, con raya`, sale con 1 y no escribe
+
+### La fusión pasa el lint de docs del proyecto
+
+- GIVEN un proyecto cuyo §Testing de `.docs/sdd/steering/operations.md` dice ``- **Lint**: `lint-staged` · docs: `npx markdownlint-cli2 {files}` ``, con tope de 120 columnas, y una spec con un `ADDED — Cancelar una reserva` en `bookings` que lleva una línea de 121 columnas
+- WHEN se ejecuta `sdd capability merge --path <carpeta> --artifact <spec.md>`, con la `.docs/sdd` del proyecto o con una copia fuera del repo
+- THEN corre `npx markdownlint-cli2 <ruta de bookings.md>` desde la raíz del proyecto donde vive la spec, sale con 1 y deja cada fichero de `capabilities/` con los mismos bytes: una capacidad nueva no queda creada, y una de «Retiradas» sigue ahí
+- AND escribe `spec.md: el lint de docs rechaza la fusión y no se escribe nada: arregla la línea en el delta; si ya estaba en la capacidad, con un MODIFIED`, la salida del lint y, por cada `bookings.md:<n>` que esta nombra, `bookings.md:<n>: <texto de la línea>`
+- AND con la línea en 120, fusiona, escribe las líneas de cambios y, detrás, `lint de docs: en verde (bookings.md)`, y sale con 0
+- AND el lint recibe todas las capacidades del delta que siguen existiendo, también una que ya estaba fusionada y no cambia, y ninguna otra; si el delta solo retira capacidades, no corre ni escribe nada de lint
+- AND solo corre la orden de `docs:`: con ``- **Lint**: `eslint --fix {files}` · docs: `npx markdownlint-cli2 {files}` ``, `eslint` no corre
+- AND con «Lint» `lint-staged`, o `eslint --fix {files}` sin `docs:`, fusiona, sale con 0 y escribe `aviso: «Lint» no tiene una orden «docs:» con {files}: las capacidades se fusionan sin pasar el lint de docs`; con `ninguno`, con ``docs: `ninguno` ``, sin el campo o sin `operations.md`, fusiona sin aviso
+- AND si la orden no está en el `PATH`, escribe `no se encuentra 'npx' en el PATH` en lugar de la salida del lint, sale con 1 y no escribe; con una orden que encadena (`npx markdownlint-cli2 {files} && npx cspell {files}`), lo mismo con `encadena comandos con '&&'`
+
+## Reglas de la capacidad
+
+- **Dónde viven los datos**: la orden del lint de docs, en «Lint» de §Testing de `.docs/sdd/steering/operations.md`, detrás de `docs:` y con `{files}` donde van los ficheros; el delta, en `spec.md` o `patch.md`.
+- **Idioma de los nombres**: mensajes en castellano; `docs:` y `{files}`, literales.
+- **Límites**: el lint de docs no tiene tope de tiempo y corre sin shell; sobre una copia vale la configuración de la raíz del proyecto, no una propia de la carpeta de las capacidades.
+- **Avisos**: `lint de docs: en verde (<ficheros>)` · `aviso: «Lint» no tiene una orden «docs:» con {files}: las capacidades se fusionan sin pasar el lint de docs` · errores que no dejan escribir: `<artefacto>: el lint de docs rechaza la fusión y no se escribe nada: …`, `no se encuentra '<orden>' en el PATH` y `encadena comandos con '<operador>'`.
+- **Regla ante conflicto**: con el lint de docs en rojo no se escribe nada, aunque la línea ya estuviera en la capacidad.

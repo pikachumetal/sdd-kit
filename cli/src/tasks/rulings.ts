@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { linesOf, sectionOf } from '../review/markdown.ts';
+import { linesOf, sectionOf } from '../cli/markdown.ts';
 import { planTaskIds } from './brief.ts';
 
 const DECISIONS = 'Decisiones tomadas con el dev-lead';

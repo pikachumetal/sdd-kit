@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { memoryIo } from '../../src/cli/io.ts';
 import { run } from '../../src/main.ts';
-import { cleanEnv, edit, git, mergeFixture, runMerge, saveAll, write, type Fixture } from './helpers.ts';
+import { cleanEnv, edit, git, mergeFixture, pushRemoteCommit, runMerge, saveAll, sha, write, type Fixture } from './helpers.ts';
 
 const CAPABILITY = '.docs/sdd/capabilities/routing.md';
 const RULES = ['Dónde viven los datos', 'Idioma de los nombres', 'Límites', 'Avisos', 'Regla ante conflicto'].map((rule) => `- **${rule}**: no aplica\n`).join('');
@@ -25,6 +26,21 @@ function seedCapability(fx: Fixture): void {
 }
 
 const sync = (fx: Fixture) => runMerge(join(fx.wt, '0001'), ['--sync']);
+
+const PREFS = 'prefs.json';
+const MINE = '{"theme": "mine"}\n';
+const PENDING = "base: 'feature/0001' tiene cambios sin commitear; commitéalos antes de integrar la base";
+
+const text = (dir: string, relative: string) => readFileSync(join(dir, relative), 'utf8');
+
+function withPrefs(name: string): { fx: Fixture; feature: string } {
+  const fx = mergeFixture(name);
+  write(fx.seed, PREFS, '{"theme": "team"}\n');
+  write(fx.seed, 'editor.json', '{}\n');
+  saveAll(fx.seed, 'chore: preferencias');
+  pushSeed(fx);
+  return { fx, feature: join(fx.wt, '0001') };
+}
 
 describe('sdd merge --sync', () => {
   it('integra la base y se queda con los dos requisitos de la capacidad y las dos filas', async () => {
@@ -51,13 +67,18 @@ describe('sdd merge --sync', () => {
   });
 
   it('con cambios sin commitear no toca nada', async () => {
-    const fx = mergeFixture('sync-sucio');
-    edit(join(fx.wt, '0001'), 'README.md', 'base\n', 'a medias\n');
+    const { fx, feature } = withPrefs('sync-sucio');
+    write(feature, PREFS, MINE);
+    write(feature, 'editor.json', '{"tab": 2}\n');
+    pushRemoteCommit(fx, PREFS, '{"theme": "new"}\n');
+    const before = sha(feature, 'HEAD');
 
     const result = await sync(fx);
 
     expect(result.code).toBe(1);
-    expect(result.text).toContain("base: 'feature/0001' tiene cambios sin commitear; commitéalos antes de integrar la base");
+    expect(result.text.split('\n')).toContain(`${PENDING}: ${PREFS}`);
+    expect(sha(feature, 'HEAD')).toBe(before);
+    expect(text(feature, PREFS)).toBe(MINE);
   });
 
   it('con un cambio solo en el índice no toca nada', async () => {

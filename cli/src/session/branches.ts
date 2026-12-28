@@ -13,14 +13,21 @@ export function branchStart(root: string, branch: string): BranchStart | null {
   return match === null ? null : { sha: match[1], time: Number(match[2]) * 1000 };
 }
 
+function hasUnmergedCommits(root: string, branch: string, into: string): boolean {
+  const unmerged = gitSync(root, ['rev-list', '--no-merges', '--max-count=1', `${into}..${branch}`]) ?? [];
+  return unmerged.length > 0;
+}
+
 // Un merge es de la rama si su segundo padre está en la línea de primer padre de la rama desde que nació:
 // así no cuentan las features que la rama trajo de develop con sus merges de sincronización.
+// Si a la rama le quedan commits sin fusionar, ese merge no es su final: pudo llevar solo la reserva del id.
 function lastMerge(root: string, branch: string, into: string): { time: number; first: string; second: string } | null {
   const start = branchStart(root, branch);
   const own = new Set(gitSync(root, ['rev-list', '--first-parent', start === null ? branch : `${start.sha}..${branch}`]) ?? []);
   for (const merge of gitSync(root, ['log', '--first-parent', '--merges', '--format=%ct %P', into]) ?? []) {
     const [time, first, second] = merge.split(' ');
-    if (own.has(second)) return { time: Number(time) * 1000, first: first!, second: second! };
+    if (!own.has(second)) continue;
+    return hasUnmergedCommits(root, branch, into) ? null : { time: Number(time) * 1000, first: first!, second: second! };
   }
   return null;
 }
