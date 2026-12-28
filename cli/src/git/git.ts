@@ -21,14 +21,18 @@ export function isolatedEnv(): NodeJS.ProcessEnv {
   return Object.fromEntries(kept);
 }
 
-export function git(cwd: string, args: string[]): Promise<GitResult> {
+export function git(cwd: string, args: string[], input?: string): Promise<GitResult> {
   const options = { cwd, env: isolatedEnv(), encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, windowsHide: true } as const;
   return new Promise((done) => {
-    execFile('git', ['-c', 'core.quotePath=false', ...args], options, (error, stdout, stderr) => {
+    const child = execFile('git', ['-c', 'core.quotePath=false', ...args], options, (error, stdout, stderr) => {
       const code = error === null ? 0 : typeof error.code === 'number' ? error.code : 1;
       const notStarted = error !== null && typeof error.code === 'string';
       done({ code, stdout, stderr: notStarted ? error.message : stderr });
     });
+    if (input === undefined) return;
+    // Si git muere sin leer toda la entrada, lo dice su código de salida.
+    child.stdin?.on('error', () => {});
+    child.stdin?.end(input);
   });
 }
 
@@ -161,7 +165,9 @@ export async function changedFiles(cwd: string, args: string[] = []): Promise<st
 // `modified` son los ficheros con cambios de contenido: `git add -u` reescribe el stat de los demás sin stagear nada; sin él,
 // `git merge` se niega a pisar un fichero que solo cambió de finales de línea (patch 0318).
 export async function refreshStat(cwd: string, modified: string[] = []): Promise<void> {
-  await git(cwd, ['add', '-u', '--', ':(top)', ...modified.map((file) => `:(top,exclude,literal)${file}`)]);
+  const pathspecs = [':(top)', ...modified.map((file) => `:(top,exclude,literal)${file}`)];
+  // Por stdin: con cientos de rutas, la orden pasa del largo que admite Windows.
+  await git(cwd, ['add', '-u', '--pathspec-from-file=-', '--pathspec-file-nul'], pathspecs.join('\0'));
 }
 
 export async function toplevel(cwd: string): Promise<string | null> {

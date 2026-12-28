@@ -45,7 +45,7 @@ async function cleanFile(cleaning: Cleaning, file: string): Promise<string[]> {
 // Un registro con cambios sin commitear es de la persona: el merge no lo trajo, y limpiarlo lo commitearía.
 export async function cleanRegistries(worktree: string, destination: string, report: Report): Promise<void> {
   const removed: string[] = [];
-  const uncommitted = await changedFiles(worktree, ['--', ...KEYED_REGISTRIES]);
+  const uncommitted = await changedFiles(worktree, ['--relative', '--', ...KEYED_REGISTRIES]);
   const registries = KEYED_REGISTRIES.filter((file) => !uncommitted.includes(file));
   for (const file of registries) removed.push(...(await cleanFile({ worktree, destination, report }, file)));
   if (removed.length === 0) return;
