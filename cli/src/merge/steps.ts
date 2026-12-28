@@ -1,6 +1,6 @@
 import { DomainError } from '../cli/args.ts';
-import { git, gitLines, hasContentChanges, refreshStat } from '../git/git.ts';
-import { completeMergeAttempt, runMerge, type MergeAttempt } from './attempt.ts';
+import { changedFiles, git, gitLines, hasContentChanges, refreshStat } from '../git/git.ts';
+import { completeMergeAttempt, MergeConflict, mergePrepared, runMerge, type MergeAttempt } from './attempt.ts';
 import { cleanRegistries } from './cleanup.ts';
 import { assertNoNumberingClash } from './numbering.ts';
 
@@ -35,38 +35,70 @@ export async function fetchBase(worktree: string, { into, remote }: BaseSync): P
 
 export const shortHead = async (worktree: string) => (await gitLines(worktree, ['rev-parse', '--short', 'HEAD']))[0];
 
-export async function mergeAndClean(attempt: Omit<MergeAttempt, 'output'>, args: string[]): Promise<void> {
-  const [before] = await gitLines(attempt.worktree, ['rev-parse', 'HEAD']);
-  const merged = await runMerge(attempt.worktree, args);
-  await completeMergeAttempt({ ...attempt, output: merged.output }, merged.code);
+type Undo = (worktree: string, before: string, cause: unknown) => Promise<void>;
+
+interface Integration {
+  report: Report;
+  undo?: Undo;
+}
+
+export async function mergeAndClean(attempt: Omit<MergeAttempt, 'output'>, args: string[], undo?: Undo): Promise<void> {
+  const { worktree } = attempt;
+  const [before] = await gitLines(worktree, ['rev-parse', 'HEAD']);
+  const merged = await runMerge(worktree, args);
   try {
-    await cleanRegistries(attempt.worktree, attempt.mergedDestination ?? before, attempt.report);
+    await completeMergeAttempt({ ...attempt, output: merged.output }, merged.code);
   } catch (error) {
-    await undoFailedMerge(attempt.worktree, before);
+    // Un conflicto a medias es para una persona. Lo demás ya lo abortó completeMergeAttempt, y aquí nunca va el `--hard`
+    // por defecto: si git no llegó a empezar, solo borraría lo que alguien edita en ese checkout.
+    const halfDone = !(error instanceof MergeConflict) && (await mergePrepared(worktree));
+    if (halfDone) await undo?.(worktree, before, error);
+    throw error;
+  }
+  try {
+    await cleanRegistries(worktree, attempt.mergedDestination ?? before, attempt.report);
+  } catch (error) {
+    await (undo ?? undoFailedMerge)(worktree, before, error);
     throw error;
   }
 }
 
+const pendingChanges = (branch: string) => `base: '${branch}' tiene cambios sin commitear; commitéalos antes de integrar la base`;
+
 export async function assertNothingPending(root: string, branch: string): Promise<void> {
-  const changed = await hasContentChanges(root);
-  const merging = (await git(root, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])).code === 0;
-  if (changed || merging) throw new DomainError(`base: '${branch}' tiene cambios sin commitear; commitéalos antes de integrar la base`);
+  if ((await hasContentChanges(root)) || (await mergePrepared(root))) throw new DomainError(pendingChanges(branch));
   await refreshStat(root);
 }
 
-export async function integrateRef(root: string, ref: string, report: Report): Promise<boolean> {
-  if ((await git(root, ['merge-base', '--is-ancestor', ref, 'HEAD'])).code === 0) return false;
+export async function assertNothingStaged(root: string, branch: string): Promise<void> {
+  // Sin --ita-visible-in-index, `git diff` no cuenta lo añadido con `git add -N`, y `git merge` se niega.
+  const staged = (await git(root, ['diff', '--quiet', '--cached', '--ita-visible-in-index'])).code !== 0;
+  if (staged || (await mergePrepared(root))) throw new DomainError(pendingChanges(branch));
+}
+
+export async function assertBaseSparesChanges(root: string, ref: string, { branch, report }: { branch: string; report: Report }): Promise<void> {
+  const modified = await changedFiles(root);
+  const fromBase = new Set(await changedFiles(root, [`HEAD...${ref}`]));
+  const clashing = modified.filter((file) => fromBase.has(file));
+  if (clashing.length > 0) throw new DomainError(`${pendingChanges(branch)}: ${clashing.join(', ')}`);
+  await refreshStat(root, modified);
+  if (modified.length > 0) report(`base: cambios sin commitear que la base no toca, se quedan como están: ${modified.join(', ')}`);
+}
+
+export const isIntegrated = async (root: string, ref: string) => (await git(root, ['merge-base', '--is-ancestor', ref, 'HEAD'])).code === 0;
+
+export async function integrateRef(root: string, ref: string, { report, undo }: Integration): Promise<void> {
+  if (await isIntegrated(root, ref)) return;
   await assertNoNumberingClash(root, { branch: 'HEAD', destination: ref, destinationName: ref });
-  await mergeAndClean({ worktree: root, stepName: 'base', report, mergedDestination: ref }, ['--no-edit', ref]);
+  await mergeAndClean({ worktree: root, stepName: 'base', report, mergedDestination: ref }, ['--no-edit', ref], undo);
   const [branch] = await gitLines(root, ['branch', '--show-current']);
   report(`base: integrada '${ref}' en '${branch}': ${await shortHead(root)}`);
-  return true;
 }
 
 export async function syncBaseBranch(worktree: string, base: BaseSync, report: Report): Promise<void> {
   if (base.remote === null) return;
   const remoteRef = await fetchBase(worktree, base);
-  if ((await git(worktree, ['merge-base', '--is-ancestor', remoteRef, 'HEAD'])).code === 0) return;
+  if (await isIntegrated(worktree, remoteRef)) return;
   if ((await git(worktree, ['merge', '--ff-only', remoteRef])).code === 0) return;
   await mergeAndClean({ worktree, stepName: 'base', report }, ['--no-edit', remoteRef]);
 }
@@ -113,4 +145,12 @@ export async function pushDestination(worktree: string, remote: string, into: st
 export async function undoFailedMerge(worktree: string, before: string): Promise<void> {
   await git(worktree, ['merge', '--abort']);
   await git(worktree, ['reset', '--hard', before]);
+}
+
+// `--merge` y no `--hard`: conserva los cambios sin commitear que había antes del merge, y se niega si perdería alguno.
+export async function undoKeepingChanges(worktree: string, before: string, cause: unknown): Promise<void> {
+  if ((await git(worktree, ['reset', '--merge', before])).code === 0) return;
+  const [short] = await gitLines(worktree, ['rev-parse', '--short', before]);
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  throw new DomainError(`${reason}\nbase: el merge no se pudo deshacer sin perder cambios; la rama estaba en ${short}`);
 }

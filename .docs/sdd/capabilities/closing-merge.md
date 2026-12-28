@@ -137,8 +137,13 @@ El merge del cierre con `sdd merge`: la política declarada, el destino, el turn
 - WHEN se ejecuta `sdd merge --sync --project-root <worktree de la 0186>`
 - THEN integra `origin/develop` en `feature/0186-x` con la misma resolución que el merge del cierre, sin coger el cerrojo, sin `--verify` y sin push; la capacidad queda con los dos requisitos (primero el de `develop`) y el roadmap con las dos filas, y escribe `base: integrada 'origin/develop' en 'feature/0186-x': <hash>`
 - AND si `origin/develop` ya es antecesora de la rama, no hace nada y escribe `base: al día: 'origin/develop' ya está en 'feature/0186-x'`
+- AND lo mismo, con 0 y sin ningún aviso, si además `prefs.json` está modificado fuera del índice
 - AND con un conflicto que no resuelve, no aborta: deja el merge a medias, con lo que sí resuelve —los registros unidos por id— ya en el índice, y sale con 1 con `base: conflicto en <ficheros>.`, que lista solo lo que queda; con filas contiguas del roadmap y la misma línea de `steering/operations.md` editadas en los dos lados, el roadmap queda unido y solo `steering/operations.md` en conflicto
-- AND con cambios sin commitear, o con otro merge a medias, sale con 1 sin tocar nada: `base: 'feature/0186-x' tiene cambios sin commitear; commitéalos antes de integrar la base`
+- AND con cambios en el índice, o con otro merge a medias, sale con 1 sin tocar nada: `base: 'feature/0186-x' tiene cambios sin commitear; commitéalos antes de integrar la base`
+- AND con `prefs.json`, con seguimiento, modificado sin commitear, y `origin/develop` sin cambios en él, integra igual, escribe antes `base: cambios sin commitear que la base no toca, se quedan como están: prefs.json`, y `prefs.json` queda con los mismos bytes, fuera del índice y de los commits; con varios, separados por `, `
+- AND si `origin/develop` también cambia, borra o renombra `prefs.json`, sale con 1 sin tocar nada: `base: 'feature/0186-x' tiene cambios sin commitear; commitéalos antes de integrar la base: prefs.json`, que nombra solo los que chocan
+- AND si el merge falla —lo rechaza el hook, o no se puede commitear la limpieza de filas repetidas—, la rama vuelve a su commit de antes y `prefs.json` conserva su cambio; si git no puede deshacerlo sin perder un cambio, no lo fuerza y añade al error `base: el merge no se pudo deshacer sin perder cambios; la rama estaba en <hash>`
+- AND un `prefs.json` borrado sin stagear cuenta como modificado: el aviso lo nombra y sigue borrado; un fichero que solo cambia de finales de línea no cuenta y no se nombra
 - AND en un HEAD desacoplado sale con 1 sin tocar nada: `base: HEAD desacoplado; --sync integra la base en una rama`
 - AND con `--into`, `--tag`, `--order`, `--push`, `--verify`, `--verified-at`, `--check` o `--branch` sale con 2: `--sync no admite <opción>`
 

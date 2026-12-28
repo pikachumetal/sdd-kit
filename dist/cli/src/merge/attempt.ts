@@ -22,8 +22,9 @@ export class MergeConflict extends DomainError {
   }
 }
 
+// merge.autoStash quita del árbol los cambios sin commitear mientras haya un conflicto a medias.
 export function mergeArgs(args: string[]): string[] {
-  return ['-c', 'merge.conflictStyle=zdiff3', 'merge', '-X', 'diff-algorithm=histogram', ...args];
+  return ['-c', 'merge.conflictStyle=zdiff3', '-c', 'merge.autoStash=false', 'merge', '-X', 'diff-algorithm=histogram', ...args];
 }
 
 async function gitWithOutput(cwd: string, args: string[]): Promise<{ code: number; output: string[] }> {
@@ -38,7 +39,7 @@ const LOCK_RETRIES = 3;
 const LOCK_WAIT_MS = 500;
 
 const indexLocked = (output: string[]) => output.some((line) => INDEX_LOCKED.test(line));
-const mergePrepared = async (worktree: string) => (await git(worktree, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])).code === 0;
+export const mergePrepared = async (worktree: string) => (await git(worktree, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])).code === 0;
 
 export async function runMerge(worktree: string, args: string[]): Promise<{ code: number; output: string[] }> {
   let merged = await gitWithOutput(worktree, mergeArgs(args));
