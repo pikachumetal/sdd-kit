@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DomainError } from '../cli/args.ts';
-import { git } from '../git/git.ts';
+import { changedFiles, git } from '../git/git.ts';
 import { duplicateIdWarnings } from '../roadmap/duplicates.ts';
 import { dedupeNewRows, repeatedIdentities } from './keyed.ts';
 import { KEYED_REGISTRIES } from './registries.ts';
@@ -42,11 +42,14 @@ async function cleanFile(cleaning: Cleaning, file: string): Promise<string[]> {
 
 // La limpieza va en un commit propio: el merge de --sync cae en la rama de la feature, que puede estar publicada.
 // destination es la rama destino antes del merge: lo que ya estaba repetido en ella no se toca.
+// Un registro con cambios sin commitear es de la persona: el merge no lo trajo, y limpiarlo lo commitearía.
 export async function cleanRegistries(worktree: string, destination: string, report: Report): Promise<void> {
   const removed: string[] = [];
-  for (const file of KEYED_REGISTRIES) removed.push(...(await cleanFile({ worktree, destination, report }, file)));
+  const uncommitted = await changedFiles(worktree, ['--', ...KEYED_REGISTRIES]);
+  const registries = KEYED_REGISTRIES.filter((file) => !uncommitted.includes(file));
+  for (const file of registries) removed.push(...(await cleanFile({ worktree, destination, report }, file)));
   if (removed.length === 0) return;
-  await git(worktree, ['add', '--', ...KEYED_REGISTRIES.filter((file) => existsSync(join(worktree, file)))]);
+  await git(worktree, ['add', '--', ...registries.filter((file) => existsSync(join(worktree, file)))]);
   const body = `Filas: ${[...new Set(removed)].join(', ')}.`;
   const committed = await git(worktree, ['commit', '-m', 'docs(registros): quita las filas repetidas del merge', '-m', body]);
   if (committed.code !== 0) throw new DomainError('registros: no se pudo commitear la limpieza de filas repetidas');

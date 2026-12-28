@@ -116,8 +116,8 @@ async function integrateAndVerify(job: Job, remote: string | null, verifiedAt: s
   const [mergeBase] = await gitLines(root, ['merge-base', base, 'HEAD']);
   // Lo que toca la rama se mide hasta su punta sin la integración: lo que trae la base no es suyo.
   const [tip] = await gitLines(root, ['rev-parse', 'HEAD']);
-  await integrateRef(root, base, io.out);
-  if (base !== policy.into) await integrateRef(root, policy.into, io.out);
+  await integrateRef(root, base, { report: io.out });
+  if (base !== policy.into) await integrateRef(root, policy.into, { report: io.out });
   await verifyMerge(root, { command: options.verify, verifiedAt, branch: tip, mergeBase }, io);
   return (await gitLines(root, ['rev-parse', 'HEAD']))[0];
 }

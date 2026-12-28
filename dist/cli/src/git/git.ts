@@ -151,10 +151,17 @@ export async function hasContentChanges(cwd: string, paths: string[] = []): Prom
   return false;
 }
 
-// Solo tras hasContentChanges en false: `git add -u` reescribe entonces el stat del índice sin stagear nada; sin él,
+// Rutas con cambios de contenido según `git diff`; un renombrado cuenta como sus dos rutas.
+export async function changedFiles(cwd: string, args: string[] = []): Promise<string[]> {
+  const { code, stdout, stderr } = await git(cwd, ['diff', '--name-only', '--no-renames', '-z', ...args]);
+  if (code !== 0) throw new Error(`git diff falló en ${cwd}: ${stderr.trim()}`);
+  return stdout.split('\0').filter((file) => file !== '');
+}
+
+// `modified` son los ficheros con cambios de contenido: `git add -u` reescribe el stat de los demás sin stagear nada; sin él,
 // `git merge` se niega a pisar un fichero que solo cambió de finales de línea (patch 0318).
-export async function refreshStat(cwd: string): Promise<void> {
-  await git(cwd, ['add', '-u']);
+export async function refreshStat(cwd: string, modified: string[] = []): Promise<void> {
+  await git(cwd, ['add', '-u', '--', ':(top)', ...modified.map((file) => `:(top,exclude,literal)${file}`)]);
 }
 
 export async function toplevel(cwd: string): Promise<string | null> {
