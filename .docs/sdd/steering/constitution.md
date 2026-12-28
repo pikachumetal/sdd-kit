@@ -55,7 +55,7 @@ Texto humano (docs, tests, cuerpo de los commits) en castellano con ortografía 
 
 Cambiar cualquiera de estas convenciones es un cambio mayor: spec dedicada y revisión de las skills afectadas. Un proyecto consumidor puede desviarse, por escrito en su propia constitution.
 
-*Por qué*: el resultado debe depender del proceso y no de quien ejecuta, y el coste lo deciden el método y los modelos, medidos en turnos y no en precio por token. [ADR 0005](../decisions/0005-artifact-and-branch-conventions.md) · [ADR 0012](../decisions/0012-documents-by-reader.md) · [ADR 0006](../decisions/0006-model-policy-and-execution.md) · [ADR 0015](../decisions/0015-final-review-in-three-axes.md)
+*Por qué*: el resultado debe depender del proceso y no de quien ejecuta, y el coste lo deciden el método y los modelos, medidos en turnos y no en precio por token. [ADR 0005](../decisions/0005-artifact-and-branch-conventions.md) · [ADR 0012](../decisions/0012-documents-by-reader.md) · [ADR 0006](../decisions/0006-model-policy-and-execution.md) · [ADR 0015](../decisions/0015-final-review-in-three-axes.md) · [ADR 0051](../decisions/0051-dispatch-translated-at-session-start.md)
 
 ## Art. V — Versionado
 

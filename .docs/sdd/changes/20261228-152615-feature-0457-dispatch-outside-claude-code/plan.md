@@ -208,8 +208,8 @@ Ninguna.
 - `cli`, Codex: orden del contexto, frase de entrada y tabla → Task 1, los mismos dos tests. ✓
 - `cli`, las demás cláusulas de los dos requisitos → sin cambios, con sus tests actuales. ✓
 - `implementation`, despacho en Codex → Task 2, sujeto de Codex. ✓
-- `implementation`, despacho en `agy` con Gemini → Task 2, sujeto de `agy`; con otro modelo, el sujeto ya hecho (`out/dispatch-eba3900e.json`). ✓
-- `implementation`, sin frase de respaldo ni ruling → Task 2, los dos sujetos. ✓
+- `implementation`, despacho en `agy` con Gemini → Task 2, sujeto de `agy`; con otro modelo, el sujeto ya hecho con la copia de prueba (`out/dispatch-eba3900e.json`). ⚠
+- `implementation`, sin frase de respaldo → Task 2, los dos sujetos; la copia de prueba, en `agy` con Claude, sí la escribió. Sin ruling: sin observar. ⚠
 - `implementation`, el fichero lo escribe el subagente → Task 2, su transcript. ✓
 - `implementation`, Claude Code no cambia → Task 1, `does not translate the dispatches in Claude Code`. ✓
 - `implementation`, el plan lleva los nombres de Claude Code → Task 1, la frase de entrada; que un agente lo haga, sin observar (decisión 4). ⚠

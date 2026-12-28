@@ -94,7 +94,7 @@ Instala las mismas skills y un hook que, solo en proyectos con `.docs/sdd/`, da 
 - **Quitar**: `agy plugin uninstall sdd-kit`.
 - **Permisos**: el agente lanza la CLI fuera del sandbox, porque dentro `node` puede no arrancar, así que `agy` puede pedirte confirmación. No añadas una regla que la apruebe siempre: `sdd lock run` lanza cualquier programa, y la regla lo permitiría también.
 - **Un aviso esperado**: `agy plugin validate` dice que `hooks/hooks.json` no se carga. Es el hook de Claude Code.
-- **Subagentes**: el agente traduce los despachos del kit con una tabla que recibe al arrancar. Corren con el modelo y el effort de tu sesión; en una sesión Gemini, los que el kit pide a Sonnet van a `flash`.
+- **Subagentes**: el agente traduce los despachos del kit con una tabla que recibe al arrancar. Corren con el modelo y el effort de tu sesión; en una sesión Gemini, los que el kit pide a Sonnet van a `flash`, que trae su propio effort.
 
 La instalación y el hook están probados en Windows; en macOS y Linux, todavía no.
 
