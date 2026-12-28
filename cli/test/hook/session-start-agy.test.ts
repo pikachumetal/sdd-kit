@@ -20,6 +20,17 @@ const pluginRoot = join(fixtures, 'plugin');
 const project = (name: string): string => join(fixtures, 'projects', name);
 const NODE = '26.10.0';
 const TELL = 'Cuenta estos avisos al usuario en tu primera respuesta: en Antigravity solo los ves tú.';
+const DISPATCH = [
+  'Los despachos de subagentes de las skills y de los planes están escritos para Claude Code. Al escribir un plan, déjalos así, aunque la plantilla pida «effort: no disponible». Al lanzarlos en Antigravity, traduce cada uno con esta tabla; manda sobre lo que diga la skill, también si no encuentras el tipo de agente:',
+  '',
+  '| El kit dice | Tu modelo es Gemini | Cualquier otro modelo |',
+  '| --- | --- | --- |',
+  '| `sdd-kit:effort-<nivel>` o `general-purpose` | `TypeName: self` | `TypeName: self` |',
+  '| `opus` o `fable` | `Model: inherit` | `Model: inherit` |',
+  '| `sonnet` o `haiku` | `Model: flash` | `Model: inherit` |',
+  '',
+  'El effort no se traduce: vale el de la sesión. Si el encargo lanza `node`, dile al subagente que lo ejecute fuera del sandbox (`BypassSandbox: true`).',
+].join('\n');
 const temps: string[] = [];
 
 afterEach(() => {
@@ -63,7 +74,7 @@ describe('sdd hook session-start --harness agy', () => {
     const { code, output } = run(pluginRoot, input);
     expect(code).toBe(0);
     expect(Object.keys(JSON.parse(output))).toEqual(['injectSteps']);
-    const pieces = ['trae migraciones hasta la', TELL, 'ofrece aplicarlas', cliText(pluginRoot), '# using-sdd'];
+    const pieces = ['trae migraciones hasta la', TELL, 'ofrece aplicarlas', cliText(pluginRoot), '| El kit dice |', '# using-sdd'];
     const positions = pieces.map((piece) => message(output).indexOf(piece));
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
@@ -73,6 +84,12 @@ describe('sdd hook session-start --harness agy', () => {
     const text = message(agySessionStartOutput(project('up-to-date'), pluginRoot, NODE));
     expect(text.startsWith(cliText(pluginRoot))).toBe(true);
     expect(text).not.toContain('Cuenta estos avisos');
+  });
+
+  it('translates the kit dispatches', () => {
+    const text = message(agySessionStartOutput(project('up-to-date'), pluginRoot, NODE));
+    expect(text).toContain(`\n\n${DISPATCH}\n\n`);
+    expect(text).not.toContain('spawn_agent');
   });
 
   it('gives the CLI path of a folder with spaces', async () => {
