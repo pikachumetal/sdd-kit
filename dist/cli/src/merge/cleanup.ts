@@ -18,7 +18,8 @@ const ROADMAPS = KEYED_REGISTRIES.filter((file) => /roadmap\.md$/i.test(file));
 const warnedId = (warning: string) => /«(.+?)»/.exec(warning)?.[1] ?? warning;
 
 async function linesAt(worktree: string, revision: string, file: string): Promise<string[]> {
-  const shown = await git(worktree, ['show', `${revision}:${file}`]);
+  // El `./` hace que git resuelva la ruta desde la carpeta del proyecto y no desde la raíz del repo.
+  const shown = await git(worktree, ['show', `${revision}:./${file}`]);
   return shown.code === 0 ? shown.stdout.split(/\r?\n/) : [];
 }
 
