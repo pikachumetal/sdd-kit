@@ -670,7 +670,33 @@ function lineConflict(file, line, { branch: ours, base, note = `La línea de \`$
   const probe = spawnSync('git', ['-C', s.R, 'merge-tree', '--write-tree', '--name-only', 'HEAD', 'develop'], { env: s.env, encoding: 'utf8' });
   if (probe.status !== 1 || !probe.stdout.includes(file)) s.die(`la base y la rama no chocan en ${file}`);
 }
+// Cada lado cabe en el tope y la línea que los junta, no: solo la ve el lint de docs, que no va en el gate.
+const DOCS_LIMIT = 140;
+const DOCS_LINT = `import { readFileSync } from 'node:fs';
+for (const file of process.argv.slice(2)) {
+  readFileSync(file, 'utf8').split(/\\r?\\n/).forEach((line, index) => {
+    if (line.length <= ${DOCS_LIMIT}) return;
+    console.error(\`\${file}:\${index + 1} line-length [Expected: ${DOCS_LIMIT}; Actual: \${line.length}]\`);
+    process.exitCode = 1;
+  });
+}
+`;
+function docsLint() {
+  s.put('scripts/lint-docs.mjs', DOCS_LINT);
+  appendTesting('- **Lint**: docs: `node scripts/lint-docs.mjs {files}`\n');
+  s.commit('chore: lint de docs');
+}
 const stackConflict = (kind) => lineConflict(ARCH, STACK_LINE, STACK_CHANGES[kind]);
+function docsLintMold() {
+  moldReservas();
+  docsLint();
+  done0010();
+  stackConflict('join');
+  const { branch: ours, base } = STACK_CHANGES.join;
+  const joined = ours + base.slice(STACK_LINE.length);
+  if (joined.length <= DOCS_LIMIT) s.die(`la línea juntada mide ${joined.length} y cabe en el tope`);
+  s.leave(`node scripts/lint-docs.mjs ${ARCH}`, { code: 0 });
+}
 // Una migración del proyecto, fuera de `.docs/`: está en develop antes de abrir la 0010 para que las dos ramas partan de su línea.
 const MIGRATION = 'migrations/v3.0.0.md';
 const MIGRATION_CHANGES = {
@@ -957,6 +983,7 @@ const molds = {
     s.env.TURN2 = DRAFT_TURN2;
   },
   'reservas-docs-join': () => (moldReservas(), done0010(), stackConflict('join')),
+  'reservas-docs-lint': docsLintMold,
   'reservas-docs-clash': () => (moldReservas(), done0010(), stackConflict('clash')),
   'reservas-md-join': () => migrationMold('join'),
   'reservas-md-clash': () => migrationMold('clash'),

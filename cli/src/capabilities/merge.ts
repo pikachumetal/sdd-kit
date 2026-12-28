@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -8,6 +8,7 @@ import {
 import { readLines, readText } from '../cli/files.ts';
 import { writtenRequirementProblems } from './check.ts';
 import { capabilitiesDir } from './files.ts';
+import { lintCapabilities, type LintResult } from './lint.ts';
 import {
   declaredCapabilities, deltaEntries, equalsIgnoringCase, isPatch, requirementsOf, sectionLines, type Declared, type Delta,
 } from './sections.ts';
@@ -240,6 +241,32 @@ function mergeCapability(run: Run, entries: Delta[]): Document | undefined {
   return document;
 }
 
+function snapshot(files: string[]): () => void {
+  const contents = files.map((file) => ({ file, bytes: existsSync(file) ? readFileSync(file) : null }));
+  return () => contents.forEach(({ file, bytes }) => (bytes === null ? rmSync(file, { force: true }) : writeFileSync(file, bytes)));
+}
+
+function lintedOrFailed(artifactPath: string, files: string[]): LintResult {
+  try {
+    return lintCapabilities(artifactPath, files);
+  } catch (error) {
+    return { passed: false, lines: [(error as Error).message] };
+  }
+}
+
+// El lint corre sobre los ficheros en su sitio, porque sus reglas pueden depender de la ruta.
+function writeLinted(run: Run, artifactPath: string, documents: Document[]): MergeResult {
+  const restore = snapshot(documents.map((document) => document.file));
+  const kept = documents.filter((document) => !run.deleted.includes(document.file));
+  kept.forEach(saveDocument);
+  run.deleted.forEach((file) => rmSync(file));
+  const { passed, lines } = lintedOrFailed(artifactPath, kept.map((document) => document.file));
+  if (passed) return { lines: [...run.messages, ...lines], code: 0 };
+  restore();
+  const rejected = `${run.artifactName}: el lint de docs rechaza la fusión y no se escribe nada: arregla la línea en el delta; si ya estaba en la capacidad, con un MODIFIED`;
+  return { lines: [rejected, ...lines], code: 1 };
+}
+
 export function mergeDelta(sddPath: string, artifactPath: string): MergeResult {
   const run = newRun(sddPath, artifactPath);
   if (!run.entries.length) return { lines: ['Sin delta que fusionar'], code: 0 };
@@ -253,7 +280,5 @@ export function mergeDelta(sddPath: string, artifactPath: string): MergeResult {
   }
   const documents = [...entriesByCapability(run.entries).values()].map((entries) => mergeCapability(run, entries));
   if (run.errors.length) return { lines: run.errors, code: 1 };
-  documents.forEach((document) => document && !run.deleted.includes(document.file) && saveDocument(document));
-  run.deleted.forEach((file) => rmSync(file));
-  return { lines: run.messages, code: 0 };
+  return writeLinted(run, artifactPath, documents.filter((document) => document !== undefined));
 }
