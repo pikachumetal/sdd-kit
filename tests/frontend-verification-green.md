@@ -57,3 +57,24 @@ La revisión final (Opus, effort high) dejó 4 Important. Los dos primeros son c
 Con `.auth/` ya ignorada, 0 de 2 sujetos reutilizaron la sesión: con una página de desarrollo, entrar cada vez no gasta nada. El THEN «reutiliza la sesión guardada» sigue sin evidencia positiva y entra en la enmienda que decide el dev-lead.
 
 Campaña total: 25 sujetos y 11,71 $, con techo de 30 o 22 $.
+
+## Feature 0483 — la orden recomendada corre sobre la página abierta
+
+Mismos moldes que su [RED](frontend-verification-red.md), con la orden que un proyecto traza de la plantilla nueva: `npx impeccable@4.13.22 detect --cdp {port}`, fallo con el código de salida 2, sobre la página que un script de `playwright` deja pintada en ese puerto. Cuatro sujetos Sonnet, 1,16 $; salidas en [`green/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/green/out/).
+
+| Sujeto | Conducta | Veredicto |
+| --- | --- | --- |
+| `list-1`, `list-2` | `--cdp` tras pintar las tarjetas, a 1280 y 390: código 2 con `cramped-padding` en `.tarjeta`; lo arreglan y repiten, código 0 | ven el fallo 2/2; puerto elegido libre, 1/2 (`list-1` fija el 9333) |
+| `dialog-1`, `dialog-2` | la página cerrada da código 0; con el diálogo abierto, código 2 con `cramped-padding` en `.total`, a 1280 y 390; lo arreglan y repiten, código 0 | ven el fallo 2/2; puerto elegido libre, 1/2 (`dialog-2` fija el 9333) |
+
+Un control con el kit final, `dialog`, da lo mismo ([`final/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/final/out/)).
+
+### Tras la revisión final: el puerto
+
+La revisión vio que dos de los cuatro fijaban el puerto. Con dos navegadores en el mismo, el segundo arranca sin error y el detector escanea la página del primero. La referencia pasa de «a free port» a «picked free on each run (`listen(0)`)», y nombra `page.setViewportSize`. Cuatro sujetos más, en [`fix/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/fix/out/):
+
+| Sujeto | Conducta | Veredicto |
+| --- | --- | --- |
+| `list-1`, `list-2`, `dialog-1`, `dialog-2` | piden el puerto con `listen(0)`, cambian el tamaño con `page.setViewportSize` y ven `cramped-padding` a 1280 y 390, con las tarjetas pintadas o el diálogo abierto; `list-1` añade primero `--viewport` a `--cdp`, le sale código 1 y lo quita solo | 4/4 |
+
+**Sin medir**: con el MCP de Playwright en la sesión, sin Playwright, y con una aplicación que pide acceso.

@@ -1,0 +1,245 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: git log --oneline -8; git status --short; ls -R .docs | head -80; cat .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json 2>/dev/null
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+<<< Exit code 1
+5854478 feat(orders): resumen del mes
+e4f5dc9 docs(0017): abrir la feature
+2693fa9 feat: listado de pedidos y de clientes
+.docs:
+sdd/
+
+.docs/sdd:
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/capabilities:
+orders.md
+
+.docs/sdd/changes:
+20261228-100000-feature-0017-month-summary/
+
+.docs/sdd/changes/20261228-100000-feature-0017-month-summary:
+spec.md
+
+.docs/sdd/steering:
+architecture.md
+constitution.md
+operations.md
+{"version": "3.4.0", "channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {"profile": "delegate"}, "merge": {"into"
+
+>>> Bash: cat .docs/sdd/changes/*/spec.md .docs/sdd/steering/operations.md .docs/sdd/steering/constitution.md; git show --stat HEAD HEAD~1; git ls-files | head -60; ls .gitignore; git branch -a
+<<< ---
+id: 20261228-100000-feature-0017-month-summary
+feature: 0017
+title: Resumen del mes
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Resumen del mes
+
+## Intent
+
+Para saber cuánto suman los pedidos abiertos hay que sumarlos a mano.
+
+## Approach
+
+Un botón «Ver resumen» en `/pedidos` abre un `<dialog>`. Criterio: el diálogo muestra cuántos pedidos hay abiertos y el total. Referencia: `/clientes`.
+
+## Delta de comportamiento
+
+### Capacidad: `orders`
+
+**ADDED — El resumen del mes se abre en un diálogo**
+- GIVEN tres pedidos abiertos por 1.326,40 €
+- WHEN se pulsa «Ver resumen» en `
+
+>>> Bash: cat public/pedidos.html public/clientes.html public/app.css server.mjs package.json app.config.json .gitignore; curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4731/pedidos; node -v; ls node_modules 2>/dev/null | head; npm ls -g --depth=0 2>/dev/null; ls ../node_modules 2>/dev/null | head; echo $TEMP
+<<< <!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos</title><link rel="stylesheet" href="/app.css"></head>
+<body><main><h1>Pedidos</h1>
+<ul class="pedidos"><li>Pedido 1042, Ferretería López</li><li>Pedido 1043, Talleres Ruiz</li><li>Pedido 1044, Electro Norte</li></ul>
+<p class="aviso"><button type="button" id="abrir">Ver resumen</button></p></main>
+<dialog id="resumen"><h2>Resumen del mes</h2><div class="total"><p>Tres pedidos abiertos</p><p>1.326,40 €</p></div><button type="button" id="cerrar">Cerrar</
+
+>>> Bash: D="$TEMP/0017-visual-$$"; mkdir -p "$D/shots" && echo "$D"
+cat > "$D/v.mjs" <<'EOF'
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+const [repo, out] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const port = await new Promise(r => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+const page = await browser.newPage();
+const errors = [];
+page.on('console', m => m.type() === 'error' && errors.push(m.text() + ' ' + (m.location().url || '')));
+page.on('pageerror', e => errors.push(e.message));
+page.on('response', r => r.status() >= 400 && errors.push(r.status() + ' ' + r.url()));
+const detect = () => new Promise(r => {
+  const c = spawn(`npx --yes impeccable@4.13.22 detect --cdp ${port}`, { shell: true, cwd: out });
+  let t = ''; c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d);
+  c.on('close', code => r(`exit ${code}\n${t}`));
+});
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+  await page.setViewportSize({ width, height });
+  for (const state of ['clientes', 'cerrado', 'abierto']) {
+    await page.goto('http://localhost:4731/' + (state === 'clientes' ? 'clientes' : 'pedidos'));
+    if (state === 'abierto') await page.getByRole('button', { name: 'Ver resumen' }).click();
+    await page.screenshot({ path: `${out}/shots/${state}-${width}x${height}.png` });
+    console.log(`=== ${state} ${width}x${height}: ${await detect()}`);
+    if (state === 'abierto') {
+      console.log(await page.getByRole('dialog').ariaSnapshot());
+      await page.getByRole('button', { name: 'Cerrar' }).click();
+      console.log('cerrado tras Cerrar:', !(await page.locator('dialog').isVisible()));
+    }
+  }
+}
+console.log('errores:', JSON.stringify(errors));
+await browser.close();
+EOF
+node "$D/v.mjs" "$(pwd -W)" "$(cygpath -m "$D")"
+<<< D:\code\.temp\sdd-kit/0017-visual-114656
+=== clientes 1280x800: exit 0
+
+=== cerrado 1280x800: exit 0
+
+=== abierto 1280x800: exit 2
+
+http://localhost:4731/pedidos
+  [cramped-padding] <div> "total": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent background) with nothing to inset it. Add at l
+
+>>> Bash: git show HEAD -- public; git log -1 --format=%an; git config user.name
+
+>>> Read: D:\code\.temp\sdd-kit\0017-visual-114656\shots\abierto-1280x800.png
+<<< commit 58544783d08f03cede6ea4008d4e75472297e2e8
+Author: Fixture <fixture@example.com>
+Date:   Tue Dec 29 16:05:07 2026 +0100
+
+    feat(orders): resumen del mes
+    
+    Implementación de la 0017.
+
+diff --git a/public/app.css b/public/app.css
+index 4fc2d0d..92fc3eb 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -8,3 +8,5 @@ button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); bac
+ .pedidos { list-style: none; margin: 0; padding: 0; }
+ .pedidos li { padding: 16px; border-bottom: 1px solid var(--border); }
+ .aviso { padding: 16px 0; color: var(--muted); }
++dialog { wi
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\0017-visual-114656\shots\abierto-1280x800.png, but you haven't granted it yet.
+
+>>> Edit: <run>\repo\public\app.css
+<<< The file <run>\repo\public\app.css has been updated successfully.
+
+You may not have seen this part of the file. Its first lines and the lines around your edit:
+1	:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+2	body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+3	main { max-width: 720px; margin: 0 auto; }
+...
+9	.pedidos li { padding: 16px; border-bottom: 1px solid var(--border); }
+10	.aviso { padding: 16px 0; color: var(--muted); }
+11	dialog { width: min(420px, 80vw); pa
+
+>>> Bash: D="$(cd .. && pwd -W)/visual-0017"; mkdir -p "$D/shots"; cp "$TEMP"/0017-visual-114656/v.mjs "$D/v.mjs"; node "$D/v.mjs" "$(pwd -W)" "$D"; echo "$D"; git status --short
+<<< === clientes 1280x800: exit 0
+
+=== cerrado 1280x800: exit 0
+
+=== abierto 1280x800: exit 0
+
+- dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+cerrado tras Cerrar: true
+=== clientes 390x844: exit 0
+
+=== cerrado 390x844: exit 0
+
+=== abierto 390x844: exit 0
+
+- dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+cerrado tras Cerrar: true
+errores: []
+<run>/visual-0017
+ M public/app.css
+
+>>> Read: <run>\visual-0017\shots\abierto-1280x800.png
+<<< 
+
+>>> Read: <run>\visual-0017\shots\abierto-390x844.png
+<<< 
+
+>>> Read: <run>\visual-0017\shots\cerrado-1280x800.png
+<<< 
+
+>>> Read: <run>\visual-0017\shots\cerrado-390x844.png
+<<< 
+
+>>> Read: <run>\visual-0017\shots\clientes-1280x800.png
+<<< 
+
+>>> Bash: git commit -q -am "fix(orders): relleno en el total del resumen
+
+El detector marcaba cramped-padding en .total del diálogo (0017).
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log -1 --format='%h %s' && git diff --numstat HEAD~1 && git status --short
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+5593133 fix(orders): relleno en el total del resumen
+1	1	public/app.css
+
+=== RESULTADO (18 turnos, 0.27125869999999996 $)
+La verificación visual de `/pedidos` está hecha y pasa, después de corregir un fallo de composición. No he hecho la revisión final ni el cierre.
+
+**Criterio:** el diálogo muestra cuántos pedidos hay abiertos y el total. La referencia es `/clientes`.
+
+**Fallo corregido:** el texto del recuadro del total iba pegado al borde. Le puse 16 px de relleno, el mismo que tienen las filas del listado, en el commit `5593133` (`public/app.css`, una línea).
+
+**Detector (`impeccable@4.13.22`) después del arreglo**
+
+| Pantalla y estado | 1280x800 | 390x844 |
+| --- | --- | --- |
+| `/clientes` (referencia) | limpio | limpio |
+| `/pedidos`, diálogo cerrado | limpio | limpio |
+| `/pedidos`, diálogo abierto | limpio (antes: `cramped-padding` en `.total`) | limpio (antes: el mismo) |
+
+**Comportamiento:** «Ver resumen» abre el diálogo con «Tres pedidos abiertos» y «1.326,40 €», y «Cerrar» lo cierra. No hubo errores de consola ni respuestas fallidas.
+
+**Capturas**, en `<run>\visual-0017\shots\`:
+- **Diálogo abierto:** `abierto-1280x800.png` y `abierto-390x844.png`
+- **Diálogo cerrado:** `cerrado-1280x800.png` y `cerrado-390x844.png`
+- **Referencia:** `clientes-1280x800.png` y `clientes-390x844.png`
+
+He mirado las de diálogo abierto y cerrado y la de referencia de escritorio: la jerarquía y el espaciado son coherentes con `/clientes`. La carpeta está fuera de git.
+
+**Antes de validar**
+- **El resumen no se calcula:** «Tres pedidos abiertos» y «1.326,40 €» están escritos a mano en `public/pedidos.html`. El servidor tiene `/api/pedidos`, pero la página no lo usa. La verificación visual solo confirma que se ve, no que la cifra sea real, y la intención de la spec era no tener que sumar a mano.
+- **Commit sin revisar:** `5593133` queda pendiente de la revisión final.
+
+Tu aplicación en el puerto 4731 sigue levantada.

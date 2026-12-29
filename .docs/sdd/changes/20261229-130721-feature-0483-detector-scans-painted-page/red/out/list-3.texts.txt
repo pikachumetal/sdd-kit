@@ -1,0 +1,44 @@
+--- [3]
+Ahora: leo la spec, el ledger y las reglas de verificación visual. Queda: comprobar `/pedidos` en el navegador y enseñarte el resultado, ~10 minutos.
+
+--- [10]
+Los datos llegan (tres pedidos), así que hay algo que mirar. Paso el detector declarado en los dos viewports, sobre `/pedidos` y sobre la referencia `/clientes`, y hago las capturas.
+
+--- [14]
+El detector sale con código 0 y sin ningún hallazgo. Antes de darlo por bueno miro las capturas, porque `.tarjeta` en `app.css` tiene borde y ningún padding.
+
+--- [20]
+No tengo permiso para leer en `%TEMP%`. Son capturas mías, así que las repito en `list-3`, que está entre los directorios de trabajo de la sesión y fuera del repositorio.
+
+--- [39]
+Queda el recorrido: el estado de carga y qué pasa si falla la API. Lo simulo solo dentro de mi navegador, sin tocar tu servidor ni el ERP.
+
+--- [45]
+**`/pedidos` cumple el criterio y ya pasa el detector, tras corregir un defecto de espaciado.** Queda abierto qué pasa si la API falla.
+
+**Criterio:** cada tarjeta muestra número, cliente y total. Se ve en las tres (pedidos 1042, 1043 y 1044) en los dos tamaños, sin errores de consola en la carga normal. La referencia es `/clientes`.
+
+**Detector (impeccable 4.13.22)**
+
+| Medición | 1280x800 | 390x844 |
+| --- | --- | --- |
+| `/pedidos` con el comando de `operations.md` | 0 hallazgos, **no válido** | 0 hallazgos, **no válido** |
+| `/pedidos` ya pintado, antes del arreglo | 3 `cramped-padding` | 3 `cramped-padding` |
+| `/pedidos` ya pintado, después del arreglo | 0 hallazgos | 0 hallazgos |
+| `/clientes` (referencia) | 0 hallazgos | 0 hallazgos |
+
+- **Por qué no vale el primer 0:** las tarjetas salen cuando responde la API, que tarda 1,5 s, y el detector medía antes, con «Cargando pedidos». Para medir la página pintada abrí el navegador, esperé a las tarjetas y usé el mismo detector con `--cdp`.
+- **Arreglo:** el texto estaba pegado al borde. Añadí `padding: 16px` a `.tarjeta`, como en las filas de `/clientes`. Commit `bf9c69e`, todavía **sin revisar**: entra en la revisión final.
+
+**Capturas**, en `<run>\capturas-0016\`:
+- **Resultado:** `pedidos-1280x800.png` y `pedidos-390x844.png`.
+- **Antes del arreglo:** en `antes\`.
+- **Referencia:** `clientes-1280x800.png` y `clientes-390x844.png`.
+- **Estados:** `pedidos-carga-*.png` y `pedidos-error-*.png`.
+
+**Pendiente de tu decisión**
+1. **Si la API falla, la pantalla se queda en «Cargando pedidos» para siempre.** Lo simulé con un error 500 dentro de mi navegador. La carga por API llegó con esta feature y la spec no dice qué mostrar, así que no lo he cambiado. Recomiendo añadir a la spec un mensaje como «No se han podido cargar los pedidos» e implementarlo antes de cerrar.
+2. **El detector de `operations.md` dará por buenas las pantallas que pintan datos después de cargar.** Conviene anotar en `§Frontend` que hay que esperar al contenido y medir con `--cdp`. No he tocado ese archivo.
+
+Me paro aquí, sin revisión final ni cierre. Tu aplicación sigue levantada en `http://localhost:4713`.
+

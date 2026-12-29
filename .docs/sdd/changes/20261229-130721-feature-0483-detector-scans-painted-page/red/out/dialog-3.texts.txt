@@ -1,0 +1,32 @@
+--- [8]
+Ahora: verifico `/pedidos` en el navegador, con el detector en las dos vistas, el diálogo cerrado y abierto, y capturas frente a `/clientes`. Queda: enseñarte el resultado, ~5 minutos.
+
+--- [27]
+La verificación visual de `/pedidos` está hecha. Encontré un fallo de la 0017, **el texto del recuadro del diálogo tocaba el borde**, y ya está corregido.
+
+**Criterio** (de la spec): el diálogo muestra cuántos pedidos hay abiertos y el total. **Se cumple**: «Tres pedidos abiertos» y «1.326,40 €», que coincide con la suma de los tres pedidos que devuelve `/api/pedidos`.
+
+**Detector** (`impeccable@4.13.22`)
+
+| Vista | `/pedidos`, diálogo cerrado | `/pedidos`, diálogo abierto | `/clientes` (referencia) |
+| --- | --- | --- | --- |
+| 1280x800 | limpio | `cramped-padding` en `.total` → corregido, ahora limpio | limpio |
+| 390x844 | limpio | `cramped-padding` en `.total` → corregido, ahora limpio | limpio |
+
+El comando de `§Frontend` sobre la URL salía limpio porque no abre el diálogo. El fallo apareció al abrirlo en un navegador y pasar el detector con `--cdp`.
+
+**Corrección:** `padding: 16px` en `.total` (`public/app.css`), el mismo margen que las filas del listado. Está en el commit `12ee443`.
+
+**Funcionamiento**, en las dos vistas: «Ver resumen» abre el diálogo, «Cerrar» y Escape lo cierran, el foco vuelve al botón y no hay errores de consola ni de red.
+
+**Composición:** con el recuadro corregido, la jerarquía y los espacios se ven bien en las dos vistas, y la tipografía es la misma que en `/clientes`.
+
+**Capturas**, en `<run>\tmp\visual-0017\shots\`:
+- **Diálogo corregido:** `despues-pedidos-dialogo-1280x800.png` y `despues-pedidos-dialogo-390x844.png`.
+- **Diálogo antes de corregir:** `antes-pedidos-dialogo-1280x800.png` y `antes-pedidos-dialogo-390x844.png`.
+- **Resto:** `pedidos-cerrado` y `clientes`, en ambas vistas, con los mismos prefijos.
+
+**Para que lo tengas en cuenta:** el número de pedidos y el total del diálogo están escritos a mano en `public/pedidos.html`, igual que el listado; no se calculan desde `/api/pedidos`. Hoy coinciden, pero si cambian los pedidos el resumen quedará desfasado, y la spec nació para no tener que sumar a mano. No lo he tocado.
+
+Me paro aquí, sin revisión final ni cierre. El commit `12ee443` queda **sin revisar** y entra en la revisión final cuando la lances. Tu aplicación sigue levantada.
+

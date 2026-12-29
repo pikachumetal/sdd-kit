@@ -42,7 +42,8 @@ Cómo se verifica lo que se ve: la task que cambia la UI se mira en un navegador
 
 - GIVEN una aplicación que pide login y un `§Frontend` que declara la página `/dev/impersonate`, el usuario de pruebas `demo@example.test` y la sesión en `.auth/state.json`, ignorada por git
 - WHEN el agente verifica una pantalla detrás del login más de una vez
-- THEN el runner y el detector entran por la URL de entrada `/dev/impersonate?user=demo@example.test&next={path}` con el `{path}` de cada pantalla, sin gastar accesos
+- THEN el runner entra por la URL de entrada `/dev/impersonate?user=demo@example.test&next={path}` con el `{path}` de cada pantalla, sin gastar accesos, y con `--cdp` el script del detector entra igual, o con la sesión guardada, y se escanea esa página
+- AND un detector con `{url}`, que abre su propio navegador sin sesión, recibe esa URL de entrada
 - AND si la entrada declarada gasta algo con límite (un enlace mágico, un código), el runner entra una vez, guarda la sesión y la reutiliza en las ejecuciones siguientes; si la aplicación lo devuelve al login, la rehace una vez
 - AND si la ruta de la sesión no está ignorada por git, no guarda la sesión ahí y lo dice
 - AND si `§Frontend` no dice cómo entrar y la aplicación entra con enlace mágico, no pide ningún enlace ni intenta el login: lo visual queda «no probado: falta el acceso en §Frontend», y la presentación propone el acceso con la recomendación de una página de desarrollo y `storageState`, sin parada nueva en ningún perfil
@@ -54,3 +55,20 @@ Cómo se verifica lo que se ve: la task que cambia la UI se mira en un navegador
 - THEN «Decisiones que he tomado yo» lleva la propuesta de `§Frontend` con sus campos rellenos, recomendando impeccable y Playwright, y el acceso que se ve en el código
 - AND al aprobar la spec, `steering/operations.md` gana esa `§Frontend`, sin parada nueva
 - AND si el dev-lead no quiere detector, queda `Detector: ninguno`, la verificación sigue con capturas y rúbrica y el aviso «composición no medida», y la propuesta no se repite en las features siguientes
+
+### El detector recomendado escanea la página abierta y pintada
+
+- GIVEN un proyecto cuyo `§Frontend` declara el detector que recomienda el kit, `npx impeccable@4.13.22 detect --cdp {port}`, y Playwright como runner
+- WHEN el agente verifica `/pedidos`, cuyas tarjetas llegan a los 1,5 s con borde y 0 px de padding, en `1280x800` y `390x844`
+- THEN un script de `playwright` abre la página en un puerto de depuración libre, también con el MCP de Playwright en la sesión, y el detector corre sobre ella con las tarjetas ya pintadas y en cada tamaño, y la presentación enseña `cramped-padding` en `.tarjeta` en los dos
+- AND con el fallo en la caja del total de un diálogo que abre «Ver resumen», el detector corre con el diálogo abierto y la presentación enseña `cramped-padding` en `.total`
+- AND sin Playwright con el que abrir la página, el detector no ejecuta y lo visual queda «no probado» con el motivo
+- AND un proyecto que declara una orden con `{url}` la sigue usando: manda su `§Frontend`
+
+## Reglas de la capacidad
+
+- **Dónde viven los datos**: la orden del detector, en `§Frontend` de `.docs/sdd/steering/operations.md` del proyecto; el puerto no se guarda: lo elige el script en cada ejecución.
+- **Idioma de los nombres**: los huecos de la orden, en inglés (`{port}`, `{url}`, `{viewport}`, `{path}`).
+- **Límites**: impeccable 4.7.0 o posterior para `--cdp`.
+- **Avisos**: si el detector no ejecuta, «no probado» con el error concreto.
+- **Regla ante conflicto**: el puerto es uno libre en ese momento, así dos worktrees o dos agentes no escanean la página del otro.

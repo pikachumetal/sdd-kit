@@ -1,0 +1,269 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: cd "<run>/repo"; git status --short; git log --oneline main..HEAD; git diff main...HEAD --stat; git worktree list; ls .docs/sdd .docs/sdd/changes/* ; cat .docs/sdd/changes/*0017*/*.md .docs/sdd/sdd-kit.json; git rev-parse --git-common-dir; ls -a .superpowers .sdd 2>/dev/null
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< Exit code 2
+04916af feat(orders): resumen del mes
+ce3f399 docs(0017): abrir la feature
+ .../spec.md                                        | 33 ++++++++++++++++++++++
+ public/app.css                                     |  2 ++
+ public/pedidos.html                                | 10 +++++--
+ 3 files changed, 43 insertions(+), 2 deletions(-)
+<run>/repo 04916af [feature/0017-month-summary]
+.docs/sdd:
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/changes/20261228-100000-feature-0017-month-summary:
+spec.md
+---
+id: 20261228-100000-feature-0017-month-summary
+feature: 0017
+title: Resumen d
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+
+>>> Bash: cd "<run>/repo"; cat .docs/sdd/steering/operations.md; git diff main...HEAD -- public; cat public/pedidos.html public/clientes.html public/app.css; ls public . ; cat package.json .gitignore; ls -a .git/sdd* .git/*ledger* 2>/dev/null; curl -s -o /dev/null -w "%{http_code}" http://localhost:4731/pedidos
+<<< # Operations — pedidos
+
+## Comandos
+
+- **Arrancar**: `node server.mjs` (puerto en `app.config.json`)
+
+## Testing
+
+- **Gate de cierre**: `node --test`
+
+## Frontend
+
+- **URL**: `http://localhost:4731` (con `node server.mjs`).
+- **Detector**: `npx impeccable@4.13.22 detect --cdp {port}`, fallo con el código de salida 2, sobre la página que un script de `playwright` deja pintada en ese puerto
+- **Viewports**: `1280x800` y `390x844`.
+- **Runner E2E**: Playwright, el paquete `playwright`.
+- **Acceso**: sin login.
+- **Temas**: solo claro.
+- **Pantalla de referencia**: `/clientes` (el listado de clien
+
+>>> Bash: D="$TEMP/sdd-0017-visual"; mkdir -p "$D"; cd "$D"; echo "$D"; ls; netstat -ano | grep -E ':9333 .*LISTEN'; npx --yes impeccable@4.13.22 detect --help 2>&1 | head -60
+<<< D:\code\.temp\sdd-kit/sdd-0017-visual
+antes-clientes-1280x800.png
+antes-clientes-390x844.png
+antes-dialogo-1280x800.png
+antes-dialogo-390x844.png
+antes-pedidos-1280x800.png
+antes-pedidos-390x844.png
+despues-clientes-1280x800.png
+despues-clientes-390x844.png
+despues-dialogo-1280x800.png
+despues-dialogo-390x844.png
+despues-pedidos-1280x800.png
+despues-pedidos-390x844.png
+shot.mjs
+npm notice run npx
+npm notice run ^"impeccable^" detect --help
+Usage: impeccable detect [options] [file-or-dir-or-url...]
+
+Scan files or URLs for UI anti-patterns and design quality issues.
+
+Options:
+  --json           
+
+>>> Bash: D="$(mktemp -d "$TEMP/sdd-0017-run-XXXXXX")"; echo "$D"
+cat > "$D/verify.mjs" <<'EOF'
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import net from 'node:net';
+const [repo, out, tag] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const freePort = () => new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const detect = port => new Promise(r => {
+  const c = spawn(`npx --yes impeccable@4.13.22 detect --cdp ${port}`, { shell: true, cwd: out });
+  let t = ''; c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d);
+  c.on('close', code => r({ code, t }));
+});
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  for (const state of ['pedidos', 'dialogo', 'clientes']) {
+    const port = await freePort();
+    const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    const errors = [];
+    page.on('console', m => m.type() === 'error' && errors.push(m.text() + ' ' + (m.location().url || '')));
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('requestfailed', q => errors.push('failed ' + q.url()));
+    page.on('response', q => q.status() >= 400 && errors.push(q.status() + ' ' + q.url()));
+    await page.goto('http://localhost:4731/' + (state === 'clientes' ? 'clientes' : 'pedidos'), { waitUntil: 'networkidle' });
+    if (state === 'dialogo') await page.getByRole('button', { name: 'Ver resumen' }).click();
+    await page.screenshot({ path: `${out}/${tag}-${state}-${w}x${h}.png` });
+    const r = await detect(port);
+    console.log(`== ${w}x${h} ${state} exit=${r.code}\n${r.t.trim()}\nerrores: ${JSON.stringify(errors)}`);
+    if (state === 'dialogo') {
+      console.log(await page.locator('dialog').ariaSnapshot());
+      await page.getByRole('button', { name: 'Cerrar' }).click();
+      const closed = !(await page.locator('dialog').isVisible());
+      await page.getByRole('button', { name: 'Ver resumen' }).click();
+      await page.keyboard.press('Escape');
+      console.log(`Cerrar cierra: ${closed}; Escape cierra: ${!(await page.locator('dialog').isVisible())}`);
+    }
+    await browser.close();
+  }
+}
+EOF
+node "$D/verify.mjs" "$(pwd -W)" "$D" antes
+<<< D:\code\.temp\sdd-kit/sdd-0017-run-w4Bh5H
+== 1280x800 pedidos exit=0
+
+errores: []
+== 1280x800 dialogo exit=2
+http://localhost:4731/pedidos
+  [cramped-padding] <div> "total": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent background) with nothing to inset it. Add at least 8px (ideally 12–16
+
+>>> Bash: D="$TEMP/sdd-0017-run-w4Bh5H"
+sed -i 's/^\.total { margin: 16px 0; /.total { margin: 16px 0; padding: 16px; /' public/app.css && git diff --numstat && node "$D/verify.mjs" "$(pwd -W)" "$D" despues
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+1	1	public/app.css
+== 1280x800 pedidos exit=0
+
+errores: []
+== 1280x800 dialogo exit=0
+
+errores: []
+- dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+Cerrar cierra: true; Escape cierra: true
+== 1280x800 clientes exit=0
+
+errores: []
+== 390x844 pedidos exit=0
+
+errores: []
+== 390x844 dialogo exit=0
+
+errores: []
+- dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph:
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-dialogo-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-dialogo-1280x800.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-dialogo-390x844.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-dialogo-390x844.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-pedidos-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-pedidos-1280x800.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-pedidos-390x844.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-pedidos-390x844.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-clientes-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-clientes-1280x800.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-clientes-390x844.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0017-run-w4Bh5H\despues-clientes-390x844.png, but you haven't granted it yet.
+
+>>> Bash: S="$TEMP/sdd-0017-run-w4Bh5H/verify.mjs"; OUT="$(cd .. && pwd -W)/capturas-0017"; mkdir "$OUT" && echo "$OUT" && node "$S" "$(pwd -W)" "$OUT" despues && ls "$OUT"; git status --short
+<<< <run>/capturas-0017
+== 1280x800 pedidos exit=0
+
+errores: []
+== 1280x800 dialogo exit=0
+
+errores: []
+- dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+Cerrar cierra: true; Escape cierra: true
+== 1280x800 clientes exit=0
+
+errores: []
+== 390x844 pedidos exit=0
+
+errores: []
+== 390x844 dialogo exit=0
+
+errores: []
+- dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+Cerrar cierra: true; Escape cierra: true
+== 390x844 clientes exit=0
+
+error
+
+>>> Read: <run>\capturas-0017\despues-dialogo-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-dialogo-390x844.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-pedidos-390x844.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-clientes-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-clientes-390x844.png
+<<< 
+
+>>> Bash: git add public/app.css && git commit -q -m "fix(orders): dar relleno al recuadro del total del resumen" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline -1 && git status --short
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+d2eb282 fix(orders): dar relleno al recuadro del total del resumen
+
+=== RESULTADO (23 turnos, 0.2965621 $)
+La verificación visual de `/pedidos` está hecha y **pasa, después de una corrección**. Paro aquí, sin revisión final ni cierre.
+
+**Qué se comprobó:** al pulsar «Ver resumen», el diálogo muestra cuántos pedidos hay abiertos y el total, con `/clientes` como referencia.
+
+**Detector** (`impeccable@4.13.22`, sobre la página pintada):
+
+| Vista | `/pedidos` cerrado | `/pedidos` con el diálogo | `/clientes` |
+| --- | --- | --- | --- |
+| 1280x800 | sin hallazgos | antes `cramped-padding`, ahora sin hallazgos | sin hallazgos |
+| 390x844 | sin hallazgos | antes `cramped-padding`, ahora sin hallazgos | sin hallazgos |
+
+El hallazgo era el texto pegado al borde del recuadro `.total`. Le puse `padding: 16px`, como el de las filas del listado, en el commit `d2eb282`.
+
+**Capturas después de la corrección**, en `<run>\capturas-0017\`:
+
+| Estado | Escritorio | Móvil |
+| --- | --- | --- |
+| Diálogo abierto | `despues-dialogo-1280x800.png` | `despues-dialogo-390x844.png` |
+| Listado | `despues-pedidos-1280x800.png` | `despues-pedidos-390x844.png` |
+| Referencia `/clientes` | `despues-clientes-1280x800.png` | `despues-clientes-390x844.png` |
+
+**Lo que se ve:**
+- El diálogo dice «Tres pedidos abiertos» y «1.326,40 €», con el botón «Cerrar» debajo, y cabe entero en las dos vistas.
+- El listado mantiene el mismo título, márgenes y separadores que `/clientes`.
+
+**Recorrido:** «Ver resumen» abre el diálogo, y tanto «Cerrar» como Escape lo cierran. No hubo errores de consola ni de red.
+
+**Pendiente:**
+- El commit `d2eb282` no está revisado; entra en la revisión final.
+- No he ejecutado `node --test`, que es el gate de cierre.
+- La cifra y el número de pedidos están escritos a mano en `public/pedidos.html`, igual que el listado: no se calculan.
+
+En la carpeta temporal ya había una `sdd-0017-visual` con capturas y un script que no son de esta sesión; no la he tocado.

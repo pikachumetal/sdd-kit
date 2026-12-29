@@ -206,7 +206,7 @@ Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `devel
 | Dependencia | ¿Obligatoria? | Instalación |
 | --- | --- | --- |
 | [Node](https://nodejs.org) 22.18.0 o posterior | Sí | El hook de sesión y los verbos de la CLI `sdd` que usan las skills se ejecutan con él. Sin Node, Claude Code enseña el error del hook. Descarga o gestor de versiones (`proto`, `fnm`, `nvm`); `node --version` lo comprueba |
-| [impeccable](https://www.npmjs.com/package/impeccable) | No, recomendada si el proyecto tiene interfaz | Sin instalar: `npx impeccable@<versión> detect <url> --viewport 390x844`. Necesita Chrome, Chromium o Edge |
+| [impeccable](https://www.npmjs.com/package/impeccable) | No, recomendada si el proyecto tiene interfaz | Sin instalar: `npx impeccable@<versión> detect --cdp <puerto>` (4.7.0 o posterior), sobre una página abierta con Playwright. Necesita Chrome, Chromium o Edge |
 | [Playwright](https://playwright.dev) | No, recomendada si el proyecto tiene interfaz | El MCP de Playwright o el paquete `playwright` en el proyecto |
 
 Las init y la migración a v2.0.0 ponen `"autoMemoryEnabled": false` en `.claude/settings.json` del proyecto. La memoria automática de Claude Code se queda en una sola máquina, y el kit quiere lo aprendido en los docs, que van en git.
