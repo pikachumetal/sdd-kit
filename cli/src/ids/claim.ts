@@ -7,7 +7,7 @@ import { runGit, withIntegrationTarget, withMergeLock } from '../merge/integrati
 import { configuredMergeInto, configuredMergePush } from '../merge/policy.ts';
 import { fetchBase, remoteForBranch, remoteMoved, syncBaseBranch, unpublishedLines } from '../merge/steps.ts';
 import { resolveProjectRoot } from '../roadmap/publish.ts';
-import { markStarted } from '../roadmap/start.ts';
+import { STARTS_LOG_FORMAT, markStarted, whoStarted } from '../roadmap/start.ts';
 import { raiseCounter, reserveIds } from './next.ts';
 import { renumberLines, type IdChange } from './renumber.ts';
 import { BRANCH_CHANGE_FOLDERS, BRANCH_ID, BRANCH_ROADMAPS, ID_TAG_PREFIX, TRACKER_BRANCH_ID, idsMode, idsOutsideTask, rowIds } from './scan.ts';
@@ -43,7 +43,7 @@ const TASK_ID = /^[0-9]{4}$/;
 const TRACKER_ID = /^[0-9]+$/;
 const ROADMAP_FILE = 'ROADMAP.md';
 
-type MarkResult = 'marked' | 'published' | 'none' | 'later' | 'ambiguous' | 'own-work';
+type MarkResult = 'marked' | 'published' | 'none' | 'taken' | 'later' | 'ambiguous' | 'own-work';
 
 const remoteName = (claim: Claim) => `${claim.remote}/${claim.into}`;
 const remoteRef = (claim: Claim) => `refs/remotes/${claim.remote}/${claim.into}`;
@@ -92,7 +92,7 @@ async function markRow(target: string, claim: Claim, id: string): Promise<MarkRe
 }
 
 function markLine(claim: Claim, id: string, result: MarkResult): string[] {
-  if (result === 'none') return [];
+  if (result === 'none' || result === 'taken') return [];
   if (result === 'later') return [`roadmap: la ${id} está en Later; no se marca: súbela a Next con su brief`];
   if (result === 'ambiguous') return [`roadmap: la ${id} no es una sola fila de Next; no se marca`];
   if (result === 'own-work') return [`roadmap: la rama tiene trabajo propio; la ${id} sigue ⏳ y la cierra el cierre`];
@@ -118,10 +118,14 @@ async function renumber(target: string, claim: Claim, taken: string[]): Promise<
   return changes;
 }
 
+export function isBusyRef(stderr: string): boolean {
+  return stderr.includes('cannot lock ref');
+}
+
 async function pushInto(target: string, claim: Claim): Promise<'pushed' | 'moved' | 'protected'> {
   const pushed = await git(target, ['push', claim.remote, `refs/heads/${claim.into}:refs/heads/${claim.into}`]);
   if (pushed.code === 0) return 'pushed';
-  return (await remoteMoved(target, claim.remote, claim.into)) ? 'moved' : 'protected';
+  return isBusyRef(pushed.stderr) || (await remoteMoved(target, claim.remote, claim.into)) ? 'moved' : 'protected';
 }
 
 async function remoteTagCommit(target: string, claim: Claim, id: string): Promise<string | null> {
@@ -223,9 +227,18 @@ async function remoteRoadmap(target: string, claim: Claim): Promise<string> {
   return (await gitLines(target, ['show', `${remoteRef(claim)}:${ROADMAP_FILE}`])).join('\n');
 }
 
+async function inProgressLine(target: string, claim: Claim): Promise<string> {
+  const rowPattern = `-G^\\| *${claim.id} *\\|`;
+  const log = await gitLines(target, ['log', STARTS_LOG_FORMAT, '--date=format-local:%Y-%m-%d a las %H:%M', '--unified=0', rowPattern, remoteRef(claim), '--', ROADMAP_FILE]);
+  const starter = whoStarted(log, claim.id);
+  const taken = `la ${claim.id} ya está en curso`;
+  return starter ? `${taken}: la arrancó ${starter.name} el ${starter.when}` : `${taken} en ${remoteName(claim)}`;
+}
+
 // La fila ya publicada se marca sobre la integración al día; sin nada que marcar, la integración local no se toca.
 async function markPublished(target: string, claim: Claim, published: Outcome): Promise<Outcome | 'moved'> {
   const pending = markOutcome(await remoteRoadmap(target, claim), claim.id, claim);
+  if (pending === 'taken' && claim.push === true) throw new DomainError(await inProgressLine(target, claim));
   if (pending !== 'marked') return { ...published, report: [...published.report, ...markLine(claim, claim.id, pending)] };
   await syncBaseBranch(target, { into: claim.into, remote: claim.remote }, claim.io.out);
   const mark = await markRow(target, claim, claim.id);

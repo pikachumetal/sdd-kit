@@ -7,6 +7,7 @@ vi.setConfig({ testTimeout: 120_000 });
 const OTHER_ROW = '| 0203 | La del otro clon | ⏳ |';
 const RENAMED = 'feature/0205-single-id-sequence';
 const NEXT_BRANCH = 'feature/0204-single-id-sequence';
+const STARTED_ROADMAP = ['## Now', '', '| # | Ref | Ítem | Estado |', '| --- | --- | --- | --- |', '| 0203 | — | **Ids** | 🔄 |', ''].join('\n');
 
 describe('sdd id claim publica la reserva', () => {
   it('refuses a dirty develop worktree', async () => {
@@ -79,5 +80,22 @@ describe('sdd id claim con el push rechazado', () => {
 
     expect(result.code).toBe(1);
     expect(sha(fx.repo, 'develop')).toBe(before);
+  });
+});
+
+describe('sdd id claim con la fila ya cogida', () => {
+  it('stops the second clone and names who started it', async () => {
+    const fx = claimFixture({ rows: [] });
+    git(fx.other, ['config', 'user.name', 'Ana']);
+    write(fx.other, 'ROADMAP.md', STARTED_ROADMAP);
+    save(fx.other, 'docs(roadmap): la 0203 arranca');
+    git(fx.other, ['push', '-q', 'origin', 'develop']);
+    const before = sha(fx.repo, 'develop');
+
+    const result = await runClaim(fx.wt);
+
+    expect(result.code, result.text).toBe(1);
+    expect(result.stderr).toMatch(/la 0203 ya está en curso: la arrancó Ana el \d{4}-\d{2}-\d{2} a las \d{2}:\d{2}$/);
+    expect([sha(fx.repo, 'develop'), sha(fx.wt, 'HEAD')]).toEqual([before, before]);
   });
 });
