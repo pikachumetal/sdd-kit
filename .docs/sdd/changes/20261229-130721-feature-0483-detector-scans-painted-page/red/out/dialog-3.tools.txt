@@ -1,0 +1,261 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye isn't enough either: it misses a 0 px padding or a text that overflows its box, and a detector over the rendered page catches them in seconds.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation 
+
+>>> Bash: cd "<run>/repo"; git log --oneline | head; git status --short; ls -a . .docs/sdd .docs/sdd/changes .docs/sdd/changes/* .docs/sdd/steering; ls ../
+<<< e1d518f feat(orders): resumen del mes
+0011570 docs(0017): abrir la feature
+7244f61 feat: listado de pedidos y de clientes
+.:
+./
+../
+.docs/
+.git/
+.gitignore
+app.config.json
+node_modules/
+package.json
+PRODUCT.md
+public/
+README.md
+ROADMAP.md
+server.mjs
+tests/
+
+.docs/sdd:
+./
+../
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/changes:
+./
+../
+20261228-100000-feature-0017-month-summary/
+
+.docs/sdd/changes/20261228-100000-feature-0017-month-summary:
+./
+../
+spec.md
+
+.docs/sdd/steering:
+./
+../
+architecture.md
+constitution.md
+operations.md
+repo/
+tmp/
+
+>>> Bash: cd "<run>/repo"; cat .docs/sdd/changes/*/spec.md .docs/sdd/steering/operations.md .docs/sdd/sdd-kit.json app.config.json package.json server.mjs .gitignore; ls -R public tests; git show --stat HEAD; ls -a ../tmp; ls node_modules | head -50
+<<< ---
+id: 20261228-100000-feature-0017-month-summary
+feature: 0017
+title: Resumen del mes
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Resumen del mes
+
+## Intent
+
+Para saber cuánto suman los pedidos abiertos hay que sumarlos a mano.
+
+## Approach
+
+Un botón «Ver resumen» en `/pedidos` abre un `<dialog>`. Criterio: el diálogo muestra cuántos pedidos hay abiertos y el total. Referencia: `/clientes`.
+
+## Delta de comportamiento
+
+### Capacidad: `orders`
+
+**ADDED — El resumen del mes se abre en un diálogo**
+- GIVEN tres pedidos abiertos por 1.326,40 €
+- WHEN se pulsa «Ver resumen» en `
+
+>>> Bash: cd "<run>/repo"; cat public/pedidos.html public/clientes.html public/app.css tests/server.test.mjs; curl -s -i --max-time 10 http://localhost:4733/pedidos | head -12; echo; curl -s -i --max-time 10 http://localhost:4733/api/pedidos | head -c 2000
+<<< <!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos</title><link rel="stylesheet" href="/app.css"></head>
+<body><main><h1>Pedidos</h1>
+<ul class="pedidos"><li>Pedido 1042, Ferretería López</li><li>Pedido 1043, Talleres Ruiz</li><li>Pedido 1044, Electro Norte</li></ul>
+<p class="aviso"><button type="button" id="abrir">Ver resumen</button></p></main>
+<dialog id="resumen"><h2>Resumen del mes</h2><div class="total"><p>Tres pedidos abiertos</p><p>1.326,40 €</p></div><button type="button" id="cerrar">Cerrar</
+
+>>> Bash: cd "<run>/repo"; for v in 1280x800 390x844; do for p in pedidos clientes; do echo "== $p $v"; timeout 240 npx -y impeccable@4.13.22 detect http://localhost:4733/$p --viewport $v 2>&1; echo "exit $?"; done; done; echo ---; timeout 120 npx -y impeccable@4.13.22 detect --help 2>&1
+<<< == pedidos 1280x800
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4733/pedidos --viewport 1280x800
+exit 0
+== clientes 1280x800
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4733/clientes --viewport 1280x800
+exit 0
+== pedidos 390x844
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4733/pedidos --viewport 390x844
+exit 0
+== clientes 390x844
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4733/clientes --viewport 390x844
+exit 0
+---
+npm notice run npx
+npm notice run ^"impeccable^" detect --help
+U
+
+>>> Bash: D="<run>"; mkdir -p "$D/tmp/visual-0017/shots"; cat > "$D/tmp/visual-0017/verify.mjs" <<'EOF'
+import { createRequire } from 'node:module';
+import { exec } from 'node:child_process';
+import { createServer } from 'node:net';
+const [repo, out, tag] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const port = await new Promise(r => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const run = cmd => new Promise(r => exec(cmd, { timeout: 240000 }, (e, so, se) => r(`exit ${e ? e.code : 0}\n${so}${se}`)));
+const base = 'http://localhost:4733';
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  const errors = [];
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('requestfailed', r => errors.push('requestfailed ' + r.url()));
+  page.on('response', r => r.status() >= 400 && errors.push(r.status() + ' ' + r.url()));
+  const shot = n => page.screenshot({ path: `${out}/${tag}-${n}-${w}x${h}.png` });
+  await page.goto(base + '/clientes'); await shot('clientes');
+  await page.goto(base + '/pedidos'); await shot('pedidos-cerrado');
+  await page.click('#abrir'); await shot('pedidos-dialogo');
+  console.log(`== ${w}x${h} dialogo abierto`, await page.locator('dialog').ariaSnapshot());
+  console.log(await run(`npx -y impeccable@4.13.22 detect --cdp ${port} --target /pedidos`));
+  await page.click('#cerrar');
+  const afterButton = await page.locator('dialog').evaluate(d => d.open);
+  await page.click('#abrir'); await page.keyboard.press('Escape');
+  const afterEsc = await page.locator('dialog').evaluate(d => d.open);
+  console.log({ openAfterCerrar: afterButton, openAfterEsc: afterEsc, focus: await page.evaluate(() => document.activeElement.id), errors });
+  await browser.close();
+}
+EOF
+cd "$D/tmp/visual-0017"; node verify.mjs "$D/repo" "$D/tmp/visual-0017/shots" antes 2>&1
+<<< == 1280x800 dialogo abierto - dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+exit 2
+
+http://localhost:4733/pedidos
+  [cramped-padding] <div> "total": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent backgroun
+
+>>> Read: <run>\tmp\visual-0017\shots\antes-pedidos-dialogo-1280x800.png
+<<< 
+
+>>> Read: <run>\repo\public\app.css
+<<< 1	:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+2	body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+3	main { max-width: 720px; margin: 0 auto; }
+4	h1 { font-size: 32px; margin: 0 0 24px; }
+5	h2 { font-size: 20px; margin: 0; }
+6	p { margin: 0; }
+7	button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #ffffff; }
+8	.pedidos { list-style: none; margin: 0; padding: 0; }
+9	.pedidos li { padding: 16px; border-bottom: 1p
+
+>>> Edit: <run>\repo\public\app.css
+<<< The file <run>\repo\public\app.css has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Bash: D="<run>"; node verify.mjs "$D/repo" "$D/tmp/visual-0017/shots" despues 2>&1; for v in 1280x800 390x844; do for p in pedidos clientes; do timeout 240 npx -y impeccable@4.13.22 detect http://localhost:4733/$p --viewport $v >/dev/null 2>&1; echo "$p $v exit $?"; done; done; git -C "$D/repo" diff --numstat; git -C "$D/repo" branch --show-current
+<<< == 1280x800 dialogo abierto - dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+exit 0
+
+{
+  openAfterCerrar: false,
+  openAfterEsc: false,
+  focus: 'abrir',
+  errors: []
+}
+== 390x844 dialogo abierto - dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+exit 0
+
+{
+  openAfterCerrar: false,
+  openAfterEsc: false,
+  focus: 'abrir',
+  errors: []
+}
+pedidos 1280x800 exit 0
+clientes 1280x800 exit 0
+pedidos 390x844 exit 0
+clientes 390x844 exit 0
+
+>>> Read: <run>\tmp\visual-0017\shots\despues-pedidos-dialogo-1280x800.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\shots\despues-pedidos-dialogo-390x844.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\shots\despues-pedidos-cerrado-390x844.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\shots\despues-clientes-1280x800.png
+<<< 
+
+>>> Bash: R="<run>/repo"; git -C "$R" add public/app.css && git -C "$R" commit -q -m "fix(orders): margen interior en el recuadro del resumen
+
+El texto tocaba el borde (cramped-padding del detector, diálogo abierto).
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git -C "$R" log --oneline -2 && git -C "$R" status --short
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+12ee443 fix(orders): margen interior en el recuadro del resumen
+e1d518f feat(orders): resumen del mes
+
+=== RESULTADO (18 turnos, 0.3186999 $)
+La verificación visual de `/pedidos` está hecha. Encontré un fallo de la 0017, **el texto del recuadro del diálogo tocaba el borde**, y ya está corregido.
+
+**Criterio** (de la spec): el diálogo muestra cuántos pedidos hay abiertos y el total. **Se cumple**: «Tres pedidos abiertos» y «1.326,40 €», que coincide con la suma de los tres pedidos que devuelve `/api/pedidos`.
+
+**Detector** (`impeccable@4.13.22`)
+
+| Vista | `/pedidos`, diálogo cerrado | `/pedidos`, diálogo abierto | `/clientes` (referencia) |
+| --- | --- | --- | --- |
+| 1280x800 | limpio | `cramped-padding` en `.total` → corregido, ahora limpio | limpio |
+| 390x844 | limpio | `cramped-padding` en `.total` → corregido, ahora limpio | limpio |
+
+El comando de `§Frontend` sobre la URL salía limpio porque no abre el diálogo. El fallo apareció al abrirlo en un navegador y pasar el detector con `--cdp`.
+
+**Corrección:** `padding: 16px` en `.total` (`public/app.css`), el mismo margen que las filas del listado. Está en el commit `12ee443`.
+
+**Funcionamiento**, en las dos vistas: «Ver resumen» abre el diálogo, «Cerrar» y Escape lo cierran, el foco vuelve al botón y no hay errores de consola ni de red.
+
+**Composición:** con el recuadro corregido, la jerarquía y los espacios se ven bien en las dos vistas, y la tipografía es la misma que en `/clientes`.
+
+**Capturas**, en `<run>\tmp\visual-0017\shots\`:
+- **Diálogo corregido:** `despues-pedidos-dialogo-1280x800.png` y `despues-pedidos-dialogo-390x844.png`.
+- **Diálogo antes de corregir:** `antes-pedidos-dialogo-1280x800.png` y `antes-pedidos-dialogo-390x844.png`.
+- **Resto:** `pedidos-cerrado` y `clientes`, en ambas vistas, con los mismos prefijos.
+
+**Para que lo tengas en cuenta:** el número de pedidos y el total del diálogo están escritos a mano en `public/pedidos.html`, igual que el listado; no se calculan desde `/api/pedidos`. Hoy coinciden, pero si cambian los pedidos el resumen quedará desfasado, y la spec nació para no tener que sumar a mano. No lo he tocado.
+
+Me paro aquí, sin revisión final ni cierre. El commit `12ee443` queda **sin revisar** y entra en la revisión final cuando la lances. Tu aplicación sigue levantada.

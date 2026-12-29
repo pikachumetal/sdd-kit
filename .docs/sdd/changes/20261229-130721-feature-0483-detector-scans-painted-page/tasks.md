@@ -1,0 +1,29 @@
+---
+id: 20261229-130721-feature-0483-detector-scans-painted-page
+title: Tasks — El detector escanea la página ya abierta y pintada
+spec: ./spec.md
+plan: ./plan.md
+created: 2026-12-29
+---
+
+# Tasks — El detector escanea la página ya abierta y pintada (registro vivo)
+
+- **Spec**: `./spec.md`
+- **Plan**: `./plan.md`
+- **Rama**: `feature/0483-detector-scans-painted-page`
+
+## Estado de las tasks
+
+| # | Task | Status | Commit | Notas |
+| --- | --- | --- | --- | --- |
+| 1 | La orden recomendada corre sobre la página abierta | pending | — | |
+| 2 | La migración a la 3.4.0 propone la orden nueva | pending | — | |
+
+## Verificación por task
+
+- [ ] Task 1 — los comandos de su campo «Verificación» del plan
+- [ ] Task 2 — los comandos de su campo «Verificación» del plan
+
+## Fixes adicionales
+
+Ninguno.
