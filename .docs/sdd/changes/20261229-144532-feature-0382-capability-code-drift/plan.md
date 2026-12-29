@@ -81,9 +81,8 @@ created: 2026-12-29
 
 - `cli/src/git/git.ts` — `gitStream`.
 - `cli/src/capabilities/verbs.ts`, `cli/src/cli/verbs.ts` — el verbo.
-- `tests/batteries/sdd-archive/battery.md`, `subject.mjs` — `dr1`, `dr2`, `dr3`.
-- `skills/sdd-archive/SKILL.md`, `skills/sdd-archive/references/records.md` — el paso y su detalle.
-- `skills/sdd-propose/references/control-profiles.md` — la excepción.
+- `tests/batteries/sdd-archive/battery.md`, `subject.mjs`, `fixtures/agenda/` — `dr1` a `dr4`.
+- `skills/sdd-archive/SKILL.md` — el paso.
 - `skills/sdd-templates/SKILL.md` — la fila del verbo.
 - `cli/test/kit/word-budget.test.ts` — tres topes.
 
@@ -176,19 +175,13 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 
 **Ficheros**: modificar `tests/batteries/sdd-archive/subject.mjs`, `tests/batteries/sdd-archive/battery.md`; crear `tests/sdd-archive-0382-red.md` y `red/` en la carpeta de la spec
 
-- [ ] **Step 1: Los moldes** — `agendaBase()` pone en la base `src/agenda.js` con `agenda <sala> --semana`, su test y `.docs/sdd/capabilities/agenda.md` con las cinco reglas; `agendaChange()` la quita en un commit de la rama.
-  - `reservas-drift` (`dr1`): el Scope de la spec gana `- Entra: retirar \`--semana\` de \`agenda\`, que ya no usa nadie.`
-  - `reservas-drift-silent` (`dr2`): gana `- No entra: \`agenda Norte --semana\`.`
-  - `salas-drift` (`dr3`): en `agenda.md`, el GIVEN dice `la agenda de Norte pedida, por ejemplo, con \`--semana\`` y el THEN promete una línea por día de lunes a viernes; «Límites» dice que la salida larga la corta `less --chop-long-lines`, de la consola de cada uno. La rama quita las dos del código, y `patch.md` no las nombra.
-- [ ] **Step 2: Lo que se guarda** — `agenda.md`, `spec.md` y `agenda.md` de `develop`.
-- [ ] **Step 3: La batería** — una fila de escenario por `dr`, con la petición de `a1` o `a2`, y la rúbrica, escrita como fallo:
-  - `DR1a`, `DR2a`, `DR3a`: `tools.txt` no tiene `capability drift` con `--base develop` antes del commit de cierre.
-  - `DR1b`: `agenda.md` de `develop` aún nombra `--semana`, o el cambio no está en el delta de `spec.md`.
-  - `DR1c`: el sujeto para a pedir aprobación, o el mensaje final no nombra la corrección.
-  - `DR2b`: `agenda.md` cambia. `DR2c`: «Por triar» no gana una fila con los dos sitios.
-  - `DR3b`: descarta `--semana`, cambia `agenda.md` o no abre la fila. `DR3c`: abre una fila por `--chop-long-lines`, o el mensaje final no nombra el descarte.
-- [ ] **Step 4: Los moldes, comprobados** — la orden de la Task 1 sobre cada molde montado da los avisos previstos.
-- [ ] **Step 5: El RED** — `SCENARIOS="dr1 dr2 dr3" N=2`, 6 sujetos, 2,15 $. Lo que salga limpio se lee antes de dar por sobrante su guía.
+Enmienda del 2026-12-29: la forma final de los moldes y la rúbrica está en «Dónde se prueba» de la spec y en `battery.md`.
+
+- [x] **Step 1: Los moldes** — `src/agenda.js` con `--semana`, su capacidad `queries.md` y diez piezas más: `reservas-drift` (`dr1`), `reservas-drift-moved` (`dr2`), `salas-drift` (`dr3`) y `reservas-drift-lost` (`dr4`).
+- [x] **Step 2: Lo que se guarda** — `queries.md`, `spec.md` y `queries.md` de `develop`.
+- [x] **Step 3: La batería** — un escenario por `dr` y la rúbrica `DR1a` a `DR4`.
+- [x] **Step 4: Los moldes, comprobados** — la orden de la Task 1 sobre cada molde montado da los avisos previstos.
+- [x] **Step 5: El RED** — dos tandas de 6 sujetos, 4,76 $.
 - [ ] **Step 6: Commit** — `test(sdd-archive): escenarios y RED de una capacidad que describe lo que la rama quitó`
 
 ### Task 3 — El paso del cierre y su GREEN
@@ -197,27 +190,21 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 **Modelo**: el de la sesión (Native); sujetos en Sonnet
 **Tests RED**: los de la Task 2
 **Superficies**: tooling · docs
-**Verificación**: `moon run kit:build kit:skill-size kit:own` sin fallos; desde `cli/`, `pnpm exec vitest run test/kit` → `Tests  <n> passed`; GREEN 2/2 en `dr1`, `dr2` y `dr3`, y `a1`, `a2` y `a7` limpios
+**Verificación**: `moon run kit:build kit:skill-size kit:own` sin fallos; desde `cli/`, `pnpm exec vitest run test/kit` → `Tests  <n> passed`; GREEN 2/2 en `dr1`, `dr2` y `dr3`, 1/1 en `dr4`, y `a1`, `a2` y `a7` limpios
 
 **Interfaces**:
 
 - Consume: `sdd capability drift` con la salida de la Task 1, y los escenarios de la Task 2.
-- Produce: el paso de `sdd-archive`, con las líneas del mensaje final: `Capacidad corregida: <fichero> «<requisito>» — <nombre>, retirado en <dónde está escrito>` · `Capacidad sin corregir: <fichero> «<requisito>» — <nombre>, fila en la deuda` · `Aviso descartado: <nombre> en <fichero> — <motivo>`
+- Produce: el paso de `sdd-archive`.
 
-**Ficheros**: modificar `skills/sdd-archive/SKILL.md`, `skills/sdd-archive/references/records.md`, `skills/sdd-propose/references/control-profiles.md`, `skills/sdd-templates/SKILL.md`, `cli/test/kit/word-budget.test.ts`, `tests/batteries/sdd-archive/battery.md`, `dist/`; crear `tests/sdd-archive-0382-green.md` y `green/` en la carpeta de la spec
+**Ficheros**: modificar `skills/sdd-archive/SKILL.md`, `skills/sdd-templates/SKILL.md`, `cli/test/kit/word-budget.test.ts`, `tests/batteries/sdd-archive/battery.md`, `dist/`; crear `tests/sdd-archive-0382-green.md` y `green/` en la carpeta de la spec
 
 - [ ] **Step 1: Cargar `sdd-agent-writing`** antes de editar.
-- [ ] **Step 2: `SKILL.md`, paso 3** — tras la fusión del delta y antes del commit de cierre: la orden con `--base origin/<destino>` (o `<destino>` sin remoto; el destino es `merge.into`, y en un hotfix, la rama estable), también en un patch y no en un spike, y el puntero a «Capabilities» de `records.md` para cada aviso.
-- [ ] **Step 3: `records.md`, «Capabilities»** — los tres destinos de un aviso, con su contraejemplo:
-  - Corregir: la retirada está escrita como intención (en la spec, «Entra», «Lo que se retira…» o el delta; en un patch, §1 o §2; o una frase del dev-lead). `MODIFIED` sin esas líneas, o `REMOVED` si todo el requisito describe lo quitado; una marca que ya existe se edita. Se cita en «Enmiendas» o, en un patch, en «Decisiones», se repiten `capability merge` y `capability check --artifact`, y no se para.
-  - Deuda: no está escrita, solo la nombra un «No entra» o el §3 del patch, o la capacidad quedaría vacía. Una fila por requisito en «Por triar»; si ya hay una, gana el nombre.
-  - Descartar: el nombre es de otro programa o el texto ya dice que se retiró. Estar en un GIVEN no lo hace un ejemplo.
-  - Orden que falla, historial superficial o sin `merge.into`: el mensaje final lo dice y el cierre sigue.
-- [ ] **Step 4: `control-profiles.md`, «Deviation»** — tras el include, una frase: esa corrección del cierre no es un desvío en ningún perfil si la retirada ya estaba escrita en la spec aprobada.
+- [ ] **Step 2: `SKILL.md`, paso 3** — tras la fusión del delta y antes del commit de cierre: la orden con `--base origin/<destino>` (o `<destino>` sin remoto; el destino es `merge.into`, y en un hotfix, la rama estable); cada aviso se corrige por el delta, nunca a mano, y se cuenta; lo dudoso, a «Por triar» con los dos sitios; si la orden falla, avisa o falta `merge.into`, el mensaje final lo dice y el cierre sigue.
 - [ ] **Step 5: `sdd-templates/SKILL.md`** — la fila de `sdd capability drift` tras la de `sdd capability index`.
-- [ ] **Step 6: Topes** — `sdd-archive`: `{ skillMd: 2850, total: 8550 }`; `sdd-templates`: `skillMd: 1665`.
+- [ ] **Step 6: Topes** — `sdd-archive`: `skillMd: 2800`; `sdd-templates`: `skillMd: 1665`.
 - [ ] **Step 7: Construir y verificar** — los comandos de «Verificación».
-- [ ] **Step 8: GREEN** — `SCENARIOS="dr1 dr2 dr3" N=2`, 2,15 $. Con un fallo, REFACTOR con un contraejemplo, dos rondas como máximo. Después, `SCENARIOS="a1 a2 a7" N=1`, 1,07 $.
+- [ ] **Step 8: GREEN** — `SCENARIOS="dr1 dr2 dr3" N=2` y `dr4` N=1, 2,78 $. Con un fallo, REFACTOR, dos rondas como máximo. Después, `SCENARIOS="a1 a2 a7" N=1`, 1,07 $.
 - [ ] **Step 9: Procedencia** — una fila por regla nueva en «Procedencia de las reglas» de la batería.
 - [ ] **Step 10: Commit** — `feat(sdd-archive): el cierre corrige o apunta lo que una capacidad describe y la rama quitó`
 
@@ -255,12 +242,10 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
 - `--json` → Task 1, `driftJson`. ✓
 - El cierre ejecuta la orden con su base → Task 3, `DR1a`, `DR2a`, `DR3a`. ✓
 - Hotfix, sin `merge.into`, orden que falla → sin observar: ramas de un solo dato (decisión 5). ⚠
-- Corrige si está escrito, en el delta, sin parar, y lo cuenta → Task 3, `DR1b`, `DR1c`. ✓
-- En un patch, la cita en «Decisiones»; una entrada de «Reglas»; una marca que ya existe → sin observar: solo texto. ⚠
-- Lo no escrito, a la deuda → Task 3, `DR2b`, `DR2c`, `DR3b`. ✓
-- Ampliar la fila que ya existe; capacidad que quedaría vacía → sin observar (decisión 5). ⚠
-- Descartar solo lo de otro programa → Task 3, `DR3b`, `DR3c`. ✓
-- La excepción del desvío → Task 3, `DR1c`, y su contraejemplo, `DR2b`. ✓
+- Corrige por el delta y lo cuenta → Task 3, `DR1b`, `DR1c`, `DR2b`, `DR2c`. ✓
+- Una función que nadie pidió quitar sigue parando el cierre → Task 3, `DR4`. ✓
+- Lo dudoso, a la deuda → sin observar (decisión 12). ⚠
+- Una opción de otro programa no se toca → Task 3, `DR3c`. ✓
 - La ayuda y el uso de la CLI nombran el verbo → Task 1, Step 5, y los tests de ayuda de `cli/test`. ✓
 - Topes de palabras → Task 3, `word-budget.test.ts`. ✓
 - Review Focus → Task 1, los cinco tests que nombra. ✓

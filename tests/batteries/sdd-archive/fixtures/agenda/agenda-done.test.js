@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { agenda } from '../src/agenda.js';
+
+test('la agenda del lunes', () => {
+  assert.equal(agenda('Norte'), 'lun 10:00-12:00');
+});

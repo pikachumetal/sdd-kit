@@ -40,3 +40,12 @@ Después de la ronda, los requisitos de `capabilities` y `archive` pasaron a una
 - **Aceptado** — una clave de objeto que no es una opción tapa el aviso, y la spec no lo dice → límite escrito en «Límites» y en la decisión 6
 - **Aceptado** — la declaración sin guiones cuenta para dar la opción por viva y no para darla por quitada → cuenta en los dos sitios, con su test, y la medida se repite
 - **Aceptado** — (Menor) la línea de «Enmiendas» no nombra todo lo que cambia → completa
+
+## Enmienda del 2026-12-29, Task 2
+
+- **Aceptado** — (Crítico) escribe guía para tres conductas que el RED ya hace sin ella (Art. I) → sale esa guía; quedan correr la orden, corregir por el delta y la deuda, esta última declarada como excepción
+- **Aceptado** — llamar «desvío» a la función perdida choca con `archive` y con `unattended` → sale el requisito y el delta de `control-profiles`
+- **Aceptado** — no dice qué pasa con la respuesta a la pregunta → sale el requisito; el cierre sigue con las reglas que ya tiene
+- **Aceptado** — «solo cambió de nombre» cubre también una opción renombrada → sale esa regla; el ejemplo es un fichero movido
+- **Aceptado** — un fichero interno borrado no cae en ninguna salida → sin lista de salidas: se corrige o, si no sabe, va a la deuda
+- **Aceptado** — la batería y la previsión siguen con la versión anterior → rúbrica y tabla rehechas

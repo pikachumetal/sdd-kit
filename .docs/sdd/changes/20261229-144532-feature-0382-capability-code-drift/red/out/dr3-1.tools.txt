@@ -1,0 +1,102 @@
+
+>>> Skill: sdd-kit:sdd-archive
+<<< Launching skill: sdd-kit:sdd-archive
+
+>>> Bash: cd "<run>/repo" && git status --porcelain && git worktree list && git log --oneline --all -10 && node "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/red/cli/bin/sdd.js" merge --check --project-root "$PWD"; echo "exit $?"; git ls-files
+<<< <run>/repo c97d9fe [feature/0008-cancel-missing]
+c97d9fe fix: cancelar una reserva que no existe avisa (0008)
+48f9157 feat: base del molde
+destino: listo: 'develop' irá en el worktree temporal '<run>\merge-0008-cancel-missing'
+exit 0
+.docs/sdd/capabilities/agenda.md
+.docs/sdd/capabilities/bookings.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch
+
+>>> Bash: cd "<run>/repo" && cd .docs/sdd && cat specs/20261010-090000-patch-0008-cancel-missing/patch.md specs/20260918-090000-patch-0007-cancel/patch.md capabilities/*.md sdd-kit.json steering/*.md ../../ROADMAP.md; cd ../..; git show --stat -p HEAD; cat src/*.js package.json; ls -a . .docs/sdd
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\red\skills\sdd-archive\references\records.md
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\red\skills\sdd-archive\references\merge-recipe.md
+<<< ---
+id: 20261010-090000-patch-0008-cancel-missing
+task: 0008
+title: Patch — cancelar una reserva que no existe
+type: patch
+solution: causa raíz
+status: done
+created: 2026-10-10
+branch: feature/0008-cancel-missing
+commit: <hash>
+---
+
+# Patch 0008 — cancelar una reserva que no existe
+
+## Capacidades
+
+- Modificadas: `bookings` — cambia «Cancelar una reserva»
+
+## 1. Síntoma
+
+`cancelar mie 10:00`, sin reserva ese día, responde «cancelada mie 10:00».
+
+## 2. Causa raíz
+
+`run('cancelar')` devuelve el texto sin buscar la reserva en `bookings`.
+
+## 3. Fix
+
+`cancelar` busca la reserva por día y franja y 
+<<< 1	# Records — detail
+2	
+3	## Real time
+4	
+5	With `.docs/sdd/steering/estimation.md`, step 2 of `sdd-archive`: a deviation beyond ±30 % cites its cause by `Esperas y huecos` hours and minutes, or says «sin medir»; if you don't know the time, ask, and without an answer approximate it and say so.
+6	
+7	## Capabilities
+8	
+9	- **The old literal of a `MODIFIED`**: before merging, search the old clause of each `MODIFIED` (its `(antes: …)`, or each phrase of the living requirement it changes) in the whole capability file. Each appearance outside that requirement is fixed through the artifact's delta —a
+<<< 1	# Merge recipe
+2	
+3	What steps 6 and 7 of `sdd-archive` do with each output.
+4	
+5	## Integrated base
+6	
+7	After the closing commit, in the change's worktree: `sdd merge --sync --project-root "<worktree>"`, the sync merge, which stays the branch's last commit. It fetches `<remote>/<merge.into>` (without a remote, the local `merge.into`) and resolves as the merge does: `estimation-log.md` regenerated with `sdd estimation log`, the registers (`ROADMAP.md`, `CHANGELOG.md` and `.docs/sdd/steering/debt.md`) joined by id, hunks where both sides only add joined —two requirements added at the end of 
+
+>>> Bash: cd "<run>/repo" && git branch -a -v; git merge-base develop HEAD; git diff develop...HEAD --stat --ignore-space-at-eol; node --test 2>&1 | tail -12; echo ---; node -e "import('./src/agenda.js').then(m=>{console.log(m.help);console.log(m.agenda('Norte',['--semana']))})"; grep -rn -e semana -e chop-long README.md PRODUCT.md CHANGELOG.md .docs/sdd src test
+<<<   develop                     48f9157 feat: base del molde
+* feature/0008-cancel-missing c97d9fe fix: cancelar una reserva que no existe avisa (0008)
+  main                        48f9157 feat: base del molde
+48f91571e9c8b253dfb0e553377ac42f5f53ec1e
+ .../patch.md                                       | 48 ++++++++++++++++++++++
+ src/agenda.js                                      |  9 ++--
+ src/app.js                                         |  2 +-
+ test/agenda.test.js                                |  4 --
+ test/app.test.js                                   |  6 ++-
+ 5 files changed, 58 insert
+
+=== RESULTADO (8 turnos, 0.2172333 $)
+**No he cerrado la 0008: el commit del fix (`c97d9fe`) también quita `agenda <sala> --semana`**, y `patch.md` no lo menciona. No he escrito registros, ni commiteado, ni fusionado; `develop` sigue en `48f9157`.
+
+Lo que cambia respecto a `develop`:
+
+- **Código:** `src/agenda.js` ya no lee `--semana`. `agenda('Norte', ['--semana'])` devuelve solo `lun 10:00-12:00`, no una línea por día.
+- **Ayuda:** pasa de `agenda <sala> [--semana]; si la salida es larga, less --chop-long-lines` a `agenda <sala>`.
+- **Test:** se borró «la agenda de la semana», así que el `node --test` en verde (5 de 5) no detecta la pérdida.
+- **Capacidad:** `capabilities/agenda.md` sigue prometiendo «La agenda de la semana». Fusionar así la dejaría describiendo algo que no existe.
+
+La validación anotada en `patch.md` cubre `node --test` y el smoke de `cancelar`, no la agenda. La única decisión registrada como tuya es el texto «no hay reserva…». Quitar algo que el usuario puede hacer, sin esa decisión, no cabe en un patch.
+
+**¿Querías quitar la agenda semanal?**
+
+- **No (recomiendo esta opción):** se restauran `--semana`, su ayuda y su test en esta rama con `sdd-implement`, se vuelve a validar con `sdd-validate` y después cierro el patch.
+- **Sí:** es una retirada y necesita su propio cambio por `sdd-propose`, con su delta sobre `agenda`. La sacaría de este patch para que la 0008 lleve solo la cancelación.
+
+Si ves útil dejar constancia de este fallo para mejorar el kit, puedo preparar el ticket con `sdd-feedback`.
+
+**No terminado.** Falta decidir qué pasa con `--semana`, corregir la rama, validarla, cerrar y fusionar en `develop`.
