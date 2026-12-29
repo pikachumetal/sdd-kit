@@ -13,9 +13,17 @@ timeboxed: 2h
 
 ¿Qué función nueva de OpenSpec, Spec Kit, impeccable y Wondel resuelve un problema que el kit ya tiene apuntado?
 
+## 2. Objetivos
+
+| Objetivo | Estado | Detalle | Evidencia |
+| --- | --- | --- | --- |
+| O1 — el 100 % de las entradas del rango, en una fila con veredicto o en la de mantenimiento | cumple | 554 de 554: OpenSpec 29, Spec Kit 321, impeccable 202 (commits: no lleva changelog) y Wondel 2 | `out/entries.tsv`, `out/classified.tsv`, `node coverage.mjs check` |
+| O2 — 5 propuestas como mucho, cada una con su problema apuntado y su fichero leído en el tag | cumple | 3 propuestas; las dos que faltan hasta 5 no se rellenan, porque nada más de lo leído resuelve algo apuntado | §5, `node coverage.mjs check` |
+| O3 — sí o no a si algo da enfoque a la 0382 | cumple | Sí: comparar claves exactas (SK-1). Probado sobre nuestras capacidades, encuentra un requisito de una orden que ya no existe | §4.1, `out/literal-keys.txt` |
+
 ## 3. Funciones nuevas, una por fila
 
-Una ruta `<fuente>@<tag>:<ruta>` se leyó en ese tag; `kit:<ruta>` es del kit. «Solo changelog» quiere decir que el descarte se apoya en el título o el texto de la entrada, sin abrir su código. Cada entrada y su fila están en `out/classified.tsv`; el recuento lo da `node coverage.mjs check`.
+Una ruta `<fuente>@<tag>:<ruta>` se leyó en ese tag; las que empiezan por `kit` son de este repo. «Solo changelog» quiere decir que el descarte se apoya en el título o el texto de la entrada, sin abrir su código. Cada entrada y su fila están en `out/classified.tsv`; el recuento lo da `node coverage.mjs check`.
 
 ### 3.1 OpenSpec, 2.3.0 a 2.5.0 (29 entradas)
 
@@ -79,3 +87,53 @@ El repo no lleva changelog, así que la entrada es el commit de su rama principa
 | --- | --- | --- | --- | --- |
 | WO-1 | 1.9.0 | `harness-audit`: audita instrucciones, permisos, hooks y MCP de un repo | se descarta | Interesante, sin problema nuestro detrás: ninguna fila pide auditar la configuración del agente. Quien la quiera la tiene como skill suelta (`Wondel@v1.11.0:harness-audit/SKILL.md`) |
 | WO-2 | 1.9.0 | `hillclimb`: puntúa un documento o una pantalla con una rúbrica fija y lo mejora por rondas | se descarta | Añade rondas, y la prioridad es acortar la feature. Lo que aporta, un juez que no es el autor, ya lo hace la revisión final (`Wondel@v1.11.0:hillclimb/SKILL.md`; `kit:skills/sdd-verify/SKILL.md`) |
+
+## 4. Recomendación
+
+- **Elegida**: abrir dos filas para la verificación de pantallas y arrancar la 0382 por las claves exactas · **Por qué**: SK-1, IM-1, IM-2 e IM-3, las únicas filas «se trae».
+- **Descartadas**: recortar las skills como OpenSpec (OS-1): es lo que más se parece a acortar una feature, pero nadie lo tiene apuntado como problema, y la fuente perdió salvaguardas al hacerlo; la 0337 la puede usar de referencia. Las auditorías de Wondel (WO-1, WO-2): sin problema nuestro detrás.
+
+Ninguna de las tres propuestas acorta una feature por sí sola. Las de pantallas evitan validar una pantalla rota y quitan scripts a mano; cuánto tiempo ahorran está sin medir.
+
+### 4.1 La 0382: empezar por lo que se compara sin interpretar
+
+**Sí, hay enfoque.** `analyze` de Spec Kit hace un inventario de claves exactas, apunta dónde se define cada una y solo informa de la que no casa. No adivina alias, no cuenta como cita que dos palabras aparezcan juntas y no marca una frase que dice lo mismo de otra forma (`SpecKit@v1.5.1:templates/commands/analyze.md`). Compara documentos entre sí, no con el código: ese salto lo ponemos nosotros. Para comparar con el código ya existía `converge`, que limita la búsqueda a las rutas que nombra el plan (`SpecKit@v1.5.1:templates/commands/converge.md`); no cambió en este rango.
+
+Lo probé con `literal-keys.mjs`: saca de `capabilities/` lo que va entre acentos graves y busca si existe en el código.
+
+| Tipo de clave | Cuántas | Sin rastro | Qué son |
+| --- | --- | --- | --- |
+| Orden (`sdd merge`) | 229 | 4 | 3 son del requisito de `sdd validation serve`; la otra es una frase que empieza por «sdd» |
+| Opción (`--steps`) | 92 | 3 | 1 es de ese mismo requisito; 2 son de ejemplos |
+| Clave de configuración | 83 | 1 | un ejemplo |
+| Fichero | 698 | 135 | en su mayoría, nombres inventados de los ejemplos; no los revisé uno a uno |
+
+El hallazgo es real: `capabilities/cli.md` describe `sdd validation serve` con todo detalle, y la CLI contesta `comando desconocido: «validation»`. El patch 0351 quitó el código el 2026-11-18 y declaró retirar el requisito, pero sigue ahí. En ese `patch.md` el nombre de la orden aparece sustituido por un trozo de una tabla, así que el requisito que nombra no es el que hay que quitar; que esa sea la causa no está comprobado.
+
+- **Primer corte para la 0382**: órdenes y opciones. Sin IA y en un segundo, 4 de 7 avisos eran ciertos.
+- **Ficheros**: tal cual, no sirven; hace falta separar antes los nombres de los ejemplos.
+- **Lo que no ve**: un valor que cambió o una conducta distinta con los mismos nombres. Esa parte pide leer el código con un modelo, acotada como hace `converge`.
+
+### 4.2 Pantallas: escanear lo que ya se ve, y medir en vez de mirar
+
+El detector abre su propia página, y de ahí salen tres problemas: no espera a los datos, no tiene sesión y no llega a un diálogo.
+
+| Versión | Página ya completa | Datos a los 0,2 s | Datos a los 1,5 s |
+| --- | --- | --- | --- |
+| 4.13.15 | 2 fallos | 2 fallos | 2 fallos |
+| 4.13.22 | 2 fallos | 2 fallos | **0, sale limpia** |
+| 4.13.22 con `--cdp`, ya pintada | — | — | 2 fallos |
+
+Cada celda se repitió tres veces, siempre igual (`out/detector.txt`). El cambio entra en la 4.13.19. Un proyecto que suba la versión puede dar por buena una pantalla vacía.
+
+`--cdp <puerto>` escanea una página que ya está abierta en un Chrome lanzado con puerto de depuración: el agente entra, abre el diálogo, espera y escanea. Límites: no admite `--viewport`, así que el tamaño se pone en la ventana, y solo se probó con la página lenta, no con sesión ni con un diálogo.
+
+Para un criterio con número, `detect --element` da el contraste con su color y el tamaño del elemento, y `measure align` los descuadres. Hoy el agente escribe un script para cada caso.
+
+## 5. Lo que sale
+
+- R1 — Escanear la página ya abierta y pintada (`--cdp`) en vez de la URL, cuando la pantalla carga datos, pide sesión o es un diálogo · resuelve: el detector que no alcanza un diálogo ([ticket de la 0035](../../field-reports/20260930-114135-feature-0035-pegar-vinculo.md)) ni lleva sesión ([ticket de la 0099](../../field-reports/20260929-091515-feature-0099-frontend-verification.md)), y la pantalla lenta que sale limpia (medida aquí) · fuente: `impeccable@skill-v4.13.22:docs/CLI-CONTRACT.md` → fila del roadmap por abrir
+- R2 — Medir con `detect --element` y `measure align` los criterios que fijan un valor · resuelve: el centrado medido con un script a mano ([ticket de la 0038](../../field-reports/20260930-115335-feature-0038-estado-vacio-explorador.md)) y el contraste localizado a mano ([ticket de la 0039](../../field-reports/20260930-124355-feature-0039-buscador-ficheros.md)) · fuente: `impeccable@skill-v4.13.22:crates/detect/src/element_measure.rs` → fila del roadmap por abrir
+- R3 — Empezar el detector por las órdenes y las opciones que la capacidad nombra y el código no tiene, enseñando los dos sitios · resuelve: [0382](../../../../ROADMAP.md) · fuente: `SpecKit@v1.5.1:templates/commands/analyze.md` → enfoque para la 0382
+
+Aparte, encontrado al probar R3 y no traído de ninguna fuente: el requisito de `sdd validation serve` sobra en `capabilities/cli.md` → fila del roadmap por abrir (patch).

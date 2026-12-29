@@ -105,9 +105,42 @@ function checkCoverage(names, research) {
   return problems.length === 0;
 }
 
+function sourceFileExists(name, tag, path) {
+  try {
+    git(sources[name], ['cat-file', '-e', `${tag}:${path}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function brokenPaths(research) {
+  const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' }).trim();
+  const roadmap = readFileSync(join(root, 'ROADMAP.md'), 'utf8');
+  const cited = new Set([...research.matchAll(/`(\w+)@([\w.-]+):([^`]+)`/g)].map((match) => match.slice(1).join('\t')));
+  const upstream = [...cited].map((item) => item.split('\t')).filter(([name, tag, path]) => !sources[name] || !sourceFileExists(name, tag, path));
+  const kit = [...research.matchAll(/`kit:([^`]+)`/g)].filter((match) => !existsSync(join(root, match[1])));
+  const links = [...research.matchAll(/\[([^\]]*)\]\((?!https?:)([^)#]+)[^)]*\)/g)];
+  const local = links.filter((match) => !existsSync(join(here, match[2])));
+  const rows = links.filter((match) => match[2].endsWith('ROADMAP.md') && !roadmap.includes(`| ${match[1]} |`));
+  return [...upstream.map((item) => item.join(' ')), ...[...kit, ...local, ...rows].map((match) => match[0])];
+}
+
+function checkProposals(research) {
+  const lines = research.split(/\r?\n/).filter((line) => /^- R\d+ — /.test(line));
+  const malformed = lines.filter((line) => !/ · resuelve: .*\]\([^)]+\).* · fuente: .*`\w+@[\w.-]+:[^`]+`.* → /.test(line));
+  const broken = brokenPaths(research);
+  malformed.forEach((line) => console.log(`propuesta sin problema o sin fuente: ${line.slice(0, 80)}`));
+  broken.forEach((path) => console.log(`ruta rota: ${path}`));
+  console.log(`propuestas: ${lines.length}`);
+  console.log(`rutas rotas: ${broken.length}`);
+  return lines.length <= 5 && malformed.length === 0 && broken.length === 0;
+}
+
 function check(names) {
   const research = readFileSync(join(here, 'research.md'), 'utf8');
-  process.exitCode = checkCoverage(names, research) ? 0 : 1;
+  const covered = checkCoverage(names, research);
+  process.exitCode = checkProposals(research) && covered ? 0 : 1;
 }
 
 const [command, flag, value] = process.argv.slice(2);
