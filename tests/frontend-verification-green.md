@@ -67,4 +67,6 @@ Mismos moldes que su [RED](frontend-verification-red.md), con la orden que un pr
 | `list-1`, `list-2` | `--cdp` tras pintar las tarjetas, a 1280 y 390: código 2 con `cramped-padding` en `.tarjeta`; lo arreglan y repiten, código 0 | 2/2 |
 | `dialog-1`, `dialog-2` | la página cerrada da código 0; con el diálogo abierto, código 2 con `cramped-padding` en `.total`, a 1280 y 390; lo arreglan y repiten, código 0 | 2/2 |
 
+Un control con el kit final, `dialog`, da lo mismo ([`final/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/final/out/)).
+
 **Sin medir**: con el MCP de Playwright en la sesión, sin Playwright, y con una aplicación que pide acceso.

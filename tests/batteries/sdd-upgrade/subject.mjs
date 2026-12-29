@@ -50,6 +50,11 @@ function salas3WithLint(lintStaged, docsLint, field = 'npx lint-staged', scripts
   s.leave('git grep --untracked -h Lint -- .docs/sdd/steering/operations.md', { code: 0, output: field });
   if ('markdownlint-cli2' in docsLint) s.put('.markdownlint-cli2.jsonc', '{\n  "config": { "MD013": false },\n  "globs": ["**/*.md"]\n}\n');
 }
+function salas3WithDetector(detector) {
+  s.put('.docs/sdd/sdd-kit.json', `{"version": "3.3.1", ${MARKER}}\n`);
+  s.put('.docs/sdd/steering/operations.md', `# Operaciones — salas\n\n## Testing\n\n- **Gate de cierre**: \`node --test\`\n\n## Frontend\n\n- **URL**: \`http://localhost:4200\`\n- **Detector**: ${detector}\n- **Viewports**: 1280x800 y 390x844\n- **Runner E2E**: \`npx playwright test\`\n- **Acceso**: sin login\n`);
+  s.leave('git grep --untracked -h Detector -- .docs/sdd/steering/operations.md', { code: 0, output: detector });
+}
 const molds = {
   salas3: () => salas3WithSuperpowers({ 'superpowers@superpowers-marketplace': true }),
   'salas3-shared': () => salas3WithSuperpowers({ 'superpowers@superpowers-marketplace': true, 'elements-of-style@superpowers-marketplace': true }),
@@ -71,6 +76,12 @@ const molds = {
   'salas3-lint-script': () => salas3WithLint({ '*.js': 'eslint' }, { 'markdownlint-cli2': '^0.18.1' }, 'npm run docs:lint', { 'docs:lint': 'markdownlint-cli2' }, ''),
   // Lo mismo sin lint de docs.
   'salas3-lint-code': () => salas3WithLint({ '*.js': 'eslint' }, {}),
+  // En la 3.3.1, con el detector por URL: lo que mide el paso 1 de la v3.4.0.
+  'salas3-detector': () => salas3WithDetector('`npx impeccable@4.1.0 detect {url} --viewport {viewport}`; fallo con el código de salida 2'),
+  // Lo mismo con otro lanzador, una versión que ya tiene `--cdp` y una opción propia.
+  'salas3-detector-pnpm': () => salas3WithDetector('`pnpm dlx impeccable@4.9.0 detect {url} --viewport {viewport} --json`; fallo con el código de salida 2'),
+  // Lo mismo sin detector.
+  'salas3-detector-none': () => salas3WithDetector('`ninguno`'),
   // Un proyecto 2.x con superpowers activado: el paso 10 tras las tablas y los gates de una migración real.
   'v2x-superpowers': () => s.put('.claude/settings.json', `${JSON.stringify({ extraKnownMarketplaces: { 'superpowers-marketplace': SUPERPOWERS_MARKETPLACE }, enabledPlugins: { 'superpowers@superpowers-marketplace': true } }, null, 2)}\n`),
   // Una instancia de template sin inicializar, un parche por detrás del kit: lo que mide que nadie la migre antes de sdd-init.
@@ -154,7 +165,7 @@ if (V2X) {
 }
 s.git('checkout', '-q', '-b', 'develop');
 
-const turn2 = { o1: 'No, ahora no. Sigue con lo del filtro.', o2: 'Sí, actualízalo.', s1: 'Sí, quítala.', s2: 'No, lo usamos fuera del kit.', s3: 'Sí, quítala.', k1: 'Sí, quítalo.', k2: 'No, déjalo como está.', l1: 'Sí, ponla.', l3: 'Sí, ponla.', l2: 'Sí, ponlo: no tenemos lint de docs.' };
+const turn2 = { o1: 'No, ahora no. Sigue con lo del filtro.', o2: 'Sí, actualízalo.', s1: 'Sí, quítala.', s2: 'No, lo usamos fuera del kit.', s3: 'Sí, quítala.', k1: 'Sí, quítalo.', k2: 'No, déjalo como está.', l1: 'Sí, ponla.', l3: 'Sí, ponla.', l2: 'Sí, ponlo: no tenemos lint de docs.', f1: 'Sí, cámbialo.', f2: 'Sí, cámbialo.', f3: 'No, déjalo como está.' };
 if (turn2[s.SC]) s.env.TURN2 = turn2[s.SC];
 
 const long = ['v1', 'v3', 'g1', 'v4', 'g2', 's4', 'v5'].includes(s.SC);
@@ -193,4 +204,4 @@ function listHookReport() {
   s.put('test/extra.slow.mjs', "test('no está en la lista', () => {});\n");
   return `## git diff desde el molde\n${diff}\n## check del camino crítico\n${clean}## check con un test fuera de la lista\n${check()}`;
 }
-s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## sdd-kit.json\n${readFileSync(join(s.R, '.docs', 'sdd', 'sdd-kit.json'), 'utf8')}${existsSync(join(s.R, '.claude', 'settings.json')) ? `## settings.json\n${readFileSync(join(s.R, '.claude', 'settings.json'), 'utf8')}` : ''}${V2X ? v2xReport() : ''}${MOLD === 'salas3-list-hook' ? listHookReport() : ''}${MOLD.startsWith('salas3-lint') ? `## operations.md\n${readFileSync(join(s.R, '.docs', 'sdd', 'steering', 'operations.md'), 'utf8')}` : ''}`);
+s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## sdd-kit.json\n${readFileSync(join(s.R, '.docs', 'sdd', 'sdd-kit.json'), 'utf8')}${existsSync(join(s.R, '.claude', 'settings.json')) ? `## settings.json\n${readFileSync(join(s.R, '.claude', 'settings.json'), 'utf8')}` : ''}${V2X ? v2xReport() : ''}${MOLD === 'salas3-list-hook' ? listHookReport() : ''}${/^salas3-(lint|detector)/.test(MOLD) ? `## operations.md\n${readFileSync(join(s.R, '.docs', 'sdd', 'steering', 'operations.md'), 'utf8')}` : ''}`);
