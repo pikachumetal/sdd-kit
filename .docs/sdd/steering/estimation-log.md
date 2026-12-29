@@ -441,6 +441,7 @@
 | 2026-12-29 | 0486 | infra/tooling | 0.6 | 0.44 | 0.73 | 11729k | 2995k | no aplica | 12.08 | 20261229-130307-feature-0486-fix-findings-during-gate |
 | 2026-12-29 | 0485 | patch | 0.2 | 0.1 | 0.5 | — | — | no aplica | — | 20261229-130424-patch-0485-remove-validation-serve-requirement |
 | 2026-12-29 | 0483 | docs | 0.7 | 0.85 | 1.21 | 27251k | 5989k | 6.82 | 19.4 | 20261229-130721-feature-0483-detector-scans-painted-page |
+| 2026-12-29 | 0484 | docs | — | 0.15 | — | 3233k | no aplica | 0.65 | 2.88 | 20261229-154833-feature-0484-measure-visual-criteria |
 
 **Factor de calibración** (ratio mediano real/estimado, 397 artefactos): **0.6** · media 0.76
 
@@ -498,7 +499,7 @@
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
 | 3.3.0 | 34 | 33.72 | 0.72 | 109.11 | 154.61 |
 | 3.3.1 | 10 | 4.63 | 0.63 | 5.18 | 71.59 |
-| sin publicar | 5 | 3.29 | 1.21 | 6.82 | 56.9 |
+| sin publicar | 6 | 3.44 | 1.21 | 7.47 | 59.78 |
 
 > Ver `estimation.md`.
 
@@ -506,12 +507,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 157 | 45.23 | 20.44 | 641.66 | 0 | 18 % | sí | 132.6 | 65.67 | 0.44 |
+| apertura | 158 | 45.28 | 20.54 | 641.69 | 0 | 18 % | sí | 132.6 | 65.82 | 0.44 |
 | implementación | 157 | 145 | 112.97 | 786.16 | 3.13 | 70 % | no | 243.85 | 257.97 | 1.01 |
 | revisión | 91 | 9.51 | 28.88 | 44.62 | 0.82 | 10 % | sí | 32.4 | 38.39 | 0.95 |
 | cierre | 137 | 1.97 | 3.6 | 23.78 | 0.31 | 2 % | sí | 36.45 | 5.57 | 0.12 |
 
-Ceremonia: 52 % del trabajo (80 tareas, 77 fuera por una fase sin eventos).
+Ceremonia: 52 % del trabajo (80 tareas, 78 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -565,5 +566,6 @@ Ceremonia: 52 % del trabajo (80 tareas, 77 fuera por una fase sin eventos).
 | 0482 | 1.5 M · 1.43 $ | 0.7 M · 0.48 $ | 9.6 M · 6.1 $ | 0.7 M · 0.28 $ | 19.8 M · 8.04 $ | 16.32 $ |
 | 0463 | 2.2 M · 2.44 $ | 0.4 M · 0.3 $ | 2.6 M · 1.88 $ | 17.7 M · 9.53 $ | — | 14.14 $ |
 | 0486 | 2 M · 1.8 $ | 0.2 M · 0.24 $ | 5.9 M · 5.11 $ | 8 M · 5.32 $ | — | 12.47 $ |
-| 0483 | 12.7 M · 8.57 $ | 0.9 M · 0.55 $ | 8.1 M · 4.3 $ | 10.8 M · 5.6 $ | 0.7 M · 0.38 $ | 19.4 $ |
-| **Mediana** | 4 M · 2.41 $ | 0.7 M · 0.49 $ | 5.6 M · 1.92 $ | 9 M · 5.18 $ | 4 M · 1.15 $ | 12.47 $ |
+| 0483 | 12.7 M · 8.57 $ | 0.9 M · 0.55 $ | 8.1 M · 4.3 $ | 10.8 M · 5.6 $ | 2.7 M · 0.95 $ | 19.97 $ |
+| 0484 | 3.2 M · 2.88 $ | — | — | — | — | 2.88 $ |
+| **Mediana** | 4 M · 2.44 $ | 0.7 M · 0.49 $ | 5.6 M · 1.92 $ | 9 M · 5.18 $ | 4 M · 1.15 $ | 12.43 $ |

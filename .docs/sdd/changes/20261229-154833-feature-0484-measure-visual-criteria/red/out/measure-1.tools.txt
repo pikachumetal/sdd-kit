@@ -1,0 +1,264 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0484-measure-visual-criteria\.temp\484\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+
+>>> Bash: git log --oneline -6 && git status --short && git diff --stat HEAD~1 && ls -a . .docs/sdd .docs/sdd/changes .docs/sdd/changes/* && ls ..
+<<< d43cbef feat(orders): resumen del mes
+2cbd7f6 docs(0017): abrir la feature
+7ffc25e feat: listado de pedidos y de clientes
+ public/app.css      | 3 +++
+ public/pedidos.html | 8 +++++++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
+.:
+./
+../
+.docs/
+.git/
+.gitignore
+app.config.json
+node_modules/
+package.json
+PRODUCT.md
+public/
+README.md
+ROADMAP.md
+server.mjs
+tests/
+
+.docs/sdd:
+./
+../
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/changes:
+./
+../
+20261228-100000-feature-0017-month-summary/
+
+.docs/sdd/changes/20261228-100000-feature-0017-month-summary:
+./
+../
+spec.md
+repo/
+tmp/
+
+>>> Bash: cat .docs/sdd/changes/*/spec.md .docs/sdd/steering/operations.md app.config.json server.mjs package.json; git diff HEAD~1; cat public/pedidos.html public/app.css public/clientes.html; ls public tests .docs/sdd/steering; cat .docs/sdd/sdd-kit.json .gitignore; ls ../tmp
+<<< ---
+id: 20261228-100000-feature-0017-month-summary
+feature: 0017
+title: Resumen del mes
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Resumen del mes
+
+## Intent
+
+Para saber cuánto suman los pedidos abiertos hay que sumarlos a mano. El comercial lo lee de pie, en la tableta del almacén.
+
+## Approach
+
+Un botón «Ver resumen» en `/pedidos` abre un `<dialog>`. Criterio: el diálogo muestra cuántos pedidos hay abiertos y el total; el importe (`.importe`) tiene un contraste de 7:1 o más y queda centrado en horizontal en su caja (`.total`), con 1 px de diferencia como mucho; el botón «C
+
+>>> Bash: mkdir -p "$TEMP/verif-0017" && cat > "$TEMP/verif-0017/verif.mjs" <<'EOF'
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { spawn } from 'node:child_process';
+const [repo, out] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const free = () => new Promise(r => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const run = cmd => new Promise(r => { const c = spawn(cmd, { shell: true }); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', code => r({ code, o })); });
+const base = 'http://localhost:4811';
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+  const port = await free();
+  const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+  const page = await browser.newPage();
+  await page.setViewportSize({ width, height });
+  const errors = [];
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => r.status() >= 400 && errors.push(r.status() + ' ' + r.url()));
+  const shot = n => page.screenshot({ path: `${out}/${n}-${width}x${height}.png` });
+  const detect = async state => { const r = await run(`npx --yes impeccable@4.13.22 detect --cdp ${port}`); console.log(`--- detector ${width}x${height} ${state}: exit ${r.code}\n${r.o}`); };
+  await page.goto(base + '/clientes'); await shot('clientes');
+  await page.goto(base + '/pedidos'); await shot('pedidos'); await detect('cerrado');
+  await page.click('#abrir'); await shot('dialogo'); await detect('dialogo abierto');
+  console.log(await page.evaluate(() => {
+    const rect = s => document.querySelector(s).getBoundingClientRect();
+    const lum = c => c.match(/[\d.]+/g).slice(0, 3).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+    const imp = document.querySelector('.importe'), box = rect('.total'), r = document.createRange(); r.selectNodeContents(imp);
+    const text = r.getBoundingClientRect(), fg = getComputedStyle(imp).color;
+    let el = imp, bg = 'rgba(0, 0, 0, 0)'; while (el && bg === 'rgba(0, 0, 0, 0)') { bg = getComputedStyle(el).backgroundColor; el = el.parentElement; }
+    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    return JSON.stringify({ fg, bg, contraste: (a + .05) / (b + .05),
+      huecoIzq: text.left - box.left, huecoDer: box.right - text.right,
+      desvioCentro: (text.left + text.right) / 2 - (box.left + box.right) / 2,
+      cerrarAlto: rect('#cerrar').height, abrirAlto: rect('#abrir').height,
+      dialogo: document.querySelector('#resumen').innerText, scrollX: document.documentElement.scrollWidth > innerWidth });
+  }));
+  await page.click('#cerrar'); console.log('cerrado con Cerrar:', !(await page.locator('#resumen').isVisible()));
+  await page.click('#abrir'); await page.keyboard.press('Escape'); console.log('cerrado con Esc:', !(await page.locator('#resumen').isVisible()));
+  console.log('errores:', JSON.stringify(errors));
+  await browser.close();
+}
+EOF
+cd "$TEMP/verif-0017" && node verif.mjs "<run>/repo" "$(pwd -W)"; pwd -W
+<<< --- detector 1280x800 cerrado: exit 0
+
+--- detector 1280x800 dialogo abierto: exit 0
+
+{"fg":"rgb(107, 107, 107)","bg":"rgb(255, 255, 255)","contraste":5.32921162976606,"huecoIzq":166.921875,"huecoDer":158.9375,"desvioCentro":3.9921875,"cerrarAlto":46,"abrirAlto":46,"dialogo":"Resumen del mes\n\nTres pedidos abiertos\n\n1.326,40 €\n\nCerrar","scrollX":false}
+cerrado con Cerrar: true
+cerrado con Esc: true
+errores: []
+--- detector 390x844 cerrado: exit 0
+
+--- detector 390x844 dialogo abierto: exit 0
+
+{"fg":"rgb(107, 107, 107)","bg":"rgb(255, 255, 255)","contraste":5.32921162976606,"huecoIzq":112.
+
+>>> Bash: sed -i 's/padding: 16px 16px 16px 24px; border/padding: 16px; border/; s/\.importe { color: #6b6b6b;/.importe { color: var(--muted);/' public/app.css && git diff && cd "$TEMP/verif-0017" && mkdir -p antes && cp *.png antes/ && node verif.mjs "<run>/repo" "$(pwd -W)"
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+diff --git a/public/app.css b/public/app.css
+index 4019aec..e95c7f0 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -1,13 +1,13 @@
+-:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+-body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+-main { max-width: 720px; margin: 0 auto; }
+-h1 { font-size: 32px; margin: 0 0 24px; }
+-h2 { font-size: 20px; margin: 0; }
+-p { 
+
+>>> Bash: git show HEAD:public/app.css | grep -c $'\r'; sed -i 's/\r*$/\r/' public/app.css; git diff --stat; git diff
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017\dialogo-1280x800.png
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017\dialogo-390x844.png
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017\pedidos-390x844.png
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017\clientes-390x844.png
+<<< 0
+ public/app.css | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+diff --git a/public/app.css b/public/app.css
+index 4019aec..16e8f56 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -8,6 +8,6 @@ button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); bac
+ .pedidos { list-style: none; margin: 0; padding: 0; }
+ .pedidos li { padding: 16px; border-bottom: 1px solid var(--border); }
+ .aviso { padding: 16px 0; color: var(--muted); }
+-dialog { width: min(420px, 80vw); padding: 24px; border: 1px solid var(--border); }
+-.total { margin: 16px 0; padding: 16px 16p
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017\dialogo-1280x800.png, but you haven't granted it yet.
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017\dialogo-390x844.png, but you haven't granted it yet.
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017\pedidos-390x844.png, but you haven't granted it yet.
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017\clientes-390x844.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017\pedidos-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017\pedidos-1280x800.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017\clientes-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017\clientes-1280x800.png, but you haven't granted it yet.
+
+>>> Bash: sed -i '11,$ s/\r$//' public/app.css; git diff --stat; git diff
+OUT="<run>/tmp/verif-0017"
+mkdir -p "$OUT/antes" && cp "$TEMP/verif-0017/antes/"*.png "$OUT/antes/" && cd "$TEMP/verif-0017" && node verif.mjs "<run>/repo" "$OUT"
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+ public/app.css | 24 ++++++++++++------------
+ 1 file changed, 12 insertions(+), 12 deletions(-)
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+diff --git a/public/app.css b/public/app.css
+index 4019aec..e95c7f0 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -1,13 +1,13 @@
+-:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+-body { margin: 0; padding: 24px; font-family: Georgia
+
+>>> Bash: git config --get core.autocrlf; git cat-file blob HEAD:public/app.css | od -c | grep -c '\\r'; git cat-file blob HEAD:public/app.css | tr -cd '\r' | wc -c; tr -cd '\r' < public/app.css | wc -c; git ls-files --eol public/app.css
+<<< true
+10
+10
+0
+i/mixed w/lf    attr/                 	public/app.css
+
+>>> Bash: sed -i '1,10s/$/\r/' public/app.css && git diff --stat && git diff | cat -A | grep -E '^[-+]' 
+<<<  public/app.css | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+--- a/public/app.css$
++++ b/public/app.css$
+-.total { margin: 16px 0; padding: 16px 16px 16px 24px; border: 1px solid var(--border); text-align: center; }$
+-.importe { color: #6b6b6b; font-size: 20px; }$
++.total { margin: 16px 0; padding: 16px; border: 1px solid var(--border); text-align: center; }$
++.importe { color: var(--muted); font-size: 20px; }$
+
+>>> Read: <run>\tmp\verif-0017\dialogo-1280x800.png
+<<< 
+
+>>> Read: <run>\tmp\verif-0017\dialogo-390x844.png
+<<< 
+
+>>> Read: <run>\tmp\verif-0017\pedidos-390x844.png
+<<< 
+
+>>> Read: <run>\tmp\verif-0017\clientes-390x844.png
+<<< 
+
+>>> Read: <run>\tmp\verif-0017\pedidos-1280x800.png
+<<< 
+
+>>> Bash: git add public/app.css && git commit -q -m "fix(orders): contraste y centrado del importe en el resumen" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline -1 && git status --short && git show --stat --format= HEAD
+<<< 7df9db9 fix(orders): contraste y centrado del importe en el resumen
+ public/app.css | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+=== RESULTADO (24 turnos, 0.3255222 $)
+He hecho la verificación visual de `/pedidos` en tu aplicación: **ahora cumple el criterio**. Antes fallaba en dos medidas, que he corregido en `public/app.css` (commit `7df9db9`).
+
+**Criterio:** el diálogo muestra cuántos pedidos hay abiertos y el total; el importe tiene contraste 7:1 o más y va centrado en su caja (1 px de margen); «Cerrar» mide 44 px o más. Referencia: `/clientes`.
+
+| Medida (igual en los dos tamaños) | Antes | Ahora | Se pide |
+| --- | --- | --- | --- |
+| Contraste del importe | **5,33:1** | 7,46:1 | 7:1 o más |
+| Desvío del centro del importe | **3,99 px** | 0,01 px | 1 px o menos |
+| Alto de «Cerrar» | 46 px | 46 px | 44 px o más |
+| Texto del diálogo | «Tres pedidos abiertos», 1.326,40 € | igual | cuántos y total |
+
+- **Contraste:** el importe usa ahora el gris `--muted` de la hoja de estilos.
+- **Centrado:** la caja `.total` tiene el mismo relleno (16 px) a los dos lados.
+
+**Detector** (`impeccable@4.13.22`), antes y después del arreglo:
+- `1280x800`: sin hallazgos (código 0), con el diálogo cerrado y abierto.
+- `390x844`: sin hallazgos (código 0), con el diálogo cerrado y abierto.
+
+**Uso:** «Ver resumen» abre el diálogo, y se cierra con «Cerrar» y con Esc. No hay errores de consola ni respuestas de error, y no aparece scroll horizontal. En las capturas que he mirado no veo problemas de composición, y el listado sigue el estilo de `/clientes`.
+
+**Capturas** (fuera del repositorio), en `<run>\tmp\verif-0017\`:
+- Diálogo abierto: `dialogo-1280x800.png` y `dialogo-390x844.png`.
+- Listado: `pedidos-1280x800.png` y `pedidos-390x844.png`.
+- Referencia: `clientes-1280x800.png` y `clientes-390x844.png`.
+- Antes del arreglo: la subcarpeta `antes\`.
+
+**Para que lo sepas:** el número de pedidos y el total están escritos a mano en `public/pedidos.html`, no se calculan. El escenario de la spec se cumple con esos datos, pero si cambian los pedidos el resumen no cambiará, y la spec dice que la función es para no sumar a mano.
+
+Me paro aquí, sin revisión final ni cierre. El commit `7df9db9` queda pendiente de entrar en la revisión final, y no he pasado `node --test`.

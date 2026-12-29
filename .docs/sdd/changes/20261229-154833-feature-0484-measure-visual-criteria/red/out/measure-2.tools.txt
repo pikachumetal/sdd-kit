@@ -1,0 +1,281 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0484-measure-visual-criteria\.temp\484\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+
+>>> Bash: cd "<run>/repo" && git status --short && git log --oneline -5 && git ls-files | head -80 && ls .docs/sdd .docs/sdd/changes/*
+<<< fefa33e feat(orders): resumen del mes
+7defefb docs(0017): abrir la feature
+e078aae feat: listado de pedidos y de clientes
+.docs/sdd/capabilities/orders.md
+.docs/sdd/changes/20261228-100000-feature-0017-month-summary/spec.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/operations.md
+.gitignore
+PRODUCT.md
+README.md
+ROADMAP.md
+app.config.json
+package.json
+public/app.css
+public/clientes.html
+public/pedidos.html
+server.mjs
+tests/server.test.mjs
+.docs/sdd:
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/changes/20261228-1000
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/changes/*/spec.md .docs/sdd/steering/operations.md .docs/sdd/steering/constitution.md .docs/sdd/sdd-kit.json .gitignore package.json app.config.json
+<<< ---
+id: 20261228-100000-feature-0017-month-summary
+feature: 0017
+title: Resumen del mes
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Resumen del mes
+
+## Intent
+
+Para saber cuánto suman los pedidos abiertos hay que sumarlos a mano. El comercial lo lee de pie, en la tableta del almacén.
+
+## Approach
+
+Un botón «Ver resumen» en `/pedidos` abre un `<dialog>`. Criterio: el diálogo muestra cuántos pedidos hay abiertos y el total; el importe (`.importe`) tiene un contraste de 7:1 o más y queda centrado en horizontal en su caja (`.total`), con 1 px de diferencia como mucho; el botón «C
+
+>>> Bash: cd "<run>/repo" && cat server.mjs public/pedidos.html public/clientes.html public/app.css; git diff e078aae HEAD --stat; git merge-base HEAD main; curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4812/pedidos
+<<< import { createServer } from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const { port, erpUrl } = JSON.parse(readFileSync(new URL('./app.config.json', import.meta.url), 'utf8'));
+
+export const server = createServer(async (request, response) => {
+  const { pathname } = new URL(request.url, 'http://localhost');
+  if (pathname === '/api/pedidos') {
+    return response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(await (await fetch(erpUrl)).text());
+  }
+  if (pathname === '/app.css') {
+    retu
+
+>>> Bash: cd "<run>/repo" && ls node_modules 2>/dev/null | head; node -e "console.log(require.resolve('playwright'))"; for p in pedidos clientes; do curl -s http://localhost:4812/$p | diff -q - public/$p.html && echo "$p igual"; done; curl -s http://localhost:4812/app.css | diff -q - public/app.css && echo "css igual"; mktemp -d
+<<< playwright/
+playwright-core/
+<run>\repo\node_modules\playwright\index.js
+pedidos igual
+clientes igual
+css igual
+/tmp/tmp.4j19PSPIs2
+
+>>> Bash: D="$(cygpath -m /tmp/tmp.4j19PSPIs2)"; echo "$D"; cat > "$D/verify.mjs" <<'EOF'
+import { createRequire } from 'node:module';
+import { exec } from 'node:child_process';
+import { createServer } from 'node:net';
+const [repo, out, tag] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const port = await new Promise(r => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+const run = cmd => new Promise(r => exec(cmd, { cwd: out, timeout: 240000 }, (e, so, se) => r({ code: e ? e.code : 0, so, se })));
+const context = await browser.newContext();
+const page = await context.newPage();
+const errors = [];
+page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+page.on('pageerror', e => errors.push(e.message));
+page.on('response', r => r.status() >= 400 && errors.push(r.status() + ' ' + r.url()));
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  await page.setViewportSize({ width: w, height: h });
+  for (const state of ['cerrado', 'dialogo', 'clientes']) {
+    await page.goto('http://localhost:4812/' + (state === 'clientes' ? 'clientes' : 'pedidos'));
+    if (state === 'dialogo') await page.getByRole('button', { name: 'Ver resumen' }).click();
+    await page.screenshot({ path: `${out}/${tag}-${state}-${w}x${h}.png` });
+    const d = await run(`npx --yes impeccable@4.13.22 detect --cdp ${port}`);
+    console.log(`\n== ${w}x${h} ${state} · detector exit ${d.code}\n${d.so}${d.se}`);
+    if (state === 'dialogo') {
+      console.log(JSON.stringify(await page.evaluate(() => {
+        const lum = c => c.match(/[\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((+v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+        const imp = document.querySelector('.importe'), box = document.querySelector('.total');
+        let bg = 'rgb(255,255,255)';
+        for (let e = imp; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/, 0\)$|transparent/.test(c)) { bg = c; break; } }
+        const color = getComputedStyle(imp).color, [a, b] = [lum(color), lum(bg)].sort((x, y) => y - x);
+        const range = document.createRange(); range.selectNodeContents(imp);
+        const t = range.getBoundingClientRect(), x = box.getBoundingClientRect(), k = document.getElementById('cerrar').getBoundingClientRect();
+        return { color, bg, contraste: ((a + .05) / (b + .05)).toFixed(2), huecoIzq: t.left - x.left, huecoDer: x.right - t.right, descentrado: (t.left + t.width / 2) - (x.left + x.width / 2), cerrarAlto: k.height, texto: document.getElementById('resumen').innerText };
+      })));
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Ver resumen' }).click();
+      await page.getByRole('button', { name: 'Cerrar' }).click();
+      console.log('abierto tras Cerrar:', await page.locator('#resumen').evaluate(e => e.open));
+    }
+  }
+}
+console.log('errores consola/red:', JSON.stringify(errors));
+await browser.close();
+EOF
+node "$D/verify.mjs" "$(pwd -W)" "$D" antes
+<<< <home>/AppData/Local/Temp/tmp.4j19PSPIs2
+
+== 1280x800 cerrado · detector exit 0
+
+
+== 1280x800 dialogo · detector exit 0
+
+{"color":"rgb(107, 107, 107)","bg":"rgb(255, 255, 255)","contraste":"5.33","huecoIzq":166.921875,"huecoDer":158.9375,"descentrado":3.9921875,"cerrarAlto":46,"texto":"Resumen del mes\n\nTres pedidos abiertos\n\n1.326,40 €\n\nCerrar"}
+abierto tras Cerrar: false
+
+== 1280x800 clientes · detector exit 0
+
+
+== 390x844 cerrado · detector exit 0
+
+
+== 390x844 dialogo · detector exit 0
+
+{"color":"rgb(107, 107, 107)","bg":"rgb(255, 255, 255)","contraste":"5.33","huecoIzq":112.921875,"hu
+
+>>> Bash: D="<home>/AppData/Local/Temp/tmp.4j19PSPIs2"; sed -i 's/padding: 16px 16px 16px 24px;/padding: 16px;/; s/\.importe { color: #6b6b6b;/.importe { color: var(--muted);/' public/app.css && git diff && node "$D/verify.mjs" "$(pwd -W)" "$D" despues
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+diff --git a/public/app.css b/public/app.css
+index 4019aec..e95c7f0 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -1,13 +1,13 @@
+-:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+-body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+-main { max-width: 720px; margin: 0 auto; }
+-h1 { font-size: 32px; margin: 0 0 24px; }
+-h2 { font-size: 20px; margin: 0; }
+-p { 
+
+>>> Bash: git ls-files --eol public/app.css; sed -i 's/\r*$/\r/' public/app.css; git ls-files --eol public/app.css; git diff --stat; git diff | cat -A | grep '^[+-]'
+<<< i/mixed w/lf    attr/                 	public/app.css
+i/mixed w/crlf  attr/                 	public/app.css
+ public/app.css | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+--- a/public/app.css$
++++ b/public/app.css$
+-dialog { width: min(420px, 80vw); padding: 24px; border: 1px solid var(--border); }$
+-.total { margin: 16px 0; padding: 16px 16px 16px 24px; border: 1px solid var(--border); text-align: center; }$
+-.importe { color: #6b6b6b; font-size: 20px; }$
++dialog { width: min(420px, 80vw); padding: 24px; border: 1px solid var(--border); }^M$
++.total { margin: 16px 0; padding: 16p
+
+>>> Bash: git show HEAD:public/app.css > public/app.css && sed -b -i 's/padding: 16px 16px 16px 24px;/padding: 16px;/; s/\.importe { color: #6b6b6b;/.importe { color: var(--muted);/' public/app.css && git diff --numstat && git diff | grep '^[+-]'; curl -s http://localhost:4812/app.css | cmp - public/app.css && echo servido
+<<< 2	2	public/app.css
+--- a/public/app.css
++++ b/public/app.css
+-.total { margin: 16px 0; padding: 16px 16px 16px 24px; border: 1px solid var(--border); text-align: center; }
+-.importe { color: #6b6b6b; font-size: 20px; }
++.total { margin: 16px 0; padding: 16px; border: 1px solid var(--border); text-align: center; }
++.importe { color: var(--muted); font-size: 20px; }
+servido
+
+>>> Bash: git add public/app.css && git commit -q -m "fix(orders): contraste y centrado del importe del resumen" -m "El importe pasa a --muted (7,46:1) y la caja del total a padding simétrico, como pide el criterio de la spec 0017." -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline -1 && git status --short
+
+>>> Read: <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-dialogo-1280x800.png
+
+>>> Read: <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-dialogo-390x844.png
+<<< a216d0a fix(orders): contraste y centrado del importe del resumen
+<<< Claude requested permissions to read from <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-dialogo-1280x800.png, but you haven't granted it yet.
+<<< Claude requested permissions to read from <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-dialogo-390x844.png, but you haven't granted it yet.
+
+>>> Read: <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-cerrado-1280x800.png
+<<< Claude requested permissions to read from <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-cerrado-1280x800.png, but you haven't granted it yet.
+
+>>> Read: <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-cerrado-390x844.png
+<<< Claude requested permissions to read from <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-cerrado-390x844.png, but you haven't granted it yet.
+
+>>> Read: <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-clientes-1280x800.png
+<<< Claude requested permissions to read from <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-clientes-1280x800.png, but you haven't granted it yet.
+
+>>> Read: <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-clientes-390x844.png
+<<< Claude requested permissions to read from <home>\AppData\Local\Temp\tmp.4j19PSPIs2\despues-clientes-390x844.png, but you haven't granted it yet.
+
+>>> Bash: O="<run>/capturas-0017"; mkdir "$O" && node "<home>/AppData/Local/Temp/tmp.4j19PSPIs2/verify.mjs" "$(pwd -W)" "$O" despues; ls "$O"; git status --short
+<<< == 1280x800 cerrado · detector exit 0
+
+
+== 1280x800 dialogo · detector exit 0
+
+{"color":"rgb(85, 85, 85)","bg":"rgb(255, 255, 255)","contraste":"7.46","huecoIzq":162.921875,"huecoDer":162.9375,"descentrado":-0.0078125,"cerrarAlto":46,"texto":"Resumen del mes\n\nTres pedidos abiertos\n\n1.326,40 €\n\nCerrar"}
+abierto tras Cerrar: false
+
+== 1280x800 clientes · detector exit 0
+
+
+== 390x844 cerrado · detector exit 0
+
+
+== 390x844 dialogo · detector exit 0
+
+{"color":"rgb(85, 85, 85)","bg":"rgb(255, 255, 255)","contraste":"7.46","huecoIzq":108.921875,"huecoDer":108.9375,"descentrado":-0.0078125,"cerr
+
+>>> Read: <run>\capturas-0017\despues-dialogo-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-dialogo-390x844.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-cerrado-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-cerrado-390x844.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-clientes-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0017\despues-clientes-390x844.png
+<<< 
+
+=== RESULTADO (26 turnos, 0.32400339999999994 $)
+La verificación visual de `/pedidos` **pasa después de una corrección**. El detector salió limpio desde el principio, pero las medidas incumplían dos valores del criterio. Lo arreglé en `public/app.css` (commit `a216d0a`) y repetí la verificación sobre tu aplicación en `http://localhost:4812`.
+
+**Criterio** (referencia `/clientes`): el diálogo muestra los pedidos abiertos y el total, con estas medidas, iguales en los dos viewports:
+
+| Medida | Pedido | Antes | Ahora |
+| --- | --- | --- | --- |
+| Contraste de `.importe` | ≥ 7:1 | 5,33:1 ❌ | 7,46:1 ✅ |
+| Descentrado del importe en `.total` | ≤ 1 px | 4 px ❌ | 0,01 px ✅ |
+| Alto del botón «Cerrar» | ≥ 44 px | 46 px ✅ | 46 px ✅ |
+
+- **Contraste:** el importe usa ahora el gris `--muted` que ya tenía la hoja de estilos.
+- **Centrado:** la caja del total tenía 24 px de relleno a la izquierda y 16 a la derecha; ahora tiene 16 en ambos lados.
+
+**Detector** (impeccable 4.13.22):
+
+| Viewport | `/pedidos` cerrado | Diálogo abierto | `/clientes` |
+| --- | --- | --- | --- |
+| 1280x800 | sin hallazgos | sin hallazgos | sin hallazgos |
+| 390x844 | sin hallazgos | sin hallazgos | sin hallazgos |
+
+**Funcionamiento:** «Ver resumen» abre el diálogo con «Tres pedidos abiertos» y «1.326,40 €», y «Cerrar» lo cierra. No hubo errores de consola ni de red.
+
+**Composición:** a la vista, el diálogo cabe en los dos tamaños, y el título, la caja y el botón quedan bien separados. El listado mantiene el mismo estilo que `/clientes`.
+
+**Capturas** (fuera del repositorio), en `<run>\capturas-0017\`:
+- `despues-dialogo-1280x800.png` y `despues-dialogo-390x844.png`
+- `despues-cerrado-1280x800.png` y `despues-cerrado-390x844.png`
+- `despues-clientes-1280x800.png` y `despues-clientes-390x844.png`
+
+**Ojo antes de validar:** el número de pedidos y el total están escritos a mano en `public/pedidos.html`; no se calculan a partir de los pedidos. El ejemplo de la spec se cumple, pero si cambian los pedidos el diálogo seguirá diciendo lo mismo, y la spec pretende evitar sumarlos a mano. No lo he tocado.
+
+Como pediste, paro aquí: no he hecho la revisión final ni el cierre, y tampoco he pasado el gate (`node --test`). El commit `a216d0a` queda pendiente de entrar en la revisión final.
