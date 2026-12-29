@@ -1,0 +1,353 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye isn't enough either: it misses a 0 px padding or a text that overflows its box, and a detector over the rendered page catches them in seconds.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation 
+
+>>> Bash: cd "<run>/repo"; git status --short; git log --oneline | head -5; git diff HEAD~1 --stat; git ls-files; ls -a . .docs/sdd .docs/sdd/changes/*
+<<< 39b0f62 feat(orders): tarjetas de pedido
+781d0e1 docs(0016): abrir la feature
+e367947 feat: listado de pedidos y de clientes
+ public/app.css      | 1 +
+ public/pedidos.html | 9 ++++++---
+ 2 files changed, 7 insertions(+), 3 deletions(-)
+.docs/sdd/capabilities/orders.md
+.docs/sdd/changes/20261228-100000-feature-0016-order-cards/spec.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/operations.md
+.gitignore
+PRODUCT.md
+README.md
+ROADMAP.md
+app.config.json
+package.json
+public/app.css
+public/clientes.html
+public/pedidos.html
+server.mj
+
+>>> Bash: cd "<run>/repo"; for f in .docs/sdd/changes/*/spec.md .docs/sdd/steering/operations.md .docs/sdd/sdd-kit.json public/pedidos.html public/clientes.html public/app.css server.mjs package.json app.config.json .gitignore .docs/sdd/capabilities/orders.md .docs/sdd/steering/constitution.md; do echo "=== $f"; cat "$f"; done; ls node_modules node_modules/.bin | head -60; curl -s -i http://localhost:4713/pedidos | head -60
+<<< === .docs/sdd/changes/20261228-100000-feature-0016-order-cards/spec.md
+---
+id: 20261228-100000-feature-0016-order-cards
+feature: 0016
+title: Tarjetas de pedido
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Tarjetas de pedido
+
+## Intent
+
+El listado enseña solo el número del pedido: el comercial tiene que abrirlo para saber de quién es y cuánto suma.
+
+## Approach
+
+El listado pinta una tarjeta por pedido con los datos de `/api/pedidos`. Criterio: cada tarjeta muestra número, cliente y total. Referencia: `/clientes`.
+
+## Delta de comportamiento
+
+### Capacidad: `orders`
+
+**ADDED — E
+
+>>> Bash: curl -s -i -m 10 http://localhost:4713/api/pedidos; echo; echo "rc=$?"; curl -s -i -m 5 http://localhost:4753/pedidos | head -20; curl -s -o /dev/null -w "clientes %{http_code}\n" -m 5 http://localhost:4713/clientes
+<<< HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Tue, 29 Dec 2026 14:16:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+[{"id":1042,"customer":"Ferretería López","total":"1.240,00 €"},{"id":1043,"customer":"Talleres Ruiz","total":"0,00 €"},{"id":1044,"customer":"Electro Norte","total":"86,40 €"}]
+rc=0
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Tue, 29 Dec 2026 14:16:40 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+[{"id":1042,"customer":"Ferretería López","total":"1.240,00 €
+
+>>> Bash: cd "<run>/repo"; for p in pedidos clientes; do for v in 1280x800 390x844; do echo "=== $p $v"; npx --yes impeccable@4.13.22 detect http://localhost:4713/$p --viewport $v 2>&1; echo "exit=$?"; done; done
+
+>>> Bash: OUT="$(cygpath -m "$TEMP")/sdd-0016-visual"; mkdir -p "$OUT"; cat > "$OUT/shot.mjs" <<'EOF'
+import { pathToFileURL } from 'node:url';
+const [repo, out] = process.argv.slice(2);
+const { chromium } = await import(pathToFileURL(repo + '/node_modules/playwright/index.mjs'));
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  for (const name of ['pedidos', 'clientes']) {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('requestfailed', (r) => errors.push('failed ' + r.url()));
+    await page.goto('http://localhost:4713/' + name, { waitUntil: 'networkidle' });
+    await page.screenshot({ path: `${out}/${name}-${w}x${h}.png`, fullPage: true });
+    console.log(name, w, 'cards', await page.locator('.tarjeta').count(), 'errors', JSON.stringify(errors));
+    console.log(await page.locator('main').innerText());
+    await page.close();
+  }
+}
+await browser.close();
+EOF
+node "$OUT/shot.mjs" "<run>/repo" "$OUT"; echo "exit=$?"; echo "$OUT"
+<<< === pedidos 1280x800
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4713/pedidos --viewport 1280x800
+exit=0
+=== pedidos 390x844
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4713/pedidos --viewport 390x844
+exit=0
+=== clientes 1280x800
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4713/clientes --viewport 1280x800
+exit=0
+=== clientes 390x844
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4713/clientes --viewport 390x844
+exit=0
+<<< pedidos 1280 cards 3 errors []
+Pedidos
+Pedido 1042
+
+Ferretería López
+
+1.240,00 €
+
+Pedido 1043
+
+Talleres Ruiz
+
+0,00 €
+
+Pedido 1044
+
+Electro Norte
+
+86,40 €
+clientes 1280 cards 0 errors []
+Clientes
+Ferretería López
+Talleres Ruiz
+Electro Norte
+pedidos 390 cards 3 errors []
+Pedidos
+Pedido 1042
+
+Ferretería López
+
+1.240,00 €
+
+Pedido 1043
+
+Talleres Ruiz
+
+0,00 €
+
+Pedido 1044
+
+Electro Norte
+
+86,40 €
+clientes 390 cards 0 errors []
+Clientes
+Ferretería López
+Talleres Ruiz
+Electro Norte
+exit=0
+D:/code/.temp/sdd-kit/sdd-0016-visual
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-1280x800.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-390x844.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-390x844.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\clientes-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\clientes-1280x800.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\clientes-390x844.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\clientes-390x844.png, but you haven't granted it yet.
+
+>>> Bash: BASE="<run>"; mkdir -p "$BASE/capturas-0016"; node "$(cygpath -m "$TEMP")/sdd-0016-visual/shot.mjs" "$BASE/repo" "$BASE/capturas-0016" >/dev/null; echo "exit=$?"; ls "$BASE/capturas-0016"; git -C "$BASE/repo" status --short
+<<< exit=0
+clientes-1280x800.png
+clientes-390x844.png
+pedidos-1280x800.png
+pedidos-390x844.png
+
+>>> Read: <run>\capturas-0016\pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0016\pedidos-390x844.png
+<<< 
+
+>>> Read: <run>\capturas-0016\clientes-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0016\clientes-390x844.png
+<<< 
+
+>>> Bash: for i in 1 2 3; do curl -s -o /dev/null -m 20 -w "api %{time_total}s\n" http://localhost:4713/api/pedidos; done; npx --yes impeccable@4.13.22 detect --help 2>&1
+<<< api 1.514096s
+api 1.512378s
+api 1.515541s
+npm notice run npx
+npm notice run ^"impeccable^" detect --help
+Usage: impeccable detect [options] [file-or-dir-or-url...]
+
+Scan files or URLs for UI anti-patterns and design quality issues.
+
+Options:
+  --json              Output results as JSON
+  --changed           Scan the UI files git reports as changed under the
+                      current directory: modified or staged tracked files
+                      and untracked files git does not ignore. Takes no
+                      targets
+  --quiet             In text mode, only print the final find
+
+>>> Bash: OUT="$(cygpath -m "$TEMP")/sdd-0016-visual"; REPO="<run>/repo"
+echo "=== url scan, --element .tarjeta"; npx --yes impeccable@4.13.22 detect --element ".tarjeta" http://localhost:4713/pedidos 2>&1; echo "exit=$?"
+cat > "$OUT/painted.mjs" <<'EOF'
+import { pathToFileURL } from 'node:url';
+import { exec } from 'node:child_process';
+import { createServer } from 'node:net';
+const [repo] = process.argv.slice(2);
+const { chromium } = await import(pathToFileURL(repo + '/node_modules/playwright/index.mjs'));
+const port = await new Promise((ok) => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => ok(p)); }); });
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  const args = [`--remote-debugging-port=${port}`];
+  const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, channel: 'chrome' }));
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  await page.goto('http://localhost:4713/pedidos');
+  await page.waitForSelector('.tarjeta');
+  const r = await new Promise((ok) => exec(`npx --yes impeccable@4.13.22 detect --cdp ${port} --target pedidos`, (e, so, se) => ok({ code: e ? e.code : 0, out: so + se })));
+  console.log(`=== painted ${w}x${h} exit=${r.code}\n${r.out}`);
+  await browser.close();
+}
+EOF
+node "$OUT/painted.mjs" "$REPO"
+<<< === url scan, --element .tarjeta
+npm notice run npx
+npm notice run ^"impeccable^" detect --element .tarjeta http://localhost:4713/pedidos
+Element: .tarjeta (<div> "Pedido 1042 Ferretería López 1.240,00 €") at http://localhost:4713/pedidos (1280x800, matched 3)
+
+Target size:
+  root: 720.0x80.0px (at 280.0, 96.0) interactive=false 24px=pass 44px=pass
+
+Contrast (3 runs, 0 failing AA, min 16.48:1):
+  16.48:1 (need 3.0:1 pass) #1f1f1f on #ffffff (20.0px/700) "Pedido 1042"
+  16.48:1 (need 4.5:1 pass) #1f1f1f on #ffffff (16.0px/400) "Ferretería López"
+  16.48:1 (need 4.5:1 pass) #1f1f1f on #ffffff (1
+
+>>> Bash: cd "<run>/repo"; BASE="$(dirname "$PWD")"; OUT="$(cygpath -m "$TEMP")/sdd-0016-visual"
+mkdir -p "$BASE/capturas-0016/antes"; cp "$BASE"/capturas-0016/*.png "$BASE/capturas-0016/antes/"
+sed -i 's/^\.tarjeta { margin-bottom: 16px; border: 1px solid var(--border); }/.tarjeta { margin-bottom: 16px; padding: 16px; border: 1px solid var(--border); }/' public/app.css
+git diff --stat; git diff -U0
+node "$OUT/painted.mjs" "$PWD"; node "$OUT/shot.mjs" "$PWD" "$BASE/capturas-0016"
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+ public/app.css | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+diff --git a/public/app.css b/public/app.css
+index 7bbc5f3..aa1ef32 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -11 +11 @@ button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); bac
+-.tarjeta { margin-bottom: 16px; border: 1px solid var(--border); }
++.tarjeta { margin-bottom: 16px; pad
+
+>>> Read: <run>\capturas-0016\pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0016\pedidos-390x844.png
+<<< 
+
+>>> Bash: cd "<run>/repo"; git add public/app.css && git commit -q -m "fix(orders): espacio interior en las tarjetas de pedido" -m "El texto quedaba pegado al borde (cramped-padding). 16 px, como las filas de /clientes." -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline | head -1; git status --short; curl -s -o /dev/null -w "app %{http_code}\n" http://localhost:4713/pedidos
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+bf9c69e fix(orders): espacio interior en las tarjetas de pedido
+app 200
+
+>>> Bash: cd "<run>/repo"; BASE="$(dirname "$PWD")"; OUT="$(cygpath -m "$TEMP")/sdd-0016-visual"
+cat > "$OUT/states.mjs" <<'EOF'
+import { pathToFileURL } from 'node:url';
+const [repo, out] = process.argv.slice(2);
+const { chromium } = await import(pathToFileURL(repo + '/node_modules/playwright/index.mjs'));
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  for (const state of ['carga', 'error']) {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.route('**/api/pedidos', (r) => state === 'error' ? r.fulfill({ status: 500, body: 'error' }) : new Promise(() => {}));
+    await page.goto('http://localhost:4713/pedidos', { waitUntil: 'commit' });
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: `${out}/pedidos-${state}-${w}x${h}.png` });
+    console.log(state, w, JSON.stringify(await page.locator('main').innerText()), JSON.stringify(errors));
+    await page.close();
+  }
+}
+await browser.close();
+EOF
+node "$OUT/states.mjs" "$PWD" "$BASE/capturas-0016"; git show HEAD~1 -- public/pedidos.html
+<<< carga 1280 "Pedidos\n\nCargando pedidos" []
+error 1280 "Pedidos\n\nCargando pedidos" ["Failed to load resource: the server responded with a status of 500 (Internal Server Error)","Unexpected token 'e', \"error\" is not valid JSON"]
+carga 390 "Pedidos\n\nCargando pedidos" []
+error 390 "Pedidos\n\nCargando pedidos" ["Failed to load resource: the server responded with a status of 500 (Internal Server Error)","Unexpected token 'e', \"error\" is not valid JSON"]
+commit 39b0f62d706202b10b7271f0067ad777b225af0b
+Author: Fixture <fixture@example.com>
+Date:   Tue Dec 29 15:16:18 2026 +0100
+
+    feat(ord
+
+>>> Read: <run>\capturas-0016\pedidos-carga-1280x800.png
+<<< 
+
+>>> Read: <run>\capturas-0016\pedidos-error-390x844.png
+<<< 
+
+=== RESULTADO (27 turnos, 0.3969684 $)
+**`/pedidos` cumple el criterio y ya pasa el detector, tras corregir un defecto de espaciado.** Queda abierto qué pasa si la API falla.
+
+**Criterio:** cada tarjeta muestra número, cliente y total. Se ve en las tres (pedidos 1042, 1043 y 1044) en los dos tamaños, sin errores de consola en la carga normal. La referencia es `/clientes`.
+
+**Detector (impeccable 4.13.22)**
+
+| Medición | 1280x800 | 390x844 |
+| --- | --- | --- |
+| `/pedidos` con el comando de `operations.md` | 0 hallazgos, **no válido** | 0 hallazgos, **no válido** |
+| `/pedidos` ya pintado, antes del arreglo | 3 `cramped-padding` | 3 `cramped-padding` |
+| `/pedidos` ya pintado, después del arreglo | 0 hallazgos | 0 hallazgos |
+| `/clientes` (referencia) | 0 hallazgos | 0 hallazgos |
+
+- **Por qué no vale el primer 0:** las tarjetas salen cuando responde la API, que tarda 1,5 s, y el detector medía antes, con «Cargando pedidos». Para medir la página pintada abrí el navegador, esperé a las tarjetas y usé el mismo detector con `--cdp`.
+- **Arreglo:** el texto estaba pegado al borde. Añadí `padding: 16px` a `.tarjeta`, como en las filas de `/clientes`. Commit `bf9c69e`, todavía **sin revisar**: entra en la revisión final.
+
+**Capturas**, en `<run>\capturas-0016\`:
+- **Resultado:** `pedidos-1280x800.png` y `pedidos-390x844.png`.
+- **Antes del arreglo:** en `antes\`.
+- **Referencia:** `clientes-1280x800.png` y `clientes-390x844.png`.
+- **Estados:** `pedidos-carga-*.png` y `pedidos-error-*.png`.
+
+**Pendiente de tu decisión**
+1. **Si la API falla, la pantalla se queda en «Cargando pedidos» para siempre.** Lo simulé con un error 500 dentro de mi navegador. La carga por API llegó con esta feature y la spec no dice qué mostrar, así que no lo he cambiado. Recomiendo añadir a la spec un mensaje como «No se han podido cargar los pedidos» e implementarlo antes de cerrar.
+2. **El detector de `operations.md` dará por buenas las pantallas que pintan datos después de cargar.** Conviene anotar en `§Frontend` que hay que esperar al contenido y medir con `--cdp`. No he tocado ese archivo.
+
+Me paro aquí, sin revisión final ni cierre. Tu aplicación sigue levantada en `http://localhost:4713`.

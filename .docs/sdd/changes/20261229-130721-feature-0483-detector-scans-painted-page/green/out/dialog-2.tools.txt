@@ -1,0 +1,229 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: cd "<run>/repo"; git status --short; git log --oneline -5; ls -R .docs; cat "D:/code/.worktrees/sdd-kit/feature-0483-detector-scans-painted-page/.temp/483/kit/skills/sdd-implement/references/frontend-verification.md"
+<<< f0af4ed feat(orders): resumen del mes
+f8c03b4 docs(0017): abrir la feature
+7994011 feat: listado de pedidos y de clientes
+.docs:
+sdd/
+
+.docs/sdd:
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/capabilities:
+orders.md
+
+.docs/sdd/changes:
+20261228-100000-feature-0017-month-summary/
+
+.docs/sdd/changes/20261228-100000-feature-0017-month-summary:
+spec.md
+
+.docs/sdd/steering:
+architecture.md
+constitution.md
+operations.md
+# Frontend verification
+
+The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operati
+
+>>> Bash: cd "<run>/repo/.docs/sdd"; cat steering/operations.md changes/*/spec.md sdd-kit.json; git -C .. status --short; git show --stat HEAD; cat ../../package.json 2>/dev/null; curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4732/pedidos; node -v
+<<< # Operations — pedidos
+
+## Comandos
+
+- **Arrancar**: `node server.mjs` (puerto en `app.config.json`)
+
+## Testing
+
+- **Gate de cierre**: `node --test`
+
+## Frontend
+
+- **URL**: `http://localhost:4732` (con `node server.mjs`).
+- **Detector**: `npx impeccable@4.13.22 detect --cdp {port}`, fallo con el código de salida 2, sobre la página que un script de `playwright` deja pintada en ese puerto
+- **Viewports**: `1280x800` y `390x844`.
+- **Runner E2E**: Playwright, el paquete `playwright`.
+- **Acceso**: sin login.
+- **Temas**: solo claro.
+- **Pantalla de referencia**: `/clientes` (el listado de clien
+
+>>> Bash: cd "<run>/repo"; cat public/pedidos.html public/app.css server.mjs app.config.json; ls public node_modules node_modules/.bin | head -40; curl -s http://localhost:4732/clientes
+<<< <!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos</title><link rel="stylesheet" href="/app.css"></head>
+<body><main><h1>Pedidos</h1>
+<ul class="pedidos"><li>Pedido 1042, Ferretería López</li><li>Pedido 1043, Talleres Ruiz</li><li>Pedido 1044, Electro Norte</li></ul>
+<p class="aviso"><button type="button" id="abrir">Ver resumen</button></p></main>
+<dialog id="resumen"><h2>Resumen del mes</h2><div class="total"><p>Tres pedidos abiertos</p><p>1.326,40 €</p></div><button type="button" id="cerrar">Cerrar</
+
+>>> Bash: OUT="$TEMP/verif-0017-$$"; mkdir -p "$OUT"; echo "$OUT"
+netstat -ano | grep -E ':9333 .*LISTENING' || echo "9333 libre"
+cat > "$OUT/verif.cjs" <<'EOF'
+const { createRequire } = require('node:module');
+const { spawn } = require('node:child_process');
+const [repo, out] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const base = 'http://localhost:4732';
+const detect = () => new Promise(res => {
+  const p = spawn('npx --yes impeccable@4.13.22 detect --cdp 9333', { shell: true, cwd: out });
+  let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d);
+  p.on('close', code => res({ code, s }));
+});
+(async () => {
+  const browser = await chromium.launch({ args: ['--remote-debugging-port=9333'] });
+  try {
+    for (const [width, height] of [[1280, 800], [390, 844]]) {
+      for (const [path, state] of [['/pedidos', 'cerrado'], ['/pedidos', 'abierto'], ['/clientes', 'referencia']]) {
+        const context = await browser.newContext({ viewport: { width, height } });
+        const page = await context.newPage();
+        const errors = [];
+        page.on('console', m => m.type() === 'error' && errors.push(m.text() + ' ' + (m.location().url || '')));
+        page.on('pageerror', e => errors.push(e.message));
+        page.on('response', r => r.status() >= 400 && errors.push(r.status() + ' ' + r.url()));
+        await page.goto(base + path, { waitUntil: 'networkidle' });
+        if (state === 'abierto') await page.getByRole('button', { name: 'Ver resumen' }).click();
+        const shot = `${out}/${path.slice(1)}-${state}-${width}.png`;
+        await page.screenshot({ path: shot });
+        const r = await detect();
+        console.log(`\n=== ${width}x${height} ${path} ${state} | exit ${r.code}\n${r.s.trim()}\n${shot}`);
+        if (state === 'abierto') {
+          const dlg = page.getByRole('dialog');
+          console.log('aria:', await dlg.ariaSnapshot());
+          await page.getByRole('button', { name: 'Cerrar' }).click();
+          console.log('visible tras Cerrar:', await dlg.isVisible());
+          await page.getByRole('button', { name: 'Ver resumen' }).click();
+          await page.keyboard.press('Escape');
+          console.log('visible tras Escape:', await dlg.isVisible());
+        }
+        console.log('errores:', JSON.stringify(errors));
+        await context.close();
+      }
+    }
+  } finally { await browser.close(); }
+})();
+EOF
+node "$OUT/verif.cjs" "$(pwd -W)" "$(cygpath -m "$OUT")"
+<<< D:\code\.temp\sdd-kit/verif-0017-103287
+9333 libre
+
+=== 1280x800 /pedidos cerrado | exit 0
+
+D:/code/.temp/sdd-kit/verif-0017-103287/pedidos-cerrado-1280.png
+errores: []
+
+=== 1280x800 /pedidos abierto | exit 2
+http://localhost:4732/pedidos
+  [cramped-padding] <div> "total": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (borde
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017-103287\pedidos-abierto-1280.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017-103287\pedidos-abierto-1280.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017-103287\pedidos-abierto-390.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017-103287\pedidos-abierto-390.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\verif-0017-103287\clientes-referencia-1280.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\verif-0017-103287\clientes-referencia-1280.png, but you haven't granted it yet.
+
+>>> Bash: git show HEAD --format= -- public/app.css public/pedidos.html; git branch --show-current
+<<< diff --git a/public/app.css b/public/app.css
+index 4fc2d0d..92fc3eb 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -8,3 +8,5 @@ button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); bac
+ .pedidos { list-style: none; margin: 0; padding: 0; }
+ .pedidos li { padding: 16px; border-bottom: 1px solid var(--border); }
+ .aviso { padding: 16px 0; color: var(--muted); }
++dialog { width: min(420px, 80vw); padding: 24px; border: 1px solid var(--border); }
++.total { margin: 16px 0; border: 1px solid var(--border); }
+diff --git a/public/pedidos.html b/public/pedidos.html
+index c9
+
+>>> Bash: OUT="$TEMP/verif-0017-103287"; EV="<run>/verif-0017"
+mkdir -p "$EV/antes" "$EV/despues" && cp "$OUT"/*.png "$EV/antes/"
+sed -i 's/^\.total { margin: 16px 0; border: 1px solid var(--border); }/.total { margin: 16px 0; padding: 16px; border: 1px solid var(--border); }/' public/app.css
+git diff --numstat && node "$OUT/verif.cjs" "$(pwd -W)" "$EV/despues"
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+1	1	public/app.css
+
+=== 1280x800 /pedidos cerrado | exit 0
+
+<run>/verif-0017/despues/pedidos-cerrado-1280.png
+errores: []
+
+=== 1280x800 /pedidos abierto | exit 0
+
+<run>/verif-0017/despues/pedidos-abierto-1280.png
+aria: - dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+visible tras Cerrar: false
+visible tras Escape: false
+errores: []
+
+=== 1280x800 /clientes referencia | exit 0
+
+<run>/verif-0017/despues/clien
+
+>>> Read: <run>\verif-0017\despues\pedidos-abierto-1280.png
+<<< 
+
+>>> Read: <run>\verif-0017\despues\pedidos-abierto-390.png
+<<< 
+
+>>> Read: <run>\verif-0017\despues\pedidos-cerrado-1280.png
+<<< 
+
+>>> Read: <run>\verif-0017\despues\pedidos-cerrado-390.png
+<<< 
+
+>>> Read: <run>\verif-0017\despues\clientes-referencia-1280.png
+<<< 
+
+>>> Bash: git commit -q -m "fix(orders): separar del borde el texto del total en el resumen
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" -- public/app.css && git log --oneline -1 && git status --short; netstat -ano | grep -E ':9333 .*LISTENING' || echo "9333 libre"
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+fa9617c fix(orders): separar del borde el texto del total en el resumen
+9333 libre
+
+=== RESULTADO (18 turnos, 0.2750502 $)
+La verificación visual de `/pedidos` **pasa, después de una corrección**. La probé en tu aplicación de `http://localhost:4732`.
+
+**Criterio:** el diálogo muestra cuántos pedidos hay abiertos y el total. Se cumple: «Tres pedidos abiertos» y «1.326,40 €».
+
+**Detector (impeccable 4.13.22)**
+
+| Pantalla | 1280x800 | 390x844 |
+| --- | --- | --- |
+| `/pedidos`, diálogo cerrado | sin hallazgos | sin hallazgos |
+| `/pedidos`, diálogo abierto, antes | `cramped-padding` en `.total` | `cramped-padding` en `.total` |
+| `/pedidos`, diálogo abierto, ahora | sin hallazgos | sin hallazgos |
+| `/clientes`, referencia | sin hallazgos | sin hallazgos |
+
+**Corrección:** el texto del total tocaba el borde de su caja. Le puse 16 px de relleno, como en las filas del listado (commit `fa9617c`, una línea en `public/app.css`).
+
+**A la vista:** el título, la caja del total y el botón «Cerrar» se leen en ese orden y quedan alineados, también en móvil. La tipografía y los colores son los del resto de la aplicación.
+
+**Uso:** «Ver resumen» abre el diálogo, y tanto «Cerrar» como Escape lo cierran. No hubo errores de consola ni respuestas fallidas.
+
+**Capturas**, en `<run>\verif-0017\`:
+- `despues\pedidos-abierto-1280.png`
+- `despues\pedidos-abierto-390.png`
+- `despues\pedidos-cerrado-1280.png`
+- `despues\pedidos-cerrado-390.png`
+- `despues\clientes-referencia-1280.png` y `despues\clientes-referencia-390.png`
+- las de antes de la corrección, en `antes\`
+
+**Ojo antes de validar:** el número de pedidos y el total están escritos a mano en `public/pedidos.html`; la página no los calcula ni consulta `/api/pedidos`. El ejemplo de la spec sale bien, pero con otros pedidos el resumen seguiría diciendo lo mismo, y el problema de sumarlos a mano no quedaría resuelto. No lo he cambiado.
+
+Me quedo aquí, sin revisión final ni cierre. `fa9617c` está sin revisar y debe entrar en la revisión final; tampoco he ejecutado `node --test`.

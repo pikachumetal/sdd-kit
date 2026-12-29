@@ -295,6 +295,18 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND con el «sí», añade a «Lint» lo propuesto y conserva lo que decía; con el «no», el campo no cambia
 - AND con la orden o `ninguno` tras `docs:` ya en «Lint», o sin el campo, se salta el paso y lo dice; un script que se llama `docs:<algo>` no cuenta, y con él lo propuesto va al principio del valor
 
+### La migración a la 3.4.0 propone el detector sobre la página abierta
+
+- GIVEN un proyecto en `3.3.1` cuyo Detector de `§Frontend` es `npx impeccable@4.1.0 detect {url} --viewport {viewport}`
+- WHEN el usuario pide «actualízame al kit» con la migración a la 3.4.0 en el kit
+- THEN pregunta si lo cambia por `npx impeccable@4.13.22 detect --cdp {port}`, sobre la página que abre un script de `playwright`, y avisa de que sin ese paquete el detector no ejecuta, sin haber cambiado nada
+- AND con `pnpm dlx impeccable@4.9.0 detect {url} --viewport {viewport} --json` propone `pnpm dlx impeccable@4.9.0 detect --cdp {port} --json`: conserva el lanzador, las opciones propias y una versión 4.7.0 o posterior
+- AND sin versión en la orden, mira la instalada en el proyecto: si es anterior a la 4.7.0, propone fijar la 4.13.22; si no está instalada, la orden sigue sin versión, que con `npx` es la última
+- AND con el «sí», el campo lleva la orden nueva y conserva qué salida es fallo; los demás campos de `§Frontend` no cambian
+- AND con el «no», el campo no cambia, y el informe dice que el detector no ve los diálogos ni, desde impeccable 4.13.19, los datos que tardan
+- AND sin respuesta, el campo no cambia, el marcador se queda en `3.3.1` y el paso queda pendiente en el informe
+- AND sin `§Frontend`, con `Detector: ninguno`, con otro detector, con impeccable sobre ficheros o con `--cdp` ya puesta, se salta el paso y lo dice
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las migraciones viven en `skills/sdd-upgrade/references/migrations/vX.Y.Z.md`; la versión aplicada, en `.docs/sdd/sdd-kit.json` del proyecto, que escribe `sdd upgrade --mark`; lo que escribe cada migración, en su línea `**Writes**:`. La memoria automática, en `~/.claude/projects/<project>/memory/` (o en `autoMemoryDirectory` si el proyecto la redefine), una por repositorio y compartida por sus worktrees; cada entrada es un fichero de memoria indexado en `MEMORY.md`. El roadmap anterior a la migración a v2.3.0, en el commit que nombran el informe y el commit de la migración. Los `mission.md`, `tech-stack.md`, `environments.md` y `roadmap.md` anteriores a la migración a v3.0.0, en el commit que nombran su informe y su commit (`git show <sha>:<ruta>`); los documentos de estado, en `.docs/sdd/steering/` tras ella.

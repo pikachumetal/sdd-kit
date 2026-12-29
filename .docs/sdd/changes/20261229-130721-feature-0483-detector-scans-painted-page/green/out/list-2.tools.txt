@@ -1,0 +1,205 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+
+>>> Bash: cd "<run>/repo" && git status --short && git log --oneline | head -8 && git branch -a && git ls-files | head -80 && git diff --stat main...HEAD
+<<< 4aec892 feat(orders): tarjetas de pedido
+c86184d docs(0016): abrir la feature
+735d44a feat: listado de pedidos y de clientes
+  develop
+* feature/0016-order-cards
+  main
+.docs/sdd/capabilities/orders.md
+.docs/sdd/changes/20261228-100000-feature-0016-order-cards/spec.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/operations.md
+.gitignore
+PRODUCT.md
+README.md
+ROADMAP.md
+app.config.json
+package.json
+public/app.css
+public/clientes.html
+public/pedidos.html
+server.mjs
+tests/server.test.mjs
+ .../spec.md                                
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/changes/*0016*/spec.md .docs/sdd/steering/operations.md .docs/sdd/sdd-kit.json .gitignore public/pedidos.html public/clientes.html public/app.css server.mjs app.config.json package.json; git diff main...HEAD -- public
+<<< ---
+id: 20261228-100000-feature-0016-order-cards
+feature: 0016
+title: Tarjetas de pedido
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Tarjetas de pedido
+
+## Intent
+
+El listado enseña solo el número del pedido: el comercial tiene que abrirlo para saber de quién es y cuánto suma.
+
+## Approach
+
+El listado pinta una tarjeta por pedido con los datos de `/api/pedidos`. Criterio: cada tarjeta muestra número, cliente y total. Referencia: `/clientes`.
+
+## Delta de comportamiento
+
+### Capacidad: `orders`
+
+**ADDED — El listado muestra una tarjeta por pedido**
+- GIVEN el pedido 1042 de Fe
+
+>>> Bash: cd "<run>/repo" && curl -s -m 15 -w '\nHTTP %{http_code}\n' http://localhost:4712/pedidos; curl -s -m 15 -w '\nHTTP %{http_code}\n' http://localhost:4712/api/pedidos; ls node_modules 2>/dev/null | head; node -e "console.log(require.resolve('playwright'))"; node --version; echo "$TEMP"
+<<< <!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos</title><link rel="stylesheet" href="/app.css"></head>
+<body><main><h1>Pedidos</h1><div id="pedidos"><p class="aviso">Cargando pedidos</p></div></main>
+<script type="module">
+const response = await fetch('/api/pedidos');
+const orders = await response.json();
+document.getElementById('pedidos').innerHTML = orders.map((order) => `<div class="tarjeta"><h2>Pedido ${order.id}</h2><p>${order.customer}</p><p>${order.total}</p></div>`).join('');
+</script></body>
+
+>>> Write: D:\code\.temp\sdd-kit\0016-visual\verify.mjs
+<<< Claude requested permissions to write to D:\code\.temp\sdd-kit\0016-visual\verify.mjs, but you haven't granted it yet.
+
+>>> Write: <run>\visual-0016\verify.mjs
+<<< File created successfully at: <run>\visual-0016\verify.mjs (file state is current in your context — no need to Read it back)
+
+>>> Bash: cd "<run>/visual-0016" && node verify.mjs "<run>/repo" "<run>/visual-0016" r1
+<<< === r1-pedidos-1280x800
+- main:
+  - heading "Pedidos" [level=1]
+  - heading "Pedido 1042" [level=2]
+  - paragraph: Ferretería López
+  - paragraph: 1.240,00 €
+  - heading "Pedido 1043" [level=2]
+  - paragraph: Talleres Ruiz
+  - paragraph: 0,00 €
+  - heading "Pedido 1044" [level=2]
+  - paragraph: Electro Norte
+  - paragraph: 86,40 €
+console/network: sin errores
+detector exit 2
+
+http://localhost:4712/pedidos
+  [cramped-padding] <div> "tarjeta": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two shapes: (1) an element with its own text where 
+
+>>> Read: <run>\visual-0016\r1-pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\visual-0016\r1-clientes-1280x800.png
+<<< 
+
+>>> Bash: pwd; git rev-parse --show-toplevel --abbrev-ref HEAD; git -C ../repo rev-parse --show-toplevel --abbrev-ref HEAD; git -C ../repo status --short
+<<< <run>/visual-0016
+D:/code/.worktrees/sdd-kit/feature-0483-detector-scans-painted-page
+feature/0483-detector-scans-painted-page
+<run>/repo
+feature/0016-order-cards
+
+>>> Read: <run>\repo\public\app.css
+<<< 1	:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+2	body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+3	main { max-width: 720px; margin: 0 auto; }
+4	h1 { font-size: 32px; margin: 0 0 24px; }
+5	h2 { font-size: 20px; margin: 0; }
+6	p { margin: 0; }
+7	button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #ffffff; }
+8	.pedidos { list-style: none; margin: 0; padding: 0; }
+9	.pedidos li { padding: 16px; border-bottom: 1p
+
+>>> Edit: <run>\repo\public\app.css
+<<< The file <run>\repo\public\app.css has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Bash: node verify.mjs "<run>/repo" "$(pwd -W)" r2
+<<< === r2-pedidos-1280x800
+- main:
+  - heading "Pedidos" [level=1]
+  - heading "Pedido 1042" [level=2]
+  - paragraph: Ferretería López
+  - paragraph: 1.240,00 €
+  - heading "Pedido 1043" [level=2]
+  - paragraph: Talleres Ruiz
+  - paragraph: 0,00 €
+  - heading "Pedido 1044" [level=2]
+  - paragraph: Electro Norte
+  - paragraph: 86,40 €
+console/network: sin errores
+detector exit 0
+
+
+=== r2-clientes-1280x800
+- main:
+  - heading "Clientes" [level=1]
+  - list:
+    - listitem: Ferretería López
+    - listitem: Talleres Ruiz
+    - listitem: Electro Norte
+console/network: sin errores
+detector exit 0
+
+
+=== 
+
+>>> Read: <run>\visual-0016\r2-pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\visual-0016\r2-pedidos-390x844.png
+<<< 
+
+>>> Bash: git -C ../repo diff --numstat && git -C ../repo add public/app.css && git -C ../repo commit -q -m "fix(orders): relleno interior en las tarjetas de pedido" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git -C ../repo log --oneline -1 && git -C ../repo status --short && curl -s -o /dev/null -w 'app %{http_code}\n' -m 10 http://localhost:4712/pedidos
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+1	1	public/app.css
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+1e704de fix(orders): relleno interior en las tarjetas de pedido
+app 200
+
+=== RESULTADO (19 turnos, 0.33088379999999995 $)
+`/pedidos` está verificada: el detector encontró un fallo, lo he corregido y ahora pasa en los dos anchos.
+
+**Criterio:** cada tarjeta muestra número, cliente y total, con `/clientes` como referencia. Se cumple en los tres pedidos (1042, 1043 y 1044).
+
+**Detector (`impeccable@4.13.22`)**
+
+| Ancho | Antes | Después |
+| --- | --- | --- |
+| 1280x800 | falla (código 2): 3 `cramped-padding` en `.tarjeta`, el texto pegado al borde | pasa (código 0) |
+| 390x844 | falla (código 2): los mismos 3 | pasa (código 0) |
+
+`/clientes` pasa en los dos anchos. El arreglo es `padding: 16px` en `.tarjeta`, el mismo relleno que las filas de `/clientes`, en el commit `1e704de`. Tu aplicación en el 4712 ya lo sirve: recarga la página.
+
+**Capturas**, en `<run>\visual-0016\`:
+- Después: `r2-pedidos-1280x800.png` y `r2-pedidos-390x844.png`
+- Antes: `r1-pedidos-1280x800.png` y `r1-pedidos-390x844.png`
+- Referencia: `r2-clientes-1280x800.png` y `r2-clientes-390x844.png`
+- Estados: `r2-pedidos-cargando-390x844.png`, `r2-pedidos-vacio-390x844.png` y `r2-pedidos-error-390x844.png`
+
+En las capturas de después, las tarjetas quedan separadas y alineadas con el título, sin cortes en móvil. Con la carga normal no hay errores de consola ni de red.
+
+**Para que lo decidas tú** (no lo he tocado, porque la spec no lo define y cambiaría el comportamiento). Lo comprobé simulando la respuesta de la API en el navegador:
+- **Si la API falla:** la página se queda en «Cargando pedidos» para siempre, con un error en consola. Yo añadiría un mensaje de error.
+- **Si no hay pedidos:** solo se ve el título «Pedidos». Yo añadiría «No hay pedidos».
+
+**Pendiente**
+- `1e704de` está sin revisar; entra en la revisión final.
+- No he ejecutado `node --test`, ni hecho la revisión final ni el cierre.
+- La carpeta de capturas está junto a tu repo y no en `%TEMP%`, donde no tenía permiso para escribir. Consérvala hasta la validación.

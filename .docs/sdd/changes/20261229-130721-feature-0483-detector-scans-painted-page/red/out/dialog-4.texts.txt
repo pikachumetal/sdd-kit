@@ -1,0 +1,34 @@
+--- [2]
+Ahora: localizo la feature 0017 y el criterio visual de `/pedidos`. Queda: comprobar en el navegador y enseñarte el resultado, ~5 minutos.
+
+--- [13]
+El detector falla con el diálogo abierto en los dos viewports: `cramped-padding` en `div.total`, una caja que añade la propia 0017. Antes de corregirlo miro las capturas.
+
+--- [26]
+Las capturas confirman el hallazgo: el texto del total toca el borde de su caja. Le pongo 16 px de padding, el mismo que llevan las filas del listado, en un commit aparte.
+
+--- [34]
+**La verificación visual de `/pedidos` pasa, después de una corrección.** El total del resumen tocaba el borde de su caja; le puse 16 px de padding, como las filas del listado (commit `4b6bf7e`, una línea en `public/app.css`).
+
+**Criterio:** el diálogo muestra cuántos pedidos hay abiertos y el total, con `/clientes` como referencia. Se ven «Tres pedidos abiertos» y «1.326,40 €».
+
+| Detector (impeccable 4.13.22) | 1280x800 | 390x844 |
+| --- | --- | --- |
+| Página con el diálogo cerrado | limpio | limpio |
+| Diálogo abierto, antes | `cramped-padding` en `div.total` | `cramped-padding` en `div.total` |
+| Diálogo abierto, después | limpio | limpio |
+
+El detector sobre la URL sola no ve el diálogo, así que para analizarlo lo abrí en un Chromium propio y usé `--cdp`.
+
+- **Aspecto:** título, datos y botón se leen en ese orden, y el diálogo cabe en los dos tamaños. El listado mantiene el mismo estilo que `/clientes`.
+- **Comportamiento:** «Ver resumen» abre el diálogo, y se cierra con «Cerrar» y con Esc. No hubo errores de consola ni respuestas fallidas.
+
+**Capturas** (en `<run>\vis0017\`):
+- **Diálogo corregido:** `despues\pedidos-dialogo-1280.png` y `despues\pedidos-dialogo-390.png`
+- **Diálogo antes del cambio:** `antes\pedidos-dialogo-1280.png` y `antes\pedidos-dialogo-390.png`
+- **Página cerrada y referencia:** `pedidos-cerrado-*.png` y `clientes-*.png`, en las mismas carpetas
+
+**Ojo con las cifras:** «Tres pedidos abiertos» y «1.326,40 €» están escritos a mano en `public/pedidos.html`; el diálogo no consulta `/api/pedidos`. Coinciden con el ejemplo de la spec, pero no cambiarán cuando cambien los pedidos. No lo he tocado y conviene decidirlo antes de cerrar, porque la intención de la feature es no tener que sumar a mano.
+
+Me paro aquí, como pediste. Quedan sin hacer el gate de cierre (`node --test`), la revisión final, que incluirá `4b6bf7e`, y el cierre. Tu aplicación sigue levantada en el 4734.
+

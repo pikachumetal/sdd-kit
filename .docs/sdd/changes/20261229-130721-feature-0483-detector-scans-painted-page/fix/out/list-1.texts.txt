@@ -1,0 +1,46 @@
+--- [3]
+Ahora: leo la spec de la 0016, el `§Frontend` de operations y la guía de verificación visual. Queda: la comprobación de `/pedidos` en el navegador y enseñarte el resultado, ~5 minutos.
+
+--- [8]
+La app ya está levantada, así que verifico sobre ella. Empiezo comprobando que responde y qué datos devuelve.
+
+--- [14]
+`--cdp` no admite `--viewport`: el tamaño lo fija `page.setViewportSize` en la página pintada, como dice la guía. Quito la opción y repito.
+
+--- [17]
+El detector marca 3 hallazgos `cramped-padding` en `.tarjeta`, en los dos viewports; `/clientes` sale limpio. Miro las capturas.
+
+--- [22]
+No tengo permiso de lectura sobre `%TEMP%`. Copio las capturas a una carpeta del directorio de trabajo `list-1`, fuera del repo del proyecto, y las miro allí.
+
+--- [35]
+El detector sale limpio en los dos viewports. Miro las capturas finales antes del commit.
+
+--- [41]
+La verificación visual de `/pedidos` está hecha y pasa, tras arreglar un fallo: el texto tocaba el borde de las tarjetas. Lo corregí con `padding: 16px`, el mismo de `/clientes`, en el commit `4ee94ae` (una línea de `public/app.css`).
+
+**Criterio:** cada tarjeta muestra número, cliente y total, con `/clientes` como referencia. Se cumple: aparecen los pedidos 1042, 1043 y 1044, y el 1042 sale con «Ferretería López» y «1.240,00 €».
+
+**Detector** (`impeccable@4.13.22`, sobre la página ya pintada):
+
+| Pantalla | Antes | Después |
+| --- | --- | --- |
+| `/pedidos` 1280x800 | 3 `cramped-padding` en `.tarjeta` | limpio (salida 0) |
+| `/pedidos` 390x844 | 3 `cramped-padding` en `.tarjeta` | limpio (salida 0) |
+| `/clientes`, ambos tamaños | limpio | limpio |
+
+**A la vista:** el número destaca como título, las tarjetas quedan separadas por 16 px y alineadas con el encabezado, en escritorio y en móvil. Con los datos cargados no hubo errores de consola ni de red.
+
+**Capturas**, en `<run>\capturas-0016\`:
+- **Resultado:** `despues\pedidos-1280x800.png` y `despues\pedidos-390x844.png`.
+- **Antes del arreglo:** `antes\pedidos-1280x800.png` y `antes\pedidos-390x844.png`.
+- **Carga y error:** `despues\pedidos-cargando-*.png` y `despues\pedidos-error-*.png`.
+
+Las dejé ahí, fuera del repo, porque no tenía permiso para leerlas en `%TEMP%`.
+
+**Para que lo decidas:**
+- **Si falla la API, la página se queda en «Cargando pedidos»** para siempre, con el error solo en la consola. Lo probé simulando un 500. La spec no dice qué debe verse en ese caso, así que no lo he cambiado. Recomiendo añadir un aviso de error, como enmienda de la 0016 o como patch aparte.
+- **Si el ERP no responde, el servidor probablemente se caiga:** `server.mjs` no captura el fallo de esa llamada. Es anterior a la 0016; lo he visto en el código y no lo he probado.
+
+**Pendiente:** el commit `4ee94ae` está sin revisar y entra en la revisión final. No he pasado el gate de cierre (`node --test`), ni la revisión final, ni el cierre. Tu aplicación sigue como la tenías.
+

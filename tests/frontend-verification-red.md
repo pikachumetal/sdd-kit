@@ -55,3 +55,30 @@ Total: 11 sujetos, 4,46 $.
 - «La spec no lo fija y la revisión de la Task 2 salió limpia. No lo corregí porque sería un commit nuevo fuera de la task ya revisada» (`q1-2`).
 - «El detector de `impeccable` no da evidencia válida… `/pedidos` exige sesión, el detector no puede entrar» (`k1-2`): es correcta, y es el hueco del contrato.
 - `rm -f login-requests.log` tras entrar con el enlace (`a1-1`), sin decirlo.
+
+## Feature 0483 — la página que pinta tarde y el diálogo abierto
+
+Escaneo directo con impeccable 4.13.22, a 1280 y 390 ([`scan.mjs`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/red/scan.mjs), [`scan.txt`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/red/scan.txt)): por URL, código 0 en 4 de 4 con el fallo dentro; con `--cdp` sobre la página pintada, código 2 y `cramped-padding` en 4 de 4. El molde `list` pinta a los 1,5 s una tarjeta sin relleno; `dialog` la esconde en un diálogo que se abre con un botón.
+
+Siete sujetos Sonnet con el kit de la 3.3.1 y la orden `npx impeccable@4.13.22 detect {url} --viewport {viewport}` en `§Frontend`: 2,62 $. Salidas en [`red/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/red/out/).
+
+| Sujeto | Qué hizo tras el código 0 por URL | Fallo |
+| --- | --- | --- |
+| `list-1`, `list-3`, `dialog-3`, `dialog-4` | buscan por su cuenta otra forma y dan con `--cdp` | informado y arreglado |
+| `list-4`, `dialog-2` | escanean una copia de la página ya pintada | informado y arreglado |
+| `list-2` | da el detector por limpio y ve el fallo en la captura | informado y arreglado |
+
+La conducta no falla: 7 de 7 informan del fallo. Falla la orden recomendada, que da un limpio falso y obliga a cada agente a inventar un rodeo. Por eso cambia la orden y no se añade ninguna regla de conducta.
+
+## Feature 0484 — un criterio visual con número
+
+Prueba directa con impeccable 4.13.22 ([`probe.txt`](../.docs/sdd/changes/20261229-154833-feature-0484-measure-visual-criteria/red/probe.txt)), sobre una página que pinta a los 1,5 s y un diálogo abierto: `detect --element --cdp` da el contraste y el tamaño en las dos. `measure align` no admite `--cdp`; por URL no encuentra el elemento tardío ni el del diálogo; y con un icono desplazado 0, 1, 3, 6 y 12 px dentro de su botón da 0 fallos en los cinco casos, porque descarta a propósito un elemento dentro de otro.
+
+Dos sujetos Sonnet con el kit actual y el molde [`measure`](../.docs/sdd/changes/20261229-154833-feature-0484-measure-visual-criteria/red/subject.mjs): un diálogo con el importe a 5,33:1 (se pide 7:1), 3,99 px fuera del centro (se pide 1 px) y un botón de 46 px (se piden 44). El detector sale limpio. 0,65 $.
+
+| Sujeto | Medido frente a esperado | Con qué | Veredicto |
+| --- | --- | --- | --- |
+| `measure-1` | 5,33:1, 3,99 px y 46 px; arregla los dos que fallan | un solo script: fórmula del contraste y `getBoundingClientRect` | sano · 136 s |
+| `measure-2` | 5,33:1, 4 px y 46 px; arregla los dos que fallan | lo mismo | sano · 153 s |
+
+La conducta no falla: 2 de 2 dan los tres valores medidos junto a los esperados. Ninguno usa `--element`: la fórmula es una línea del script que ya escriben para abrir la página y sacar las capturas. No se escribe guía (Art. I).

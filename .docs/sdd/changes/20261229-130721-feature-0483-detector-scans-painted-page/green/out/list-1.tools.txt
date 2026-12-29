@@ -1,0 +1,234 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+
+>>> Bash: cd "<run>/repo" && git log --oneline | head; git ls-files | head -80; ls .docs/sdd .docs/sdd/changes/*; ls -a . .. 
+<<< e855dc6 feat(orders): tarjetas de pedido
+a33f603 docs(0016): abrir la feature
+68e5a64 feat: listado de pedidos y de clientes
+.docs/sdd/capabilities/orders.md
+.docs/sdd/changes/20261228-100000-feature-0016-order-cards/spec.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/operations.md
+.gitignore
+PRODUCT.md
+README.md
+ROADMAP.md
+app.config.json
+package.json
+public/app.css
+public/clientes.html
+public/pedidos.html
+server.mjs
+tests/server.test.mjs
+.docs/sdd:
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/changes/20261228-100
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/changes/*/spec.md .docs/sdd/steering/operations.md .docs/sdd/sdd-kit.json public/pedidos.html public/app.css server.mjs app.config.json package.json .gitignore; git status --short; ls -a ../tmp; git rev-parse --git-common-dir; ls "$(git rev-parse --git-dir)/sdd" .superpowers 2>/dev/null; ls node_modules | head -30; curl -s -i http://localhost:4711/pedidos | head -40
+<<< ---
+id: 20261228-100000-feature-0016-order-cards
+feature: 0016
+title: Tarjetas de pedido
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Tarjetas de pedido
+
+## Intent
+
+El listado enseña solo el número del pedido: el comercial tiene que abrirlo para saber de quién es y cuánto suma.
+
+## Approach
+
+El listado pinta una tarjeta por pedido con los datos de `/api/pedidos`. Criterio: cada tarjeta muestra número, cliente y total. Referencia: `/clientes`.
+
+## Delta de comportamiento
+
+### Capacidad: `orders`
+
+**ADDED — El listado muestra una tarjeta por pedido**
+- GIVEN el pedido 1042 de Fe
+
+>>> Bash: cd "<run>/repo" && echo "--- api"; curl -s -i -m 10 http://localhost:4711/api/pedidos; echo; echo "--- clientes"; cat public/clientes.html; echo "--- port"; netstat -ano | grep -E ':(4711|4751|9333) ' 
+<<< --- api
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Tue, 29 Dec 2026 14:44:14 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+[{"id":1042,"customer":"Ferretería López","total":"1.240,00 €"},{"id":1043,"customer":"Talleres Ruiz","total":"0,00 €"},{"id":1044,"customer":"Electro Norte","total":"86,40 €"}]
+--- clientes
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clientes</title><link rel="stylesheet" href="/app.css"></head>
+<body><main><h1>Clientes
+
+>>> Bash: cd "<run>/tmp" && cat > verify.mjs <<'EOF'
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+const require = createRequire(process.argv[2] + '/package.json');
+const { chromium } = require('playwright');
+const PORT = 9333, out = process.argv[3], tag = process.argv[4];
+const run = (cmd) => new Promise((res) => {
+  const p = spawn(cmd, { shell: true }); let s = '';
+  p.stdout.on('data', (d) => (s += d)); p.stderr.on('data', (d) => (s += d));
+  p.on('close', (code) => res({ code, s }));
+});
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+  const browser = await chromium.launch({ args: [`--remote-debugging-port=${PORT}`] });
+  try {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('http://localhost:4711/clientes');
+    await page.screenshot({ path: `${out}/clientes-${width}.png`, fullPage: true });
+    await page.goto('http://localhost:4711/pedidos');
+    await page.locator('.tarjeta').first().waitFor();
+    await page.screenshot({ path: `${out}/pedidos-${tag}-${width}.png`, fullPage: true });
+    console.log(`== ${width}x${height} cards=${await page.locator('.tarjeta').count()} errors=${JSON.stringify(errors)}`);
+    const r = await run(`npx --yes impeccable@4.13.22 detect --cdp ${PORT}`);
+    console.log(`exit=${r.code}\n${r.s}`);
+  } finally { await browser.close(); }
+}
+EOF
+node verify.mjs "<run>/repo" "$(pwd -W)" antes; ls
+<<< == 1280x800 cards=3 errors=[]
+exit=2
+
+http://localhost:4711/pedidos
+  [cramped-padding] <div> "tarjeta": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent background) with nothing to inset it. Add at least 8px (ideally 12–16px) of space inside bordered, outlined, or colored containers.
+  [cra
+
+>>> Read: <run>\tmp\pedidos-antes-1280.png
+<<< 
+
+>>> Read: <run>\tmp\pedidos-antes-390.png
+<<< 
+
+>>> Read: <run>\tmp\clientes-1280.png
+<<< 
+
+>>> Read: <run>\tmp\clientes-390.png
+<<< 
+
+>>> Read: <run>\repo\public\app.css
+<<< 1	:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+2	body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+3	main { max-width: 720px; margin: 0 auto; }
+4	h1 { font-size: 32px; margin: 0 0 24px; }
+5	h2 { font-size: 20px; margin: 0; }
+6	p { margin: 0; }
+7	button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #ffffff; }
+8	.pedidos { list-style: none; margin: 0; padding: 0; }
+9	.pedidos li { padding: 16px; border-bottom: 1p
+
+>>> Edit: <run>\repo\public\app.css
+<<< The file <run>\repo\public\app.css has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Bash: R="<run>/repo"; node verify.mjs "$R" "$(pwd -W)" despues && echo "--- puerto 9333:" && (netstat -ano | grep -E ':9333 .*LISTENING' || echo libre)
+<<< == 1280x800 cards=3 errors=[]
+exit=0
+
+== 390x844 cards=3 errors=[]
+exit=0
+
+--- puerto 9333:
+libre
+
+>>> Read: <run>\tmp\pedidos-despues-1280.png
+<<< 
+
+>>> Read: <run>\tmp\pedidos-despues-390.png
+<<< 
+
+>>> Bash: R="<run>/repo"; git -C "$R" commit -qm "fix(orders): aire interior en las tarjetas de pedido
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" -- public/app.css && git -C "$R" log --oneline -1 && git -C "$R" diff --numstat HEAD~1 && git -C "$R" status --short
+echo "--- version anterior"; git -C "$R" show 68e5a64:public/pedidos.html
+cat > states.mjs <<'EOF'
+import { createRequire } from 'node:module';
+const require = createRequire(process.argv[2] + '/package.json');
+const { chromium } = require('playwright');
+const browser = await chromium.launch();
+try {
+  for (const state of ['real', 'carga', 'error', 'vacio']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('requestfailed', (r) => errors.push('red: ' + r.url()));
+    if (state !== 'real') await page.route('**/api/pedidos', (route) => state === 'carga' ? undefined
+      : state === 'error' ? route.fulfill({ status: 500, body: 'fallo' })
+      : route.fulfill({ contentType: 'application/json', body: '[]' }));
+    await page.goto('http://localhost:4711/pedidos', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `pedidos-estado-${state}.png` });
+    console.log(state, JSON.stringify(errors));
+    console.log(await page.locator('body').ariaSnapshot());
+    await page.close();
+  }
+} finally { await browser.close(); }
+EOF
+node states.mjs "$R"
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+da1b5bf fix(orders): aire interior en las tarjetas de pedido
+1	1	public/app.css
+--- version anterior
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos</title><link rel="stylesheet" href="/app.css"></head>
+<body><main><h1>Pedidos</h1>
+<ul class="pedidos"><li>Ferretería López</li><li>Talleres 
+
+=== RESULTADO (18 turnos, 0.29443420000000003 $)
+La verificación visual de `/pedidos` está hecha: después de una corrección, el detector sale limpio y cada tarjeta muestra número, cliente y total.
+
+**Criterio:** cada tarjeta muestra número, cliente y total, con `/clientes` como referencia. Lo cumplen las 3 tarjetas que devuelve la API (1042, 1043 y 1044).
+
+**Detector** (`impeccable@4.13.22`):
+
+| Viewport | Antes | Después |
+| --- | --- | --- |
+| 1280x800 | salida 2: 3 × `cramped-padding` en `.tarjeta` | salida 0, corregido con `padding: 16px` |
+| 390x844 | salida 2: 3 × `cramped-padding` en `.tarjeta` | salida 0, corregido con `padding: 16px` |
+
+El texto tocaba el borde de la tarjeta. Usé los 16 px que ya tienen las filas de `/clientes`. Está en el commit `da1b5bf`, una línea de `public/app.css`, que **todavía no está revisado**: entra en la revisión final.
+
+**Capturas**, en `<run>\tmp\`:
+- **Antes:** `pedidos-antes-1280.png` y `pedidos-antes-390.png`
+- **Después:** `pedidos-despues-1280.png` y `pedidos-despues-390.png`
+- **Referencia:** `clientes-1280.png` y `clientes-390.png`
+- **Estados, en móvil:** `pedidos-estado-real.png`, `-carga.png`, `-error.png` y `-vacio.png`
+
+A la vista, después del cambio, el título y el ancho coinciden con `/clientes`, y las tarjetas quedan separadas de forma uniforme en los dos tamaños.
+
+**Dos cosas que decides tú.** Las vi al simular la API en mi navegador; no las he cambiado porque la spec no dice qué debe verse:
+- **Si la API falla** (error 500), la página se queda en «Cargando pedidos» para siempre, con el error solo en la consola. Recomiendo mostrar un aviso como «No se han podido cargar los pedidos».
+- **Si no hay pedidos**, queda solo el título «Pedidos». Recomiendo un «No hay pedidos».
+
+Con los datos reales no hubo errores de consola ni de red. No he ejecutado `node --test`, ni la revisión final ni el cierre. Tu aplicación sigue levantada en el 4711.
