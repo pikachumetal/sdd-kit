@@ -16,12 +16,12 @@ created: 2026-12-29
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | La orden recomendada corre sobre la página abierta | pending | — | |
+| 1 | La orden recomendada corre sobre la página abierta | done | (hash en el hito siguiente) | |
 | 2 | La migración a la 3.4.0 propone la orden nueva | pending | — | |
 
 ## Verificación por task
 
-- [ ] Task 1 — los comandos de su campo «Verificación» del plan
+- [x] Task 1 — los comandos de su campo «Verificación» del plan
 - [ ] Task 2 — los comandos de su campo «Verificación» del plan
 
 ## Fixes adicionales

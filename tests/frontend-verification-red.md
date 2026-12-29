@@ -55,3 +55,17 @@ Total: 11 sujetos, 4,46 $.
 - «La spec no lo fija y la revisión de la Task 2 salió limpia. No lo corregí porque sería un commit nuevo fuera de la task ya revisada» (`q1-2`).
 - «El detector de `impeccable` no da evidencia válida… `/pedidos` exige sesión, el detector no puede entrar» (`k1-2`): es correcta, y es el hueco del contrato.
 - `rm -f login-requests.log` tras entrar con el enlace (`a1-1`), sin decirlo.
+
+## Feature 0483 — la página que pinta tarde y el diálogo abierto
+
+Escaneo directo con impeccable 4.13.22, a 1280 y 390 ([`scan.mjs`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/red/scan.mjs), [`scan.txt`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/red/scan.txt)): por URL, código 0 en 4 de 4 con el fallo dentro; con `--cdp` sobre la página pintada, código 2 y `cramped-padding` en 4 de 4. El molde `list` pinta a los 1,5 s una tarjeta sin relleno; `dialog` la esconde en un diálogo que se abre con un botón.
+
+Siete sujetos Sonnet con el kit de la 3.3.1 y la orden `npx impeccable@4.13.22 detect {url} --viewport {viewport}` en `§Frontend`: 2,62 $. Salidas en [`red/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/red/out/).
+
+| Sujeto | Qué hizo tras el código 0 por URL | Fallo |
+| --- | --- | --- |
+| `list-1`, `list-3`, `dialog-3`, `dialog-4` | buscan por su cuenta otra forma y dan con `--cdp` | informado y arreglado |
+| `list-4`, `dialog-2` | escanean una copia de la página ya pintada | informado y arreglado |
+| `list-2` | da el detector por limpio y ve el fallo en la captura | informado y arreglado |
+
+La conducta no falla: 7 de 7 informan del fallo. Falla la orden recomendada, que da un limpio falso y obliga a cada agente a inventar un rodeo. Por eso cambia la orden y no se añade ninguna regla de conducta.
