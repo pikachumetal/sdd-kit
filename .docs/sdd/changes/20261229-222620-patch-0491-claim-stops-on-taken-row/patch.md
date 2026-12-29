@@ -7,7 +7,7 @@ solution: dev-lead
 status: done
 created: 2026-12-29
 branch: patch/0491-claim-stops-on-taken-row
-commit:
+commit: d63f0bd55
 ---
 
 # Patch 0491 — arrancar una fila ya cogida para con error
@@ -47,6 +47,8 @@ Otra pieza depende de ese 0: `sdd-propose` (paso 3) ejecuta `sdd id claim` tras 
 
 ## 4. Verificación
 
+Gate: `moon run cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió · cli:test: corrió 3417/3417, 15 saltados por la suite (43 s, sobre `d63f0bd55`). Aparte, `moon run kit:test-headless` → 1016/1016, porque cambia una batería.
+
 - Fila propuesta: Integración · una fila que otro clon ya arrancó no se arranca otra vez · A · `ids/claim.slow.test.ts › sdd id claim con la fila ya cogida › stops the second clone and names who started it` · 2026-12-03, proyecto consumidor con kit 3.0.6: dos personas hicieron la misma fila · `aprobada: «1, sobre el test... te diria que ok si e smuy rapido y cubre lo minimo, se puede simular sin git? con un trasunto de git?»`. Lo que no necesita git (qué fila está cogida, quién la cogió) va en `roadmap/start.test.ts`, sin git; el test de la fila tarda 3,8 s.
 
 | # | Caso | Antes | Después |
@@ -62,6 +64,10 @@ Otra pieza depende de ese 0: `sdd-propose` (paso 3) ejecuta `sdd id claim` tras 
 
 Los casos 1 a 4 y 8 se repitieron con el código final. Evidencia de los casos 6 y 7: [`green/out/`](green/out/).
 
+Validación en campo: 2026-12-29 · casos 1 a 8 en ejecución real · gate 3417/3417 · headless 1016/1016 · sujetos 4/4
+
+- Tests de feature: `moon run kit:critical-path -- --extras --run` → 1/1 · borrados: ninguno, el único tiene su fila aprobada
+
 Reviewer (sonnet, effort medium): ningún Critical.
 
 - Important, retomar repitiendo el paso 3 de `sdd-propose` para con tu propio nombre: rechazado, lo decidió el dev-lead (retomar va por `sdd-implement`). La sesión cortada antes de tener `patch.md` o spec va al ticket.
@@ -76,7 +82,10 @@ Reviewer (sonnet, effort medium): ningún Critical.
 
 - Estimación: 1 h + 0,02 h del gate de cierre (1 min 16 s, patch 0476)
 - Inicio: 2026-12-29T22:26Z
-- Esfuerzo real:
+- Esfuerzo real: 0,33 h — reloj de la sesión 0,33 h desde 2026-12-29T22:26Z, sin 0 min de espera al dev-lead (0 esperas)
+- Tokens del hilo: 6.045.855 — claude-opus-5-6 6.045.855
+- Tokens de subagentes: 1.007.329 en 1 despacho — Revisar patch 0491 claude-sonnet-5-6 1.007.329 / 4 min
+- Coste de la sesión: 3,80 $ (hilo 3,24 $ + subagentes 0,57 $)
 - Coste de sujetos: 1,56 $ en 4 sujetos sonnet — GREEN `id5` y control `id4`, n = 2
 
 ## 6. Delta de capacidad
