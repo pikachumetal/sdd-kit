@@ -58,6 +58,8 @@ Gate: `moon run cli:typecheck cli:test --affected --base develop` → cli:typech
 
 Línea base sobre `bb49006f9`: `moon run cli:typecheck cli:test` → cli:typecheck: salida 0 · cli:test: 3363/3378 (15 saltados), 55 s. El pre-commit (`cli:test-docs`, 1253/1268, 15 saltados) pasa en cada commit.
 
+CI de la rama: cae antes de correr la suite, dos veces sobre `d98fa224a` (`Failed to load plugin from ghcr.io/moonrepo/node_toolchain:1.0.5 registry`, `Not authorized`); `develop` cae igual en `2d355f8fc`, también relanzada. Por la regla 7 de `CLAUDE.md`, en local sobre `d98fa224a`: `moon run kit:test-headless` → 994/994, 2 min 58 s.
+
 ### 4.2 Validación
 
 Validación en campo: 2026-12-29 · `sdd task done` relanzó los cuatro scripts desde la raíz: `calibración: 17 pasadas, 16,2 min · recalculada: 22 pasadas, 12,2 min · gate corta: 8 pasadas, 9,9 min · veredicto: faltan datos`, y las tres muestras con `cuadre: 0 diferencias > 1 min · sin dominio: sí`. Las 41 pasadas de la 0443 salen iguales a las publicadas. O1 a O4 tienen su fila y su evidencia en `research.md` §2. Medido con una persona: nada.

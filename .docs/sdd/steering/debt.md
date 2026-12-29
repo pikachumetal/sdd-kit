@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| **La CI cae antes de correr la suite en todas las ramas: `ghcr.io` ya no deja bajar los plugins de moon sin credenciales** — `Failed to load plugin from ghcr.io/moonrepo/node_toolchain:1.0.5 registry`, `Not authorized`. Pasa en `ci.yml` de `develop` desde `bb49006f9` (2026-12-29; el último verde es `953dc57fb`, y entre los dos solo cambia `ROADMAP.md`) y en la rama de la 0463, también al relanzar. El token anónimo de `node_toolchain`, `javascript_toolchain` y `node_depman_npm_toolchain` da 403, y el de otro paquete público, 200. En local funciona por la caché de moon: una máquina nueva fallaría | [walkthrough de la 0463](../changes/20261229-105438-feature-0463-closing-remeasure-short-gate/walkthrough.md) §4.1 | 2026-12-29 |
 
 ## En espera
 
