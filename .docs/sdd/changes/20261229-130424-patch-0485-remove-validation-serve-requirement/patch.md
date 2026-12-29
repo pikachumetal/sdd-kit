@@ -7,6 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-29
 branch: patch/0485-remove-validation-serve-requirement
+commit: abb33b2eb
 ---
 
 # Patch 0485 — quitar de `cli` el requisito de `sdd validation serve`
@@ -56,10 +57,13 @@ Gate: nada que correr: la rama solo toca `.docs/` y `ROADMAP.md`
 
 Reviewer (sonnet): sin hallazgos. Confirma la causa en `cli/src/capabilities/merge.ts` (un `REMOVED` con un título inexistente se anota y sale con 0) y que, de los 60 `REMOVED` de `changes/`, ninguno más sigue vivo.
 
+Validación en campo: 2026-12-29 · casos 1 a 3 · reviewer sin hallazgos
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,2 h, sin gate de cierre (la rama solo toca documentación)
 - Inicio: 2026-12-29T13:04Z
+- Esfuerzo real: 0,1 h, aproximado con las marcas de los commits (la sesión corre desde el checkout de `develop`)
 - Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
