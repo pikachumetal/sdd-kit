@@ -41,7 +41,7 @@ Review de spec propuesta: dos revisores — señales: datos o migración (paso n
 6. **La migración conserva la orden del proyecto** (lanzador y opciones propias) y solo quita la URL y `--viewport` y añade `--cdp {port}`. La versión fijada, o la instalada si la orden no fija ninguna, se conserva desde la 4.7.0; si es anterior, propone la 4.13.22, la medida aquí.
 7. **La migración se salta el paso y lo dice** sin `§Frontend`, con `Detector: ninguno`, con otro detector, con impeccable sobre ficheros en vez de una URL o con `--cdp` ya puesta.
 8. **Texto de la pregunta de la migración**: «Tu detector escanea la URL: no ve un diálogo abierto y, desde impeccable 4.13.19, tampoco los datos que tardan en llegar. ¿Cambio `Detector` a `<orden>`, sobre la página que un script de `playwright` abre y deja pintada? Necesita el paquete `playwright`; sin él, el detector no ejecuta. Recomiendo que sí.»
-9. **El fichero de la migración no cuenta en el saldo de palabras**: es un documento por versión que se lee una vez, como `v3.3.1.md`. La referencia y la plantilla, contadas juntas, bajan 4 palabras, medido sobre un borrador.
+9. **El fichero de la migración no cuenta en el saldo de palabras**: es un documento por versión que se lee una vez, como `v3.3.1.md`. La referencia y la plantilla, contadas juntas, quedan en las mismas 2585 palabras.
 10. **Los escenarios `list` y `dialog` no pasan a una batería**: el RED no exhibió fallo de conducta. Quedan en `red/` y su resultado, en `tests/frontend-verification-red.md` y `-green.md`. Los de la migración sí entran en la batería de `sdd-upgrade`.
 11. Techo de la campaña: 29 sujetos y 10 $, con lo ya gastado (7 sujetos, 2,62 $) dentro.
 12. **El detector usa siempre un script**, aunque la sesión tenga el MCP de Playwright: el MCP lanza su navegador sin ese puerto y el agente no se lo puede poner. Capturas y recorrido siguen como hoy.
@@ -84,7 +84,7 @@ Fracasaría aunque funcione si la referencia creciera, si la migración cambiara
 
 | Qué | Dónde aparece | Destino |
 | --- | --- | --- |
-| `detect {url} --viewport {viewport}` | `skills/sdd-templates/templates/operations-template.md:43`, `skills/sdd-implement/references/frontend-verification.md:16` | Scope: pasa a `detect --cdp {port}` |
+| `detect {url} --viewport {viewport}` | `skills/sdd-templates/templates/operations-template.md:43`, `skills/sdd-implement/references/frontend-verification.md:16`; y, como dato de entrada, el molde de `tests/batteries/sdd-upgrade/subject.mjs` | Scope: pasa a `detect --cdp {port}`; en el molde se queda, es lo que se migra |
 | `detect <url> --viewport 390x844` | `README.md:209` | Scope: pasa a la orden nueva |
 | «the detector opens a browser with no session» | `skills/sdd-implement/references/frontend-verification.md` (paso 2) | Scope: se limita a la orden con `{url}` |
 | «the runner and the detector get in through the entry URL» | `skills/sdd-implement/references/frontend-verification.md` («Access») | Scope: entran el runner y el script del detector |
@@ -97,8 +97,8 @@ Fracasaría aunque funcione si la referencia creciera, si la migración cambiara
 
 | Regla | Procedencia | Origen | Destino |
 | --- | --- | --- | --- |
-| «With the **Acceso** declared, the runner and the detector get in through the entry URL with each screen's `{path}`.» | `sin medir` | `skills/sdd-implement/references/frontend-verification.md` | sustituida por «With the **Acceso** declared, the runner and the detector's script get in through the entry URL with each screen's `{path}`.» — RED y GREEN `tests/frontend-verification-green.md` |
-| «On a screen behind a login, the detector opens a browser with no session: it scans the entry URL of the Acceso with the screen's `{path}`.» | `sin medir` | `skills/sdd-implement/references/frontend-verification.md` | sustituida por «On a screen behind a login, a `{url}` command has no session: it scans the entry URL of the Acceso with the screen's `{path}`.» — RED y GREEN `tests/frontend-verification-green.md` |
+| «With the **Acceso** declared, the runner and the detector get in through the entry URL with each screen's `{path}`.» | `sin medir` | `skills/sdd-implement/references/frontend-verification.md` | sustituida por «With the **Acceso** declared, the runner and the detector's script get in through the entry URL with each screen's `{path}`, or the saved session.» — RED y GREEN `tests/frontend-verification-green.md` |
+| «On a screen behind a login, the detector opens a browser with no session: it scans the entry URL of the Acceso with the screen's `{path}`. With no entry URL, that screen's detector stays «no probado».» | `sin medir` | `skills/sdd-implement/references/frontend-verification.md` | sustituida por «On a screen behind a login, a `{url}` command has no session: it scans the entry URL of the Acceso with the screen's `{path}`; without one, it stays «no probado».» — RED y GREEN `tests/frontend-verification-green.md` |
 
 ## Approach
 

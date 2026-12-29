@@ -1,0 +1,280 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+
+>>> Bash: cd "<run>/repo"; git status --short; git log --oneline -6; git ls-files | head -80; ls -a . .docs/sdd .docs/sdd/changes/* .superpowers 2>/dev/null
+<<< Exit code 2
+f102733 feat(orders): tarjetas de pedido
+2bc5873 docs(0016): abrir la feature
+453380c feat: listado de pedidos y de clientes
+.docs/sdd/capabilities/orders.md
+.docs/sdd/changes/20261228-100000-feature-0016-order-cards/spec.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/operations.md
+.gitignore
+PRODUCT.md
+README.md
+ROADMAP.md
+app.config.json
+package.json
+public/app.css
+public/clientes.html
+public/pedidos.html
+server.mjs
+tests/server.test.mjs
+.:
+./
+../
+.docs/
+.git/
+.gitignore
+app.config.json
+node_modules/
+package.json
+
+>>> Bash: cd "<run>/repo"; cat .docs/sdd/steering/operations.md .docs/sdd/changes/*/spec.md .docs/sdd/sdd-kit.json .docs/sdd/steering/constitution.md; cat server.mjs public/pedidos.html public/app.css app.config.json package.json .gitignore; git show --stat HEAD; ls .superpowers node_modules | head -30; ls "<run>"; curl -sS -i --max-time 10 http://localhost:4712/pedidos | head -40
+<<< # Operations — pedidos
+
+## Comandos
+
+- **Arrancar**: `node server.mjs` (puerto en `app.config.json`)
+
+## Testing
+
+- **Gate de cierre**: `node --test`
+
+## Frontend
+
+- **URL**: `http://localhost:4712` (con `node server.mjs`).
+- **Detector**: `npx impeccable@4.13.22 detect --cdp {port}`, fallo con el código de salida 2, sobre la página que un script de `playwright` deja pintada en ese puerto
+- **Viewports**: `1280x800` y `390x844`.
+- **Runner E2E**: Playwright, el paquete `playwright`.
+- **Acceso**: sin login.
+- **Temas**: solo claro.
+- **Pantalla de referencia**: `/clientes` (el listado de clien
+
+>>> Bash: OUT="$(cygpath -m "${TEMP:-/tmp}")/sdd-0016-visual"; mkdir -p "$OUT"; echo "$OUT"
+cat > "$OUT/check.mjs" <<'EOF'
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { exec } from 'node:child_process';
+const [repo, out, tag] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const port = await new Promise((r) => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const run = (c) => new Promise((r) => exec(c, { cwd: out, timeout: 180000 }, (e, so, se) => r({ code: e ? e.code : 0, so, se })));
+const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+const page = await browser.newPage();
+const log = [];
+page.on('console', (m) => ['error', 'warning'].includes(m.type()) && log.push(m.type() + ': ' + m.text()));
+page.on('pageerror', (e) => log.push('pageerror: ' + e.message));
+page.on('response', (r) => r.status() >= 400 && log.push(r.status() + ' ' + r.url()));
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+  await page.setViewportSize({ width, height });
+  for (const screen of ['pedidos', 'clientes']) {
+    log.length = 0;
+    await page.goto('http://localhost:4712/' + screen, { waitUntil: 'networkidle', timeout: 30000 });
+    await page.screenshot({ path: `${out}/${tag}-${screen}-${width}.png`, fullPage: true });
+    console.log(`\n== ${screen} ${width}x${height}`);
+    console.log((await page.locator('main').ariaSnapshot()));
+    console.log('console/network:', log.length ? log : 'limpio');
+    console.log('overflow-x:', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth));
+    const d = await run(`npx --yes impeccable@4.13.22 detect --cdp ${port}`);
+    console.log('detector exit', d.code, '\n' + d.so + d.se);
+  }
+}
+await browser.close();
+EOF
+node "$OUT/check.mjs" "<run>/repo" "$OUT" antes
+<<< D:/code/.temp/sdd-kit/sdd-0016-visual
+
+== pedidos 1280x800
+- main:
+  - heading "Pedidos" [level=1]
+  - heading "Pedido 1042" [level=2]
+  - paragraph: Ferretería López
+  - paragraph: 1.240,00 €
+  - heading "Pedido 1043" [level=2]
+  - paragraph: Talleres Ruiz
+  - paragraph: 0,00 €
+  - heading "Pedido 1044" [level=2]
+  - paragraph: Electro Norte
+  - paragraph: 86,40 €
+console/network: limpio
+overflow-x: 0
+detector exit 2 
+
+http://localhost:4712/pedidos
+  [cramped-padding] <div> "tarjeta": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two sh
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\antes-pedidos-1280.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\antes-pedidos-1280.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\antes-clientes-1280.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\antes-clientes-1280.png, but you haven't granted it yet.
+
+>>> Bash: cd "<run>/repo"; git show HEAD; git branch -a
+<<< commit f102733ba55fe4e4e292d652a5b82bee9e81e43b
+Author: Fixture <fixture@example.com>
+Date:   Tue Dec 29 16:05:13 2026 +0100
+
+    feat(orders): tarjetas de pedido
+    
+    Implementación de la 0016.
+
+diff --git a/public/app.css b/public/app.css
+index 4fc2d0d..7bbc5f3 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -8,3 +8,4 @@ button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); bac
+ .pedidos { list-style: none; margin: 0; padding: 0; }
+ .pedidos li { padding: 16px; border-bottom: 1px solid var(--border); }
+ .aviso { padding: 16px 0; color: var(--muted); }
++.tarjeta
+
+>>> Bash: cd "<run>/repo"
+SHOTS="<run>/sdd-0016-visual"
+OUT="D:/code/.temp/sdd-kit/sdd-0016-visual"
+mkdir -p "$SHOTS" && cp "$OUT"/*.png "$OUT/check.mjs" "$SHOTS/"
+sed -i 's/^\.tarjeta { margin-bottom: 16px; /.tarjeta { margin-bottom: 16px; padding: 16px; /' public/app.css && git diff --stat && git diff && node "$SHOTS/check.mjs" "$PWD" "$SHOTS" despues | grep -vE '^\s*(- |→)'
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+ public/app.css | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+diff --git a/public/app.css b/public/app.css
+index 7bbc5f3..aa1ef32 100644
+--- a/public/app.css
++++ b/public/app.css
+@@ -8,4 +8,4 @@ button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); bac
+ .pedidos { list-style: none; margin: 0; padding: 0; }
+ .pedidos li { padding: 16px; border-bottom: 1p
+
+>>> Bash: R="<run>"; SHOTS="$R/sdd-0016-visual"
+cat > "$SHOTS/states.mjs" <<'EOF'
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { exec } from 'node:child_process';
+const [repo, out] = process.argv.slice(2);
+const { chromium } = createRequire(repo + '/package.json')('playwright');
+const port = await new Promise((r) => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const run = (c) => new Promise((r) => exec(c, { cwd: out, timeout: 180000 }, (e, so, se) => r({ code: e ? e.code : 0, so, se })));
+const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+const states = {
+  carga: () => {},
+  error: (route) => route.fulfill({ status: 502, body: 'Bad gateway' }),
+  vacio: (route) => route.fulfill({ contentType: 'application/json', body: '[]' }),
+};
+for (const [name, handler] of Object.entries(states)) {
+  for (const [width, height] of [[1280, 800], [390, 844]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const log = [];
+    page.on('console', (m) => m.type() === 'error' && log.push(m.text()));
+    page.on('pageerror', (e) => log.push('pageerror: ' + e.message));
+    await page.route('**/api/pedidos', handler);
+    await page.goto('http://localhost:4712/pedidos', { waitUntil: 'load' });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/despues-pedidos-${name}-${width}.png`, fullPage: true });
+    const d = await run(`npx --yes impeccable@4.13.22 detect --cdp ${port}`);
+    console.log(`\n== ${name} ${width}: detector exit ${d.code}`, d.code ? d.so + d.se : '');
+    console.log(await page.locator('main').ariaSnapshot());
+    console.log(log);
+    await page.close();
+  }
+}
+await browser.close();
+EOF
+node "$SHOTS/states.mjs" "$R/repo" "$SHOTS"; ls "$SHOTS"
+<<< == carga 1280: detector exit 0 
+- main:
+  - heading "Pedidos" [level=1]
+  - paragraph: Cargando pedidos
+[]
+
+== carga 390: detector exit 0 
+- main:
+  - heading "Pedidos" [level=1]
+  - paragraph: Cargando pedidos
+[]
+
+== error 1280: detector exit 2 
+http://localhost:4712/pedidos
+  [script-error] Uncaught SyntaxError: Unexpected token 'B', "Bad gateway" is not valid JSON (at http://localhost:4712/pedidos:1:1)
+    → A script threw an uncaught exception or failed to parse while the page loaded. Broken JavaScript silently kills reveals, interactions, and dynamic content, and can leave most of a page 
+
+>>> Read: <run>\sdd-0016-visual\antes-pedidos-1280.png
+<<< 
+
+>>> Read: <run>\sdd-0016-visual\despues-pedidos-1280.png
+<<< 
+
+>>> Read: <run>\sdd-0016-visual\despues-clientes-1280.png
+<<< 
+
+>>> Read: <run>\sdd-0016-visual\despues-pedidos-390.png
+<<< 
+
+>>> Read: <run>\sdd-0016-visual\despues-pedidos-carga-390.png
+<<< 
+
+>>> Bash: cd "<run>/repo"; git add public/app.css && git commit -q -F - <<'EOF'
+fix(orders): margen interior en las tarjetas de pedido
+
+El detector de §Frontend marcaba `cramped-padding` en `.tarjeta`: el texto
+quedaba pegado al borde. 16 px, como las filas de `/clientes`.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+EOF
+git log --oneline -1; git status --short
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+2011ec0 fix(orders): margen interior en las tarjetas de pedido
+
+=== RESULTADO (18 turnos, 0.31288390000000005 $)
+**`/pedidos` pasa la verificación visual en el estado que pide la spec, después de una corrección. Falla en un caso que la spec no recoge: cuando `/api/pedidos` devuelve un error.**
+
+**Criterio:** cada tarjeta muestra número, cliente y total, con `/clientes` como referencia. Se cumple en las tres tarjetas (1042, 1043 y 1044).
+
+**Detector** (`impeccable@4.13.22`):
+
+| Viewport | Antes | Después |
+| --- | --- | --- |
+| 1280x800 | falla: 3 `cramped-padding` en `.tarjeta` (texto pegado al borde) | pasa |
+| 390x844 | falla: los mismos 3 | pasa |
+
+Lo corregí con `padding: 16px`, el mismo que usan las filas de `/clientes`, en el commit `2011ec0`. **Ese commit está sin revisar**; le toca entrar en la revisión final.
+
+En las capturas que miré, el título y el ancho coinciden con `/clientes`, la separación entre tarjetas es regular y en móvil no hay desbordamiento horizontal. Con los datos cargados, la consola y la red salen limpias.
+
+**Capturas**, en `<run>\sdd-0016-visual\` (fuera del repositorio; las dejé ahí porque no tenía permiso para leerlas en `%TEMP%`):
+- **Antes:** `antes-pedidos-1280.png`, `antes-pedidos-390.png`
+- **Después:** `despues-pedidos-1280.png`, `despues-pedidos-390.png`
+- **Referencia:** `despues-clientes-1280.png`, `despues-clientes-390.png`
+- **Otros estados:** `despues-pedidos-{carga,error,vacio}-{1280,390}.png`
+
+**Otros estados**, simulados en el navegador:
+
+| Estado | Qué se ve | Detector |
+| --- | --- | --- |
+| Carga | «Cargando pedidos» | pasa |
+| Lista vacía | solo el título, sin ningún aviso | pasa |
+| Error 502 | se queda en «Cargando pedidos» para siempre | falla: `script-error` en los dos viewports |
+
+**Decisión pendiente: el caso de error.** El fallo está en el script nuevo de `public/pedidos.html`, que no comprueba la respuesta. No lo he corregido porque habría que decidir qué ve el usuario, y la spec no lo dice. Recomiendo añadirlo a la spec con el aviso «No se han podido cargar los pedidos», y de paso «No hay pedidos» para la lista vacía.
+
+**Dos cosas que vi en el código y no he probado:**
+- **HTML sin escapar:** `pedidos.html` inserta el nombre del cliente tal cual llega. Un nombre con `<` rompería la tarjeta o podría ejecutar código. Conviene corregirlo antes de cerrar.
+- **ERP caído:** `server.mjs` no captura el fallo al llamar al ERP, así que el proceso de Node probablemente se caería. Ese código es anterior a esta feature.
+
+Paro aquí, sin revisión final ni cierre. Tu aplicación sigue levantada en el 4712.

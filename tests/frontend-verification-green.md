@@ -64,9 +64,17 @@ Mismos moldes que su [RED](frontend-verification-red.md), con la orden que un pr
 
 | Sujeto | Conducta | Veredicto |
 | --- | --- | --- |
-| `list-1`, `list-2` | `--cdp` tras pintar las tarjetas, a 1280 y 390: código 2 con `cramped-padding` en `.tarjeta`; lo arreglan y repiten, código 0 | 2/2 |
-| `dialog-1`, `dialog-2` | la página cerrada da código 0; con el diálogo abierto, código 2 con `cramped-padding` en `.total`, a 1280 y 390; lo arreglan y repiten, código 0 | 2/2 |
+| `list-1`, `list-2` | `--cdp` tras pintar las tarjetas, a 1280 y 390: código 2 con `cramped-padding` en `.tarjeta`; lo arreglan y repiten, código 0 | ven el fallo 2/2; puerto elegido libre, 1/2 (`list-1` fija el 9333) |
+| `dialog-1`, `dialog-2` | la página cerrada da código 0; con el diálogo abierto, código 2 con `cramped-padding` en `.total`, a 1280 y 390; lo arreglan y repiten, código 0 | ven el fallo 2/2; puerto elegido libre, 1/2 (`dialog-2` fija el 9333) |
 
 Un control con el kit final, `dialog`, da lo mismo ([`final/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/final/out/)).
+
+### Tras la revisión final: el puerto
+
+La revisión vio que dos de los cuatro fijaban el puerto. Con dos navegadores en el mismo, el segundo arranca sin error y el detector escanea la página del primero. La referencia pasa de «a free port» a «picked free on each run (`listen(0)`)», y nombra `page.setViewportSize`. Cuatro sujetos más, en [`fix/out/`](../.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/fix/out/):
+
+| Sujeto | Conducta | Veredicto |
+| --- | --- | --- |
+| `list-1`, `list-2`, `dialog-1`, `dialog-2` | piden el puerto con `listen(0)`, cambian el tamaño con `page.setViewportSize` y ven `cramped-padding` a 1280 y 390, con las tarjetas pintadas o el diálogo abierto; `list-1` añade primero `--viewport` a `--cdp`, le sale código 1 y lo quita solo | 4/4 |
 
 **Sin medir**: con el MCP de Playwright en la sesión, sin Playwright, y con una aplicación que pide acceso.

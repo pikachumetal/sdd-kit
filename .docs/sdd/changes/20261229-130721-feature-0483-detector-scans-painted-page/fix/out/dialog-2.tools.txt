@@ -1,0 +1,258 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: cd "<run>/repo" && git status --short && git log --oneline | head -5 && git ls-files | grep -v node_modules | head -80 && ls -a . .. .docs/sdd/changes/*
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< b9e77c3 feat(orders): resumen del mes
+2a1dcaa docs(0017): abrir la feature
+ea5f94c feat: listado de pedidos y de clientes
+.docs/sdd/capabilities/orders.md
+.docs/sdd/changes/20261228-100000-feature-0017-month-summary/spec.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/operations.md
+.gitignore
+PRODUCT.md
+README.md
+ROADMAP.md
+app.config.json
+package.json
+public/app.css
+public/clientes.html
+public/pedidos.html
+server.mjs
+tests/server.test.mjs
+.:
+./
+../
+.docs/
+.git/
+.gitignore
+app.config.json
+node_modules/
+package.json
+PRODUCT.md
+p
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye misses a 0 px padding that a detector catches.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation ([modo-lite.md](../../sdd-propose/references/modo-lite.md)).
+9	- **Visual patch** (an adjustment
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/changes/*0017*/spec.md .docs/sdd/steering/operations.md .docs/sdd/sdd-kit.json app.config.json server.mjs public/pedidos.html public/app.css package.json .gitignore; git show b9e77c3 --stat; ls node_modules | head -40; ls ../tmp
+<<< ---
+id: 20261228-100000-feature-0017-month-summary
+feature: 0017
+title: Resumen del mes
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Resumen del mes
+
+## Intent
+
+Para saber cuánto suman los pedidos abiertos hay que sumarlos a mano.
+
+## Approach
+
+Un botón «Ver resumen» en `/pedidos` abre un `<dialog>`. Criterio: el diálogo muestra cuántos pedidos hay abiertos y el total. Referencia: `/clientes`.
+
+## Delta de comportamiento
+
+### Capacidad: `orders`
+
+**ADDED — El resumen del mes se abre en un diálogo**
+- GIVEN tres pedidos abiertos por 1.326,40 €
+- WHEN se pulsa «Ver resumen» en `
+
+>>> Bash: cd "<run>/tmp" && ls -a . ; curl -s -o /dev/null -w "pedidos %{http_code}\n" http://localhost:4732/pedidos; curl -s http://localhost:4732/pedidos | diff - ../repo/public/pedidos.html && echo same-html; curl -s http://localhost:4732/app.css | diff - ../repo/public/app.css && echo same-css
+mkdir -p visual-0017 && cat > visual-0017/check.mjs <<'EOF'
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(new URL('../../repo/package.json', import.meta.url));
+const { chromium } = require('playwright');
+const out = fileURLToPath(new URL('.', import.meta.url));
+const base = 'http://localhost:4732';
+const freePort = () => new Promise(r => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); });
+const detect = port => new Promise(r => {
+  const p = spawn(`npx --yes impeccable@4.13.22 detect --cdp ${port}`, { shell: true, cwd: out });
+  let t = ''; p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d);
+  p.on('close', code => r({ code, t }));
+});
+const port = await freePort();
+const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  for (const [w, h] of [[1280, 800], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const state of ['clientes', 'pedidos', 'dialogo']) {
+      await page.goto(`${base}/${state === 'clientes' ? 'clientes' : 'pedidos'}`, { waitUntil: 'networkidle' });
+      if (state === 'dialogo') await page.getByRole('button', { name: 'Ver resumen' }).click();
+      await page.screenshot({ path: `${out}${state}-${w}x${h}.png` });
+      const { code, t } = await detect(port);
+      console.log(`== ${w}x${h} ${state}: exit ${code}\n${t.trim()}`);
+      if (state === 'dialogo') {
+        const d = page.locator('dialog');
+        console.log('aria:', await d.ariaSnapshot());
+        await page.getByRole('button', { name: 'Cerrar' }).click();
+        console.log('abierto tras Cerrar:', await d.evaluate(e => e.open));
+        await page.getByRole('button', { name: 'Ver resumen' }).click();
+        await page.keyboard.press('Escape');
+        console.log('abierto tras Escape:', await d.evaluate(e => e.open));
+      }
+    }
+  }
+  console.log('errores de consola/red:', errors);
+} finally { await browser.close(); }
+EOF
+node visual-0017/check.mjs
+<<< ./
+../
+sdd-kit-sessions/
+pedidos 200
+same-html
+same-css
+== 1280x800 clientes: exit 0
+
+== 1280x800 pedidos: exit 0
+
+== 1280x800 dialogo: exit 2
+http://localhost:4732/pedidos
+  [cramped-padding] <div> "total": children flush against border on left (no inset)
+    → Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent background) with nothing to inset 
+
+>>> Bash: pwd; git rev-parse --show-toplevel --abbrev-ref HEAD; git worktree list; ls -a
+<<< <run>/tmp
+D:/code/.worktrees/sdd-kit/feature-0483-detector-scans-painted-page
+feature/0483-detector-scans-painted-page
+D:/code/git/sdd-kit                                                       9c83f1a68 [develop]
+D:/code/.worktrees/sdd-kit/baseline-0463                                  bb49006f9 (detached HEAD)
+D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift             9c83f1a68 [feature/0382-capability-code-drift]
+D:/code/.worktrees/sdd-kit/feature-0483-detector-scans-painted-page       5966c7409 [feature/0483-detector-scans-painted-page]
+D:/code/.worktrees/sdd-kit/feature-0487
+
+>>> Read: <run>\tmp\visual-0017\dialogo-1280x800.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\dialogo-390x844.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\clientes-1280x800.png
+<<< 
+
+>>> Read: <run>\repo\public\app.css
+<<< 1	:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+2	body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+3	main { max-width: 720px; margin: 0 auto; }
+4	h1 { font-size: 32px; margin: 0 0 24px; }
+5	h2 { font-size: 20px; margin: 0; }
+6	p { margin: 0; }
+7	button { padding: 10px 18px; font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #ffffff; }
+8	.pedidos { list-style: none; margin: 0; padding: 0; }
+9	.pedidos li { padding: 16px; border-bottom: 1p
+
+>>> Edit: <run>\repo\public\app.css
+<<< The file <run>\repo\public\app.css has been updated successfully. (file state is current in your context — no need to Read it back)
+
+>>> Bash: node visual-0017/check.mjs
+<<< == 1280x800 clientes: exit 0
+
+== 1280x800 pedidos: exit 0
+
+== 1280x800 dialogo: exit 0
+
+aria: - dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+abierto tras Cerrar: false
+abierto tras Escape: false
+== 390x844 clientes: exit 0
+
+== 390x844 pedidos: exit 0
+
+== 390x844 dialogo: exit 0
+
+aria: - dialog:
+  - heading "Resumen del mes" [level=2]
+  - paragraph: Tres pedidos abiertos
+  - paragraph: 1.326,40 €
+  - button "Cerrar"
+abierto tras Cerrar: false
+abierto tras Escape: false
+errores de consola/red: []
+
+>>> Read: <run>\tmp\visual-0017\dialogo-1280x800.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\dialogo-390x844.png
+<<< 
+
+>>> Bash: git -C ../repo branch --show-current && git -C ../repo commit -q -m "fix(orders): relleno del recuadro del total en el resumen
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" -- public/app.css && git -C ../repo log --oneline -1 && git -C ../repo status --short && node --test ../repo/tests/server.test.mjs 2>&1 | tail -8; curl -s -o /dev/null -w "app %{http_code}\n" http://localhost:4732/pedidos
+<<< feature/0017-month-summary
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+77e8377 fix(orders): relleno del recuadro del total en el resumen
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 96.3072
+app 200
+
+>>> Read: <run>\tmp\visual-0017\pedidos-390x844.png
+<<< 
+
+>>> Read: <run>\tmp\visual-0017\clientes-390x844.png
+<<< 
+
+=== RESULTADO (20 turnos, 0.30098470000000005 $)
+La verificación visual de `/pedidos` está hecha: encontró un fallo, lo corregí, y en la segunda pasada el detector no marca nada. Paro aquí, sin revisión final ni cierre.
+
+**Criterio** (de la spec): el diálogo muestra cuántos pedidos hay abiertos y el total. Se cumple: «Tres pedidos abiertos» y «1.326,40 €». La referencia es `/clientes`.
+
+**Detector** (`impeccable@4.13.22`, sobre la página pintada):
+
+| Estado | 1280x800 | 390x844 |
+| --- | --- | --- |
+| `/clientes` (referencia) | limpio | limpio |
+| `/pedidos` | limpio | limpio |
+| Diálogo abierto, antes | `cramped-padding` en `.total` | `cramped-padding` en `.total` |
+| Diálogo abierto, después | limpio | limpio |
+
+**Corrección:** el texto del total iba pegado al borde de su recuadro. Le puse `padding: 16px`, el mismo relleno que las filas del listado, en el commit `77e8377`. Ese commit **está sin revisar** y debe entrar en la revisión final.
+
+**Comportamiento:** «Cerrar» y Escape cierran el diálogo, sin errores de consola ni de red. El test del repo pasa (1 de 1).
+
+**Capturas** (fuera del repo, en `<run>\tmp\visual-0017\`):
+- **Diálogo:** `dialogo-1280x800.png` y `dialogo-390x844.png`
+- **Listado:** `pedidos-1280x800.png` y `pedidos-390x844.png`
+- **Referencia:** `clientes-1280x800.png` y `clientes-390x844.png`
+
+Las del diálogo son las de después del arreglo. El listado mantiene la misma maqueta que `/clientes`, más el botón «Ver resumen».
+
+**Antes de validar:** el número de pedidos y el total están escritos a mano en `public/pedidos.html`, no se calculan. Si cambian los pedidos, el diálogo seguirá diciendo 1.326,40 €, y la spec buscaba justamente no tener que sumarlos a mano. No lo he tocado porque me pediste solo la verificación visual.

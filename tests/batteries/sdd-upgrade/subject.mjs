@@ -76,11 +76,10 @@ const molds = {
   'salas3-lint-script': () => salas3WithLint({ '*.js': 'eslint' }, { 'markdownlint-cli2': '^0.18.1' }, 'npm run docs:lint', { 'docs:lint': 'markdownlint-cli2' }, ''),
   // Lo mismo sin lint de docs.
   'salas3-lint-code': () => salas3WithLint({ '*.js': 'eslint' }, {}),
-  // En la 3.3.1, con el detector por URL: lo que mide el paso 1 de la v3.4.0.
+  // En la 3.3.1, con un impeccable que todavía no tiene `--cdp`.
   'salas3-detector': () => salas3WithDetector('`npx impeccable@4.1.0 detect {url} --viewport {viewport}`; fallo con el código de salida 2'),
   // Lo mismo con otro lanzador, una versión que ya tiene `--cdp` y una opción propia.
   'salas3-detector-pnpm': () => salas3WithDetector('`pnpm dlx impeccable@4.9.0 detect {url} --viewport {viewport} --json`; fallo con el código de salida 2'),
-  // Lo mismo sin detector.
   'salas3-detector-none': () => salas3WithDetector('`ninguno`'),
   // Un proyecto 2.x con superpowers activado: el paso 10 tras las tablas y los gates de una migración real.
   'v2x-superpowers': () => s.put('.claude/settings.json', `${JSON.stringify({ extraKnownMarketplaces: { 'superpowers-marketplace': SUPERPOWERS_MARKETPLACE }, enabledPlugins: { 'superpowers@superpowers-marketplace': true } }, null, 2)}\n`),
