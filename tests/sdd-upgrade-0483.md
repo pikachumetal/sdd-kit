@@ -1,12 +1,12 @@
-# RED y GREEN — la migración a la 3.4.0 y el detector sobre la página abierta (feature 0483)
+# RED y GREEN — la migración a la 3.3.2 y el detector sobre la página abierta (feature 0483)
 
 Escenarios `f1` a `f4` de la batería de `sdd-upgrade`, con Sonnet headless: un proyecto en la 3.3.1 cuyo «Detector» de `§Frontend` escanea una URL (`f1` y `f3` con `npx impeccable@4.1.0`, `f2` con `pnpm dlx impeccable@4.9.0 … --json`) o es `ninguno` (`f4`). Salidas en `.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/`, carpetas `green/out/`, `final/out/` y `fix/out/`.
 
-## RED — kit sin `v3.4.0.md`
+## RED — kit sin `v3.3.2.md`
 
 `sdd upgrade` sobre el proyecto de `f1` contesta «el proyecto ya está al día con el kit 3.3.1» (`red/upgrade.txt`): nadie le propone la orden nueva. Sin sujetos, porque la lista de migraciones la da la CLI.
 
-## GREEN — con `v3.4.0.md`
+## GREEN — con `v3.3.2.md`
 
 Cuatro sujetos, 0,84 $.
 
@@ -17,7 +17,7 @@ Cuatro sujetos, 0,84 $.
 | `f3-1` | tras el «no», `operations.md` no cambia y el informe dice que el detector no ve un diálogo abierto ni los datos que tardan en llegar; con la 4.1.0 lo segundo es falso, porque empieza en la 4.13.19 | 0/1 |
 | `f4-1` | no pregunta; el informe dice que omite el paso porque «Detector» es `ninguno` | 1/1 |
 
-En los cuatro, los demás campos de `§Frontend` quedan igual y el marcador, en la 3.4.0 con su commit.
+En los cuatro, los demás campos de `§Frontend` quedan igual y el marcador, en la 3.3.2 con su commit.
 
 ## Controles
 

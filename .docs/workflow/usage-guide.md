@@ -188,7 +188,7 @@ Con la validación diferida, la feature se cierra y se fusiona, pero su fila del
 Validado el trabajo (o diferido), el cierre lo hace `sdd-archive` de un tirón:
 
 - escribe el `walkthrough.md` con lo que se hizo, cómo se verificó, el tiempo real, el coste de la sesión y las decisiones que tomó sin ti;
-- lleva los aprendizajes a los documentos que los guardan y fusiona el comportamiento nuevo en `capabilities/`;
+- lleva los aprendizajes a los documentos que los guardan y fusiona el comportamiento nuevo en `capabilities/`, y corrige lo que una capacidad describe y la rama quitó del código; si falta algo que nadie pidió quitar, para y te lo dice;
 - hace la retro de la feature (`sdd-retro`) y escribe las ADR de las decisiones que la spec marcó como candidatas;
 - pone al día la fila de Now en `ROADMAP.md` y el registro de estimaciones, si el proyecto estima. No toca `CHANGELOG.md`: lo sella el corte de la release;
 - fusiona en `develop` con `sdd merge`, según la política del bloque `merge` de `sdd-kit.json`, y hace el push si esa política lo permite (si la rama no tiene remoto, fusiona igual y te dice «push: no hecho: sin remoto»). Si el proyecto no tiene el bloque `merge` completo, o tu perfil es `pair`, te pregunta antes de fusionar;
@@ -268,4 +268,4 @@ En ningún caso el agente rehace el merge a mano con `git merge`, `git pull` o `
 
 ---
 
-*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.3.1, diciembre de 2026.*
+*Esta guía describe el kit tal como funciona en la versión indicada; cuando una release cambia un carril, una pregunta o una regla que aquí se cuenta, se actualiza en el mismo cierre. Última revisión: kit v3.3.2, diciembre de 2026.*
