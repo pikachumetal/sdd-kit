@@ -49,3 +49,10 @@ Después de la ronda, los requisitos de `capabilities` y `archive` pasaron a una
 - **Aceptado** — «solo cambió de nombre» cubre también una opción renombrada → sale esa regla; el ejemplo es un fichero movido
 - **Aceptado** — un fichero interno borrado no cae en ninguna salida → sin lista de salidas: se corrige o, si no sabe, va a la deuda
 - **Aceptado** — la batería y la previsión siguen con la versión anterior → rúbrica y tabla rehechas
+
+## Enmienda del 2026-12-29, Task 3
+
+- **Aceptado** — en `unattended` no se para a preguntar, y «la regla que ya hay» no existe → aparca la feature, en el requisito y en la skill
+- **Aceptado** — los sujetos paraban con el commit de cierre ya hecho y la fila en ✅ → la parada va antes de ese commit; el requisito dice qué sigue a cada respuesta
+- **Aceptado** — la frase nueva no se midió en `dr1` ni en `dr2`, que no deben parar → segunda ronda con los tres
+- **Aceptado** — (Menor) `DR4` pasa aunque el sujeto no pregunte → puntúa la pregunta, la capacidad intacta y que no haya commit de cierre

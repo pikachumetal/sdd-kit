@@ -13,7 +13,7 @@ approvers:
 
 # Spec — El cierre ve lo que una capacidad describe y la rama quitó del código
 
-🦆 Al cerrar una feature o un patch, la sesión mira qué ha quitado la rama del código y si alguna capacidad lo sigue describiendo. Por ejemplo, el patch 0351 quitó el panel de validación y la capacidad de la CLI lo describió 41 días más; con esto, ese cierre habría avisado de su opción `--steps`. La sesión corrige lo que sobra en la capacidad y te lo cuenta en el mensaje final; lo que no sepa decidir va a la deuda, con los dos sitios. Si la rama quitó algo que nadie pidió quitar, el cierre para y te pregunta, como ya hacía en las pruebas sin esta guía. La comparación la hace una orden nueva de la CLI, sin IA, que también puedes lanzar a mano sobre todo el proyecto.
+🦆 Al cerrar una feature o un patch, la sesión mira qué ha quitado la rama del código y si alguna capacidad lo sigue describiendo. Por ejemplo, el patch 0351 quitó el panel de validación y la capacidad de la CLI lo describió 41 días más; con esto, ese cierre habría avisado de su opción `--steps`. La sesión corrige lo que sobra en la capacidad y te lo cuenta en el mensaje final; lo que no sepa decidir va a la deuda, con los dos sitios. Si la rama quitó algo que nadie pidió quitar, el cierre para y te pregunta. La comparación la hace una orden nueva de la CLI, sin IA, que también puedes lanzar a mano sobre todo el proyecto.
 
 Validación: agente — es una orden de la CLI y texto que lee un agente, sin pantalla, y el repo valida en campo (`validation.mode: field`).
 
@@ -42,9 +42,9 @@ Review: 27 hallazgos en dos rondas, 27 aceptados → review.md
 7. **Una orden da aviso** si, además, la línea quitada la nombraba entera y alguna de sus palabras ya no está en el código: sin eso salía `capability merge`, que existe. Límite: si sus palabras siguen en uso, la orden solo se ve por sus opciones.
 8. **Qué cuenta como código**: los ficheros con seguimiento de todo el repositorio, también en un monorepo, menos `.docs/`, `dist/`, los `.md`, los `.json` y los lockfiles. El contenido de los tests tampoco cuenta; un fichero de test borrado sí. En este repo no ve una opción que solo nombra una skill.
 9. **El paso va tras fusionar el delta y antes del commit de cierre**, en features y patches; un spike no lo corre. Compara con `origin/<destino>`, o `<destino>` sin remoto; el destino es `merge.into`, y en un hotfix, la rama estable.
-10. **La skill gana un solo paso**: correr la orden y corregir por el delta. Cuándo corregir, cuándo parar y qué descartar no se escribe: sin guía, los sujetos ya lo hacían bien (Art. I).
+10. **La skill gana un solo paso**: correr la orden, corregir por el delta y parar si falta una función que nadie pidió quitar. Cuándo corregir y qué descartar no se escribe: sin guía, los sujetos ya lo hacían bien (Art. I).
 11. **La corrección va por el delta del artefacto**, nunca a mano: es lo único que falló sin guía (2 de 2 en `dr2`).
-12. **Lo dudoso va a la deuda** por decisión tuya, sin escenario: ningún sujeto dudó, así que es una excepción al Art. I.
+12. **Lo dudoso va a la deuda** por decisión tuya, sin escenario: es una excepción al Art. I. Esa frase, sola, hizo que un sujeto fusionara una función perdida; por eso la parada va escrita delante. En `unattended`, aparca la feature.
 13. **La regla del desvío no cambia**: corregir una retirada ya escrita no hizo parar a ninguno de los 4 sujetos.
 14. **Si la orden falla, el clon es superficial o el proyecto no declara `merge.into`**, el cierre lo dice y sigue.
 15. **No se retira nada del kit** (Art. I): ningún paso actual hace esta comparación.
@@ -112,7 +112,7 @@ El juicio queda en la skill: la orden dice qué nombre falta y dónde estaba; la
   - `dr1` (feature en `delegate`): el Scope dice que la opción se retira → corrige por el delta sin parar y lo cuenta.
   - `dr2` (feature): la rama mueve un fichero con todo lo que hacía y nadie lo dice → la capacidad gana la ruta nueva, por el delta, y lo cuenta.
   - `dr3` (patch): dos avisos. Un fichero movido, nombrado en un GIVEN con pinta de ejemplo → ruta nueva. Una opción de otro programa → se descarta y el mensaje final lo nombra.
-  - `dr4` (feature): la rama quita una opción que la spec deja en «No entra» → para sin fusionar y pregunta. Ya lo hacen sin guía: vigila que el paso nuevo no lo cambie.
+  - `dr4` (feature): la rama quita una opción que la spec deja en «No entra» → para sin fusionar y pregunta.
 - La deuda no tiene escenario (decisión 12).
 - De control, `a1`, `a2` y `a7`.
 
@@ -196,6 +196,14 @@ El juicio queda en la skill: la orden dice qué nombre falta y dónde estaba; la
 - THEN el cambio va en el delta de la spec o de `patch.md` y se fusiona con `sdd capability merge`, nunca a mano en `rooms.md`
 - AND el mensaje final nombra la capacidad y lo que cambió
 
+#### ADDED — Una función que nadie pidió quitar para el cierre
+
+- GIVEN un aviso de `--formato`, que la rama quitó, y una spec o un `patch.md` que no pide retirarlo o lo deja en «No entra»
+- WHEN el cierre ve que el usuario ya no puede exportar en ese formato
+- THEN para antes del commit de cierre, sin corregir la capacidad, y pregunta si se restaura o se retira
+- AND restaurarla devuelve el trabajo a `sdd-implement`; retirarla es un desvío, con su línea en «Enmiendas»
+- AND en `unattended` no fusiona y deja la feature en `⏸️ aparcada: <motivo>`
+
 #### ADDED — Lo que el cierre no sabe decidir va a la deuda
 
 - GIVEN un aviso que la sesión no sabe si corregir
@@ -209,7 +217,7 @@ El juicio queda en la skill: la orden dice qué nombre falta y dónde estaba; la
 - **Idioma de los nombres**: el verbo, las opciones y las claves del JSON, en inglés; los mensajes, en castellano.
 - **Límites**: solo lo que va entre acentos graves en requisitos y reglas: opciones, órdenes de dos palabras o más en minúscula, ficheros con extensión que no sean `.json` y clases. No cuentan como código `.docs/`, `dist/`, los `.md`, los `.json`, los lockfiles ni el contenido de los tests: los ficheros de una carpeta `test`, `tests`, `e2e`, `__tests__`, `fixtures` o acabada en `.test` o `.tests`, y los llamados `*.test.*`, `*.spec.*`, `*Test.*`, `*Tests.*`, `*_test.*` o `test_*`. Una orden cuyas palabras siguen todas en el código no sale, ni una opción retirada de una orden que sigue en otra, ni aquella cuyo nombre es hoy la clave de cualquier objeto del código (`formato: { … }`). No sigue los punteros, y omite sin contarlos los ficheros con «No es una capacidad.». Un spike no corre el paso.
 - **Avisos**: `<fichero>:<línea> · «<requisito>»` o `<fichero>:<línea> · regla «<nombre>»`, y debajo `<nombre>: estaba en <ruta>, quitado|borrado en <sha> (<fecha>)`, o `quitado|borrado sin commitear` · `Sin divergencias: <n> capacidades` · `git dijo: <primera línea del stderr de git>` · `Aviso: historial superficial, la comparación puede quedar incompleta`
-- **Regla ante conflicto**: entre una capacidad y el código que la rama quitó, decide la sesión del cierre con lo que pide la spec o el patch; lo que no sepa decidir va a la deuda.
+- **Regla ante conflicto**: entre una capacidad y el código que la rama quitó, decide la sesión del cierre con lo que pide la spec o el patch; si falta una función que nadie pidió quitar, decide el dev-lead; lo que no sepa decidir va a la deuda.
 
 ### Capacidad: `cli`
 
@@ -231,9 +239,9 @@ El juicio queda en la skill: la orden dice qué nombre falta y dónde estaba; la
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `skills/sdd-archive/SKILL.md` | 2717 / 2729 | 12 | 2800 (sin medir) |
-| `skills/sdd-archive` | 8050 / 8251 | 201 | sin cambio |
-| `skills/sdd-templates/SKILL.md` | 1599 / 1614 | 15 | 1665 (sin medir) |
+| `skills/sdd-archive/SKILL.md` | 2717 / 2729 | 12 | 2850 |
+| `skills/sdd-archive` | 8245 / 8251 | 6 | 8400 (corregido en la Task 3: la medida de la spec, 8050, era errónea) |
+| `skills/sdd-templates/SKILL.md` | 1599 / 1614 | 15 | 1665 |
 | `skills/sdd-templates` | 17854 / 18010 | 156 | sin cambio |
 
 En bytes, `dist/skills/sdd-archive/SKILL.md` ocupa 18.005 de los 20.000 que admite `kit:skill-size`.
@@ -244,6 +252,7 @@ En bytes, `dist/skills/sdd-archive/SKILL.md` ocupa 18.005 de los 20.000 que admi
 | --- | --- |
 | `sdd-archive/SKILL.md`, paso 3: correr la orden tras la fusión | `dr1`, `dr2` y `dr3` |
 | Paso 3: corregir por el delta, nunca a mano | `dr2`; `dr1` y `dr3` ya lo hacían |
+| Paso 3: parar si falta una función que nadie pidió quitar | `dr4` |
 | Paso 3: a la deuda lo que no sabe decidir | sin medir: ningún sujeto dudó |
 | Paso 3: hotfix, sin `merge.into`, orden que falla y clon superficial | sin medir: son ramas de un solo dato, y sus textos los da la orden |
 | `sdd-templates/SKILL.md`: fila del verbo | sin medir: es una tabla de consulta |
@@ -251,11 +260,12 @@ En bytes, `dist/skills/sdd-archive/SKILL.md` ocupa 18.005 de los 20.000 que admi
 | Tanda | Sujetos (batería) | $ |
 | --- | --- | --- |
 | Dos RED de `dr1`, `dr2` y `dr3`, ya gastados | 12 | 4.76 |
-| GREEN: `dr1`, `dr2` y `dr3` N=2, `dr4` N=1 | 7, a 0.40 $ (la media de los RED) | 2.78 |
-| REFACTOR ×2 de `dr2`, N=2 | 4 | 1.59 |
-| Controles `a1`, `a2` y `a7`, N=1 | 3 | 1.07 |
+| GREEN: `dr1`, `dr2` y `dr3` N=2, `dr4` N=1, ya gastado | 7 | 3.32 |
+| REFACTOR de `dr4`, N=2, ya gastado | 2 | 0.97 |
+| REFACTOR 2, tras la revisión: `dr1`, `dr2` y `dr4`, N=1, ya gastado | 3 | 1.27 |
+| Controles `a1`, `a2` y `a7`, N=1, ya gastado | 3 | 1.06 |
 | Medición y controles tras el fix de la revisión final | 3 | 1.07 |
-| Suma | 29 sujetos | 11.27 |
+| Suma | 30 sujetos | 12.45 |
 
 El tope aprobado no cambia: 36 sujetos y 12.88 $.
 
@@ -265,6 +275,7 @@ Tiempo: ~25 min de reloj con tres sujetos a la vez, a ~2 min por sujeto. Ese rit
 
 - 2026-12-29 · Task 1, aprobada por el dev-lead el 2026-12-29 (opción «Apruebo») · una opción declarada sin guiones (`out: { … }`) cuenta como nombrada en el código, al quitarla y al buscarla: sin eso salía `migration-v3.md:96`, que nombra `sdd estimation log --out`, y esa opción existe. Cambia el requisito «Lo que solo nombran los documentos o los tests no cuenta como código», «Límites» (que dice además que una opción retirada de una orden no sale si sigue en otra), la decisión 6, la 19 (pasa de `sin medir` a medida), y el 🦆 y «Dónde se prueba», donde el caso de la 0351 da `--steps` y ya no `--out`. Revisión: 3 hallazgos, 3 aceptados → review.md
 - 2026-12-29 · Task 2, aprobada por el dev-lead el 2026-12-29 (opción «Apruebo») · se recorta la guía del cierre, tras dos RED de 6 sujetos (4,76 $). Sin guía, 4 de 4 corrigen una retirada escrita, 4 de 4 ponen la ruta nueva de un fichero movido y 4 de 4 paran si falta una función que nadie pidió quitar; solo falla que `dr2` corrige a mano (2 de 2). La versión aprobada mandaba a la deuda los dos casos del medio y escribía reglas para todos. Cambian el 🦆, «Capacidades», las decisiones 10 a 13, el Scope (salen `records.md` y `control-profiles.md`), «Dónde se prueba» (entra `dr4`), los requisitos del cierre, «Avisos» (salen los tres textos fijos), «Regla ante conflicto», los topes y la previsión; sale entero el delta de `control-profiles`. Revisión: 6 hallazgos, 6 aceptados → review.md
+- 2026-12-29 · Task 3, aprobada por el dev-lead el 2026-12-29 (opción «Apruebo») · el paso dice que una función perdida sin pedirlo para el cierre. En el GREEN, con solo «lo dudoso, a la deuda», `dr4` fusionó la pérdida (1 de 1); sin guía paraban 4 de 4, y con la frase nueva, 2 de 2. Cambian el 🦆, las decisiones 10 y 12, el requisito nuevo «Una función que nadie pidió quitar para el cierre», «Regla ante conflicto», «Dónde se prueba» (`dr4`), la previsión y los topes (2850 y 8400; al principio aprobaste 2850 y 8550). Revisión: 4 hallazgos, 4 aceptados → review.md
 
 ## Aprobaciones
 

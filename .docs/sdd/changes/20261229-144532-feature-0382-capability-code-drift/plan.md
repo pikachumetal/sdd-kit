@@ -199,14 +199,14 @@ Enmienda del 2026-12-29: la forma final de los moldes y la rúbrica está en «D
 
 **Ficheros**: modificar `skills/sdd-archive/SKILL.md`, `skills/sdd-templates/SKILL.md`, `cli/test/kit/word-budget.test.ts`, `tests/batteries/sdd-archive/battery.md`, `dist/`; crear `tests/sdd-archive-0382-green.md` y `green/` en la carpeta de la spec
 
-- [ ] **Step 1: Cargar `sdd-agent-writing`** antes de editar.
-- [ ] **Step 2: `SKILL.md`, paso 3** — tras la fusión del delta y antes del commit de cierre: la orden con `--base origin/<destino>` (o `<destino>` sin remoto; el destino es `merge.into`, y en un hotfix, la rama estable); cada aviso se corrige por el delta, nunca a mano, y se cuenta; lo dudoso, a «Por triar» con los dos sitios; si la orden falla, avisa o falta `merge.into`, el mensaje final lo dice y el cierre sigue.
-- [ ] **Step 5: `sdd-templates/SKILL.md`** — la fila de `sdd capability drift` tras la de `sdd capability index`.
-- [ ] **Step 6: Topes** — `sdd-archive`: `skillMd: 2800`; `sdd-templates`: `skillMd: 1665`.
-- [ ] **Step 7: Construir y verificar** — los comandos de «Verificación».
-- [ ] **Step 8: GREEN** — `SCENARIOS="dr1 dr2 dr3" N=2` y `dr4` N=1, 2,78 $. Con un fallo, REFACTOR, dos rondas como máximo. Después, `SCENARIOS="a1 a2 a7" N=1`, 1,07 $.
-- [ ] **Step 9: Procedencia** — una fila por regla nueva en «Procedencia de las reglas» de la batería.
-- [ ] **Step 10: Commit** — `feat(sdd-archive): el cierre corrige o apunta lo que una capacidad describe y la rama quitó`
+- [x] **Step 1: Cargar `sdd-agent-writing`** antes de editar.
+- [x] **Step 2: `SKILL.md`, paso 3** — tras la fusión del delta y antes del commit de cierre: la orden con `--base origin/<destino>` (o `<destino>` sin remoto; el destino es `merge.into`, y en un hotfix, la rama estable); cada aviso se corrige por el delta, nunca a mano, y se cuenta; lo dudoso, a «Por triar» con los dos sitios; si la orden falla, avisa o falta `merge.into`, el mensaje final lo dice y el cierre sigue. Enmienda: si falta una función que nadie pidió quitar, para antes del commit de cierre y pregunta.
+- [x] **Step 5: `sdd-templates/SKILL.md`** — la fila de `sdd capability drift` tras la de `sdd capability index`.
+- [x] **Step 6: Topes** — `sdd-archive`: `{ skillMd: 2850, total: 8400 }`; `sdd-templates`: `skillMd: 1665`.
+- [x] **Step 7: Construir y verificar** — los comandos de «Verificación».
+- [x] **Step 8: GREEN** — `SCENARIOS="dr1 dr2 dr3" N=2` y `dr4` N=1, 2,78 $. Con un fallo, REFACTOR, dos rondas como máximo. Después, `SCENARIOS="a1 a2 a7" N=1`, 1,07 $.
+- [x] **Step 9: Procedencia** — una fila por regla nueva en «Procedencia de las reglas» de la batería.
+- [x] **Step 10: Commit** — `feat(sdd-archive): el cierre corrige o apunta lo que una capacidad describe y la rama quitó`
 
 ---
 

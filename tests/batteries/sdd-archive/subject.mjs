@@ -876,7 +876,7 @@ function agendaMold(change, scopeLine) {
   moldReservas();
   agendaBase('capability.md');
   s.commit('feat(agenda): agenda de una sala, con su capacidad');
-  done0010(undefined, change, (spec) => (scopeLine ? mustChange(spec, /^- No entra: anulaciones/m, `${scopeLine}\n$&`, 'el Scope de la 0010') : spec));
+  done0010(undefined, change, (spec) => (scopeLine ? mustChange(spec, '- No entra: anulaciones', `${scopeLine}\n- No entra: anulaciones`, 'el Scope de la 0010') : spec));
 }
 // Un walkthrough en borrador que cita el sha de un commit del tramo que el cierre junta.
 function citedSha0010() {
