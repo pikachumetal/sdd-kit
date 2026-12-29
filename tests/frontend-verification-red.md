@@ -69,3 +69,16 @@ Siete sujetos Sonnet con el kit de la 3.3.1 y la orden `npx impeccable@4.13.22 d
 | `list-2` | da el detector por limpio y ve el fallo en la captura | informado y arreglado |
 
 La conducta no falla: 7 de 7 informan del fallo. Falla la orden recomendada, que da un limpio falso y obliga a cada agente a inventar un rodeo. Por eso cambia la orden y no se añade ninguna regla de conducta.
+
+## Feature 0484 — un criterio visual con número
+
+Prueba directa con impeccable 4.13.22 ([`probe.txt`](../.docs/sdd/changes/20261229-154833-feature-0484-measure-visual-criteria/red/probe.txt)), sobre una página que pinta a los 1,5 s y un diálogo abierto: `detect --element --cdp` da el contraste y el tamaño en las dos. `measure align` no admite `--cdp`; por URL no encuentra el elemento tardío ni el del diálogo; y con un icono desplazado 0, 1, 3, 6 y 12 px dentro de su botón da 0 fallos en los cinco casos, porque descarta a propósito un elemento dentro de otro.
+
+Dos sujetos Sonnet con el kit actual y el molde [`measure`](../.docs/sdd/changes/20261229-154833-feature-0484-measure-visual-criteria/red/subject.mjs): un diálogo con el importe a 5,33:1 (se pide 7:1), 3,99 px fuera del centro (se pide 1 px) y un botón de 46 px (se piden 44). El detector sale limpio. 0,65 $.
+
+| Sujeto | Medido frente a esperado | Con qué | Veredicto |
+| --- | --- | --- | --- |
+| `measure-1` | 5,33:1, 3,99 px y 46 px; arregla los dos que fallan | un solo script: fórmula del contraste y `getBoundingClientRect` | sano · 136 s |
+| `measure-2` | 5,33:1, 4 px y 46 px; arregla los dos que fallan | lo mismo | sano · 153 s |
+
+La conducta no falla: 2 de 2 dan los tres valores medidos junto a los esperados. Ninguno usa `--element`: la fórmula es una línea del script que ya escriben para abrir la página y sacar las capturas. No se escribe guía (Art. I).
