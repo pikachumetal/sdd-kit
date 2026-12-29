@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, it, expect } from 'vitest';
@@ -33,6 +33,11 @@ describe('provenRows', () => {
 
   it('accepts a header with extra spaces', () => {
     expect(provenRows([HEADING, '|  Qué  | Debe cumplirse|Debe fallar  |', RULE, ADDED_ROW])).toHaveLength(1);
+  });
+
+  it('reads the table of the template', () => {
+    const template = new URL('../../../skills/sdd-templates/templates/spec-template.md', import.meta.url);
+    expect(provenRows(readFileSync(template, 'utf8').split(/\r?\n/))).toEqual([]);
   });
 
   it('skips the template row but keeps its number', () => {

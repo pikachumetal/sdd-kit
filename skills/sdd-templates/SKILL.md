@@ -8,7 +8,7 @@ user-invocable: false
 
 ## Overview
 
-The SDD kit's canonical templates. **They live only here**: projects don't carry a `templates/` folder — to create an artifact, invoke this skill and trace the template that applies. A copy per project would drift instantly.
+The SDD kit's canonical templates. **They live only here**: projects don't carry a `templates/` folder — to create an artifact, invoke this skill and trace the template that applies.
 <!-- kit: incluye user-language -->
 A template's text and literals stay as they are.
 
@@ -46,7 +46,7 @@ The kit's executable code is a Node CLI, `cli/bin/sdd.js`, that travels with the
 
 | Verb | Use |
 | --- | --- |
-| `sdd estimation log` | Regenerates `estimation-log.md` from the walkthroughs and patches (`walkthrough.md` §2, `patch.md` §5, legacy `hotfix.md`): `estimation log --root "<project root>"`. A local copy in the project is drift. |
+| `sdd estimation log` | Regenerates `estimation-log.md` from the walkthroughs and patches (`walkthrough.md` §2, `patch.md` §5, legacy `hotfix.md`): `estimation log --root "<project root>"`. |
 | `sdd id next` | Reserves the next id (`0001`–`9999`) in `ids.mode: sequence`: `id next --project-root "<root>" --reserve [--count N]`. Lock in git's common directory and a counter shared across worktrees: a reserved id doesn't come out again. Without `--reserve` it only proposes and doesn't write (`sdd-explore` uses it). In `tracker` mode it exits with an error. |
 | `sdd merge` | The closing merge per the `merge` policy of `sdd-kit.json`, with a per-repo lock, in a temporary worktree `merge-<id>`; regenerates `estimation-log.md` if it clashes and runs `--verify` first, in the change's worktree and without the lock. It pushes the target branch per `merge.push`; `--push` or `--no-push` override it. If it fails, it leaves it as it was. Recipe: [merge-recipe](../sdd-archive/references/merge-recipe.md): `merge --project-root "<worktree>" [--push | --no-push] [--verify "<suite>"]`. |
 | `sdd capability check` | Validates `capabilities/` (title, sections, purpose ≤ 300 characters, GIVEN/WHEN/THEN, no delta marks, rules with their five entries). With `--artifact`, after merging, it checks that the «Capacidades» block of the spec or `patch.md` names the capabilities of its delta and that each `ADDED` or `MODIFIED` is in its capability: `capability check --path "<root>/.docs/sdd" [--artifact "<spec.md or patch.md>"]`. |
@@ -67,12 +67,11 @@ The kit's executable code is a Node CLI, `cli/bin/sdd.js`, that travels with the
 | `sdd task brief` | Extracts a task's text from the plan to a file: `task brief <plan> <n> <out>`. |
 | `sdd review package` | Generates the review package of a commit range: `review package <plan> <base> <head> <out>`. |
 | `sdd ledger rulings` | Lists the rulings and deferred minors of a plan's ledger: `ledger rulings <plan>`. Used by `sdd-implement-native`, `sdd-implement-subagent` and `sdd-archive`. |
-| `sdd hook session-start` | Writes the session-start context; run by `hooks/hooks.json`, not by the skills. |
 
 Rules when using them:
 
 - **Trace the structure** (same sections, same order); the help blocks in quotes (`>`) are deleted when drafting.
 - **3.0.0 structure**: `PRODUCT.md`, `ROADMAP.md` and `CHANGELOG.md` at the project root; in `.docs/sdd/`, `steering/` (constitution, operations, architecture, estimation), `decisions/`, `capabilities/`, `changes/` and `releases/vX.Y.Z/`. The artifacts of a feature, patch and proposal, in `changes/<yyyyMMdd-HHmmss>-(feature|patch|proposal)-<id>-<slug>/`. Migration v3.0.1 moves the `specs/` folders here; the `-task-` ones from before 2.0.0 aren't renamed.
 - Sections marked *(si el módulo está activo)* are governed by the project's predicates (`estimation.md`, `changelog.md` present or not).
-- **Lite mode**: the spec is traced from the SAME light template (decisions · Intent/Scope/Approach · delta · approvals) and adds the «Estimación y esfuerzo» block, which in full mode lives in `plan.md`. No `spec-lite-template.md` exists or is created: a second template is instant drift (Art. VIII).
+- **Lite mode**: the spec is traced from the SAME light template (decisions · Intent/Scope/Approach · delta · approvals) and adds the «Estimación y esfuerzo» block, which in full mode lives in `plan.md`. No `spec-lite-template.md` exists or is created.
 - When drafting the artifact, replace the `<proyecto>` gaps (stack, build commands, constitution articles) with the project's real values (`operations.md`, `constitution.md`).

@@ -25,13 +25,12 @@ Validación: <dev-lead | agente> — <porqué>
 > Obligatoria, se aprueba con la spec. `agente` solo si un humano no observaría nada que el agente no haya medido ya (configuración, tests, documentos, estrés, un entorno muy complicado); lo que usa una persona, y en duda, `dev-lead`. Con la spec aprobada por delegación o en `unattended`, `agente` solo si la frase del dev-lead lo nombra.
 
 > **Estado**: draft / in-review / approved / implementing / done / superseded / cancelled.
-> **Regla de contenido**: si la implementación puede cambiar sin cambiar el comportamiento observable, no va en la spec — va en `plan.md` (datos, UX, riesgos, rollout, restricciones).
-> **Regla de reparto**: el comportamiento observable (tiempos, límites, cuotas, avisos, respuestas, estados) vive solo en `capabilities/`.
+> **Regla de contenido**: lo que puede cambiar sin que cambie el comportamiento observable va en `plan.md` (datos, UX, riesgos, rollout, restricciones); el observable (tiempos, límites, cuotas, avisos, respuestas, estados) vive solo en `capabilities/`.
 > Borra los bloques de ayuda (`>`) al redactar.
 
 ## Capacidades
 
-> Se escribe con el nombre exacto que da `sdd capability index`. Una línea por capacidad; cada una tiene su subsección `### Capacidad:` en el delta, y ninguna subsección del delta falta aquí. Una capacidad nueva va en «Nuevas» y también en «Decisiones que he tomado yo»; una que el delta vacía, en «Retiradas», y la fusión borra su fichero. Si el cambio no toca comportamiento observable, deja solo «Ninguna, porque <refactor | herramientas | docs>» y no escribas delta.
+> Una línea por capacidad, con el nombre exacto de `sdd capability index`; las mismas que las subsecciones `### Capacidad:` del delta. Una nueva va también en «Decisiones que he tomado yo»; una que el delta vacía, en «Retiradas», y la fusión borra su fichero. Sin comportamiento observable, deja solo «Ninguna, porque <refactor | herramientas | docs>» y no escribas delta.
 
 - Nuevas: `<nombre>` — <qué cubre>
 - Modificadas: `<nombre>` — <qué requisito cambia>
@@ -45,6 +44,14 @@ Validación: <dev-lead | agente> — <porqué>
 
 1. <decisión> — <por qué>
 - Política de modelos (solo en `delegate`): <revisores de la spec con modelo, o ninguno> · <ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan> · <otros despachos en paralelo: sujetos, por tandas> · en paralelo hasta `control.maxParallelAgents` — al aprobar la spec, esta línea es la confirmación de paralelizar que pidan las instrucciones del usuario; lo que no nombra se confirma aparte
+
+### Lo nuevo, ejecutado
+
+> Una fila por elemento que nombra `sdd spec proven`; si no se puede ejecutar, `sin medir — falta <qué>`. En un `ADDED`, el GIVEN con el código de hoy no da el THEN, y el otro caso es `con el código`. En un objetivo, valores entre umbrales.
+
+| Qué | Debe cumplirse | Debe fallar |
+| --- | --- | --- |
+| <elemento> | <caso> → <salida> | <caso> → <salida> |
 
 ### Decisiones tomadas con el dev-lead
 
@@ -135,7 +142,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 #### MODIFIED — <título estable> (antes: "<la cláusula que cambia>" — opcional)
 
-> Copia el bloque entero del requisito vigente con los cambios: al fusionar lo sustituye, y `sdd capability merge` rechaza perder una línea del vivo que no esté aquí. Una línea que quitas va como `- REMOVED <línea>` (`- REMOVED AND el aviso sale por correo`). El título es la clave de fusión: un renombrado es `REMOVED` del título viejo + `ADDED` del nuevo.
+> Copia entero el requisito vigente con los cambios: `sdd capability merge` lo sustituye y rechaza perder una línea. La que quitas va como `- REMOVED <línea>` (`- REMOVED AND el aviso sale por correo`). El título es la clave de fusión: un renombrado es `REMOVED` del título viejo + `ADDED` del nuevo.
 
 - GIVEN <contexto>
 - WHEN <acción>
@@ -145,7 +152,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 - motivo: <por qué deja de aplicar>
 
-#### Reglas de la capacidad — <nombre> *(solo si este delta introduce datos, nombres, topes, avisos o una condición de conflicto nuevos; solo las entradas que cambian, cada una con su valor completo —el vigente más el cambio—: al fusionar sustituye entera a la vigente, y lo que no esté en la entrada desaparece (con **Avisos**: A y B vigentes y una feature que añade C, se escribe A, B y C, no «además de los vigentes, C»); el nombre es la clave de fusión; el valor sale de las «Reglas de producto» de la constitution o de la capacidad, no se inventa)*
+#### Reglas de la capacidad — <nombre> *(solo si el delta trae datos, nombres, topes, avisos o conflictos nuevos; solo las entradas que cambian, con su valor completo: al fusionar sustituye a la vigente y lo que falte desaparece (con **Avisos** A y B vigentes y C nuevo, se escribe A, B y C); el nombre es la clave de fusión; el valor sale de las «Reglas de producto» de la constitution o de la capacidad, no se inventa)*
 
 - **Dónde viven los datos** / **Idioma de los nombres** / **Límites** / **Avisos** / **Regla ante conflicto**: <valor | no aplica>
 
@@ -180,7 +187,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Enmiendas
 
-> Un cambio a la spec aprobada durante la ejecución: un requisito, un THEN, el Scope, un «No entra» o «Dónde se prueba». Se corrige en su sitio del cuerpo (acción update) y aquí queda su línea, con la task que lo implementa. Una entrada por cambio, más reciente arriba.
+> Cambios a la spec aprobada (un requisito, un THEN, el Scope, un «No entra» o «Dónde se prueba»): se corrigen en su sitio y aquí queda una línea por cambio, con su task; la más reciente, arriba.
 
 - <fecha> — <qué cambia> — <por qué> — aprobada: «<frase>» | sin aprobar (unattended, o aplica literal una decisión tomada con el dev-lead)
 
