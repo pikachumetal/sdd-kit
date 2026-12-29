@@ -439,19 +439,20 @@
 | 2026-12-29 | 0482 | docs | 0.6 | 0.84 | 1.4 | 15453k | 3744k | no aplica | 12.63 | 20261229-105207-feature-0482-upstream-news-review |
 | 2026-12-29 | 0463 | infra/tooling | 0.6 | 1.06 | 1.77 | 12533k | 5580k | no aplica | 12.79 | 20261229-105438-feature-0463-closing-remeasure-short-gate |
 | 2026-12-29 | 0486 | infra/tooling | 0.6 | 0.44 | 0.73 | 11729k | 2995k | no aplica | 12.08 | 20261229-130307-feature-0486-fix-findings-during-gate |
+| 2026-12-29 | 0485 | patch | 0.2 | 0.1 | 0.5 | — | — | no aplica | — | 20261229-130424-patch-0485-remove-validation-serve-requirement |
 
-**Factor de calibración** (ratio mediano real/estimado, 395 artefactos): **0.6** · media 0.76
+**Factor de calibración** (ratio mediano real/estimado, 396 artefactos): **0.6** · media 0.76
 
 - p25–p75: 0.39–0.94
 - p80: 1.04 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 25 % · sobreestimadas: 63 % · infraestimadas: 12 %
-- Error absoluto (h): media 1.1 · mediana 0.57
+- Error absoluto (h): media 1.1 · mediana 0.56
 - Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.72
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 141 | 36 % |
-| 0.5–0.8 | 121 | 31 % |
+| 0.5–0.8 | 122 | 31 % |
 | 0.8–1.25 | 86 | 22 % |
 | 1.25–2 | 34 | 9 % |
 | ≥2 | 13 | 3 % |
@@ -463,7 +464,7 @@
 | docs | 135 | 0.62 | 0.44–0.89 |
 | infra/tooling | 134 | 0.58 | 0.4–1.03 |
 | migration | 1 | 0.66 | — |
-| patch | 121 | 0.6 | 0.34–0.9 |
+| patch | 122 | 0.59 | 0.34–0.9 |
 | skill | 1 | 2.6 | — |
 | tooling | 1 | 0.6 | — |
 
@@ -496,7 +497,7 @@
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
 | 3.3.0 | 34 | 33.72 | 0.72 | 109.11 | 154.61 |
 | 3.3.1 | 10 | 4.63 | 0.63 | 5.18 | 71.59 |
-| sin publicar | 3 | 2.34 | 1.4 | — | 37.5 |
+| sin publicar | 4 | 2.44 | 1.07 | — | 37.5 |
 
 > Ver `estimation.md`.
 
