@@ -106,12 +106,12 @@ Ninguna.
 
 **Ficheros**: crear los de §1.1.
 
-- [ ] **Step 1: `orders.mjs`** — copiar, añadir `COHORTS` y la lectura de `queued_command`; correrlo.
-- [ ] **Step 2: `verdict.mjs`** — calibración, tabla de las tres medianas, pasadas apartadas por motivo, tabla de la gate anterior a la 1345 y fila del patch 0875.
-- [ ] **Step 3: `passes.mjs` y `gate-steps.mjs`** — orden de la gate y la revisión con el modelo del hilo; pasos de la gate antes y después de la 1345.
-- [ ] **Step 4: Excepciones** — leer en los transcripts las pasadas que esperan más de 6,9 min y las features cuyo orden no cuadra con el recuento.
-- [ ] **Step 5: `research.md`** — medidas, exclusiones, veredicto y filas `R` si sale algo.
-- [ ] **Step 6: Commit de la task**.
+- [x] **Step 1: `orders.mjs`** — copiar, añadir `COHORTS` y la lectura de `queued_command`; correrlo.
+- [x] **Step 2: `verdict.mjs`** — calibración, tabla de las tres medianas, pasadas apartadas por motivo, tabla de la gate anterior a la 1345 y fila del patch 0875.
+- [x] **Step 3: `passes.mjs` y `gate-steps.mjs`** — orden de la gate y la revisión con el modelo del hilo; pasos de la gate antes y después de la 1345.
+- [x] **Step 4: Excepciones** — leer en los transcripts las pasadas que esperan más de 6,9 min y las features cuyo orden no cuadra con el recuento.
+- [x] **Step 5: `research.md`** — medidas, exclusiones, veredicto y filas `R` si sale algo.
+- [x] **Step 6: Commit de la task**.
 
 ---
 
