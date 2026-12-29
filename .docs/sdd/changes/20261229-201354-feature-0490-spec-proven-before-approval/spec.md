@@ -61,7 +61,7 @@ Review: 28 hallazgos, 28 aceptados → review.md
 | `sdd spec proven` solo pide lo que no estaba en la base | con el código | la misma orden → igual resultado |
 | `sdd spec proven` solo pide en una enmienda lo que cambia | con el código | la misma orden → igual resultado |
 | Lo nuevo de una spec se ejecuta antes del gate | con el código | la 0453 y la 0459, con el kit de su día → aprobadas con el fallo dentro ([validation.txt](validation.txt)) |
-| Un spike prueba sus objetivos antes del gate | con el código | la 0463, con el kit de su día → aprobada, y con 9 min su regla da «faltan datos» ([validation.txt](validation.txt)). La regla del escenario → 7 mejora; 8 y 11 faltan datos; 12 no mejora |
+| Un spike prueba sus objetivos antes del gate | `pv2` con el texto final → 2 de 2: la tabla dice «siempre faltan datos» entre 7 y 11, y la regla no cambia ([salidas](refactor4/out/)). Con el texto anterior, los dos cambiaban la decisión ([salidas](refactor2/out/)) | la 0463, con el kit de su día → aprobada, y con 9 min su regla da «faltan datos» ([validation.txt](validation.txt)). La regla del escenario → 7 mejora; 8 y 11 faltan datos; 12 no mejora |
 | Una enmienda ejecuta lo nuevo antes de parar | con el código | la enmienda 2 de la 0428 → aprobada, y con `’` en el texto PowerShell sale con 1 ([validation.txt](validation.txt)) |
 | `node sdd.js spec proven --artifact <spec.md>` · `sdd spec proven --artifact <spec.md>` · `node dist/cli/bin/sdd.js spec proven --artifact x` | sin medir — falta el código | `node dist/cli/bin/sdd.js spec proven --artifact x` → código 2 |
 | `^node .*sala\.js` · `node src/sala.js libres` · `node -e "1" src/sala.js` | `node src/sala.js libres` → casa | `node -e "1" src/sala.js` → casa también: es el fallo que el escenario pide ver |
@@ -93,7 +93,7 @@ Los minutos por spec están sin medir. Éxito: una orden, una expresión, un esc
 - Entra: `cli/src/spec/proven.ts` nuevo, `cli/src/spec/verbs.ts`, `cli/src/cli/verbs.ts` y sus tests en `cli/test/spec/proven.test.ts` y `cli/test/cli.test.ts`.
 - Entra: `skills/sdd-spec-approval/SKILL.md` (Overview, un párrafo nuevo en §1 y la forma corta de `spec measured` y `spec size`) e `includes/deviation.md` (una frase); `dist/` reconstruido.
 - Entra: `skills/sdd-templates/templates/spec-template.md`: la tabla nueva, y las ayudas de contenido, capacidades, `MODIFIED`, reglas de la capacidad y enmiendas, con menos palabras y las mismas instrucciones.
-- Entra: `skills/sdd-templates/SKILL.md`: salen la fila de `sdd hook session-start`, que ninguna skill usa, y tres frases que solo dan un motivo.
+- Entra: `skills/sdd-templates/SKILL.md`: salen la fila de `sdd hook session-start`, que ninguna skill usa, y tres frases que solo dan un motivo; con la enmienda, también quién usa `sdd capability index`.
 - Entra: `tests/batteries/sdd-propose/` (dos escenarios, sus moldes y su procedencia) y la evidencia en `tests/coherence-pass-0490-green.md`.
 - No entra: ejecutar desde la CLI las órdenes de la spec · juzgar si el caso está bien elegido · la misma comprobación al cerrar una task o un spike · `sdd-roadmap` y los prompts de arranque · las specs ya aprobadas.
 
@@ -211,6 +211,7 @@ La orden saca de la spec tres clases de elemento: cada `ADDED`, cada objetivo `O
 - GIVEN la spec de un spike cuyo O1 da «mejora» si la mediana baja 5 min frente a dos referencias, 16 y 12, «faltan datos» si solo baja frente a una y «no mejora» en el resto
 - WHEN el agente la lleva al gate con `sdd-spec-approval`
 - THEN antes de presentarla prueba la regla con valores entre sus umbrales, y la tabla dice que toda mediana por encima de 7 y hasta 11 da «faltan datos» con cualquier muestra
+- AND la regla de O1 y la decisión que desbloquea se quedan como estaban; si el agente ve otra mejor, la propone en el ✋ con lo que cambiaría
 - AND una medida se prueba sobre un dato real, uno que la cumple y uno que no; sin él, `sin medir — falta <qué>`
 - AND ejecuta `sdd spec proven --artifact <spec.md>` hasta que pasa; no lleva review ni delta
 
@@ -249,6 +250,8 @@ El saldo de las cuatro juntas es 0 o menos (decisión 14).
 | Suma | 19 sujetos | 18,51 |
 
 ## Enmiendas
+
+- 2026-12-29 — «Un spike prueba sus objetivos antes del gate» gana un AND: el agente avisa del tramo, pero no cambia la regla ni la decisión que desbloquea (Task 3) — en `pv2`, un sujeto cambió el veredicto y los dos cambiaron qué se hace con «faltan datos» — aprobada: «1» (opción «Apruebo»)
 
 ## Aprobaciones
 

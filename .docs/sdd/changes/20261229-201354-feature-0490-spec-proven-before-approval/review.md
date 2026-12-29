@@ -40,3 +40,14 @@ Siete puntos (`sdd-kit:effort-medium` + sonnet):
 - **Aceptado** — el singular del recuento no casaba con el aviso → recuentos con la forma `elementos: <n>`, como `spec retired`.
 - **Aceptado** — `implementing` y `done` sin salida definida → es enmienda todo estado que no sea `draft` ni `in-review`.
 - **Aceptado** — la cabecera de la tabla no estaba fijada → AND con su literal y su aviso.
+
+## Enmienda del 2026-12-29
+
+Siete puntos (`sdd-kit:effort-medium` + sonnet), sobre la primera redacción, que admitía corregir la regla y contarlo en el ✋:
+
+- **Aceptado** — «corrige la regla» no tenía límite, y el veredicto es del dev-lead → la enmienda pasa a lo contrario: la regla no cambia y la alternativa se propone.
+- **Aceptado** — «cuenta el cambio en el ✋» pasaba con una mención → el AND pide lo que cambiaría.
+- **Aceptado** — sin una persona en el gate, la regla cambiaba sin que nadie lo viera → resuelto al no cambiarla.
+- **Aceptado** — `pv2-1` también cambió la decisión que desbloquea → el AND la nombra y la fila lo dice.
+- **Aceptado** — las salidas de la regla corregida no prueban que el hueco se cierre → ya no hay regla corregida.
+- **Aceptado** — la fila enlaza salidas sin commit → van en el commit de la Task 3.

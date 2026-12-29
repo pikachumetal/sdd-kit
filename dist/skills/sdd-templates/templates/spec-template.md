@@ -30,7 +30,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Capacidades
 
-> Una línea por capacidad, con el nombre exacto de `sdd capability index`; las mismas que las subsecciones `### Capacidad:` del delta. Una nueva va también en «Decisiones que he tomado yo»; una que el delta vacía, en «Retiradas», y la fusión borra su fichero. Sin comportamiento observable, deja solo «Ninguna, porque <refactor | herramientas | docs>» y no escribas delta.
+> Una línea por capacidad, con el nombre exacto de `sdd capability index`; las mismas que las subsecciones `### Capacidad:` del delta. Una nueva va también en «Decisiones que he tomado yo»; una que el delta vacía, en «Retiradas», y la fusión borra su fichero. Sin comportamiento observable, solo «Ninguna, porque <refactor | herramientas | docs>» y no escribas delta.
 
 - Nuevas: `<nombre>` — <qué cubre>
 - Modificadas: `<nombre>` — <qué requisito cambia>
@@ -47,7 +47,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ### Lo nuevo, ejecutado
 
-> Una fila por elemento que nombra `sdd spec proven`; si no se puede ejecutar, `sin medir — falta <qué>`. En un `ADDED`, el GIVEN con el código de hoy no da el THEN, y el otro caso es `con el código`. En un objetivo, valores entre umbrales.
+> Una fila por elemento que nombra `sdd spec proven`; lo no ejecutable, `sin medir — falta <qué>`. En un `ADDED`, el GIVEN con el código de hoy no da el THEN; el otro, `con el código`. En un objetivo, valores entre umbrales y el tramo que medir más no resuelve: `<a>-<b> → siempre <veredicto>`; regla y decisión se quedan: otra, propuesta en ✋.
 
 | Qué | Debe cumplirse | Debe fallar |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 - motivo: <por qué deja de aplicar>
 
-#### Reglas de la capacidad — <nombre> *(solo si el delta trae datos, nombres, topes, avisos o conflictos nuevos; solo las entradas que cambian, con su valor completo: al fusionar sustituye a la vigente y lo que falte desaparece (con **Avisos** A y B vigentes y C nuevo, se escribe A, B y C); el nombre es la clave de fusión; el valor sale de las «Reglas de producto» de la constitution o de la capacidad, no se inventa)*
+#### Reglas de la capacidad — <nombre> *(solo si el delta trae datos, nombres, topes, avisos o conflictos nuevos; solo las entradas que cambian, con su valor completo: al fusionar sustituye a la vigente y lo que falte desaparece (**Avisos** A y B más C: se escribe A, B y C); el nombre es la clave de fusión; el valor sale de las «Reglas de producto» de la constitution o de la capacidad, no se inventa)*
 
 - **Dónde viven los datos** / **Idioma de los nombres** / **Límites** / **Avisos** / **Regla ante conflicto**: <valor | no aplica>
 

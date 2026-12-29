@@ -16,15 +16,15 @@ created: 2026-12-29
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | El verbo `sdd spec proven` | pending | — | |
-| 2 | El texto que lo pide | pending | — | |
-| 3 | Los sujetos | pending | — | |
+| 1 | El verbo `sdd spec proven` | done | `f6f7ee902` | |
+| 2 | El texto que lo pide | done | `d5cda3d01` | La ayuda del objetivo cambió en el REFACTOR de la 3 |
+| 3 | Los sujetos | done | este commit | Enmienda del 2026-12-29 y cuatro rondas de REFACTOR |
 
 ## Verificación por task
 
-- [ ] Task 1 — los comandos de su campo «Verificación» del plan
-- [ ] Task 2 — los comandos de su campo «Verificación» del plan
-- [ ] Task 3 — los comandos de su campo «Verificación» del plan y las tandas de sujetos
+- [x] Task 1 — los comandos de su campo «Verificación» del plan
+- [x] Task 2 — los comandos de su campo «Verificación» del plan
+- [x] Task 3 — los comandos de su campo «Verificación» del plan y las tandas de sujetos
 
 ## Fixes adicionales (trabajo descubierto fuera de scope; el tercero abre el freno de alcance)
 

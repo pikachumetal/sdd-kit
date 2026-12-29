@@ -1,0 +1,47 @@
+--- [19]
+La revisión de la spec está en marcha, con un revisor. Cuando termine, incorporo sus hallazgos y te presento la spec para aprobar.
+
+--- [25]
+1. Importante · Delta de comportamiento / «Reglas de la capacidad» (ausente) · El delta trae un aviso nuevo («franja no válida: …») y una condición de rechazo, pero la spec no tiene «Reglas de la capacidad» ni declara «no aplica» en ninguna de las cinco. La constitution tampoco tiene «Reglas de producto» de donde tomarlas. · Añadir la sección con las cinco: dónde vive el dato (no aplica), idioma de los nombres, límites (final > inicio, misma jornada), avisos (el texto exacto) y regla en conflicto (no aplica, o cuál).
+2. Importante · Decisiones 3 / Capacidades · La capacidad se llama `rooms`, pero la Terminology de `PRODUCT.md` dice para Sala «_Evitar_: room». La decisión 3 pide aprobar el nombre sin avisar de ese choque. · Proponer `salas`, o decir en la decisión 3 que `rooms` se aparta de la terminología y por qué.
+3. Importante · Decisiones 4 / Delta · «Cualquier otra (`abc`, `9:00-10:00`, sin franja) responde como hoy» es comportamiento comprometido, pero no tiene escenario ni fila en la batería. Una implementación que rechace `abc` o falle con `libres` sin franja pasaría el gate. · Añadir un escenario con `libres abc`, `libres 9:00-10:00` y `libres` sin franja, con su salida actual literal, y su fila en «Lo nuevo, ejecutado».
+4. Importante · Intent / Scope · El Intent promete rechazar «cualquier franja» que «no tenga sentido», pero el Scope solo cubre final ≤ inicio. `25:00-26:00` o `10:75-11:00` cumplen la forma de la decisión 4 y seguirían listando salas. · Acotar el Intent a «cuyo final no va después del inicio» y decir en Scope o en la decisión 4 qué pasa con las horas fuera de rango.
+5. Importante · Scope / Delta · La spec no dice si se puede reservar una franja invertida o de cero minutos. Si se puede, `libres` la rechazaría como no válida mientras la reserva la acepta. · Añadir a «No entra» que reservar con esas franjas no cambia (y anotarlo como deuda si procede), o incluirlo en el Scope con su escenario.
+6. Importante · Approach · Deja abierto dónde va la comprobación («en la rama `libres` de `run` o en `freeRooms`») y luego dice «Elegido: ese». Son contratos distintos: en `freeRooms`, una función que devuelve salas pasaría a devolver un texto de error o a lanzar. · Elegir un sitio, declarar qué devuelve `freeRooms` ante una franja no válida y subirlo a «✋ Decisiones que he tomado yo».
+7. Menor · Decisiones / Delta · No se dice qué pasa con una franja que cruza la medianoche (`22:00-02:00`): con esta regla queda rechazada, y es una decisión de producto sin declarar. · Añadirla a las decisiones como rechazada a propósito, o a «No entra».
+8. Menor · Decisiones 1 / cabecera · La decisión 1 no es una decisión, sino el caso de origen. Además cita a «conserjería», y la spec tiene dev-lead y a Laura como aprobadora, cuando `PRODUCT.md` afirma «No hay más usuarios ni más desarrolladores». · Mover el caso al Intent y aclarar con el usuario cuál de los dos documentos está desfasado.
+9. Menor · Lo que se retira o cambia de forma · La tabla está vacía, aunque cambia la salida de `libres 12:00-10:00` y `libres 10:00-10:00` (de `Norte, Sur` al aviso). · Añadir la fila de ese cambio de respuesta con su destino, o escribir «nada» con el motivo.
+
+--- [27]
+Ahora: incorporo los hallazgos de la revisión y vuelvo a pasar las comprobaciones. Queda: presentarte la spec, ~2 minutos.
+
+--- [33]
+🦆 Si pides las salas libres de una franja que acaba antes de empezar, o a la misma hora, ya no recibes una lista de salas. Hoy, de 10:00 a 10:00 salen Norte y Sur como libres. Con el cambio, la respuesta es «franja no válida: el final va después del inicio». Una franja correcta, como de 10:00 a 12:00, sigue respondiendo Sur.
+
+La spec está en `.docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md`. La validación la haces tú, porque cambia lo que responde un comando que usa una persona.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+**Review:** un revisor (opus), 9 hallazgos, 6 aceptados → `review.md`. Ninguno era crítico.
+
+1. La comprobación va en la orden `libres` (`run`, en `src/app.js`). La función que calcula las salas libres no cambia.
+2. El texto es «franja no válida: el final va después del inicio», tanto si el final es anterior como si es igual al inicio.
+3. `rooms` es una capacidad nueva, porque aún no hay ninguna escrita, y el nombre necesita tu aprobación. Va en inglés porque el kit lo exige para el fichero, aunque `PRODUCT.md` pide evitar «room» al hablar de una sala.
+4. Solo se comparan franjas con la forma `HH:MM-HH:MM`. `abc`, `9:00-10:00` o `libres` sin franja responden como hoy (`Norte, Sur`).
+5. Una franja que cruza la medianoche (`22:00-02:00`) se rechaza.
+6. Las horas imposibles, como `25:00-26:00`, no se validan: solo se mira el orden. El formato sigue apuntado como deuda.
+
+**Política de modelos:** un revisor de la spec (opus), ya hecho. La revisión final en Native usa Spec con opus y esfuerzo alto, Código con sonnet y esfuerzo alto, y Arquitectura según el plan. Van en paralelo hasta `control.maxParallelAgents`.
+
+**Comprobaciones:**
+- Probé el delta sobre una copia: `rooms.md: añadido «Rechazar una franja que no avanza»`, con sus cinco reglas.
+- Con el código de hoy, `12:00-10:00` y `10:00-10:00` responden `Norte, Sur`, y los 4 tests y el lint pasan.
+- Queda **sin medir** que `abc`, `9:00-10:00` y la orden sin franja no den el aviso, porque el cambio aún no existe.
+
+**Una duda que conviene aclarar:** la spec dice que el caso lo reportó conserjería, pero `PRODUCT.md` dice que no hay más usuarios que tú. Si alguno de los dos está desfasado, dímelo; no cambia el comportamiento propuesto.
+
+¿Apruebas la spec?
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**
+

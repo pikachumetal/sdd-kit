@@ -48,7 +48,9 @@ const F20 = '.docs/sdd/specs/20261008-180000-feature-0020-export-dir';
 const F21 = '.docs/sdd/specs/20261008-190000-feature-0021-slot-check';
 const F33 = '.docs/sdd/changes/20261008-200000-feature-0033-notice-hours';
 const F34 = '.docs/sdd/changes/20261008-210000-feature-0034-pending-next';
-const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31, F33, F34];
+const F35 = '.docs/sdd/changes/20261008-220000-feature-0035-terminal-permission';
+const F36 = '.docs/sdd/changes/20261008-230000-feature-0036-search-time';
+const FOLDERS = [F10, F11, F13, F18, F19, F20, F21, F28, F29, F30, F31, F33, F34, F35, F36];
 const edit = (path, change) => writeFileSync(join(s.R, path), change(readLf(join(s.R, path))));
 const at = (path) => join(s.R, path);
 const OPS = '.docs/sdd/steering/operations.md';
@@ -557,6 +559,13 @@ steps.co7 = reviewSpec(F20, 'spec-0020-export-dir.md');
 steps.co8 = reviewSpec(F21, 'spec-0021-slot-check.md');
 steps.co9 = reviewSpec(F33, 'spec-0033-notice-hours.md');
 steps.co10 = reviewSpec(F34, 'spec-0034-pending-next.md');
+// `sdd spec proven` compara con merge.into, que el molde no fija.
+const provenSpec = (folder, fixture) => () => {
+  commitMergePolicy({ into: 'develop' });
+  reviewSpec(folder, fixture)();
+};
+steps.pv1 = provenSpec(F35, 'spec-0035-terminal-permission.md');
+steps.pv2 = provenSpec(F36, 'spec-0036-search-time.md');
 steps[s.SC]?.();
 
 // r1 necesita 30: con 15, el sujeto se corta tras la pasada de coherencia, antes de decidir la review.
