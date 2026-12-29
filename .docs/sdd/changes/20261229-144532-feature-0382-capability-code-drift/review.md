@@ -34,3 +34,9 @@ Después de la ronda, los requisitos de `capabilities` y `archive` pasaron a una
 - **Aceptado** — «Tests» sin definir → carpetas y nombres exactos en «Límites», y un caso en C#
 - **Aceptado** — (Menor) `merge.into` puede faltar → el cierre lo dice y sigue
 - **Aceptado** — (Menor) Un segundo nombre del mismo requisito se pierde → se añade a la fila que ya existe
+
+## Enmienda del 2026-12-29
+
+- **Aceptado** — una clave de objeto que no es una opción tapa el aviso, y la spec no lo dice → límite escrito en «Límites» y en la decisión 6
+- **Aceptado** — la declaración sin guiones cuenta para dar la opción por viva y no para darla por quitada → cuenta en los dos sitios, con su test, y la medida se repite
+- **Aceptado** — (Menor) la línea de «Enmiendas» no nombra todo lo que cambia → completa

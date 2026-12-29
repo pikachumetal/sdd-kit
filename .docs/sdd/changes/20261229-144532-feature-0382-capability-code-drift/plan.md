@@ -157,7 +157,7 @@ Las tasks se ejecutan en orden, sin paralelo; `Tras` dice de cuál depende cada 
   - `con --base solo mira la rama`: lo quitado antes no sale con `--base`, y sí sin él.
   - `--base inexistente`, `fuera de git`, `un --base con guion no es una opción de git` → 1 y `git dijo: `.
   - `clon superficial`, `sin capacidades no lee git`, `ruta con espacios y tilde`, `una opción más larga no cuenta`, `sin --path sale con 2`.
-- [ ] **Step 7: El caso real** — en un worktree temporal sobre `a66a2c100`, `node <raíz>/cli/bin/sdd.js capability drift --path .docs/sdd --base 81a64077c^`: sale `cli.md:132 · «\`sdd validation serve\` sirve el panel y guarda las marcas»` con `--steps` y `--out`, quitados en `81a64077c (2026-11-18)`. La salida, al walkthrough.
+- [ ] **Step 7: El caso real** — en un worktree temporal sobre `a66a2c100`, `node <raíz>/cli/bin/sdd.js capability drift --path .docs/sdd --base 81a64077c^`: sale `cli.md:132 · «\`sdd validation serve\` sirve el panel y guarda las marcas»` con `--steps`, quitado en `81a64077c (2026-11-18)`. La salida, al walkthrough.
 - [ ] **Step 8: Los falsos por cierre** — un script del scratchpad repite con la orden real la medida de los 53 cierres de este repo y los 49 de document-manager (solo lectura, tandas de un minuto). Ni `npm run dev` ni `sdd capability merge` salen; si salen, desvío.
 - [ ] **Step 9: Commit** — `feat(cli): sdd capability drift lista lo que una capacidad nombra y el código ya no tiene`
 

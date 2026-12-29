@@ -1,9 +1,12 @@
 import { existsSync } from 'node:fs';
-import { requiredOption, requiredRootOption } from '../cli/args.ts';
+import { requiredOption, requiredRootOption, text } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import { docsFolder } from '../cli/layout.ts';
 import type { Verb, VerbArgs } from '../cli/verbs.ts';
+import { GitError } from '../git/git.ts';
+import { firstLine } from '../spec/retired.ts';
 import { validateCapabilities } from './check.ts';
+import { capabilityDrift, driftJson, driftLines } from './drift.ts';
 import { capabilityIndex, indexLines } from './index.ts';
 import { mergeDelta } from './merge.ts';
 
@@ -67,5 +70,26 @@ export const capabilityMergeVerb: Verb = {
     const { lines, code } = mergeDelta(path, artifact);
     lines.forEach((line) => io.out(line));
     return code;
+  },
+};
+
+export const capabilityDriftVerb: Verb = {
+  noun: 'capability',
+  verb: 'drift',
+  summary: 'Lista lo que una capacidad nombra y el código ya no tiene',
+  options: { path: { type: 'string' }, 'project-root': { type: 'string' }, base: { type: 'string' }, json: { type: 'boolean' } },
+  async run(args, io) {
+    const path = requiredRootOption(args, 'path', docsFolder);
+    try {
+      const { count, notices, shallow } = await capabilityDrift(path, text(args, 'base'));
+      if (shallow) io.err('Aviso: historial superficial, la comparación puede quedar incompleta');
+      if (args.values.json) io.json(driftJson(notices));
+      else driftLines(notices, count).forEach((line) => io.out(line));
+      return 0;
+    } catch (error) {
+      if (!(error instanceof GitError)) throw error;
+      io.err(`git dijo: ${firstLine(error.message)}`);
+      return 1;
+    }
   },
 };

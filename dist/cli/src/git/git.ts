@@ -1,6 +1,7 @@
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { normalize, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 
 const GIT_ENV_VARS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY'];
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
@@ -136,6 +137,23 @@ export async function* readObjects(cwd: string, names: string[]): AsyncGenerator
       pending = taken.rest;
       yield taken.object;
     }
+  }
+}
+
+export class GitError extends Error {}
+
+// Para una salida que puede pasar de MAX_OUTPUT_BYTES. Lanza GitError con el stderr si git sale con otro código; si quien lee
+// deja de leer antes, git se para.
+export async function* gitStream(cwd: string, args: string[], okCodes = [0]): AsyncGenerator<string> {
+  const child = spawn('git', ['-c', 'core.quotePath=false', ...args], { cwd, env: isolatedEnv(), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.setEncoding('utf8').on('data', (chunk) => (stderr += chunk));
+  const closed = new Promise<number | null>((done) => child.on('error', (error) => ((stderr = error.message), done(null))).on('close', done));
+  try {
+    yield* createInterface({ input: child.stdout, crlfDelay: Infinity });
+    if (!okCodes.includes((await closed) ?? -1)) throw new GitError(stderr);
+  } finally {
+    child.kill();
   }
 }
 

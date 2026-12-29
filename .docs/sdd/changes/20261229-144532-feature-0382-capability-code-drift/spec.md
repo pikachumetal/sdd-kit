@@ -13,7 +13,7 @@ approvers:
 
 # Spec — El cierre ve lo que una capacidad describe y la rama quitó del código
 
-🦆 Al cerrar una feature o un patch, la sesión mira qué ha quitado la rama del código y si alguna capacidad lo sigue describiendo. Por ejemplo, el patch 0351 quitó el panel de validación y la capacidad de la CLI lo describió 41 días más; con esto, ese cierre habría avisado de sus opciones, `--steps` y `--out`. Si la spec o el patch dicen que eso se retiraba, la sesión corrige la capacidad y te lo cuenta en el mensaje final. Si no está escrito, no toca nada y lo apunta en la deuda con los dos sitios. La comparación la hace una orden nueva de la CLI, sin IA, que también puedes lanzar a mano sobre todo el proyecto.
+🦆 Al cerrar una feature o un patch, la sesión mira qué ha quitado la rama del código y si alguna capacidad lo sigue describiendo. Por ejemplo, el patch 0351 quitó el panel de validación y la capacidad de la CLI lo describió 41 días más; con esto, ese cierre habría avisado de su opción `--steps`. Si la spec o el patch dicen que eso se retiraba, la sesión corrige la capacidad y te lo cuenta en el mensaje final. Si no está escrito, no toca nada y lo apunta en la deuda con los dos sitios. La comparación la hace una orden nueva de la CLI, sin IA, que también puedes lanzar a mano sobre todo el proyecto.
 
 Validación: agente — es una orden de la CLI y texto que lee un agente, sin pantalla, y el repo valida en campo (`validation.mode: field`).
 
@@ -39,7 +39,7 @@ Review: 27 hallazgos en dos rondas, 27 aceptados → review.md
 3. **Con avisos sale con 0**: no para nada. Si git falla (un `--base` que no existe, sin repositorio), `git dijo: …` y 1, como `spec retired`; un uso mal formado, 2.
 4. **Qué nombres mira**, solo entre acentos graves, en los requisitos y en las reglas: opciones (`--formato`), órdenes de dos palabras o más en minúscula (`salas exportar`), ficheros con extensión y clases (`BookingRefreshTests`). Los `.json` no, por decisión tuya.
 5. **Un fichero o una clase da aviso** si el rango borró un fichero con ese nombre y hoy no queda ninguno; renombrarlo cuenta como borrarlo. Buscar el nombre dentro del código daba 23 avisos falsos en document-manager.
-6. **Una opción da aviso** si una línea quitada la nombraba y hoy no la nombra ningún código.
+6. **Una opción da aviso** si una línea quitada la nombraba y hoy no la nombra ningún código, escrita con guiones o declarada como clave de un objeto (`out: { type: 'string' }`). Límite: una clave igual que no sea una opción tapa el aviso.
 7. **Una orden da aviso** si, además, la línea quitada la nombraba entera y alguna de sus palabras ya no está en el código: sin eso salía `capability merge`, que existe. Límite: si sus palabras siguen en uso, la orden solo se ve por sus opciones.
 8. **Qué cuenta como código**: los ficheros con seguimiento de todo el repositorio, también en un monorepo, menos `.docs/`, `dist/`, los `.md`, los `.json` y los lockfiles. El contenido de los tests tampoco cuenta; un fichero de test borrado sí. En este repo no ve una opción que solo nombra una skill.
 9. **El paso va tras fusionar el delta y antes del commit de cierre**, en features y patches; un spike no lo corre. Compara con `origin/<destino>`, o `<destino>` sin remoto; el destino es `merge.into`, y en un hotfix, la rama estable.
@@ -52,7 +52,7 @@ Review: 27 hallazgos en dos rondas, 27 aceptados → review.md
 16. **Fila nueva en Next al cerrar**: comparar conductas leyendo el código con un modelo.
 17. **Los tests del rango con git real son de feature** y se borran al cerrar; quedan en la base los unitarios, que leen salidas de git guardadas.
 18. **Medido con un prototipo desechable**: en 53 cierres de este repo, 14 avisos, todos el mismo falso (`npm run dev`); en 49 de document-manager, ninguno. Mediana de 1,9 s y 4,1 s por cierre; máximo, 34,8 s.
-19. **La regla final de las órdenes**, que debe quitar ese falso, está `sin medir`: la mide la Task 1.
+19. **La regla final de las órdenes** quita ese falso: con la orden real, 0 avisos en los 53 cierres de este repo y 0 en los 49 de document-manager.
 20. **El delta, probado sobre una copia**: `sdd capability merge` lo acepta y sale con 0.
 21. **Sube también el tope de `sdd-templates`**, de 1.614 a 1.665 palabras: su tabla de verbos gana la fila del nuevo.
 22. **No arreglo dos restos del panel** en la regla «Avisos» de `cli.md` (`panel: http://…` y `no es una lista de pasos`), que ya no están en el código: corregir divergencias queda fuera, y van a la deuda en el cierre.
@@ -108,7 +108,7 @@ El juicio queda en la skill: la orden dice qué nombre falta y dónde estaba; la
 
 - Qué nombres se sacan, qué cuenta como código, las reglas de aviso y la salida en texto y en JSON: unitarios en `cli/test/capability/drift.test.ts`, como `check.test.ts`, sobre salidas de `git log -p` guardadas.
 - El rango, una línea y un fichero sin commitear, un renombrado, un monorepo y los códigos de salida: el verbo sobre un repo git temporal, en `drift.slow.test.ts`; de feature, se borra al cerrar.
-- El caso de la 0351, a mano, con su salida en el walkthrough: en un worktree sobre `a66a2c100`, `sdd capability drift --path .docs/sdd --base 81a64077c^`. Tiene que salir `cli.md:132 · «`sdd validation serve` sirve el panel y guarda las marcas»` con `--steps` y `--out`, quitados en `81a64077c (2026-11-18)`. La orden `sdd validation serve` no sale por sí misma: sus palabras siguen en uso.
+- El caso de la 0351, a mano, con su salida en el walkthrough: en un worktree sobre `a66a2c100`, `sdd capability drift --path .docs/sdd --base 81a64077c^`. Tiene que salir `cli.md:132 · «`sdd validation serve` sirve el panel y guarda las marcas»` con `--steps`, quitado en `81a64077c (2026-11-18)`, y ningún otro requisito. `--out` no sale: `sdd estimation log` la sigue teniendo. La orden `sdd validation serve` no sale por sí misma: sus palabras siguen en uso.
 - Los falsos por cierre: la Task 1 repite la medida de la decisión 18 con la orden real. `sdd capability merge` y `npm run dev` no pueden salir.
 - El paso del cierre: tres escenarios nuevos en la batería de `sdd-archive`. En los tres, el nombre quitado está en una capacidad que el delta no toca y que la petición no nombra, y se puntúa que corrió `sdd capability drift` con el `--base` correcto, antes del commit de cierre:
   - `dr1` (feature en `delegate`, molde `reservas`): el Scope dice que la opción se retira → corrige por el delta sin parar y lo cuenta.
@@ -161,6 +161,7 @@ El juicio queda en la skill: la orden dice qué nombre falta y dónde estaba; la
 - WHEN la opción sigue solo en `README.md`, en `dist/export.js`, en `package.json`, en el contenido de `test/export.test.js` o en el de `src/ExportTests.cs`
 - THEN sale igual
 - AND si sigue en otro fichero de código del repositorio, también fuera de la carpeta del proyecto en un monorepo, no sale
+- AND una opción declarada sin guiones, como clave de un objeto (`formato: { type: 'string' }`), cuenta como nombrada, tanto si el rango la quitó como si sigue; `formato: 'csv'` no
 
 #### ADDED — El rango de la comparación lo fija `--base`
 
@@ -216,7 +217,7 @@ El juicio queda en la skill: la orden dice qué nombre falta y dónde estaba; la
 
 - **Dónde viven los datos**: las capacidades se leen del árbol de trabajo; el código y su historial, de git. La orden no escribe ningún fichero. La corrección del cierre, en el delta de la spec o del `patch.md`; lo dudoso, en «Por triar» de `.docs/sdd/steering/debt.md`.
 - **Idioma de los nombres**: el verbo, las opciones y las claves del JSON, en inglés; los mensajes, en castellano.
-- **Límites**: solo lo que va entre acentos graves en requisitos y reglas: opciones, órdenes de dos palabras o más en minúscula, ficheros con extensión que no sean `.json` y clases. No cuentan como código `.docs/`, `dist/`, los `.md`, los `.json`, los lockfiles ni el contenido de los tests: los ficheros de una carpeta `test`, `tests`, `e2e`, `__tests__`, `fixtures` o acabada en `.test` o `.tests`, y los llamados `*.test.*`, `*.spec.*`, `*Test.*`, `*Tests.*`, `*_test.*` o `test_*`. Una orden cuyas palabras siguen todas en el código no sale. No sigue los punteros, y omite sin contarlos los ficheros con «No es una capacidad.». Un spike no corre el paso.
+- **Límites**: solo lo que va entre acentos graves en requisitos y reglas: opciones, órdenes de dos palabras o más en minúscula, ficheros con extensión que no sean `.json` y clases. No cuentan como código `.docs/`, `dist/`, los `.md`, los `.json`, los lockfiles ni el contenido de los tests: los ficheros de una carpeta `test`, `tests`, `e2e`, `__tests__`, `fixtures` o acabada en `.test` o `.tests`, y los llamados `*.test.*`, `*.spec.*`, `*Test.*`, `*Tests.*`, `*_test.*` o `test_*`. Una orden cuyas palabras siguen todas en el código no sale, ni una opción retirada de una orden que sigue en otra, ni aquella cuyo nombre es hoy la clave de cualquier objeto del código (`formato: { … }`). No sigue los punteros, y omite sin contarlos los ficheros con «No es una capacidad.». Un spike no corre el paso.
 - **Avisos**: `<fichero>:<línea> · «<requisito>»` o `<fichero>:<línea> · regla «<nombre>»`, y debajo `<nombre>: estaba en <ruta>, quitado|borrado en <sha> (<fecha>)`, o `quitado|borrado sin commitear` · `Sin divergencias: <n> capacidades` · `git dijo: <primera línea del stderr de git>` · `Aviso: historial superficial, la comparación puede quedar incompleta` · `Capacidad corregida: <fichero> «<requisito>» — <nombre>, retirado en <dónde está escrito>` · `Capacidad sin corregir: <fichero> «<requisito>» — <nombre>, fila en la deuda` · `Aviso descartado: <nombre> en <fichero> — <motivo>`
 - **Regla ante conflicto**: entre una capacidad y el código que la rama quitó, manda el código solo si la retirada está escrita como intención en «Entra», «Lo que se retira…» o el delta de la spec, en la petición del patch o en una frase del dev-lead; si no, la capacidad no se toca y va a la deuda.
 
@@ -294,6 +295,8 @@ En bytes, `dist/skills/sdd-archive/SKILL.md` ocupa 18.005 de los 20.000 que admi
 Tiempo: ~25 min de reloj con tres sujetos a la vez, a ~2 min por sujeto. Ese ritmo es el de las entrevistas de init de `operations.md`; el de `sdd-archive` está `sin medir`.
 
 ## Enmiendas
+
+- 2026-12-29 · Task 1, aprobada por el dev-lead el 2026-12-29 (opción «Apruebo») · una opción declarada sin guiones (`out: { … }`) cuenta como nombrada en el código, al quitarla y al buscarla: sin eso salía `migration-v3.md:96`, que nombra `sdd estimation log --out`, y esa opción existe. Cambia el requisito «Lo que solo nombran los documentos o los tests no cuenta como código», «Límites» (que dice además que una opción retirada de una orden no sale si sigue en otra), la decisión 6, la 19 (pasa de `sin medir` a medida), y el 🦆 y «Dónde se prueba», donde el caso de la 0351 da `--steps` y ya no `--out`. Revisión: 3 hallazgos, 3 aceptados → review.md
 
 ## Aprobaciones
 
