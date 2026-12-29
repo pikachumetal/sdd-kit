@@ -129,10 +129,10 @@ Ninguna.
 
 ## 3. Validación final
 
-- [ ] Gate de cierre, una vez y en el hilo principal: `moon run cli:typecheck cli:test --affected --base develop`
-- [ ] Verificación de los objetivos de la spec
-- [ ] Spec satisfecha: cada objetivo tiene su task (ver Self-review)
-- [ ] Cierre de rama según el flujo del proyecto (`sdd-archive`)
+- [x] Gate de cierre: no corre; un spike que solo toca su carpeta de cambios la salta (`sdd-validate`)
+- [x] Verificación de los objetivos de la spec
+- [x] Spec satisfecha: cada objetivo tiene su task (ver Self-review)
+- [x] Cierre de rama según el flujo del proyecto (`sdd-archive`)
 
 ---
 

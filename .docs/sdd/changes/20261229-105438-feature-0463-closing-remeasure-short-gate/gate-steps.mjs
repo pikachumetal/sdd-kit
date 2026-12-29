@@ -3,6 +3,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultProjectsRoots } from '../../../../cli/src/session/transcripts.ts';
 import { SHORT_GATE_SINCE } from './orders.mjs';
+import { readPasses } from './verdict.mjs';
 import { quantile } from '../20261217-080135-feature-0440-time-audit/steps.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), 'out');
@@ -15,6 +16,7 @@ const NAMES = new Map([
   [E2E, 'E2E'],
   [BENCH, 'banco de la sesión'],
 ]);
+const FEATURE_FOLDER = /-(?:feature|patch)-(\d{4})-/;
 const STEP = /((?:root|backend|frontend):[a-z0-9-]+) +(?:verde|rojo) +(\d+):(\d\d) +\.temp\/gate\/(\d{8}-\d{6})\//g;
 
 const SHORT_STAMP = new Date(SHORT_GATE_SINCE).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
@@ -32,10 +34,14 @@ export function readSteps(text) {
 
 function fullRuns(files) {
   const runs = new Map();
-  for (const { stamp, step, minutes } of files.flatMap((file) => readSteps(readFileSync(file, 'utf8')))) {
-    runs.set(stamp, { ...runs.get(stamp), [step]: minutes });
+  for (const file of files) {
+    const id = FEATURE_FOLDER.exec(file)?.[1];
+    for (const { stamp, step, minutes } of readSteps(readFileSync(file, 'utf8'))) {
+      const run = runs.get(stamp) ?? { stamp, steps: {} };
+      runs.set(stamp, { stamp, id: run.id ?? id, steps: { ...run.steps, [step]: minutes } });
+    }
   }
-  return [...runs].map(([stamp, steps]) => ({ stamp, steps })).filter(({ steps }) => E2E in steps).sort((a, b) => a.stamp.localeCompare(b.stamp));
+  return [...runs.values()].filter(({ steps }) => E2E in steps).sort((a, b) => a.stamp.localeCompare(b.stamp));
 }
 
 const cell = (values) => (values.length === 0 ? '—' : `${fmt(quantile(values, 0.5))} (n ${values.length})`);
@@ -55,10 +61,16 @@ function stepTable(runs) {
   ];
 }
 
+function featureTable(runs) {
+  const sample = new Set(readPasses('orders.md').map((p) => p.id));
+  const rows = runs.filter((r) => sample.has(r.id) && BENCH in r.steps).sort((a, b) => a.id.localeCompare(b.id));
+  return ['## Por feature de la muestra', '', '| Feature | Pasada (UTC) | Banco (min) | Suma de los pasos (min) |', '| --- | --- | --- | --- |', ...rows.map((r) => `| ${r.id} | ${r.stamp} | ${fmt(r.steps[BENCH])} | ${fmt(totalOf(r))} |`)];
+}
+
 function main() {
   const runs = fullRuns(transcripts(defaultProjectsRoots()));
   const intro = 'Mediana en minutos, de los resúmenes que imprime la gate y que quedaron en un transcript de esta máquina, de cualquier rama. Solo pasadas con E2E.';
-  writeFileSync(join(OUT, 'gate-steps.md'), ['# Pasos de la gate completa — document-manager', '', intro, '', ...stepTable(runs), ''].join('\n'));
+  writeFileSync(join(OUT, 'gate-steps.md'), ['# Pasos de la gate completa — document-manager', '', intro, '', ...stepTable(runs), '', ...featureTable(runs), ''].join('\n'));
   const withBench = runs.filter((r) => BENCH in r.steps);
   console.log(`pasadas completas: ${runs.length} · con el banco: ${withBench.length} · después de la 1345: ${withBench.filter((r) => r.stamp >= SHORT_STAMP).length}`);
 }

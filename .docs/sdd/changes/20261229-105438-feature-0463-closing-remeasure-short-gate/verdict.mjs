@@ -29,7 +29,7 @@ function setAside({ plane, step }) {
   return step.startsWith('documentos') ? 'tras integrar la base' : null;
 }
 
-const counts = (pass) => setAside(pass) === null;
+export const counts = (pass) => setAside(pass) === null;
 
 export function verdictOf(waits, references) {
   const drops = references.map((reference) => reference - median(waits));
@@ -69,7 +69,7 @@ function report(samples, { verdict, inGoal }) {
   const { short, patch, long } = samples;
   const compared = [['0443, como se publicó', samples.published], ['0443, recalculada', samples.recomputed], ['gate corta', short]];
   return [
-    '# La espera de la gate con la gate corta — document-manager', '',
+    '# La espera de la gate con la gate corta — document-manager', '', 'En `orders.md`, la porción «gate corta» incluye el patch; aquí va aparte.', '',
     '«Espera» = minutos en los que el hilo no tiene otra orden y corre la gate; si corre también un revisor, se reparten a partes iguales. «Hilo parado» = los mismos minutos sin repartir.', '',
     '## La espera por pasada', '',
     '| Muestra | Pasadas | Features | Mediana (min) | p90 | En 6,9 min o menos | Hilo parado, mediana | Duración, mediana |', '| --- | --- | --- | --- | --- | --- | --- | --- |',

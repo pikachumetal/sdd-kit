@@ -1,5 +1,7 @@
 # La espera de la gate con la gate corta — document-manager
 
+En `orders.md`, la porción «gate corta» incluye el patch; aquí va aparte.
+
 «Espera» = minutos en los que el hilo no tiene otra orden y corre la gate; si corre también un revisor, se reparten a partes iguales. «Hilo parado» = los mismos minutos sin repartir.
 
 ## La espera por pasada

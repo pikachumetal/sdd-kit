@@ -16,6 +16,7 @@ const CLOSING_SKILL = /sdd-kit[\\/]+(3\.[23]\.\d)[\\/]+skills[\\/]+(sdd-validate
 const NOTIFIED_TOOL = /<tool-use-id>([^<]+)<\/tool-use-id>/;
 const ALL_NOTIFIED = new RegExp(NOTIFIED_TOOL, 'g');
 const GATE_SCRIPT = /(?:^|[;&|]\s*)(?:exec\s+)?node\s+\S*scripts\/gate\.mjs/;
+const GATE_POLL = /(?:\buntil\b|\bwhile\b|\bfor\b)[\s\S]*(?:gate[\s\S]*(?:Start-Sleep|\bsleep\s+\d)|(?:Start-Sleep|\bsleep\s+\d)[\s\S]*gate)|watch\s+command\s+--path\s+\S*gate/i;
 const STEPS = ['guion', 'documentos', 'gate'];
 const NIGHT_GAP = new Set(['1133']);
 const COVERAGE = 0.9;
@@ -64,7 +65,7 @@ function sliceOf(loads) {
   return only321 ? '3.2.1' : '3.2.x';
 }
 
-// Una gate también se lanza tras un salto de línea o llamando a su script: el patrón de la 0440 no ve ninguna de las dos.
+// Una gate también se lanza tras un salto de línea o llamando a su script: el patrón importado no ve ninguna de las dos.
 export const wideGate = (gate) => ({ test: (command) => gate.test(command.replace(/\r?\n\s*/g, ' ; ')) || GATE_SCRIPT.test(command.replace(/\r?\n\s*/g, ' ; ')) });
 
 function gateSlice(orders, [all, short]) {
@@ -186,17 +187,21 @@ function ordersOfLine(line, context) {
   return [...orders.values()];
 }
 
+const pollsGate = (order) => !order.isGate && GATE_POLL.test(order.raw);
+
 function activeOrders(orders, from, to) {
   const foreground = orders.filter((o) => o.foregroundTo !== null && o.from <= from && o.foregroundTo >= to);
   if (foreground.length > 0) return foreground;
   return orders.filter((o) => o.backgroundTo !== null && o.foregroundTo !== null && o.foregroundTo <= from && o.backgroundTo >= to);
 }
 
-function shareLine(line, ctx, orders, unassigned) {
+function shareLine(line, allOrders, { ctx, unassigned, reading }) {
   const { entries, timeline, headless } = line;
+  const orders = reading.pollsWait ? allOrders.filter((o) => !pollsGate(o)) : allOrders;
   for (let i = 0; i + 1 < entries.length; i++) {
     const [from, to] = [Date.parse(entries[i].timestamp), Date.parse(entries[i + 1].timestamp)];
-    if (to <= from || kindAt(from, timeline) !== 'exec') continue;
+    const kind = kindAt(from, timeline);
+    if (to <= from || !(kind === 'exec' || (reading.pausesWait && kind !== 'agent'))) continue;
     if (!headless && ctx.sessionWindows.some((w) => from >= w.from && from < w.to)) continue;
     const label = labelAt(from, ctx, toolsOf(entries[i]));
     const active = activeOrders(orders, from, to);
@@ -225,15 +230,15 @@ function countProcessWaits(measured) {
 }
 
 const LEGACY = { queued: () => new Map(), gate: (gate) => gate };
-const CURRENT = { queued: (item) => item.queued, gate: wideGate };
+export const CURRENT = { queued: (item) => item.queued, gate: wideGate };
 
-function readOrders(item, reading) {
+export function readOrders(item, reading) {
   const { feature, slice, measured } = item;
   const context = { ctx: measured.ctx, gate: reading.gate(gateOf(feature)), aliases: readOrders.aliases, queued: reading.queued(item) };
   const unassigned = {};
   const orders = measured.lines.flatMap((line) => {
     const lineOrders = ordersOfLine(line, context);
-    shareLine(line, measured.ctx, lineOrders, unassigned);
+    shareLine(line, lineOrders, { ctx: measured.ctx, unassigned, reading });
     return lineOrders.map((o) => ({ ...o, lineEnd: line.timeline.to }));
   });
   return { feature, slice, steps: measured.steps, orders, unassigned };
@@ -479,7 +484,7 @@ function dumpRaw(results) {
   for (const r of results) for (const o of r.orders) if (pattern.test(o.key)) console.log(r.feature.id, new Date(o.from).toISOString(), o.label, JSON.stringify(o.key), o.raw.slice(0, 400).replace(/\s+/g, ' '));
 }
 
-function measureCohort(cohort, roots) {
+export function measureCohort(cohort, roots) {
   return sampleOf(roots, cohort)
     .map((item) => ({ ...item, measured: measureFeature(item.feature, { roots }), queued: queuedNotices(item.feature, roots) }))
     .filter((item) => item.measured !== null)

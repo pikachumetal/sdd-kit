@@ -48,7 +48,7 @@ export function closingOf(tools, gate) {
   const validate = tools.find((t) => isSkill(t, 'sdd-validate'));
   const closing = tools.filter((t) => t.time >= validate.time);
   const isGate = (t) => SHELL_TOOLS.has(t.name) && gate.test(String(t.input?.command ?? '').trim());
-  return { validate, closing, gates: closing.filter(isGate), reviews: closing.filter(isFinalReview), archive: closing.find((t) => isSkill(t, 'sdd-archive')) };
+  return { validate, closing, gates: closing.filter(isGate), reviews: closing.filter(isFinalReview), archive: closing.find((t) => isSkill(t, 'sdd-archive')), agents: tools.filter((t) => t.name === 'Agent') };
 }
 
 function orderOf({ gates, reviews, archive }) {
@@ -80,7 +80,7 @@ function countLines(rows) {
 function main() {
   const roots = defaultProjectsRoots();
   const rows = sampleOf(roots, COHORTS.after).map(({ feature }) => ({ feature, closing: closingOf(toolsOf(feature, roots), wideGate(gateOf(feature))) }));
-  if (process.argv[2] === '--reviews') return rows.forEach(({ feature, closing }) => closing.reviews.forEach((r) => console.log(feature.id, new Date(r.time).toISOString(), r.input.description)));
+  if (process.argv[2] === '--agents') return rows.forEach(({ feature, closing }) => closing.agents.forEach((a) => console.log(feature.id, new Date(a.time).toISOString(), agentRole(a.input.description), a.input.description)));
   const intro = 'Features y patches fusionados después de la 1345. Minutos desde que se carga `sdd-validate` hasta la primera gate, la primera revisión final y `sdd-archive`.';
   const header = ['| Feature | Orden | Primera gate | Primera revisión final | sdd-archive | Gates lanzadas | Modelo del hilo |', '| --- | --- | --- | --- | --- | --- | --- |'];
   writeFileSync(join(OUT, 'passes.md'), ['# Qué sale antes, la gate o la revisión final — document-manager', '', intro, '', ...countLines(rows), '', ...header, ...rows.map(row), '', '## Mientras corre la gate', '', 'Minutos desde que se lanza la gate. «Última orden» = la última que lanza el hilo antes de que acabe.', '', '| Feature | Fin de la gate | Vuelve la última revisión lanzada durante la gate | Última orden |', '| --- | --- | --- | --- |', ...rows.flatMap(duringLine), ''].join('\n'));
