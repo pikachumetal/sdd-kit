@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| **La regla «Avisos» de `cli.md` aún lista dos avisos del panel de validación, que ya no existe** — `panel: http://127.0.0.1:<puerto>/` y `<ruta>: no es una lista de pasos`; el código los perdió con el patch 0351 (`81a64077c`), y `capability drift` no los ve porque un aviso no es una opción, una orden ni un fichero | [walkthrough de la 0382](../changes/20261229-144532-feature-0382-capability-code-drift/walkthrough.md) §4.3 | 2026-12-29 |
 
 ## En espera
 

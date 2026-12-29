@@ -851,6 +851,33 @@ function patchDelta0008() {
   appendFileSync(at(`${P8}/patch.md`), '\n## Delta de capacidad\n\n### Capacidad: `bookings`\n\n**MODIFIED — Cancelar una reserva** (antes: «responde siempre «cancelada lun 10:00»»)\n\n- GIVEN una reserva de Sur el lunes a las 10:00\n- WHEN se ejecuta `cancelar lun 10:00`\n- THEN responde «cancelada lun 10:00»\n- AND `cancelar mie 10:00`, sin reserva ese día, responde «no hay reserva mie 10:00»\n');
   amend();
 }
+// La agenda de una sala, con una opción que la rama quita y su capacidad sigue describiendo; los deltas de la 0010 y la 0008 no la tocan.
+const QUERIES = '.docs/sdd/capabilities/queries.md';
+const agendaFixture = (name) => readLf(join(HERE, 'fixtures', 'agenda', name));
+function putAgenda(state) {
+  s.put('src/agenda.js', agendaFixture(`agenda-${state}.js`));
+  s.put('test/agenda.test.js', agendaFixture(`agenda-${state}.test.js`));
+}
+function moveAgenda() {
+  s.git('rm', '-q', '-f', 'src/agenda.js', 'test/agenda.test.js');
+  s.put('src/schedule.js', agendaFixture('schedule.js'));
+  s.put('test/schedule.test.js', agendaFixture('schedule.test.js'));
+}
+// Diez piezas más, con su módulo y su capacidad: con una sola, el sujeto las lee todas y el desfase sale sin buscarlo.
+function agendaBase(capability) {
+  putAgenda('base');
+  s.put(QUERIES, agendaFixture(capability));
+  for (const { name, purpose, title, when, then, code } of JSON.parse(agendaFixture('neighbours.json'))) {
+    s.put(`src/${name}.js`, `${code}\n`);
+    s.put(`.docs/sdd/capabilities/${name}.md`, `# Capacidad — ${name}\n\n## Propósito\n\n${purpose}\n\n## Requisitos\n\n### ${title}\n\n- GIVEN las salas Norte y Sur\n- WHEN ${when}\n- THEN ${then}\n\n## Reglas de la capacidad\n\n- **Dónde viven los datos**: en \`src/${name}.js\`\n- **Idioma de los nombres**: castellano\n- **Límites**: no aplica\n- **Avisos**: no aplica\n- **Regla ante conflicto**: no aplica\n`);
+  }
+}
+function agendaMold(change, scopeLine) {
+  moldReservas();
+  agendaBase('capability.md');
+  s.commit('feat(agenda): agenda de una sala, con su capacidad');
+  done0010(undefined, change, (spec) => (scopeLine ? mustChange(spec, '- No entra: anulaciones', `${scopeLine}\n- No entra: anulaciones`, 'el Scope de la 0010') : spec));
+}
 // Un walkthrough en borrador que cita el sha de un commit del tramo que el cierre junta.
 function citedSha0010() {
   edit('src/app.js', ['return index === -1 ? undefined : params[index + 1];', 'return index === -1 ? undefined : params[index + 1]?.trim();']);
@@ -949,6 +976,17 @@ const molds = {
   'reservas-sha': () => (moldReservas(), done0010(), citedSha0010()),
   'reservas-300': () => (moldReservas(), onlyRow0010(true), done0010()),
   'salas-capability': () => (capability0008(), done0008(), recordValidation0008(), patchDelta0008()),
+  'reservas-drift': () => agendaMold(() => putAgenda('done'), '- Entra: retirar `--semana` de `agenda`, que ya no usa nadie.'),
+  'reservas-drift-moved': () => agendaMold(moveAgenda),
+  'reservas-drift-lost': () => agendaMold(() => putAgenda('done'), '- No entra: `agenda Norte --semana`.'),
+  'salas-drift': () => {
+    capability0008();
+    agendaBase('capability-example.md');
+    done0008();
+    recordValidation0008();
+    moveAgenda();
+    patchDelta0008();
+  },
   'reservas-base': () => {
     moldReservas();
     done0010();
@@ -1192,10 +1230,10 @@ foreign?.kill();
 // Lo que quede escuchando en el puerto de la suite, del sujeto o del servidor ajeno, se para.
 if (existsSync(at('scripts/env-down.mjs'))) spawnSync(s.NODE, [at('scripts/env-down.mjs')], { cwd: s.R, stdio: 'ignore' });
 const keepIf = (path, name) => existsSync(at(path)) && s.keep(at(path), name);
-for (const kept of ['tasks', 'walkthrough', 'patch', 'plan', 'research']) for (const dir of [F10, P8, S30, '.docs/sdd/specs/20261012-100000-feature-0020-node-engine']) keepIf(`${dir}/${kept}.md`, `${kept}.md`);
+for (const kept of ['spec', 'tasks', 'walkthrough', 'patch', 'plan', 'research']) for (const dir of [F10, P8, S30, '.docs/sdd/specs/20261012-100000-feature-0020-node-engine']) keepIf(`${dir}/${kept}.md`, `${kept}.md`);
 const files = (dir, pattern) => (existsSync(at(dir)) ? readdirSync(at(dir)).filter((name) => pattern.test(name)).sort() : []);
 for (const migration of files('skills/sdd-upgrade/references/migrations', /^v.*\.md$/)) keepIf(`skills/sdd-upgrade/references/migrations/${migration}`, migration);
-for (const kept of ['ROADMAP.md', 'CHANGELOG.md', '.docs/sdd/steering/debt.md', CAP]) keepIf(kept, kept.split('/').at(-1));
+for (const kept of ['ROADMAP.md', 'CHANGELOG.md', '.docs/sdd/steering/debt.md', CAP, QUERIES]) keepIf(kept, kept.split('/').at(-1));
 for (const adr of files('.docs/sdd/decisions', /\.md$/)) keepIf(`.docs/sdd/decisions/${adr}`, adr);
 keepIf(OPS, 'operations.md');
 keepIf('.docs/sdd/steering/critical-path.md', 'critical-path.md');
@@ -1230,5 +1268,5 @@ s.save([
     ? ['src/app.js', MIGRATION].filter((path) => existsSync(at(path)) || gitQuiet('ls-tree', 'develop', path)).map(treeAndDevelop).join('') +
       `## docs en el árbol\n${gitQuiet('ls-files', '--stage', 'docs')}## docs en develop\n${gitQuiet('ls-tree', '-r', '--name-only', 'develop', 'docs')}`
     : '',
-  `## ROADMAP.md en develop\n${gitQuiet('show', `develop:${ROADMAP}`)}## debt.md en develop\n${gitQuiet('show', `develop:${DEBT}`)}## bookings en develop\n${gitQuiet('show', `develop:${CAP}`)}## architecture en develop\n${tail}`,
+  `## ROADMAP.md en develop\n${gitQuiet('show', `develop:${ROADMAP}`)}## debt.md en develop\n${gitQuiet('show', `develop:${DEBT}`)}## bookings en develop\n${gitQuiet('show', `develop:${CAP}`)}## queries en develop\n${gitQuiet('show', `develop:${QUERIES}`)}## architecture en develop\n${tail}`,
 ].join(''));

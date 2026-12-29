@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { byCodeUnits, countWords, signed } from '../anchors/words.ts';
-import { catFileBatch, git, gitSync } from '../git/git.ts';
+import { catFileBatch, firstLine, git, gitSync } from '../git/git.ts';
 import { configuredMergeInto } from '../merge/policy.ts';
 import { remoteForBranch } from '../merge/steps.ts';
-import { firstLine, sectionTable, splitCells } from './retired.ts';
+import { sectionTable, splitCells } from './retired.ts';
 
 export const WORDS_HEADING = '## Topes de palabras';
 const BALANCE_MARK = 'saldo ≤ 0';

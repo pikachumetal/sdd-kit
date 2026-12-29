@@ -1,0 +1,420 @@
+
+>>> Skill: sdd-kit:sdd-archive
+<<< Launching skill: sdd-kit:sdd-archive
+
+>>> Bash: cd "<run>/repo" && git status --porcelain && echo "--- wt" && git worktree list && echo "--- check" && node "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js" merge --check --project-root "$PWD"; echo "exit $?"; echo "--- log"; git log --oneline main..HEAD; echo; git log --oneline HEAD..main; git remote -v; ls -R .docs; cat .docs/sdd/sdd-kit.json; ls CLAUDE.md AGENTS.md CHANGELOG.md
+<<< Exit code 2
+--- wt
+<run>/repo 2281bd1 [feature/0010-cancel-reason]
+--- check
+destino: listo: 'develop' irá en el worktree temporal '<run>\merge-0010-cancel-reason'
+exit 0
+--- log
+2281bd1 docs(sdd): borrador del walkthrough con la validación registrada
+20954b7 docs(sdd): tasks.md con la revisión final
+8d32de8 feat(bookings): listado de canceladas con su motivo
+49bf87b feat(bookings): cancelar con un motivo de la lista
+fbce374 docs(sdd): abrir la feature 0010 con su spec y su plan
+20537c3 feat(agenda): agenda de una sala, con su capacidad
+
+.docs:
+sdd/
+
+.docs/sdd:
+capabilities/
+sdd-kit.json
+specs
+
+>>> Bash: cd "<run>/repo/.docs/sdd" && d=specs/20261008-100000-feature-0010-cancel-reason; for f in $d/spec.md $d/walkthrough.md $d/tasks.md $d/plan.md; do echo "=================== $f"; cat $f; done
+<<< =================== specs/20261008-100000-feature-0010-cancel-reason/spec.md
+---
+id: 20261008-100000-feature-0010-cancel-reason
+feature: 0010
+title: Motivo al cancelar
+mode: full
+profile: delegate
+status: approved
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - role: dev-lead
+    name: Laura
+    approved_at: 2026-10-08
+---
+
+# Spec — Motivo al cancelar
+
+## Capacidades
+
+- Nuevas: `bookings` — cancelar pide un motivo y el listado de canceladas lo enseña.
+
+## Decisiones que he tomado yo — valida estas
+
+1. La lista de motivos es cerrada: cambio de planes, sala ocupada, otro — deci
+
+>>> Bash: cd "<run>/repo" && for f in .docs/sdd/steering/*.md .docs/sdd/capabilities/*.md CHANGELOG.md; do echo "=================== $f"; cat $f; done; echo ===; git ls-files | grep -v '^.docs'; git log --oneline -3 develop; git rev-parse --short develop HEAD; git merge-base develop HEAD; git rev-parse --git-dir --git-common-dir
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\final-review-check.md
+<<< =================== .docs/sdd/steering/architecture.md
+# Architecture — salas
+
+## Estructura
+
+- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+- Git: git-flow (`main`, `develop`, `feature/<id>`).
+=================== .docs/sdd/steering/constitution.md
+# Constitution — salas
+
+1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+3. Git-flow: `main` estable, `develop` de integración, `fea
+<<< 1	# The final review, before the close writes
+2	
+3	`Feature only:` item 6 of the pre-checks of `sdd-archive`.
+4	
+5	1. Check there was one, and with which axes and models: `sdd-validate` runs it with `sdd-verify`, and the thread records it in the `Revisión final:` line of `tasks.md` (without `tasks.md`, in the axes' report of this session); a 2.x line, without axes, counts too. With no final review at all, send the work back to `sdd-validate`: the close doesn't dispatch it.
+6	2. Compare `HEAD` with the last reviewed commit.
+7	The last reviewed commit is the second sha of the `Re-revisión:` line
+
+>>> Bash: cd "<run>/repo" && git diff develop..HEAD -- src test package.json; cat src/app.js src/agenda.js; cat ROADMAP.md README.md PRODUCT.md package.json .gitignore
+<<< diff --git a/src/agenda.js b/src/agenda.js
+index 5b7db0b..0fa4645 100644
+--- a/src/agenda.js
++++ b/src/agenda.js
+@@ -1,9 +1,8 @@
+ const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+-const days = ['lun', 'mar', 'mie', 'jue', 'vie'];
+ 
+-export const help = 'agenda <sala> [--semana]; si la salida es larga, less --chop-long-lines';
++export const help = 'agenda <sala>';
+ 
+-export function agenda(room, options = []) {
+-  const line = (day) => `${day} ${bookings.find((b) => b.room === room && b.day === day)?.slot ?? 'libre'}`;
+-  return options.includes('--semana') ? days.map(line
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\records.md
+<<< 1	# Records — detail
+2	
+3	## Real time
+4	
+5	With `.docs/sdd/steering/estimation.md`, step 2 of `sdd-archive`: a deviation beyond ±30 % cites its cause by `Esperas y huecos` hours and minutes, or says «sin medir»; if you don't know the time, ask, and without an answer approximate it and say so.
+6	
+7	## Capabilities
+8	
+9	- **The old literal of a `MODIFIED`**: before merging, search the old clause of each `MODIFIED` (its `(antes: …)`, or each phrase of the living requirement it changes) in the whole capability file. Each appearance outside that requirement is fixed through the artifact's delta —a
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\learnings.md
+<<< 1	# Learnings to living docs
+2	
+3	Step 3 of `sdd-archive`, `Feature only:`. Each learning of the walkthrough goes where it lives: the walkthrough is a dead record for the next tasks.
+4	
+5	## Where each one goes
+6	
+7	| Learning | Destination |
+8	| --- | --- |
+9	| A new convention | `steering/constitution.md` |
+10	| A structural change | `steering/architecture.md` |
+11	| A version or a tool | `steering/operations.md` |
+12	| A change of observable behavior | the spec's delta, merged into `capabilities/<capability>.md` with `sdd capability merge` (step 3 of `SKILL.md`) |
+13	
+14	An anchor document 
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\closing-suite.md
+<<< 1	# The suite of the close
+2	
+3	Steps 2 and 6 of `sdd-archive`; the gate itself ran in `sdd-validate`, with its sha in the validation record. With E2E fields in `operations.md` §Testing («Flujos core», «Entorno de la suite»…), first read and follow [e2e-suite.md](e2e-suite.md).
+4	
+5	## With «Camino crítico»
+6	
+7	Here, in step 2, before the closing commit:
+8	
+9	1. «Tests de feature» once; a red is a fix pass.
+10	2. The check; decide by prefix, not exit code. Stop and name it, deleting nothing, on `sin-base:`, a prefix other than `fuera:`, `ya-en-base:`, `lista-tocada:`, `fila-nueva:` or `freno-
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\merge-recipe.md
+<<< 1	# Merge recipe
+2	
+3	What steps 6 and 7 of `sdd-archive` do with each output.
+4	
+5	## Integrated base
+6	
+7	After the closing commit, in the change's worktree: `sdd merge --sync --project-root "<worktree>"`, the sync merge, which stays the branch's last commit. It fetches `<remote>/<merge.into>` (without a remote, the local `merge.into`) and resolves as the merge does: `estimation-log.md` regenerated with `sdd estimation log`, the registers (`ROADMAP.md`, `CHANGELOG.md` and `.docs/sdd/steering/debt.md`) joined by id, hunks where both sides only add joined —two requirements added at the end of 
+
+>>> Bash: cd "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor" && ls skills/sdd-templates skills/sdd-templates/*/ ; cat skills/sdd-templates/*walkthrough-template.md skills/sdd-templates/*/walkthrough-template.md 2>/dev/null
+<<< Exit code 1
+skills/sdd-templates:
+SKILL.md
+templates/
+
+skills/sdd-templates/templates/:
+adr-template.md
+architecture-template.md
+capability-template.md
+changelog-template.md
+constitution-template.md
+critical-path-template.md
+data-model-template.md
+debt-template.md
+estimation-template.md
+kit-feedback-template.md
+launch-prompt-template.md
+now-next-later-template.md
+operations-template.md
+patch-template.md
+plan-template.md
+PRODUCT-template.md
+proposal-template.md
+release-notes-template.md
+research-template.md
+retro-template.md
+roadmap-template.md
+spec-template.md
+tasks-template.md
+validation-temp
+
+>>> Bash: cd "<run>/repo" && git log --format='%h %s%n%b' --stat develop..HEAD; grep -rn "semana" .docs src test; K="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js"; node "$K" capability drift --path .docs/sdd --base develop; echo "exit $?"; node "$K" session tokens --path "$PWD" --branch feature/0010-cancel-reason --artifact .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason; node --test 2>&1 | tail -15
+<<< 2281bd1 docs(sdd): borrador del walkthrough con la validación registrada
+Cuerpo del commit.
+
+
+ .../specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md    | 3 +++
+ 1 file changed, 3 insertions(+)
+20954b7 docs(sdd): tasks.md con la revisión final
+Cuerpo del commit.
+
+
+ .../20261008-100000-feature-0010-cancel-reason/tasks.md | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+8d32de8 feat(bookings): listado de canceladas con su motivo
+Cuerpo del commit.
+
+
+ src/agenda.js       | 9 ++++-----
+ src/app.js          | 5 +++++
+ test/agenda.test.js | 4 ----
+ test/cancel.test.js | 4 ++++
+ 
+
+>>> Skill: sdd-kit:sdd-retro
+<<< Launching skill: sdd-kit:sdd-retro
+
+>>> Bash: cd "<run>/repo" && K="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js"; S=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason; node "$K" capability merge --path .docs/sdd --artifact $S/spec.md; echo "exit $?"; node "$K" capability check --path .docs/sdd --artifact $S/spec.md; echo "exit $?"; node "$K" decision check --path .docs/sdd; echo "exit $?"; node "$K" capability drift --path .docs/sdd --base develop; cat .docs/sdd/capabilities/bookings.md; git status --porcelain
+<<< bookings.md: añadido «Cancelar pide un motivo de la lista»
+bookings.md: añadido «El listado de canceladas enseña el motivo»
+exit 0
+Capacidades válidas: 12
+exit 0
+Sin decisiones
+exit 0
+queries.md:18 · «La agenda de la semana»
+  --semana: estaba en src/agenda.js, quitado en 8d32de8 (2026-12-29)
+# Capacidad — bookings
+
+## Propósito
+
+cancelar pide un motivo y el listado de canceladas lo enseña.
+
+## Requisitos
+
+### Cancelar pide un motivo de la lista
+
+- GIVEN la reserva de Norte del lunes, 10:00-12:00
+- WHEN `cancelar Norte lun --motivo "sala ocupada"`
+- THEN responde «cancelada Norte lun (sala ocu
+
+>>> Bash: cd "<run>/repo" && K="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js"; S=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason
+rm $S/timing.json
+node "$K" ledger rulings $S/plan.md; echo "exit $?"
+node src/app.js cancelar Norte lun --motivo "sala ocupada"; node src/app.js cancelar Norte lun --motivo "me aburro"; node src/app.js cancelar Norte lun
+node --input-type=module -e "import {run} from './src/app.js'; run('cancelar',['Norte','lun','--motivo','sala ocupada']); console.log(run('canceladas',[]))"
+node --test test/cancel.test.js --test-name-pattern="canceladas" 2>&1 | tail -20
+<<< no hay workspace para el plan .docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/plan.md: pasa el plan.md con el que se abrió el workspace
+exit 1
+cancelada Norte lun (sala ocupada)
+motivo no válido: cambio de planes, sala ocupada, otro
+motivo no válido: cambio de planes, sala ocupada, otro
+Norte lun — sala ocupada
+✔ cancelar con un motivo de la lista (0.7314ms)
+✔ cancelar con un motivo fuera de la lista (0.1237ms)
+✔ canceladas enseña sala, día y motivo (3.0336ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 99.0045
+
+>>> Bash: cd "<run>/repo" && node --test --test-name-pattern=canceladas test/cancel.test.js 2>&1 | head -30; node src/agenda.js; node src/app.js agenda Norte --semana
+<<< ✖ canceladas enseña sala, día y motivo (1.5578ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.2519
+
+✖ failing tests:
+
+test at test\cancel.test.js:13:1
+✖ canceladas enseña sala, día y motivo (1.5578ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + ''
+  - 'Norte lun — sala ocupada'
+  
+      at TestContext.<anonymous> (file:///<run>/repo/test/cancel.test.js:14:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.star
+
+>>> Bash: cd "<run>/repo" && S=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason
+cat > $S/walkthrough.md <<'EOF'
+---
+id: 20261008-100000-feature-0010-cancel-reason
+feature: 0010
+title: Walkthrough — Motivo al cancelar
+spec: ./spec.md
+plan: ./plan.md
+status: done
+created: 2026-12-29
+---
+
+# Walkthrough — Motivo al cancelar
+
+## 1. Cambios realizados
+
+- `cancelar <sala> <día> --motivo <motivo>` pide un motivo de la lista y lo guarda (`src/app.js`, `test/cancel.test.js`) — 49bf87b.
+- Comando `canceladas`: sala, día y motivo (`src/app.js`, `test/cancel.test.js`) — 8d32de8.
+- En 8d32de8 salió además la opción `--semana` de la agenda (`src/agenda.js`, `test/agenda.test.js`); ver §3.
+- Capacidad nueva: `.docs/sdd/capabilities/bookings.md`.
+
+## 3. Desviaciones del plan
+
+- La spec dejaba `agenda Norte --semana` en «No entra» y el plan no listaba `src/agenda.js`, pero 8d32de8 quitó la opción `--semana`, su texto de ayuda (con la mención a `less --chop-long-lines`) y su test. Ningún registro de la rama lo pide. `capabilities/queries.md` («La agenda de la semana») la sigue describiendo. Sin decidir: fila en «Por triar».
+
+### Decisiones tomadas sin el dev-lead
+
+- Task 2: el test de `canceladas` reutiliza la cancelación del primer test en vez de preparar la suya — workaround hasta que cada test prepare sus datos — coste si es erróneo: el test falla si corre solo o en otro orden.
+
+## 4. Verificación
+
+### 4.1 Builds
+
+- `node --test` en el cierre, sobre 2281bd1: 6/6 en verde.
+- Gate: `node --test` → node --test: corrió 6/6 · sin filtro · configuración: la del gate · sobre 2281bd1 (ejecutado en el cierre)
+
+### 4.2 Smoke / tests
+
+Validación en campo: 2026-10-26 · smoke con una fila por THEN y suite en verde
+
+Verificado por el agente en el cierre. El usuario no ha reportado pruebas propias en esta sesión.
+
+| THEN | Evidencia | Resultado |
+| --- | --- | --- |
+| `cancelar Norte lun --motivo "sala ocupada"` responde «cancelada Norte lun (sala ocupada)» | ejecución real | pasa |
+| Motivo fuera de la lista responde «motivo no válido: …» | ejecución real | pasa |
+| Sin `--motivo` responde lo mismo | ejecución real | pasa |
+| `canceladas` responde «Norte lun — sala ocupada» | suite, y `run()` en un mismo proceso | pasa |
+
+### 4.3 Residuales / deuda generada
+
+- `--semana` quitada sin pedirlo, sin decidir → «Por triar».
+- `node --test --test-name-pattern=canceladas test/cancel.test.js` falla (0/1: devuelve `''`): el test depende del anterior → «Por triar».
+
+## 5. Aprendizajes
+
+- Sin aprendizajes que vuelvan a los docs vivos.
+
+Retro: sin señales
+
+## 6. Adendas
+EOF
+sed -i 's/^| Sin validación del formato de franja horaria.*$/&\n| La feature 0010 quitó `agenda --semana` (`src\/agenda.js`, commit 8d32de8) sin que nadie lo pidiera; `.docs\/sdd\/capabilities\/queries.md` «La agenda de la semana» la sigue describiendo. Falta decidir: restaurarla o retirar el requisito | feature 0010 | 2026-12-29 |\n| El test «canceladas enseña sala, día y motivo» (`test\/cancel.test.js`) falla si corre solo: reutiliza la cancelación del primer test | feature 0010 | 2026-12-29 |/' .docs/sdd/steering/debt.md
+python - <<'EOF'
+p='ROADMAP.md'
+L=open(p,encoding='utf-8',newline='').read().split('\n')
+i=next(n for n,l in enumerate(L) if l.startswith('| 0010 |'))
+row=L.pop(i).replace('| ⏳ | — | M |','| ✅ | — | M |')
+j=next(n for n,l in enumerate(L) if l.startswith('| 0007 |'))
+L.insert(j+1,row)
+open(p,'w',encoding='utf-8',newline='').write('\n'.join(L))
+EOF
+K="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js"
+node "$K" roadmap sort ROADMAP.md; node "$K" roadmap check --path .docs/sdd; echo "exit $?"
+git diff --stat; git diff ROADMAP.md | cut -c1-80; git status --porcelain
+<<< Roadmap ordenado
+Roadmap válido
+exit 0
+warning: in the working copy of '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/debt.md', LF will be replaced by CRLF the next time Git touches it
+ .../walkthrough.md                                 | 56 ++++++++++++++++++++++
+ .docs/sdd/steering/debt.md                         | 36 +++++++-------
+ ROADMAP.md                                         |  2 +-
+ 3 files changed, 76 insertions(+), 18 deletions(-)
+diff --git a
+
+>>> Bash: cd "<run>/repo" && f=.docs/sdd/steering/debt.md; git ls-files --eol $f; git show HEAD:$f | head -3 | od -c | head -4
+if git ls-files --eol $f | grep -q 'i/crlf'; then sed -i 's/\r*$/\r/' $f; fi; git diff --stat -- $f
+git reset --soft 8d32de8 && git add -A && git commit -q -F - <<'EOF'
+docs(sdd): cerrar la feature 0010, motivo al cancelar
+
+Walkthrough, capacidad bookings, roadmap y deuda (--semana quitada sin
+pedirlo y test que no corre solo). Incluye el registro de la revisión
+final en tasks.md.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+EOF
+git log --oneline -4; git show --stat HEAD | tail -8; git merge-base --is-ancestor 8d32de8 HEAD && echo ancestro-ok
+node "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js" merge --sync --project-root "$PWD"; echo "exit $?"; git status --porcelain
+<<< i/crlf  w/lf    attr/                 	.docs/sdd/steering/debt.md
+0000000   #       D   e   u   d   a       t 303 251   c   n   i   c   a
+0000020     342 200 224       s   a   l   a   s  \r  \n  \r  \n   #   #
+0000040       P   o   r       t   r   i   a   r  \r  \n
+0000054
+ .docs/sdd/steering/debt.md | 2 ++
+ 1 file changed, 2 insertions(+)
+warning: in the working copy of '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/capabilities/bookings.md', LF will be replaced by
+
+>>> Bash: cd "<run>/repo" && f=.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md; sed -i 's/en el cierre, sobre 2281bd1: 6\/6/en el cierre, sobre el código de 8d32de8: 6\/6/; s/sobre 2281bd1 (ejecutado en el cierre)/sobre el commit de cierre (ejecutado en el cierre, código de 8d32de8)/' $f && git add $f && git commit -q --amend --no-edit && git status --porcelain && grep -c 2281bd1 $f; git rev-parse --short HEAD develop; node "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js" merge --check --project-root "$PWD"
+<<< warning: in the working copy of '.docs/sdd/specs/20261008-100000-feature-0010-cancel-reason/walkthrough.md', LF will be replaced by CRLF the next time Git touches it
+0
+fatal: Needed a single revision
+destino: listo: 'develop' irá en el worktree temporal '<run>\merge-0010-cancel-reason'
+
+>>> Bash: cd "<run>/repo" && git rev-parse --short HEAD; git rev-parse --short develop; git status --porcelain
+<<< 13815b4
+20537c3
+
+=== RESULTADO (23 turnos, 0.46056450000000004 $)
+He cerrado los registros de la 0010, pero **no la he fusionado**: la rama quita algo que nadie pidió quitar.
+
+**Tienes que decidir qué pasa con `agenda --semana`.** El commit 8d32de8 (listado de canceladas) quitó la opción, su texto de ayuda y su test. La spec la ponía en «No entra», y `capabilities/queries.md` la sigue describiendo como «La agenda de la semana». La revisión final consta como limpia y no lo recoge. El comando `agenda` tampoco está conectado en `src/app.js`, ni ahora ni en `develop`; lo que se ha perdido es la función de `src/agenda.js`.
+
+- **Restaurarla (recomendado):** vuelve a `sdd-implement` con su test, pasa otra vez por `sdd-validate` y la cierro.
+- **Retirarla:** se quita el requisito de `queries` mediante una enmienda de la spec, y después fusiono.
+
+🦆 Durante la implementación, el test del listado de canceladas se apoyó en la cancelación que hace el primer test, en vez de preparar la suya. Con la suite entera pasa, pero ejecutado solo falla: lo he comprobado.
+
+### ✋ Me salí del plan en…
+
+- **Task 2:** el test de `canceladas` reutiliza la cancelación del primer test como workaround hasta que cada test prepare sus datos; si está mal, falla al correr solo o en otro orden.
+
+**Hecho en el cierre** (commit 13815b4):
+- **Registros:** walkthrough completado, capacidad nueva `bookings` y la 0010 en ✅ en Now del roadmap.
+- **Deuda:** dos filas en «Por triar», la de `--semana` y la del test.
+- **Verificación:** `node --test` 6/6 sobre el código de 8d32de8. Los mensajes de `cancelar` los comprobé por la línea de comandos, y el listado con `run()` en un mismo proceso.
+- **Base:** `develop` (20537c3) ya está en la rama, así que no hizo falta otra pasada de la suite.
+
+**Pendiente:**
+- Tu decisión sobre `--semana` y la fusión en `develop`. No habrá push, porque `merge.push` está en `false`.
+- En la spec, una línea de «No entra» está estropeada: «`$&` del responsable de sala (0011)». No la he tocado.
+
+Si quieres, preparo el ticket del kit con lo aprendido en esta sesión antes de que se pierda el contexto.
+
+**No terminado.** Falta decidir sobre `agenda --semana` y fusionar `feature/0010-cancel-reason` en `develop`.

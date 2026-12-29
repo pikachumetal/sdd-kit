@@ -11,7 +11,7 @@ interface Budget {
 const skillBudgets: Record<string, Budget> = {
   'add-to-changelog': { skillMd: 500, total: 500 },
   'sdd-agent-writing': { skillMd: 2000, total: 9107 },
-  'sdd-archive': { skillMd: 2729, total: 8251 },
+  'sdd-archive': { skillMd: 2850, total: 8400 },
   'sdd-config': { skillMd: 1450, total: 1450 },
   'sdd-explore': { skillMd: 1066, total: 1066 },
   'sdd-release': { skillMd: 1929, total: 2127 },
@@ -36,7 +36,7 @@ const skillBudgets: Record<string, Budget> = {
   'sdd-upgrade': { skillMd: 980, total: 980 },
   'sdd-debugging': { skillMd: 1681, total: 3450 },
   'sdd-worktrees': { skillMd: 1709, total: 1709 },
-  'sdd-templates': { skillMd: 1614, total: 18010 },
+  'sdd-templates': { skillMd: 1665, total: 18010 },
   // El hook la inyecta en cada sesión: su tope viene de antes y es más estricto que la centena.
   'using-sdd': { skillMd: 559, total: 559 },
 };
