@@ -9,8 +9,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'out');
 const THRESHOLD = 5;
 const ENOUGH = 6;
-const LOW = { kinds: ['edit'], cost: 'withoutApp' };
-const HIGH = { kinds: ['edit', 'check', 'app', 'commit'], cost: 'withApp' };
+const LOW = { kinds: ['edit', 'mixed'], cost: 'withoutApp' };
+const HIGH = { kinds: ['edit', 'mixed', 'check', 'app', 'commit'], cost: 'withApp' };
 const REPEATS = {
   done: { none: 'nada', docs: 'nada', code: 'parcial', tools: 'parcial', check: 'parcial' },
   kit: { none: 'nada', docs: 'nada', code: 'entera', tools: 'parcial', check: 'nada' },
@@ -36,7 +36,7 @@ function busyMinutes(closing, spans) {
 }
 
 function minutesByKind(closing, segments) {
-  const totals = { edit: 0, check: 0, app: 0, commit: 0, other: 0 };
+  const totals = { edit: 0, mixed: 0, check: 0, app: 0, commit: 0, other: 0 };
   let start = ended(closing.gate);
   for (const [kind, id] of segments) {
     const end = toolById(closing, id).result;
@@ -48,13 +48,25 @@ function minutesByKind(closing, segments) {
 
 function gainOf(pass, kinds, cost) {
   const fix = sum(kinds.map((kind) => pass.minutes[kind]));
-  return fix === 0 ? 0 : Math.min(pass.window, fix) - cost;
+  return fix === 0 || pass.window <= 0 ? 0 : Math.min(pass.window, fix) - cost;
+}
+
+function missingIn(marks, closing) {
+  if (!closing) return 'sin transcript';
+  if (!ended(closing.gate)) return 'sin fin de la gate';
+  if (!lastReviewBack(closing)) return 'sin vuelta de la última revisión';
+  return marks.segments.length === 0 ? 'sin principio ni fin del arreglo' : null;
+}
+
+function checkEvidence({ findings }, closing) {
+  findings.map((finding) => finding[5]).filter((evidence) => evidence.startsWith('toolu_')).forEach((id) => toolById(closing, id));
 }
 
 function passOf(marks, closing, cost) {
-  const back = closing ? lastReviewBack(closing) : null;
-  if (!back || !ended(closing.gate) || marks.segments.length === 0) return { ...marks, measurable: false };
-  const total = Math.max(0, ended(closing.gate) - back) / MILLIS_PER_MINUTE;
+  const missing = missingIn(marks, closing);
+  if (missing) return { ...marks, measurable: false, missing };
+  checkEvidence(marks, closing);
+  const total = Math.max(0, ended(closing.gate) - lastReviewBack(closing)) / MILLIS_PER_MINUTE;
   const busy = busyMinutes(closing, marks.busy);
   const pass = { ...marks, measurable: true, total, busy, window: total - busy, minutes: minutesByKind(closing, marks.segments) };
   return { ...pass, low: gainOf(pass, LOW.kinds, cost[LOW.cost]), high: gainOf(pass, HIGH.kinds, cost[HIGH.cost]) };
@@ -66,9 +78,9 @@ function verdictOf(passes) {
 }
 
 function passRow(pass) {
-  if (!pass.measurable) return `| ${pass.feature} | fuera | | | | | | | |`;
-  const { edit, check, app, commit } = pass.minutes;
-  const cells = [pass.total, pass.busy, edit, check + commit, app, pass.low, pass.high].map(fmt);
+  if (!pass.measurable) return `| ${pass.feature} | fuera: ${pass.missing} | | | | | | | |`;
+  const { edit, mixed, check, app, commit } = pass.minutes;
+  const cells = [pass.total, pass.busy, edit + mixed, check + commit, app, pass.low, pass.high].map(fmt);
   return `| ${pass.feature} | ${pass.gateRed ? 'rojo' : 'verde'} | ${cells.join(' | ')} |`;
 }
 
@@ -81,7 +93,8 @@ function gainTable(marks, passes) {
 
 function findingRows(marks) {
   const all = marks.flatMap(({ feature, findings }) => findings.map(([name, severity, touches, needsApp, outcome]) => ({ feature, name, severity, touches, needsApp, outcome })));
-  const count = (list, reading, group) => list.filter((finding) => REPEATS[reading][finding.touches] === group).length;
+  const groupOf = (finding, reading) => (reading === 'done' && finding.outcome === 'aplazado' ? 'nada' : REPEATS[reading][finding.touches]);
+  const count = (list, reading, group) => list.filter((finding) => groupOf(finding, reading) === group).length;
   const row = (label, list) => `| ${label} | ${list.length} | ${['nada', 'parcial', 'entera'].flatMap((group) => [count(list, 'done', group), count(list, 'kit', group)]).join(' | ')} | ${list.filter((f) => f.needsApp).length} | ${list.filter((f) => f.outcome === 'descartado').length} |`;
   const perFeature = marks.map(({ feature }) => row(feature, all.filter((finding) => finding.feature === feature)));
   return ['| Feature | Hallazgos | Nada (hecho) | Nada (kit) | Parcial (hecho) | Parcial (kit) | Entera (hecho) | Entera (kit) | Con la aplicación | Descartados |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...perFeature, row('**Total**', all)];
@@ -89,7 +102,7 @@ function findingRows(marks) {
 
 function sensitivity(passes, cost) {
   const at = (kinds, extra) => fmt(quantile(passes.map((pass) => gainOf(pass, kinds, extra)), 0.5));
-  const cases = [['sin coste ninguno', LOW.kinds, 0], ['con el commit', ['edit', 'commit'], cost[LOW.cost]], ['con las comprobaciones y el commit, sin lo que pide la aplicación', ['edit', 'check', 'commit'], cost[LOW.cost]]];
+  const cases = [['sin las ediciones que mezclan hallazgos que piden la aplicación', ['edit'], cost[LOW.cost]], ['sin coste ninguno', LOW.kinds, 0], ['con el commit', [...LOW.kinds, 'commit'], cost[LOW.cost]], ['con las comprobaciones y el commit, sin lo que pide la aplicación', [...LOW.kinds, 'check', 'commit'], cost[LOW.cost]]];
   return ['| Qué cambia en el extremo bajo | Mediana |', '| --- | --- |', ...cases.map(([label, kinds, extra]) => `| ${label} | ${at(kinds, extra)} |`)];
 }
 

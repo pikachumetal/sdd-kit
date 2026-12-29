@@ -4,6 +4,6 @@
 
 | Qué prepara la orden | Órdenes | Mediana (min) | Mínimo | Máximo |
 | --- | --- | --- | --- | --- |
-| solo el worktree | 66 | 0,2 | 0,1 | 1 |
+| solo el worktree | 65 | 0,2 | 0,1 | 1 |
 | worktree y dependencias | 9 | 0,6 | 0,3 | 1,1 |
-| worktree, dependencias y entorno | 6 | 1 | 0,1 | 2,8 |
+| worktree, dependencias y entorno | 6 | 1,6 | 0,6 | 2,8 |

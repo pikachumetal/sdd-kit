@@ -11,6 +11,10 @@ const NEW_WORKTREE = /git\s+(?:-C\s+\S+\s+)?(?:-c\s+\S+\s+)*worktree\s+add/;
 const INSTALL = /pnpm\s+(?:--dir\s+\S+\s+|-C\s+\S+\s+)?(?:install|i)\b/;
 const ENVIRONMENT = /run env-setup|env-setup\.mjs/;
 const KINDS = { bare: 'solo el worktree', dependencies: 'worktree y dependencias', environment: 'worktree, dependencias y entorno' };
+const NOTICE = /<tool-use-id>(toolu_[^<]+)</;
+const NOTICE_FAILED = /<status>(?:failed|killed)</;
+const IN_BACKGROUND = /running in (?:the )?background|moved to (?:the )?background/i;
+const FAILED = /ERR_[A-Z_]+|fatal: /;
 const LONGEST_COMMAND = 500;
 const TESTS = /(?:frontend|backend|root):|vitest|dotnet\s+(?:test|build)|playwright/;
 
@@ -30,25 +34,39 @@ function transcripts() {
   return files.filter((file) => statSync(file).mtimeMs > SINCE);
 }
 
-function endOf(entry, block) {
-  if (block?.type === 'tool_result') return block.tool_use_id;
-  const text = typeof entry.message?.content === 'string' ? entry.message.content : '';
-  return /<tool-use-id>([^<]+)</.exec(text)?.[1] ?? null;
+const textOf = (block) => (typeof block.content === 'string' ? block.content : JSON.stringify(block.content ?? ''));
+
+function outcomeOf(block, time) {
+  const text = textOf(block);
+  if (block.is_error || FAILED.test(text)) return { failed: true };
+  return { time, pending: IN_BACKGROUND.test(text) };
+}
+
+function readOrders(file) {
+  const [orders, results, notices] = [new Map(), new Map(), new Map()];
+  for (const line of readFileSync(file, 'utf8').split('\n').filter((l) => l.includes('toolu_'))) {
+    const entry = parse(line);
+    const time = Date.parse(entry.timestamp);
+    if (Number.isNaN(time)) continue;
+    for (const block of blocksOf(entry)) {
+      if (block.type === 'tool_use' && NEW_WORKTREE.test(block.input?.command ?? '')) orders.set(block.id, { id: block.id, command: block.input.command, start: time });
+      if (block.type === 'tool_result' && orders.has(block.tool_use_id)) results.set(block.tool_use_id, outcomeOf(block, time));
+    }
+    const notified = NOTICE.exec(line)?.[1];
+    if (orders.has(notified) && !notices.has(notified)) notices.set(notified, { time, failed: NOTICE_FAILED.test(line) });
+  }
+  return { orders, results, notices };
 }
 
 function preparationsIn(file) {
-  const [open, done] = [new Map(), new Map()];
-  for (const line of readFileSync(file, 'utf8').split('\n').filter((l) => l.includes('tool_'))) {
-    const entry = parse(line);
-    if (!entry.timestamp) continue;
-    for (const block of blocksOf(entry)) {
-      if (block.type === 'tool_use' && NEW_WORKTREE.test(block.input?.command ?? '')) open.set(block.id, { background: Boolean(block.input.run_in_background), command: block.input.command, start: Date.parse(entry.timestamp) });
-      if (block.type === 'tool_result' && open.has(block.tool_use_id) && !block.is_error && !open.get(block.tool_use_id).background) done.set(block.tool_use_id, Date.parse(entry.timestamp));
-    }
-    const notified = endOf(entry, null);
-    if (notified && open.get(notified)?.background) done.set(notified, Date.parse(entry.timestamp));
-  }
-  return [...done].map(([id, end]) => ({ id, ...open.get(id), minutes: (end - open.get(id).start) / MILLIS_PER_MINUTE }));
+  const { orders, results, notices } = readOrders(file);
+  const endOf = ({ id }) => {
+    const result = results.get(id);
+    const notice = notices.get(id);
+    if (!result || result.failed || notice?.failed) return null;
+    return notice?.time ?? (result.pending ? null : result.time);
+  };
+  return [...orders.values()].filter((order) => endOf(order) !== null).map((order) => ({ ...order, minutes: (endOf(order) - order.start) / MILLIS_PER_MINUTE }));
 }
 
 function kindOf({ command }) {
@@ -85,4 +103,7 @@ export function preparationCost() {
   return { withoutApp: medianOf(list, KINDS.dependencies), withApp: medianOf(list, KINDS.environment) };
 }
 
-if (import.meta.main) console.log(preparationCost());
+if (import.meta.main) {
+  console.log(preparationCost());
+  if (process.argv[2] === '--list') preparations().filter((p) => kindOf(p) !== KINDS.bare).forEach((p) => console.log(p.id, kindOf(p), p.minutes.toFixed(2)));
+}
