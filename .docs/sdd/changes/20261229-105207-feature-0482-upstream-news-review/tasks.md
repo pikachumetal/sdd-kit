@@ -16,13 +16,13 @@ created: 2026-12-29
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | OpenSpec y Spec Kit, clasificados | pending | — | |
+| 1 | OpenSpec y Spec Kit, clasificados | done | — | |
 | 2 | impeccable y Wondel, clasificados | pending | — | |
 | 3 | Propuestas, la 0382 y la recomendación | pending | — | |
 
 ## Verificación por task
 
-- [ ] Task 1 — `coverage.mjs check --source OpenSpec,SpecKit`
+- [x] Task 1 — `coverage.mjs check --source OpenSpec,SpecKit`
 - [ ] Task 2 — `coverage.mjs check` en las cuatro fuentes
 - [ ] Task 3 — `coverage.mjs check` con propuestas y rutas
 
