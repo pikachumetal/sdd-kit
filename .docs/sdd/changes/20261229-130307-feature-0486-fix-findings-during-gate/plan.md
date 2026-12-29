@@ -73,7 +73,8 @@ created: 2026-12-29
 - `timeline.mjs` — el volcado por feature, a la consola: puede llevar nombres del dominio, así que no se guarda en el repo.
 - `findings.json` — hallazgos clasificados y marcas del arreglo.
 - `gain.mjs` — el cálculo y las tablas.
-- `out/gain.md` — su salida.
+- `worktree-cost.mjs` — lo que cuesta preparar otro worktree, de los transcripts.
+- `out/gain.md` y `out/worktree-cost.md` — las salidas.
 - `research.md` — calcado de `research-template.md`.
 
 **NO se tocan**: `cli/`, `skills/`, las carpetas de otros spikes y document-manager.
@@ -108,12 +109,12 @@ Ninguna.
 
 **Ficheros**: crear los de §1.1.
 
-- [ ] **Step 1: `timeline.mjs`** — por feature: gate, vueltas de revisión, órdenes del hilo, mensajes del dev y commits, con minutos desde que se lanza la gate.
-- [ ] **Step 2: `findings.json`** — leer los informes de las revisiones y los commits de arreglo; por hallazgo: gravedad, tipo de fichero, si necesita la aplicación y qué repite según lo hecho y según el kit.
-- [ ] **Step 3: `gain.mjs`** — ventana, arreglo y coste en los dos extremos; instalaciones de dependencias medidas; tabla de hallazgos; veredicto.
-- [ ] **Step 4: Extremos** — leer en su transcript cada ganancia 0 o negativa, y la máxima.
-- [ ] **Step 5: `research.md`** — objetivos, medidas, exclusiones, aislamiento, veredicto, commit de la CLI y, con un «sí», la fila `R1`.
-- [ ] **Step 6: Commit de la task**.
+- [x] **Step 1: `timeline.mjs`** — por feature: gate, vueltas de revisión, órdenes del hilo, mensajes del dev y commits, con minutos desde que se lanza la gate.
+- [x] **Step 2: `findings.json`** — leer los informes de las revisiones y los commits de arreglo; por hallazgo: gravedad, tipo de fichero, si necesita la aplicación y qué repite según lo hecho y según el kit.
+- [x] **Step 3: `gain.mjs`** — ventana, arreglo y coste en los dos extremos; instalaciones de dependencias medidas; tabla de hallazgos; veredicto.
+- [x] **Step 4: Extremos** — leer en su transcript cada ganancia 0 o negativa, y la máxima.
+- [x] **Step 5: `research.md`** — objetivos, medidas, exclusiones, aislamiento, veredicto, commit de la CLI y, con un «sí», la fila `R1`.
+- [x] **Step 6: Commit de la task**.
 
 ---
 
