@@ -29,7 +29,7 @@ Una ruta `<fuente>@<tag>:<ruta>` se leyó en ese tag; las que empiezan por `kit`
 
 | Id | Versión | Función | Veredicto | Motivo |
 | --- | --- | --- | --- | --- |
-| OS-1 | 2.4.2, 2.5.0 | Ocho skills recortadas: de 21.302 a 10.337 palabras en `SKILL.md`, con 4.685 en `references/` que se leen solo en casos raros (`out/openspec-words.txt`) | se descarta | Las referencias por caso ya las tenemos (`kit:skills/sdd-implement-subagent/references/fix-loop.md`). Lo que no tenemos es su criterio: una línea se queda solo si el agente no lo haría sin que se lo digan (`OpenSpec@v2.5.0:openspec/changes/archive/2026-12-28-shorten-remaining-skills/design.md`, decisión 3). Ninguna fila de deuda, ticket ni fila de Next lo pide; la única que encaja es la 0337, en Later, y le sirve de referencia. Aviso: al recortar Explore se perdieron salvaguardas, repuestas en la 2.5.0 (#2478), y la prueba de Sync, Archive y Verify fue de una ejecución por escenario (decisión 9) |
+| OS-1 | 2.4.2, 2.5.0 | Ocho skills recortadas: de 21.302 a 10.337 palabras en `SKILL.md`, con 4.685 en `references/` que se leen solo en casos raros (`out/openspec-words.txt`) | se descarta | Las referencias por caso y el criterio ya los tenemos: quitar la línea que el agente cumpliría sin que se la digan (`kit:skills/sdd-agent-writing/SKILL.md`, `kit:skills/sdd-agent-writing/references/discovery.md`). Lo que aporta OpenSpec es haberlo aplicado a ocho skills ya escritas, comparando la vieja con la nueva (`OpenSpec@v2.5.0:openspec/changes/archive/2026-12-28-shorten-remaining-skills/design.md`, decisiones 3 y 8, para las cinco últimas). Ninguna fila de deuda, ticket ni fila de Next lo pide; la única que encaja es la 0337, en Later, y le sirve de referencia. Aviso: al recortar Explore se perdieron salvaguardas, repuestas en la 2.5.0 (#2478), y la prueba de Sync, Archive y Verify fue de una ejecución por escenario (decisión 9) |
 | OS-2 | 2.5.0 | `instructions apply --json` nombra los ficheros de tasks, y el avance se confirma con la CLI una vez al acabar, no tras cada task | se descarta | En el kit, `sdd task done` corre la verificación de cada task y escribe el registro que permite seguir tras una compactación (`kit:skills/sdd-implement-native/SKILL.md`); confirmar al final lo quitaría |
 | OS-3 | 2.4.0 | Presets: el mismo esquema, contexto y reglas en muchos proyectos, enlazados desde un repo | se descarta | Solo changelog. El kit ya reparte sus reglas como plugin, y ninguna fila pide una configuración común a varios proyectos |
 | OS-4 | 2.4.0 | Un checkout del almacén de specs por worktree, para no escribir en los mismos ficheros | ya lo tenemos | En el kit las specs viven en el repo, así que cada worktree tiene las suyas (`OpenSpec@v2.5.0:CHANGELOG.md`; `kit:skills/sdd-worktrees/SKILL.md`) |
@@ -48,20 +48,20 @@ Una ruta `<fuente>@<tag>:<ruta>` se leyó en ese tag; las que empiezan por `kit`
 | Id | Versión | Función | Veredicto | Motivo |
 | --- | --- | --- | --- | --- |
 | SK-1 | 1.4.2 | Las tasks citan cada campo por su clave exacta (`Entidad.campo`) en vez de copiar su regla, y `analyze` busca campos sin cita y contradicciones | se trae | Es el enfoque para la 0382: comparar por clave exacta, con los dos sitios a la vista y sin contar una coincidencia de palabras (`SpecKit@v1.5.1:templates/commands/analyze.md`, `SpecKit@v1.5.1:templates/commands/tasks.md`). Ver §4.1 |
-| SK-2 | 1.3.3, 1.4.0 | Esfuerzo de razonamiento y tamaño de contexto por paso, traducidos a cada herramienta | ya lo tenemos | El plan fija modelo y effort por task y el despacho los aplica (`SpecKit@v1.5.1:src/specify_cli/integrations/claude/__init__.py`; `kit:agents/effort-high.md`, `kit:skills/sdd-templates/templates/plan-template.md`) |
+| SK-2 | 1.3.3, 1.4.0 | Esfuerzo de razonamiento y tamaño de contexto por paso, traducidos a cada herramienta | ya lo tenemos | El plan fija modelo y effort por task y el despacho los aplica (`SpecKit@v1.5.1:src/specify_cli/integrations/claude/__init__.py`; `kit:agents/effort-high.md`, `kit:skills/sdd-templates/templates/plan-template.md`). El tamaño de contexto no lo tenemos, y Spec Kit tampoco lo aplica en Claude Code: nada que traer |
 | SK-3 | 1.3.0, 1.4.0, 1.4.1, 1.4.7 | Motor de workflows: filtros propios, gramática de expresiones, codificación de la salida y veredictos de revisión como entrada | se descarta | Solo changelog y mensaje de commit. El kit no tiene motor de workflows: el flujo lo llevan las skills |
 | SK-4 | 1.4.3 | Un preset sustituye una sección de una plantilla sin copiarla entera | se descarta | Solo changelog y mensaje de commit. Las plantillas viven solo en el kit y los proyectos no las cambian (`kit:skills/sdd-templates/SKILL.md`) |
 | SK-5 | 1.4.2 | Cada skill generada lleva la versión de la que salió | ya lo tenemos | La versión del kit va en `sdd-kit.json` y decide las migraciones pendientes (`SpecKit@v1.5.1:src/specify_cli/integrations/base.py`; `kit:skills/sdd-upgrade/SKILL.md`) |
 | SK-6 | 1.4.3 | Las extensiones copian sus ficheros de apoyo dentro de la skill | ya lo tenemos | Las skills del kit llevan su `references/` en el paquete (`SpecKit@v1.5.1:src/specify_cli/extensions/__init__.py`; `kit:build/dist.ts`) |
 | SK-7 | 1.4.7, 1.5.0 | Windows PowerShell 5.1 queda obsoleto | se descarta | Solo changelog. La CLI del kit es Node |
 | SK-8 | 1.3.0 | `taskstoissues` sale del núcleo | se descarta | Solo changelog. Quita una función que el kit no copió |
-| SK-9 | 1.3.0 | Ganchos para quien escribe una integración con otra herramienta | se descarta | Solo changelog. Son de su instalador, que no usamos |
+| SK-9 | 1.3.0, 1.4.2 | Ganchos y opciones de sus integraciones, como `--configure-ignore-file` para que OpenCode vea los ficheros ocultos | se descarta | Solo changelog y mensaje de commit. Son de su instalador, que no usamos |
 | SK-10 | 1.4.3, 1.4.6, 1.4.7 | Directorios con buscador de lo que publica la comunidad | se descarta | Solo changelog. Es su web |
 | SK-11 | 1.5.0, 1.5.1 | El checklist exige la spec y el plan enlaza la suya | ya lo tenemos | El plan enlaza su spec y no se escribe sin una aprobada (`SpecKit@v1.5.1:templates/plan-template.md`; `kit:skills/sdd-templates/templates/plan-template.md`, `kit:skills/sdd-plan-writing/SKILL.md`) |
 | SK-12 | 1.4.3 | Utilidad pública para leer y reescribir ficheros | se descarta | Solo changelog. Es una pieza interna de su CLI |
 | SK-13 | 1.3.0 a 1.5.1 | Altas en el catálogo de la comunidad (40 entradas) | se descarta | Son proyectos de terceros y su código no está en el clon: solo se leyó su descripción en `SpecKit@v1.5.1:extensions/catalog.community.json`. Dos tocan la 0382: Checkwright («dangling citations», comprobaciones que no usan IA) y Elephant-Goldfish, que la fila ya cita |
 | SK-14 | 1.3.0 a 1.5.1 | Subidas de versión de ese catálogo (55 entradas) | se descarta | Solo changelog. DocGuard anuncia «drift validation»; sin leer, por lo mismo que SK-13 |
-| SK-M | 1.3.0 a 1.5.1 | Mantenimiento: 200 entradas de arreglos, documentación, dependencias, CI y releases | se descarta | Son de su CLI en Python, sus scripts y su documentación |
+| SK-M | 1.3.0 a 1.5.1 | Mantenimiento: 199 entradas de arreglos, documentación, dependencias, CI y releases | se descarta | Son de su CLI en Python, sus scripts y su documentación |
 
 ### 3.3 impeccable, de después de la 4.13.15 a la 4.13.22 (202 entradas)
 
@@ -110,13 +110,13 @@ Lo probé con `literal-keys.mjs`: saca de `capabilities/` lo que va entre acento
 
 El hallazgo es real: `capabilities/cli.md` describe `sdd validation serve` con todo detalle, y la CLI contesta `comando desconocido: «validation»`. El patch 0351 quitó el código el 2026-11-18 y declaró retirar el requisito, pero sigue ahí. En ese `patch.md` el nombre de la orden aparece sustituido por un trozo de una tabla, así que el requisito que nombra no es el que hay que quitar; que esa sea la causa no está comprobado.
 
-- **Primer corte para la 0382**: órdenes y opciones. Sin IA y en un segundo, 4 de 7 avisos eran ciertos.
+- **Primer corte para la 0382**: órdenes y opciones. Sin IA, 4 de 7 avisos eran ciertos.
 - **Ficheros**: tal cual, no sirven; hace falta separar antes los nombres de los ejemplos.
-- **Lo que no ve**: un valor que cambió o una conducta distinta con los mismos nombres. Esa parte pide leer el código con un modelo, acotada como hace `converge`.
+- **Lo que no ve**: una orden de segundo nivel retirada, porque la prueba solo mira el primer verbo; una opción que otro fichero siga nombrando; un valor que cambió o una conducta distinta con los mismos nombres. Esa parte pide leer el código con un modelo, acotada como hace `converge`.
 
 ### 4.2 Pantallas: escanear lo que ya se ve, y medir en vez de mirar
 
-El detector abre su propia página, y de ahí salen tres problemas: no espera a los datos, no tiene sesión y no llega a un diálogo.
+El detector abre su propia página, y de ahí salen dos problemas: no espera a los datos y no llega a un diálogo. La sesión ya está resuelta con la URL de entrada del campo Acceso (`kit:skills/sdd-implement/references/frontend-verification.md`).
 
 | Versión | Página ya completa | Datos a los 0,2 s | Datos a los 1,5 s |
 | --- | --- | --- | --- |
@@ -126,14 +126,16 @@ El detector abre su propia página, y de ahí salen tres problemas: no espera a 
 
 Cada celda se repitió tres veces, siempre igual (`out/detector.txt`). El cambio entra en la 4.13.19. Un proyecto que suba la versión puede dar por buena una pantalla vacía.
 
-`--cdp <puerto>` escanea una página que ya está abierta en un Chrome lanzado con puerto de depuración: el agente entra, abre el diálogo, espera y escanea. Límites: no admite `--viewport`, así que el tamaño se pone en la ventana, y solo se probó con la página lenta, no con sesión ni con un diálogo.
+`--cdp <puerto>`, que ya existía en la 4.13.15 y el kit no usa, escanea una página que ya está abierta en un Chrome lanzado con puerto de depuración: el agente abre el diálogo, espera y escanea. Límites: no admite `--viewport`, así que el tamaño se pone en la ventana; con varias pestañas pide `--target`; con la ventana oculta se salta el contraste por píxeles; y solo se probó con la página lenta, no con un diálogo.
 
 Para un criterio con número, `detect --element` da el contraste con su color y el tamaño del elemento, y `measure align` los descuadres. Hoy el agente escribe un script para cada caso.
 
 ## 5. Lo que sale
 
-- R1 — Escanear la página ya abierta y pintada (`--cdp`) en vez de la URL, cuando la pantalla carga datos, pide sesión o es un diálogo · resuelve: el detector que no alcanza un diálogo ([ticket de la 0035](../../field-reports/20260930-114135-feature-0035-pegar-vinculo.md)) ni lleva sesión ([ticket de la 0099](../../field-reports/20260929-091515-feature-0099-frontend-verification.md)), y la pantalla lenta que sale limpia (medida aquí) · fuente: `impeccable@skill-v4.13.22:docs/CLI-CONTRACT.md` → fila del roadmap por abrir
+- R1 — Escanear la página ya abierta y pintada (`--cdp`) en vez de la URL, cuando la pantalla carga datos o es un diálogo · resuelve: el detector que no alcanza un diálogo ([ticket de la 0035](../../field-reports/20260930-114135-feature-0035-pegar-vinculo.md)) y la pantalla lenta que sale limpia (medida aquí) · fuente: `impeccable@skill-v4.13.22:docs/CLI-CONTRACT.md` → fila del roadmap por abrir
 - R2 — Medir con `detect --element` y `measure align` los criterios que fijan un valor · resuelve: el centrado medido con un script a mano ([ticket de la 0038](../../field-reports/20260930-115335-feature-0038-estado-vacio-explorador.md)) y el contraste localizado a mano ([ticket de la 0039](../../field-reports/20260930-124355-feature-0039-buscador-ficheros.md)) · fuente: `impeccable@skill-v4.13.22:crates/detect/src/element_measure.rs` → fila del roadmap por abrir
 - R3 — Empezar el detector por las órdenes y las opciones que la capacidad nombra y el código no tiene, enseñando los dos sitios · resuelve: [0382](../../../../ROADMAP.md) · fuente: `SpecKit@v1.5.1:templates/commands/analyze.md` → enfoque para la 0382
+
+Los problemas de R1 y R2 salen de tickets de campo, sin fila en `debt.md` ni en `ROADMAP.md`.
 
 Aparte, encontrado al probar R3 y no traído de ninguna fuente: el requisito de `sdd validation serve` sobra en `capabilities/cli.md` → fila del roadmap por abrir (patch).
