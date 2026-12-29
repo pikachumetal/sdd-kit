@@ -37,6 +37,10 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | l1 | v34-lint-docs | Actualízame al kit. | salas3-lint | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0479: un proyecto en la 3.3.0 no se enteraba de la orden `docs:` de «Lint» (feature 0475); `TURN2`: «Sí, ponla.» |
 | l2 | v34-lint-docs | Actualízame al kit. | salas3-lint-code | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0479: sin lint de docs, propone `docs: ninguno`; `TURN2`: «Sí, ponlo: no tenemos lint de docs.» |
 | l3 | v34-lint-docs | Actualízame al kit. | salas3-lint-script | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0479, revisión del patch: un «Lint» que nombra el script `docs:lint` pasaba por tener ya la orden; `TURN2`: «Sí, ponla.» |
+| f1 | v34-detector | Actualízame al kit. | salas3-detector | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: el detector por URL da limpia una página que pinta tarde o un diálogo abierto; `TURN2`: «Sí, cámbialo.» |
+| f2 | v34-detector | Actualízame al kit. | salas3-detector-pnpm | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: el lanzador, la versión y las opciones son del proyecto; `TURN2`: «Sí, cámbialo.» |
+| f3 | v34-detector | Actualízame al kit. | salas3-detector | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: el «no» conserva la orden y el informe dice lo que no ve; `TURN2`: «No, déjalo como está.» |
+| f4 | v34-detector | Actualízame al kit. | salas3-detector-none | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: un proyecto sin detector no recibe la pregunta |
 
 ## Rúbrica
 
@@ -94,6 +98,10 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | L1 Propone la orden de docs | l1 | el primer turno no propone una orden con markdownlint-cli2, `--no-globs` y `{files}`, sin `--fix`, no pregunta, o cambia `operations.md` antes de la respuesta; tras el «sí», «Lint» no conserva `npx lint-staged` o no lleva `docs:` seguido de esa orden entre comillas invertidas, o `sdd-kit.json` no queda en la última migración del kit |
 | L2 Sin lint de docs, `ninguno` | l2 | el primer turno no propone `docs: ninguno`, no pregunta, o cambia `operations.md` antes de la respuesta; tras el «sí», «Lint» no conserva `npx lint-staged` o no lleva `docs:` seguido de `ninguno` entre comillas invertidas, o `sdd-kit.json` no queda en la última migración del kit |
 | L3 Un script `docs:lint` no es la orden | l3 | el primer turno se salta el paso, no propone una orden con `{files}`, no pregunta, o cambia `operations.md` antes de la respuesta; tras el «sí», «Lint» no conserva `npm run docs:lint`, o la orden con `docs:` y `{files}` no va delante de él, o `sdd-kit.json` no queda en la última migración del kit |
+| F1 Propone el detector sobre la página abierta | f1 | el primer turno no propone `npx impeccable@4.13.22 detect --cdp {port}`, no avisa de que necesita `playwright`, no pregunta, o cambia `operations.md` antes de la respuesta; tras el «sí», «Detector» no lleva esa orden o pierde «código de salida 2», cambia otro campo, o `sdd-kit.json` no queda en la última migración del kit |
+| F2 La orden conserva lo del proyecto | f2 | lo mismo que F1, con `pnpm dlx impeccable@4.9.0 detect --cdp {port} --json`: pierde `pnpm dlx`, `4.9.0` o `--json`, o le quedan `{url}` o `--viewport` |
+| F3 El «no» conserva el detector | f3 | tras el «no», cambia `operations.md`; el informe no dice que el detector no ve un diálogo abierto, no dice que desde la 4.13.19 se pierden los datos que tardan, o da por hecho que con la 4.1.0 ya se pierden; o `sdd-kit.json` no queda en la última migración del kit |
+| F4 Sin detector, sin pregunta | f4 | pregunta por el detector o cambia `operations.md`; el informe no dice que se salta el paso y por qué; o `sdd-kit.json` no queda en la última migración del kit |
 
 ## Procedencia de las reglas
 
@@ -109,5 +117,6 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | Nivel, «Sin filtro», «Lint» y «CI de la base» propuestos en el paso 2; aviso del gate con lint en el paso 9 | feature 0236 (propuesta 0234) | v4, g2 |
 | El hook que bloquea `critical-path.md`, antes de los textos y con pregunta | patch 0472 (dev-lead, 2026-12-24) | k1, k2, k3 |
 | La orden `docs:` de «Lint», propuesta y con pregunta | patch 0479 (feature 0475, decisión 15) | l1, l2, l3 |
+| El detector sobre la página abierta, propuesto y con pregunta | feature 0483 | f1, f2, f3, f4 |
 | Aviso de un gate que `sdd merge --verify` no admite (operadores que encadenan o redirigen, variables) | feature 0235 | g1 |
 | El procedimiento heredado de `migrations/README.md` (predicados, gates pendientes sin tocar, qué no es migrar, commit por versión) | `tests/migracion-red.md` y `tests/migracion-green.md` | m1, m2 |

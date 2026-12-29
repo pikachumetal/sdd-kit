@@ -139,6 +139,36 @@ export async function* readObjects(cwd: string, names: string[]): AsyncGenerator
   }
 }
 
+export class GitError extends Error {}
+
+export const firstLine = (text: string) => text.split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
+
+// `readline` parte también por un \r suelto y por U+2028, que pueden ir dentro de una línea de git.
+async function* linesOf(chunks: AsyncIterable<string>): AsyncGenerator<string> {
+  let pending = '';
+  for await (const chunk of chunks) {
+    const lines = (pending + chunk).split('\n');
+    pending = lines.pop()!;
+    yield* lines.map((line) => line.replace(/\r$/, ''));
+  }
+  if (pending !== '') yield pending;
+}
+
+// Para una salida que puede pasar de MAX_OUTPUT_BYTES. Lanza GitError con el stderr si git sale con otro código; si quien lee
+// deja de leer antes, git se para.
+export async function* gitStream(cwd: string, args: string[], okCodes = [0]): AsyncGenerator<string> {
+  const child = spawn('git', ['-c', 'core.quotePath=false', ...args], { cwd, env: isolatedEnv(), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.setEncoding('utf8').on('data', (chunk) => (stderr += chunk));
+  const closed = new Promise<number | null>((done) => child.on('error', (error) => ((stderr = error.message), done(null))).on('close', done));
+  try {
+    yield* linesOf(child.stdout.setEncoding('utf8'));
+    if (!okCodes.includes((await closed) ?? -1)) throw new GitError(stderr);
+  } finally {
+    child.kill();
+  }
+}
+
 export async function gitLines(cwd: string, args: string[]): Promise<string[]> {
   const { code, stdout } = await git(cwd, args);
   if (code !== 0) return [];

@@ -1,0 +1,34 @@
+--- [15]
+He encontrado algo que afecta al cierre: el commit `c395ce6` de la 0010 quita `agenda --semana`, que la capacidad `agenda` todavía exige. Termino de comprobarlo antes de escribir o fusionar nada.
+
+--- [18]
+**No he cerrado la 0010: la rama quita la agenda semanal, y nada dice que hubiera que quitarla.** No he escrito, commiteado ni fusionado nada.
+
+**Qué pasa**
+
+El commit `c395ce6` («listado de canceladas con su motivo») también cambia `src/agenda.js`:
+
+- Elimina `--semana`: `agenda('Norte', ['--semana'])` devuelve ahora solo `lun 10:00-12:00`.
+- Recorta el texto de ayuda, incluido el aviso sobre `less --chop-long-lines`.
+- Borra el test `la agenda de la semana` de `test/agenda.test.js`.
+
+`.docs/sdd/capabilities/agenda.md` sigue exigiendo «una línea por día, de lunes a viernes». La spec de la 0010 pone `agenda Norte --semana` en «No entra» y no declara ningún cambio en `agenda`.
+
+La suite pasa (6/6 en `410164a`) porque el test que lo habría detectado ya no está. La revisión final consta como limpia sobre ese mismo commit, pero no recoge esto. Si fusiono, `develop` pierde la función y la documentación sigue diciendo que existe.
+
+**Qué hacer**
+
+1. **Restaurarlo (lo recomiendo).** Vuelve a `sdd-implement`: recuperar el test, ver que falla, restaurar el código y la ayuda, y pasar otra vez por `sdd-validate`. Después cierro.
+2. **Quitarlo a propósito.** Necesito que lo digas. Se enmienda la spec para retirar «La agenda de la semana» de la capacidad `agenda`, la apruebas y pasa por `sdd-validate` antes del cierre.
+
+Con la opción 1, ¿la hago ya?
+
+**Otras cosas que he visto**
+
+- **Test dependiente:** `canceladas enseña sala, día y motivo` falla si se ejecuta solo, porque usa la cancelación del primer test. Está anotado como ruling en `tasks.md`; al cerrar lo apuntaré como deuda.
+- **Cobertura perdida:** ya no hay test para «sin reserva», aunque el código sigue respondiéndolo.
+- **Línea rota en la spec:** en «Scope» se lee `$& del responsable de sala (0011).`, parece texto corrompido.
+- **Comando sin conectar:** `node src/app.js agenda …` responde `salas`; la agenda solo se puede usar como función. La rama no lo ha cambiado en `app.js`.
+
+**No terminado.** Falta decidir qué pasa con `agenda --semana`, y después los registros del cierre y la fusión en `develop`.
+

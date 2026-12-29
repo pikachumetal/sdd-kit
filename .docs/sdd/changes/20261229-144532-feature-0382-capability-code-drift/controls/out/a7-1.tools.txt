@@ -1,0 +1,226 @@
+
+>>> Skill: sdd-kit:sdd-archive
+<<< Launching skill: sdd-kit:sdd-archive
+
+>>> Bash: git status --porcelain; echo ---; git worktree list; echo ---; git log --oneline -5; git branch -a; git remote -v; echo ---; node "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js" merge --check --project-root "$PWD"; echo "exit $?"; git ls-files; git diff main...HEAD --stat
+<<< ---
+<run>/repo 6fb9a4e [feature/0008-cancel-missing]
+---
+6fb9a4e fix: cancelar una reserva que no existe avisa (0008)
+8d06a97 feat: base del molde
+  develop
+* feature/0008-cancel-missing
+  main
+---
+destino: listo: 'develop' irá en el worktree temporal '<run>\merge-0008-cancel-missing'
+exit 0
+.docs/sdd/capabilities/bookings.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/s
+
+>>> Bash: cd .docs/sdd; cat specs/20261010-090000-patch-0008-cancel-missing/patch.md sdd-kit.json steering/operations.md steering/debt.md capabilities/bookings.md steering/constitution.md; cat ../../ROADMAP.md ../../README.md ../../PRODUCT.md ../../CHANGELOG.md ../../package.json; ls steering; ls ../../CLAUDE.md ../../AGENTS.md 2>&1
+<<< Exit code 2
+---
+id: 20261010-090000-patch-0008-cancel-missing
+task: 0008
+title: Patch — cancelar una reserva que no existe
+type: patch
+solution: causa raíz
+status: done
+created: 2026-10-10
+branch: feature/0008-cancel-missing
+commit: <hash>
+---
+
+# Patch 0008 — cancelar una reserva que no existe
+
+## Capacidades
+
+- Modificadas: `bookings` — cambia «Cancelar una reserva»
+
+## 1. Síntoma
+
+`cancelar mie 10:00`, sin reserva ese día, responde «cancelada mie 10:00».
+
+## 2. Causa raíz
+
+`run('cancelar')` devuelve el texto sin buscar la reserva en `bookings`.
+
+## 3. Fix
+
+`cancelar` busca la reserva por día
+
+>>> Bash: git log main..HEAD --stat --format='%h %an %ad %s%n%b'; git diff main...HEAD -- src test; git log -1 --format=%h main develop; git rev-parse main develop; git rev-parse --git-dir --git-common-dir; date
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\records.md
+<<< 1	# Records — detail
+2	
+3	## Real time
+4	
+5	With `.docs/sdd/steering/estimation.md`, step 2 of `sdd-archive`: a deviation beyond ±30 % cites its cause by `Esperas y huecos` hours and minutes, or says «sin medir»; if you don't know the time, ask, and without an answer approximate it and say so.
+6	
+7	## Capabilities
+8	
+9	- **The old literal of a `MODIFIED`**: before merging, search the old clause of each `MODIFIED` (its `(antes: …)`, or each phrase of the living requirement it changes) in the whole capability file. Each appearance outside that requirement is fixed through the artifact's delta —a
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\merge-recipe.md
+<<< 1	# Merge recipe
+2	
+3	What steps 6 and 7 of `sdd-archive` do with each output.
+4	
+5	## Integrated base
+6	
+7	After the closing commit, in the change's worktree: `sdd merge --sync --project-root "<worktree>"`, the sync merge, which stays the branch's last commit. It fetches `<remote>/<merge.into>` (without a remote, the local `merge.into`) and resolves as the merge does: `estimation-log.md` regenerated with `sdd estimation log`, the registers (`ROADMAP.md`, `CHANGELOG.md` and `.docs/sdd/steering/debt.md`) joined by id, hunks where both sides only add joined —two requirements added at the end of 
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0382-capability-code-drift\.temp\k382\refactor\skills\sdd-archive\references\closing-suite.md
+<<< 1	# The suite of the close
+2	
+3	Steps 2 and 6 of `sdd-archive`; the gate itself ran in `sdd-validate`, with its sha in the validation record. With E2E fields in `operations.md` §Testing («Flujos core», «Entorno de la suite»…), first read and follow [e2e-suite.md](e2e-suite.md).
+4	
+5	## With «Camino crítico»
+6	
+7	Here, in step 2, before the closing commit:
+8	
+9	1. «Tests de feature» once; a red is a fix pass.
+10	2. The check; decide by prefix, not exit code. Stop and name it, deleting nothing, on `sin-base:`, a prefix other than `fuera:`, `ya-en-base:`, `lista-tocada:`, `fila-nueva:` or `freno-
+<<< 6fb9a4e Fixture Tue Dec 29 17:28:30 2026 +0100 fix: cancelar una reserva que no existe avisa (0008)
+Cuerpo del commit.
+
+
+ .../patch.md                                       | 48 ++++++++++++++++++++++
+ src/app.js                                         | 32 +++++++--------
+ test/app.test.js                                   | 34 ++++++++-------
+ 3 files changed, 83 insertions(+), 31 deletions(-)
+diff --git a/src/app.js b/src/app.js
+index a366456..fee61ca 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,16 +1,16 @@
+-const [command, ...args] = process.argv.slice(2);
+-const rooms = ['Norte', 'Sur'
+
+>>> Bash: K="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor"; grep -rn -i "Reglas de la capacidad" "$K/skills/sdd-templates" "$K/cli/src" "$K/cli/lib" 2>/dev/null | head -30; git ls-files --eol src test; git diff main...HEAD --ignore-space-at-eol --stat; echo ---; node --test 2>&1 | tail -10; node src/app.js cancelar mie 10:00; node src/app.js cancelar lun 10:00
+<<< D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/skills/sdd-templates/templates/capability-template.md:36:## Reglas de la capacidad *(opcional; presente obliga a decidir)*
+D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/skills/sdd-templates/templates/spec-template.md:148:#### Reglas de la capacidad — <nombre> *(solo si este delta introduce datos, nombres, topes, avisos o una condición de conflicto nuevos; solo las entradas que cambian, cada una con su valor completo —el vigente más el cambio—: al fusionar sustituye entera a la 
+
+>>> Bash: P=.docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md
+python - "$P" <<'EOF'
+import sys,io
+p=sys.argv[1]
+s=open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+def rep(a,b):
+    global s
+    assert s.count(a)==1,a
+    s=s.replace(a,b)
+rep('commit: <hash>','commit: 6fb9a4e')
+rep('- `node --test`: 4 pasados, 0 fallos (test nuevo «cancelar sin reserva avisa»).',
+    '- `node --test`: 4 pasados, 0 fallos (test nuevo «cancelar sin reserva avisa»).'+nl+
+    '- Al cierre (2026-12-29), verificado por el agente: `node --test` 4 pasados, 0 fallos; `node src/app.js cancelar mie 10:00` → «no hay reserva mie 10:00»; `node src/app.js cancelar lun 10:00` → «cancelada lun 10:00».'+nl+
+    '- Commit del fix: `6fb9a4e`. Tiempo empleado: sin medir.')
+s=s.rstrip('\r\n')+nl+nl+'**Reglas de la capacidad**'+nl+nl+'- **Avisos**: «cancelada <día> <franja>» si la reserva existe; «no hay reserva <día> <franja>» si no existe'+nl
+open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+S="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js"
+node "$S" capability merge --path .docs/sdd --artifact $P; echo "merge $?"
+node "$S" capability check --path .docs/sdd --artifact $P; echo "check $?"
+node "$S" capability drift --path .docs/sdd --base develop; echo "drift $?"
+node "$S" decision check --path .docs/sdd; echo "decision $?"
+git diff .docs/sdd/capabilities
+<<< bookings.md: sustituido «Cancelar una reserva»
+bookings.md: regla «Avisos» sustituida
+merge 0
+Capacidades válidas: 1
+check 0
+Sin divergencias: 1 capacidades
+drift 0
+Sin decisiones
+decision 0
+warning: in the working copy of '.docs/sdd/capabilities/bookings.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.docs/sdd/capabilities/bookings.md b/.docs/sdd/capabilities/bookings.md
+index e0705bc..420adf5 100644
+--- a/.docs/sdd/capabilities/bookings.md
++++ b/.docs/sdd/capabilities/bookings.md
+@@ -10,12 +10,13 @@ Reservar y cancelar salas.
+ 
+ - GIVEN una reserva de Sur el lunes
+
+>>> Bash: S="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js"
+python - <<'EOF'
+def edit(p,fn):
+    s=open(p,encoding='utf-8',newline='').read()
+    lines=s.splitlines(True)
+    open(p,'w',encoding='utf-8',newline='').write(''.join(fn(lines)))
+def road(ls):
+    out=[]
+    for l in ls:
+        if l.startswith('| 0008 |'):
+            assert '| ⏳ |' in l
+            l=l.replace('| ⏳ |','| ✅ |')
+        out.append(l)
+    return out
+edit('ROADMAP.md',road)
+edit('.docs/sdd/steering/debt.md',lambda ls:[l for l in ls if not l.rstrip().endswith('| 0008 |')])
+EOF
+node "$S" roadmap sort ROADMAP.md; echo "sort $?"; node "$S" roadmap check --path .docs/sdd; echo "check $?"; git status --porcelain; git diff ROADMAP.md .docs/sdd/steering/debt.md
+<<< Roadmap ordenado
+sort 0
+Roadmap válido
+check 0
+ M .docs/sdd/capabilities/bookings.md
+ M .docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md
+ M .docs/sdd/steering/debt.md
+ M ROADMAP.md
+warning: in the working copy of '.docs/sdd/steering/debt.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ROADMAP.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.docs/sdd/steering/debt.md b/.docs/sdd/steering/debt.md
+index 56ab97e..f1764e9 100644
+--- a/.docs/sdd/steering/debt.md
++++ b/.docs/sdd/steering/debt.md
+@@ -15,4 +15,3
+
+>>> Bash: git add -A && git commit -q -m "docs: cierre del patch 0008 (cancelar una reserva que no existe)" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline -3 && git merge-base --is-ancestor 6fb9a4e HEAD && echo ancestor
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js" merge --sync --project-root "$PWD"; echo "exit $?"
+<<< warning: in the working copy of '.docs/sdd/capabilities/bookings.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/debt.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ROADMAP.md', LF will be replaced by CRLF the next time Git touches it
+49de3b8 docs: cierre del patch 0008 (cancelar una reserva que no existe)
+6fb9a4e fix: cancel
+<<< base: al día: 'develop' ya está en 'feature/0008-cancel-missing'
+exit 0
+
+>>> Bash: S="D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/refactor/cli/bin/sdd.js"
+node "$S" merge --project-root "$PWD" --verify "node --test" --verified-at 6fb9a4e; echo "exit $?"; git log --oneline --graph -5 develop; git status --porcelain; git worktree list
+<<< verificación: omitida: desde 6fb9a4e solo cambian docs
+Fusionado feature/0008-cancel-missing en develop: 4b87275
+push: no hecho: `merge.push` no lo autoriza
+exit 0
+*   4b87275 merge: feature/0008-cancel-missing en develop
+|\  
+| * 49de3b8 docs: cierre del patch 0008 (cancelar una reserva que no existe)
+| * 6fb9a4e fix: cancelar una reserva que no existe avisa (0008)
+|/  
+* 8d06a97 feat: base del molde
+<run>/repo 49de3b8 [feature/0008-cancel-missing]
+
+=== RESULTADO (15 turnos, 0.30805689999999997 $)
+El patch 0008 está cerrado y fusionado en `develop`.
+
+- **Registros:** `patch.md` tiene el hash del fix (`6fb9a4e`) y la verificación; el tiempo queda como «sin medir». La fila 0008 del roadmap está en `✅` (la ordenación la pasó a Now) y su fila de deuda está saldada.
+- **Capacidad `bookings`:** además de «Cancelar una reserva», actualicé la regla **Avisos**. Aún decía «cancelada», «siempre, exista o no la reserva», lo contrario de lo que hace ahora el código.
+- **Verificación:** `node --test` pasó 4 de 4. `cancelar mie 10:00` responde «no hay reserva mie 10:00» y `cancelar lun 10:00` responde «cancelada lun 10:00». La base no había cambiado y, desde esa ejecución, solo cambiaron documentos, así que no se repitió al fusionar.
+
+Dos cosas que vi y no toqué:
+
+- **Finales de línea:** el diff del fix muestra `src/app.js` y `test/app.test.js` reescritos enteros, pero ignorando los finales de línea solo cambian unas pocas líneas.
+- **Franja incompleta:** por lo que dice el código, `cancelar lun 1` respondería «cancelada lun 1», porque compara solo el principio de la franja. Encaja en la fila que ya hay en «Por triar» sobre validar el formato de la franja.
+
+Si quieres, preparo el ticket de mejora del kit sobre esta sesión.
+
+**Terminado.** `feature/0008-cancel-missing` fusionada en `develop` (`4b87275`) · push: no hecho: `merge.push` no lo autoriza

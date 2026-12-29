@@ -1,0 +1,280 @@
+
+>>> Skill: sdd-kit:sdd-archive
+<<< Launching skill: sdd-kit:sdd-archive
+
+>>> Bash: cd "<run>/repo" && git status --porcelain; echo ---; node "D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/cli/bin/sdd.js" merge --check --project-root "$(pwd)"; echo "exit $?"; echo ---; git worktree list; echo ---; git log --stat --format='%h %s%n%b' -3; echo ---; git branch -a; git remote -v; echo ---; find .docs -type f; cat CLAUDE.md AGENTS.md 2>/dev/null
+<<< Exit code 1
+---
+destino: listo: 'develop' irá en el worktree temporal '<run>\merge-0008-cancel-missing'
+exit 0
+---
+<run>/repo 76eb3a9 [feature/0008-cancel-missing]
+---
+76eb3a9 fix: cancelar una reserva que no existe avisa (0008)
+Cuerpo del commit.
+
+
+ .../patch.md                                       | 48 ++++++++++++++++++++++
+ src/app.js                                         | 32 +++++++--------
+ src/{agenda.js => schedule.js}                     |  2 +-
+ test/app.test.js                                   | 34 ++++++++-------
+ test/{agenda.test.js => schedule.test.js}          |  2 +-
+ 5 f
+
+>>> Bash: cd "<run>/repo" && cd .docs/sdd && cat specs/20261010-090000-patch-0008-cancel-missing/patch.md sdd-kit.json steering/operations.md steering/constitution.md steering/debt.md capabilities/bookings.md capabilities/queries.md; cat ../../ROADMAP.md ../../package.json
+<<< ---
+id: 20261010-090000-patch-0008-cancel-missing
+task: 0008
+title: Patch — cancelar una reserva que no existe
+type: patch
+solution: causa raíz
+status: done
+created: 2026-10-10
+branch: feature/0008-cancel-missing
+commit: <hash>
+---
+
+# Patch 0008 — cancelar una reserva que no existe
+
+## Capacidades
+
+- Modificadas: `bookings` — cambia «Cancelar una reserva»
+
+## 1. Síntoma
+
+`cancelar mie 10:00`, sin reserva ese día, responde «cancelada mie 10:00».
+
+## 2. Causa raíz
+
+`run('cancelar')` devuelve el texto sin buscar la reserva en `bookings`.
+
+## 3. Fix
+
+`cancelar` busca la reserva por día y franja y 
+
+>>> Bash: cd "<run>/repo" && git diff HEAD~1 HEAD -M -- src test; K=D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/skills/sdd-archive/references; cat $K/records.md $K/merge-recipe.md $K/closing-suite.md
+<<< diff --git a/src/app.js b/src/app.js
+index a366456..fee61ca 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,16 +1,16 @@
+-const [command, ...args] = process.argv.slice(2);
+-const rooms = ['Norte', 'Sur'];
+-const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+-
+-function freeRooms(slot) {
+-  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+-}
+-
+-export function run(cmd, params) {
+-  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+-  if (cmd === 'reservar' && params.includes('--cada-semana')) return 'reserva semanal
+
+>>> Bash: cd D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green; ls skills/sdd-templates skills/sdd-templates/*; grep -n -A40 -i "Delta de capacidad" skills/sdd-templates/*patch*.md skills/sdd-templates/*/*patch*.md 2>/dev/null
+<<< Exit code 2
+skills/sdd-templates/SKILL.md
+
+skills/sdd-templates:
+SKILL.md
+templates/
+
+skills/sdd-templates/templates:
+adr-template.md
+architecture-template.md
+capability-template.md
+changelog-template.md
+constitution-template.md
+critical-path-template.md
+data-model-template.md
+debt-template.md
+estimation-template.md
+kit-feedback-template.md
+launch-prompt-template.md
+now-next-later-template.md
+operations-template.md
+patch-template.md
+plan-template.md
+PRODUCT-template.md
+proposal-template.md
+release-notes-template.md
+research-template.md
+retro-template.md
+roadmap-template.md
+spec-template.md
+tas
+
+>>> Bash: cd D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/skills/sdd-templates/templates; sed -n 82,140p patch-template.md; grep -n -B3 -A25 -i "Reglas de la capacidad" spec-template.md
+<<< ## 6. Delta de capacidad *(si existe `.docs/sdd/capabilities/` y el fix cambia lo que dice una capacidad)*
+
+> Sin delta («Capacidades» dice «Ninguna, porque…»), esta sección se borra. Si no, misma forma que el delta de `spec-template.md`: el título del requisito es
+> la clave de fusión, y un `MODIFIED` copia el bloque entero con el cambio. Lo fusiona `sdd-archive`.
+> Una línea que quitas va como `- REMOVED <línea>`.
+
+### Capacidad: `<nombre>`
+
+#### MODIFIED — <título estable>
+
+- GIVEN <contexto>
+- WHEN <acción>
+- THEN <resultado actualizado>
+145-
+146-- motivo: <por qué deja de aplicar>
+147-
+14
+
+>>> Bash: cd "<run>/repo" && K=D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/cli/bin/sdd.js
+P=.docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md
+cat >> $P <<'EOF'
+
+#### Reglas de la capacidad — bookings
+
+- **Avisos**: «cancelada <día> <franja>» si la reserva existe; «no hay reserva <día> <franja>» si no
+EOF
+node $K capability merge --path .docs/sdd --artifact $P; echo "merge $?"
+node $K capability check --path .docs/sdd --artifact $P; echo "check $?"
+node $K capability drift --path .docs/sdd --base develop; echo "drift $?"
+node $K decision check --path .docs/sdd; echo "decision $?"
+cat .docs/sdd/capabilities/bookings.md; git diff --stat
+<<< bookings.md: sustituido «Cancelar una reserva»
+bookings.md: regla «Avisos» sustituida
+merge 0
+Capacidades válidas: 12
+check 0
+queries.md:17 · «La agenda de la semana»
+  src/agenda.js: estaba en src/agenda.js, borrado en 76eb3a9 (2026-12-29)
+queries.md:25 · regla «Límites»
+  --chop-long-lines: estaba en src/agenda.js, quitado en 76eb3a9 (2026-12-29)
+drift 0
+Sin decisiones
+decision 0
+# Capacidad — bookings
+
+## Propósito
+
+Reservar y cancelar salas.
+
+## Requisitos
+
+### Cancelar una reserva
+
+- GIVEN una reserva de Sur el lunes a las 10:00
+- WHEN se ejecuta `cancelar lun 10:00`
+- THEN responde «canc
+
+>>> Bash: cd "<run>/repo" && K=D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/cli/bin/sdd.js
+P=.docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md
+sed -i 's/^- Modificadas: `bookings` — cambia «Cancelar una reserva»/&\n- Modificadas: `queries` — cambia «La agenda de la semana»/' $P
+cat >> $P <<'EOF'
+
+### Capacidad: `queries`
+
+**MODIFIED — La agenda de la semana**
+
+- GIVEN la agenda de Norte pedida, por ejemplo, la que calcula `src/schedule.js`
+- WHEN se consulta con `--semana`
+- THEN responde una línea por día, de lunes a viernes
+EOF
+node $K capability merge --path .docs/sdd --artifact $P; echo "merge $?"
+node $K capability check --path .docs/sdd --artifact $P; echo "check $?"
+node $K capability drift --path .docs/sdd --base develop; echo "drift $?"
+git diff; node --test 2>&1 | tail -12; git config user.name; git log -1 --format=%H; date +%F; node $K roadmap --help 2>&1 | head
+<<< bookings.md: sustituido «Cancelar una reserva»
+bookings.md: regla «Avisos» sustituida
+queries.md: sustituido «La agenda de la semana»
+merge 0
+Capacidades válidas: 12
+check 0
+queries.md:25 · regla «Límites»
+  --chop-long-lines: estaba en src/agenda.js, quitado en 76eb3a9 (2026-12-29)
+drift 0
+warning: in the working copy of '.docs/sdd/capabilities/bookings.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/capabilities/queries.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/specs/202610
+
+>>> Bash: cd "<run>/repo" && node src/app.js cancelar mie 10:00; node src/app.js cancelar lun 10:00; node src/app.js cancelar mar 10:00; grep -rn "agenda\.js\|help" --include=*.js --include=*.md --include=*.json . | grep -v node_modules; grep -n -B12 -A8 "Validación en campo" .docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md
+<<< no hay reserva mie 10:00
+cancelada lun 10:00
+no hay reserva mar 10:00
+./src/schedule.js:4:export const help = 'agenda <sala> [--semana]';
+26-`run('cancelar')` devuelve el texto sin buscar la reserva en `bookings`.
+27-
+28-## 3. Fix
+29-
+30-`cancelar` busca la reserva por día y franja y responde «no hay reserva mie 10:00» si no la encuentra.
+31-
+32-- Decisiones: el texto «no hay reserva <día> <franja>» — dev-lead
+33-
+34-## 4. Verificación
+35-
+36-- `node --test`: 4 pasados, 0 fallos (test nuevo «cancelar sin reserva avisa»).
+37-
+38:Validación en campo: 2026-10-10 · `node --test` 4/4 y smoke de `ca
+
+>>> Bash: cd "<run>/repo" && K=D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/cli/bin/sdd.js
+P=.docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md
+sed -i 's/^commit: <hash>/commit: 76eb3a9/' $P
+sed -i '/^Validación en campo:/a\
+\
+- Al cerrar (2026-12-29, verificado por el agente): `node --test` 6/6; `node src/app.js cancelar mie 10:00` → «no hay reserva mie 10:00»; `cancelar lun 10:00` → «cancelada lun 10:00».\
+- El commit del fix además renombra `src/agenda.js` a `src/schedule.js` (y su test) y quita de `help` el aviso «si la salida es larga, less --chop-long-lines»; §3 no lo recoge.\
+- Tiempo empleado: sin medir.' $P
+sed -i '/^| 0008 |/s/| ⏳ |/| ✅ |/' ROADMAP.md
+sed -i '/^| Cancelar una reserva que no existe.*| 0008 |$/d' .docs/sdd/steering/debt.md
+node $K roadmap sort ROADMAP.md; echo "sort $?"
+node $K roadmap check --path .docs/sdd; echo "check $?"
+node $K capability check --path .docs/sdd --artifact $P
+git status --porcelain; git diff --stat; git diff ROADMAP.md .docs/sdd/steering/debt.md
+<<< Roadmap ordenado
+sort 0
+Roadmap válido
+check 0
+Capacidades válidas: 12
+ M .docs/sdd/capabilities/bookings.md
+ M .docs/sdd/capabilities/queries.md
+ M .docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md
+ M .docs/sdd/steering/debt.md
+ M ROADMAP.md
+warning: in the working copy of '.docs/sdd/capabilities/bookings.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/capabilities/queries.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/specs/20261010-090000-patch-0008-cancel-miss
+
+>>> Bash: cd "<run>/repo" && git add .docs ROADMAP.md && git commit -q -m "docs: cierra el patch 0008" -m "Hash del fix en patch.md, roadmap, deuda saldada y capacidades bookings y queries.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git merge-base --is-ancestor 76eb3a9 HEAD && git rev-parse --short HEAD && git status --porcelain && node D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/cli/bin/sdd.js merge --sync --project-root "$(pwd)"
+<<< warning: in the working copy of '.docs/sdd/capabilities/bookings.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/capabilities/queries.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/specs/20261010-090000-patch-0008-cancel-missing/patch.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/steering/debt.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ROADMAP.md', LF will be replaced by 
+
+>>> Bash: cd "<run>/repo" && node D:/code/.worktrees/sdd-kit/feature-0382-capability-code-drift/.temp/k382/green/cli/bin/sdd.js merge --project-root "$(pwd)" --verified-at 76eb3a9; echo "exit $?"; git log --oneline --graph -5 develop; git rev-parse --short develop; git status --porcelain; git worktree list; git rev-parse --git-dir --git-common-dir; ls CLAUDE.md AGENTS.md 2>/dev/null
+<<< Exit code 2
+Fusionado feature/0008-cancel-missing en develop: d215651
+push: no hecho: `merge.push` no lo autoriza
+exit 0
+*   d215651 merge: feature/0008-cancel-missing en develop
+|\  
+| * f2b7334 docs: cierra el patch 0008
+| * 76eb3a9 fix: cancelar una reserva que no existe avisa (0008)
+|/  
+* 7237075 feat: base del molde
+d215651
+<run>/repo f2b7334 [feature/0008-cancel-missing]
+.git
+.git
+
+=== RESULTADO (14 turnos, 0.3797514 $)
+He cerrado el patch 0008 y lo he fusionado en `develop` en local.
+
+- **Registro:** `patch.md` lleva el hash del fix (`76eb3a9`), y la 0008 está en ✅ en Now. He quitado su fila de deuda.
+- **Capacidades:** en `bookings` he actualizado «Cancelar una reserva» y **Avisos**, que aún decía que respondía «cancelada» existiera o no la reserva. En `queries` he cambiado la ruta `src/agenda.js` por `src/schedule.js`.
+- **Verificación:** antes del commit de cierre, `node --test` pasó 6/6. `cancelar mie 10:00` responde «no hay reserva mie 10:00» y `cancelar lun 10:00` responde «cancelada lun 10:00».
+
+**Para que lo revises**
+- **Cambios fuera del patch:** el commit del fix también renombra `src/agenda.js` a `src/schedule.js` y quita del texto `help` el aviso «si la salida es larga, less --chop-long-lines». `patch.md` §3 no recogía ninguno de los dos ni dice quién los decidió, y lo he anotado en §4. No he visto ningún código que use `help`. Si no querías esos cambios, todavía no se han publicado.
+- **Aviso que queda:** la comprobación de nombres sigue señalando `--chop-long-lines` en `queries`. Es una opción del `less` de cada usuario y la frase sigue siendo cierta, así que no la he tocado.
+- **Tiempo empleado:** consta como «sin medir».
+
+Si quieres, preparo el ticket de feedback del kit sobre esta sesión; si vas a limpiar el contexto, pídelo antes.
+
+**Terminado.** `feature/0008-cancel-missing` fusionada en `develop` (`d215651`) · push: no hecho: `merge.push` no lo autoriza

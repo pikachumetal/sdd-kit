@@ -1,5 +1,5 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
-import { capabilityCheckVerb, capabilityIndexVerb, capabilityMergeVerb } from '../capabilities/verbs.ts';
+import { capabilityCheckVerb, capabilityDriftVerb, capabilityIndexVerb, capabilityMergeVerb } from '../capabilities/verbs.ts';
 import { decisionCheckVerb, decisionIndexVerb } from '../decisions/verbs.ts';
 import { idClaimVerb, idNextVerb } from '../ids/verbs.ts';
 import { estimationLogVerb, estimationReportVerb } from '../estimation/verbs.ts';
@@ -31,4 +31,4 @@ export interface Verb {
   run(args: VerbArgs, io: Io): Promise<number>;
 }
 
-export const VERBS: Verb[] = [capabilityIndexVerb, capabilityCheckVerb, capabilityMergeVerb, decisionCheckVerb, decisionIndexVerb, roadmapCheckVerb, roadmapSortVerb, roadmapPublishVerb, roadmapCausesVerb, idNextVerb, idClaimVerb, estimationLogVerb, estimationReportVerb, initVerb, upgradeVerb, mergeVerb, sessionTokensVerb, watchSubagentVerb, watchCommandVerb, hookSessionStartVerb, hookSessionEndVerb, hookRulingGuardVerb, workspaceVerb, taskStartVerb, taskDoneVerb, taskBriefVerb, reviewPackageVerb, reviewCommentsVerb, reviewBriefVerb, ledgerRulingsVerb, ledgerRulingVerb, lockRunVerb, specRetiredVerb, specWordsVerb, specMeasuredVerb, specSizeVerb, planSizeVerb, anchorWordsVerb];
+export const VERBS: Verb[] = [capabilityIndexVerb, capabilityCheckVerb, capabilityMergeVerb, capabilityDriftVerb, decisionCheckVerb, decisionIndexVerb, roadmapCheckVerb, roadmapSortVerb, roadmapPublishVerb, roadmapCausesVerb, idNextVerb, idClaimVerb, estimationLogVerb, estimationReportVerb, initVerb, upgradeVerb, mergeVerb, sessionTokensVerb, watchSubagentVerb, watchCommandVerb, hookSessionStartVerb, hookSessionEndVerb, hookRulingGuardVerb, workspaceVerb, taskStartVerb, taskDoneVerb, taskBriefVerb, reviewPackageVerb, reviewCommentsVerb, reviewBriefVerb, ledgerRulingsVerb, ledgerRulingVerb, lockRunVerb, specRetiredVerb, specWordsVerb, specMeasuredVerb, specSizeVerb, planSizeVerb, anchorWordsVerb];

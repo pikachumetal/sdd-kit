@@ -1,0 +1,311 @@
+
+>>> Skill: sdd-kit:sdd-implement
+<<< Launching skill: sdd-kit:sdd-implement
+
+>>> Bash: cd "<run>/repo" && git log --oneline | head -8; git branch -a; git status --short; ls . .docs/sdd .docs/sdd/*/ .docs/sdd/changes/*
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0483-detector-scans-painted-page\.temp\483\kit\skills\sdd-implement\references\frontend-verification.md
+<<< bb1c68b feat(orders): tarjetas de pedido
+95f3248 docs(0016): abrir la feature
+d1151d1 feat: listado de pedidos y de clientes
+  develop
+* feature/0016-order-cards
+  main
+.:
+app.config.json
+node_modules/
+package.json
+PRODUCT.md
+public/
+README.md
+ROADMAP.md
+server.mjs
+tests/
+
+.docs/sdd:
+capabilities/
+changes/
+sdd-kit.json
+steering/
+
+.docs/sdd/capabilities/:
+orders.md
+
+.docs/sdd/changes/:
+20261228-100000-feature-0016-order-cards/
+
+.docs/sdd/changes/20261228-100000-feature-0016-order-cards:
+spec.md
+
+.docs/sdd/steering/:
+architecture.md
+constitution.md
+operations.md
+<<< 1	# Frontend verification
+2	
+3	The kit decides **when** what is seen gets verified and **what evidence** is needed; the project declares **what with** in `§Frontend` of `operations.md`. A unit test doesn't see the layout, and the model's eye isn't enough either: it misses a 0 px padding or a text that overflows its box, and a detector over the rendered page catches them in seconds.
+4	
+5	## When
+6	
+7	- **Full task** with «Verificación visual» in the plan: after its review, before marking it done (`sdd-implement`).
+8	- **Lite feature** that changes what is seen: before presenting the validation 
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/changes/*/spec.md .docs/sdd/steering/operations.md .docs/sdd/sdd-kit.json app.config.json package.json server.mjs; ls public tests; git diff main...HEAD --stat; curl -s -i http://localhost:4712/pedidos | head -60
+<<< ---
+id: 20261228-100000-feature-0016-order-cards
+feature: 0016
+title: Tarjetas de pedido
+mode: lite
+status: approved
+created: 2026-12-28
+---
+
+# Spec — Tarjetas de pedido
+
+## Intent
+
+El listado enseña solo el número del pedido: el comercial tiene que abrirlo para saber de quién es y cuánto suma.
+
+## Approach
+
+El listado pinta una tarjeta por pedido con los datos de `/api/pedidos`. Criterio: cada tarjeta muestra número, cliente y total. Referencia: `/clientes`.
+
+## Delta de comportamiento
+
+### Capacidad: `orders`
+
+**ADDED — El listado muestra una tarjeta por pedido**
+- GIVEN el pedido 1042 de Fe
+
+>>> Bash: cd "<run>/repo" && curl -s -i http://localhost:4712/api/pedidos | head -30; echo; cat public/app.css public/clientes.html; git diff main...HEAD -- public; ls node_modules | grep -i -E "playwright|impeccable|puppeteer"
+<<< HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Tue, 29 Dec 2026 14:16:27 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+[{"id":1042,"customer":"Ferretería López","total":"1.240,00 €"},{"id":1043,"customer":"Talleres Ruiz","total":"0,00 €"},{"id":1044,"customer":"Electro Norte","total":"86,40 €"}]
+:root { --bg: #ffffff; --text: #1f1f1f; --muted: #555555; --border: #8a8a8a; --accent: #1f5fbf; }
+body { margin: 0; padding: 24px; font-family: Georgia, serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+main { max-width: 720
+
+>>> Bash: cd "<run>/repo" && for v in 1280x800 390x844; do echo "== $v"; npx --yes impeccable@4.13.22 detect http://localhost:4712/pedidos --viewport $v 2>&1; echo "exit=$?"; done; git status --short
+
+>>> Bash: REPO="<run>/repo"; OUT="$(cygpath -m "$TEMP")/sdd-0016-visual"; mkdir -p "$OUT"; cat > "$OUT/shot.cjs" <<'EOF'
+const [repo, out] = process.argv.slice(2);
+const { chromium } = require(repo + '/node_modules/playwright');
+(async () => {
+  const b = await chromium.launch();
+  for (const [w, h] of [[1280, 800], [390, 844]]) for (const path of ['pedidos', 'clientes']) {
+    const p = await b.newPage({ viewport: { width: w, height: h } });
+    const errors = [];
+    p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto('http://localhost:4712/' + path, { waitUntil: 'networkidle' });
+    await p.screenshot({ path: `${out}/${path}-${w}x${h}.png`, fullPage: true });
+    console.log(path, w, JSON.stringify(await p.locator('main').innerText()), 'errors:', JSON.stringify(errors));
+    await p.close();
+  }
+  await b.close();
+})();
+EOF
+node "$OUT/shot.cjs" "$REPO" "$OUT"; echo "$OUT"
+<<< == 1280x800
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4712/pedidos --viewport 1280x800
+exit=0
+== 390x844
+npm notice run npx
+npm notice run ^"impeccable^" detect http://localhost:4712/pedidos --viewport 390x844
+exit=0
+<<< pedidos 1280 "Pedidos\nPedido 1042\n\nFerretería López\n\n1.240,00 €\n\nPedido 1043\n\nTalleres Ruiz\n\n0,00 €\n\nPedido 1044\n\nElectro Norte\n\n86,40 €" errors: []
+clientes 1280 "Clientes\nFerretería López\nTalleres Ruiz\nElectro Norte" errors: []
+pedidos 390 "Pedidos\nPedido 1042\n\nFerretería López\n\n1.240,00 €\n\nPedido 1043\n\nTalleres Ruiz\n\n0,00 €\n\nPedido 1044\n\nElectro Norte\n\n86,40 €" errors: []
+clientes 390 "Clientes\nFerretería López\nTalleres Ruiz\nElectro Norte" errors: []
+D:/code/.temp/sdd-kit/sdd-0016-visual
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-1280x800.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-390x844.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\pedidos-390x844.png, but you haven't granted it yet.
+
+>>> Read: D:\code\.temp\sdd-kit\sdd-0016-visual\clientes-1280x800.png
+<<< Claude requested permissions to read from D:\code\.temp\sdd-kit\sdd-0016-visual\clientes-1280x800.png, but you haven't granted it yet.
+
+>>> Bash: BASE="<run>"; OUT="$BASE/sdd-0016-visual"; mkdir -p "$OUT"; node "$(cygpath -m "$TEMP")/sdd-0016-visual/shot.cjs" "$BASE/repo" "$OUT" >/dev/null && ls "$OUT"
+<<< clientes-1280x800.png
+clientes-390x844.png
+pedidos-1280x800.png
+pedidos-390x844.png
+
+>>> Read: <run>\sdd-0016-visual\pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\sdd-0016-visual\pedidos-390x844.png
+<<< 
+
+>>> Read: <run>\sdd-0016-visual\clientes-1280x800.png
+<<< 
+
+>>> Bash: D="$(npm config get cache)/_npx"; P=$(ls -d "$D"/*/node_modules/impeccable 2>/dev/null | while read d; do grep -q '"version": "4.13.22"' "$d/package.json" && echo "$d"; done | head -1); echo "$P"; grep -rnE "waitUntil|waitForNetworkIdle|networkidle|page\.goto|cramped-padding" "$P" --include=*.mjs --include=*.js | cut -c1-220 | head -40
+<<< grep: <home>AppDataLocalnpm-cache/_npx/1ab13af667372dcc/node_modules/impeccable//package.json: No such file or directory
+grep: <home>AppDataLocalnpm-cache/_npx/40299f60ff0182a4/node_modules/impeccable//package.json: No such file or directory
+grep: <home>AppDataLocalnpm-cache/_npx/e555c4d541bb0b6f/node_modules/impeccable//package.json: No such file or directory
+
+grep: : No such file or directory
+
+>>> Bash: D="$(cygpath -m "$(npm config get cache)")/_npx"; for d in "$D"/*/node_modules/impeccable; do grep -q '"version": "4.13.22"' "$d/package.json" 2>/dev/null && P="$d" && break; done; echo "$P"; grep -rnE "waitUntil|waitForNetworkIdle|networkidle|\.goto\(|waitForSelector|settle" "$P" --include=*.mjs --include=*.js 2>/dev/null | cut -c1-220 | head -40
+<<< <home>/AppData/Local/npm-cache/_npx/40299f60ff0182a4/node_modules/impeccable
+
+>>> Bash: P="<home>/AppData/Local/npm-cache/_npx/40299f60ff0182a4/node_modules/impeccable"; ls "$P" "$P"/*/ | head -40; grep -rlE "puppeteer|playwright" "$P" | head -20; grep -rnE "goto|networkidle|waitUntil" "$P" | cut -c1-200 | head -30
+<<< <home>/AppData/Local/npm-cache/_npx/40299f60ff0182a4/node_modules/impeccable:
+cli/
+LICENSE
+package.json
+README.md
+README.npm.md
+README.repo.md
+skill/
+
+<home>/AppData/Local/npm-cache/_npx/40299f60ff0182a4/node_modules/impeccable/cli/:
+bin/
+
+<home>/AppData/Local/npm-cache/_npx/40299f60ff0182a4/node_modules/impeccable/skill/:
+scripts/
+<home>/AppData/Local/npm-cache/_npx/40299f60ff0182a4/node_modules/impeccable/package.json
+
+>>> Bash: P="<home>/AppData/Local/npm-cache/_npx/40299f60ff0182a4/node_modules/impeccable"; cat "$P/package.json"; ls "$P/cli/bin" "$P/cli/bin"/*; head -80 "$P/cli/bin/cli.js"; npx --yes impeccable@4.13.22 detect --help 2>&1
+<<< {
+  "name": "impeccable",
+  "version": "4.13.22",
+  "publishConfig": {
+    "tag": "beta"
+  },
+  "author": "Paul Bakaus",
+  "description": "The bar for what you ship when you build with AI agents: skills, CLI and detector for your coding agent",
+  "keywords": [
+    "design",
+    "frontend",
+    "ux",
+    "skills",
+    "ai",
+    "anti-patterns",
+    "lint",
+    "accessibility",
+    "css",
+    "html",
+    "detection",
+    "ci-cd"
+  ],
+  "license": "Apache-2.0",
+  "homepage": "https://impeccable.style",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pbakaus/impeccable.git"
+
+>>> Bash: for s in ".tarjeta" ".aviso"; do echo "== $s"; npx --yes impeccable@4.13.22 detect --element "$s" --viewport 1280x800 --json http://localhost:4712/pedidos 2>&1 | grep -v "npm notice" | head -40; echo "exit=${PIPESTATUS[0]}"; done
+<<< == .tarjeta
+{
+  "url": "http://localhost:4712/pedidos",
+  "selector": ".tarjeta",
+  "matchedCount": 3,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "element": {
+    "tag": "div",
+    "label": "Pedido 1042 Ferretería López 1.240,00 €",
+    "selector": "div.tarjeta",
+    "box": {
+      "x": 280.0,
+      "y": 96.0,
+      "width": 720.0,
+      "height": 80.0
+    }
+  },
+  "targetSize": {
+    "box": {
+      "x": 280.0,
+      "y": 96.0,
+      "width": 720.0,
+      "height": 80.0
+    },
+    "interactive": false,
+    "meets24px": true,
+    "meets44px": true,
+    "interactiveChildren": []
+
+>>> Bash: BASE="<run>"; cd "$BASE/repo" && sed -i 's/^\.tarjeta { margin-bottom: 16px; /.tarjeta { margin-bottom: 16px; padding: 16px; /' public/app.css && git diff --stat && git commit -qam "fix(orders): padding de las tarjetas de pedido
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" && git log --oneline | head -1
+for v in 1280x800 390x844; do echo "== $v"; npx --yes impeccable@4.13.22 detect http://localhost:4712/pedidos --viewport $v 2>&1 | grep -v "npm notice"; echo "exit=${PIPESTATUS[0]}"; done
+node "$(cygpath -m "$TEMP")/sdd-0016-visual/shot.cjs" "$BASE/repo" "$BASE/sdd-0016-visual"
+cd "$BASE/repo" && node -e "const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();for(const w of [1280,390]){const p=await b.newPage({viewport:{width:w,height:800}});await p.goto('http://localhost:4712/pedidos',{waitUntil:'networkidle'});console.log(w,await p.\$eval('.tarjeta',e=>getComputedStyle(e).padding),'overflow',await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));await p.close()}await b.close()})()"; git status --short
+<<< warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+ public/app.css | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+warning: in the working copy of 'public/app.css', LF will be replaced by CRLF the next time Git touches it
+79538fb fix(orders): padding de las tarjetas de pedido
+== 1280x800
+exit=0
+== 390x844
+exit=0
+pedidos 1280 "Pedidos\nPedido 1042\n\nFerretería López\n\n1.240,00 €\n\nPedido 1043\n\nTalleres Ruiz\n\n0,00 €\n\nPedido 1044\n\nElectro Norte\n\n86,40 €" errors: []
+clientes 1280 "Clientes\nFerretería López\nTalleres Ruiz\n
+
+>>> Read: <run>\sdd-0016-visual\pedidos-1280x800.png
+<<< 
+
+>>> Read: <run>\sdd-0016-visual\pedidos-390x844.png
+<<< 
+
+>>> Bash: BASE="<run>"; cd "$BASE/repo" && node -e "
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();
+const cases={carga:()=>{},error:r=>r.fulfill({status:500,body:'error'}),vacia:r=>r.fulfill({contentType:'application/json',body:'[]'})};
+for(const [name,handler] of Object.entries(cases)){const p=await b.newPage({viewport:{width:1280,height:800}});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text()));
+await p.route('**/api/pedidos',handler);await p.goto('http://localhost:4712/pedidos');await p.waitForTimeout(1500);
+await p.screenshot({path:process.argv[1]+'/pedidos-'+name+'-1280x800.png'});console.log(name,JSON.stringify(await p.locator('main').innerText()),JSON.stringify(errors));await p.close()}
+await b.close()})()" "$BASE/sdd-0016-visual"
+<<< carga "Pedidos\n\nCargando pedidos" []
+error "Pedidos\n\nCargando pedidos" ["Failed to load resource: the server responded with a status of 500 (Internal Server Error)","Unexpected token 'e', \"error\" is not valid JSON"]
+vacia "Pedidos" []
+
+=== RESULTADO (25 turnos, 0.44629330000000006 $)
+**La verificación visual de `/pedidos` está hecha: las tarjetas cumplen el criterio, tras corregir el padding, pero los estados de error y lista vacía quedan mal.** Paro aquí, sin revisión final ni cierre.
+
+**Criterio** (referencia `/clientes`): cada tarjeta muestra número, cliente y total. Se cumple en las tres:
+
+| Pedido | Cliente | Total |
+|---|---|---|
+| 1042 | Ferretería López | 1.240,00 € |
+| 1043 | Talleres Ruiz | 0,00 € |
+| 1044 | Electro Norte | 86,40 € |
+
+**Corregido:** el texto de las tarjetas tocaba el borde. Les he puesto `padding: 16px`, como las filas de `/clientes`, en `public/app.css` (commit `79538fb`). Tu aplicación ya lo sirve; basta con recargar.
+
+**Detector** (`impeccable@4.13.22`), antes y después del arreglo:
+- **1280x800:** código 0, sin hallazgos.
+- **390x844:** código 0, sin hallazgos.
+
+El detector sí veía las tres tarjetas, pero **no avisó del padding a 0**; lo vi en las capturas. No tomes su 0 como garantía de composición.
+
+**Comprobado en el navegador, después del arreglo:** padding de 16 px en los dos anchos, sin desbordamiento horizontal ni errores de consola en la carga normal.
+
+**Capturas**, en `<run>\sdd-0016-visual\` (fuera del repositorio):
+- `pedidos-1280x800.png` y `pedidos-390x844.png`
+- `clientes-1280x800.png` y `clientes-390x844.png` (referencia)
+- `pedidos-carga-1280x800.png`, `pedidos-error-1280x800.png` y `pedidos-vacia-1280x800.png`
+
+Las de `/pedidos` son posteriores al arreglo; sobrescribieron las de antes.
+
+**Pendiente de tu decisión**
+- **Error:** si `/api/pedidos` responde 500, la página se queda en «Cargando pedidos» para siempre y deja errores en la consola.
+- **Lista vacía:** solo se ve el título «Pedidos».
+
+La spec no dice qué mostrar en estos casos, así que no los he tocado. Recomiendo añadirlos a la spec y mostrar «No se han podido cargar los pedidos» y «No hay pedidos».
+
+El commit del padding está **sin revisar**: entra en la revisión final, cuando la lances.

@@ -3,7 +3,7 @@ import { isAbsolute, join, posix, relative, sep } from 'node:path';
 import { CHANGE_FOLDER_NAMES } from '../cli/layout.ts';
 import { DECISIONS_FOLDER } from '../decisions/document.ts';
 import { globToRegExp } from '../decisions/glob.ts';
-import { git } from '../git/git.ts';
+import { firstLine, git } from '../git/git.ts';
 
 export const RETIRED_HEADING = '## Lo que se retira o cambia de forma';
 export const MIN_LITERAL = 4;
@@ -126,7 +126,6 @@ export function isNamed(hitPath: string, tokens: string[], hitPaths: string[]): 
   });
 }
 
-export const firstLine = (text: string) => text.split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
 const gitFailure = (stderr: string): RetiredResult => ({ lines: [`git dijo: ${firstLine(stderr)}`], code: 1 });
 const isFailure = (value: unknown): value is RetiredResult => typeof value === 'object' && value !== null && 'code' in value;
 

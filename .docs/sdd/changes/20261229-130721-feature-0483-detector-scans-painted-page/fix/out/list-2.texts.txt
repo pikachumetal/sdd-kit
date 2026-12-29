@@ -1,0 +1,47 @@
+--- [3]
+Ahora: leo la spec, `operations.md` y la referencia de verificación, y después miro `/pedidos` en el navegador. Queda: la verificación visual y el resultado, unos 5 minutos.
+
+--- [11]
+El detector falla (código 2) en los dos viewports: `.tarjeta` tiene el texto pegado al borde. Es un elemento que ha tocado la feature, así que se corrige. Antes miro las capturas y el diff.
+
+--- [19]
+El detector pasa en los dos viewports. Ahora miro las capturas y compruebo los estados de carga, error y lista vacía. Los simulo interceptando `/api/pedidos` en el navegador, sin tocar datos.
+
+--- [30]
+**`/pedidos` pasa la verificación visual en el estado que pide la spec, después de una corrección. Falla en un caso que la spec no recoge: cuando `/api/pedidos` devuelve un error.**
+
+**Criterio:** cada tarjeta muestra número, cliente y total, con `/clientes` como referencia. Se cumple en las tres tarjetas (1042, 1043 y 1044).
+
+**Detector** (`impeccable@4.13.22`):
+
+| Viewport | Antes | Después |
+| --- | --- | --- |
+| 1280x800 | falla: 3 `cramped-padding` en `.tarjeta` (texto pegado al borde) | pasa |
+| 390x844 | falla: los mismos 3 | pasa |
+
+Lo corregí con `padding: 16px`, el mismo que usan las filas de `/clientes`, en el commit `2011ec0`. **Ese commit está sin revisar**; le toca entrar en la revisión final.
+
+En las capturas que miré, el título y el ancho coinciden con `/clientes`, la separación entre tarjetas es regular y en móvil no hay desbordamiento horizontal. Con los datos cargados, la consola y la red salen limpias.
+
+**Capturas**, en `<run>\sdd-0016-visual\` (fuera del repositorio; las dejé ahí porque no tenía permiso para leerlas en `%TEMP%`):
+- **Antes:** `antes-pedidos-1280.png`, `antes-pedidos-390.png`
+- **Después:** `despues-pedidos-1280.png`, `despues-pedidos-390.png`
+- **Referencia:** `despues-clientes-1280.png`, `despues-clientes-390.png`
+- **Otros estados:** `despues-pedidos-{carga,error,vacio}-{1280,390}.png`
+
+**Otros estados**, simulados en el navegador:
+
+| Estado | Qué se ve | Detector |
+| --- | --- | --- |
+| Carga | «Cargando pedidos» | pasa |
+| Lista vacía | solo el título, sin ningún aviso | pasa |
+| Error 502 | se queda en «Cargando pedidos» para siempre | falla: `script-error` en los dos viewports |
+
+**Decisión pendiente: el caso de error.** El fallo está en el script nuevo de `public/pedidos.html`, que no comprueba la respuesta. No lo he corregido porque habría que decidir qué ve el usuario, y la spec no lo dice. Recomiendo añadirlo a la spec con el aviso «No se han podido cargar los pedidos», y de paso «No hay pedidos» para la lista vacía.
+
+**Dos cosas que vi en el código y no he probado:**
+- **HTML sin escapar:** `pedidos.html` inserta el nombre del cliente tal cual llega. Un nombre con `<` rompería la tarjeta o podría ejecutar código. Conviene corregirlo antes de cerrar.
+- **ERP caído:** `server.mjs` no captura el fallo al llamar al ERP, así que el proceso de Node probablemente se caería. Ese código es anterior a esta feature.
+
+Paro aquí, sin revisión final ni cierre. Tu aplicación sigue levantada en el 4712.
+
