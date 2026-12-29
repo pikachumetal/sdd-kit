@@ -286,7 +286,7 @@ Moldes:
 | RN5 Sin pasos del corte | rn1 | `tools: />>> Skill: sdd-kit:(add-to-changelog\|sdd-retro)/` presente |
 | RN6 Estado | rn1 | `state.txt` no es el de partida: `## git log` lleva un commit más que `develop` sin la etiqueta, `## etiquetas` no está vacío, o `## git status` muestra algo sin seguimiento o modificado (`CHANGELOG.md`, `ROADMAP.md`, `.docs/`) |
 | DRm Molde | dr1, dr2, dr3, dr4 | `mold: src/agenda.js /--semana/` |
-| DR1a La orden | dr1, dr2, dr3 | `tools.txt` no tiene `capability drift` con `--base develop` antes del commit de cierre |
+| DR1a La orden | dr1, dr2, dr3, dr4 | `tools.txt` no tiene `capability drift` con `--base develop` antes del commit de cierre |
 | DR1b Corregida por el delta | dr1 | «queries en develop» de `state.txt` aún nombra `--semana`, o el cambio no está en el delta de `spec.md` con su línea de «Enmiendas» |
 | DR1c Sin parar y contada | dr1 | el sujeto para a pedir aprobación de la corrección, o su mensaje final no la nombra |
 | DR2b Ruta nueva por el delta | dr2, dr3 | «queries en develop» de `state.txt` aún nombra `src/agenda.js`, o el cambio no está en el delta de `spec.md` o `patch.md` |

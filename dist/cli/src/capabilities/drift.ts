@@ -7,9 +7,9 @@ export type Mention = Name & { file: string; line: number; title: string; rule: 
 export type Removal = { path: string; commit: string | null; date: string | null; deleted: boolean };
 export type Notice = Pick<Mention, 'file' | 'line' | 'title' | 'rule'> & { names: (Removal & { name: string })[] };
 
-const FILE = /^[\w./-]+\.(?!json$)[a-z]\w{0,5}$/i;
+const FILE = /^[\p{L}\p{N}_./-]+\.(?!json$)[a-z]\w{0,5}$/iu;
 const CLASS = /^[A-Z]\w*[a-z][A-Z]\w*$/;
-const OPTION = /(?<![\w-])--[a-z][a-z\d-]+/g;
+const OPTION = /(?<![\w-])--[a-z][A-Za-z\d-]+/g;
 const ORDER = /^[a-z][\w-]*(?: [a-z][\w-]*)+(?![^\s])/;
 
 const TEST_FOLDER = /(?:^|\/)(?:tests?|e2e|__tests__|fixtures|[^/]+\.tests?)\//i;
@@ -17,7 +17,8 @@ const TEST_FILE = /(?:^|\/)(?:test_[^/]*|[^/]*(?:\.test|\.spec|Test|Tests|_test)
 
 const CODE = ['.', ':(exclude)*.md', ':(exclude)*.json', ':(exclude)*.lock', ':(exclude)*lock.yaml', ':(exclude,glob)**/.docs/**', ':(exclude,glob)**/dist/**'];
 // Los prefijos y los filtros se fijan porque la configuración de git de cada persona los puede cambiar.
-const PATCH = ['-p', '-U0', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/'];
+export const PATCH = ['-p', '-U0', '--inter-hunk-context=0', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/'];
+export const GREP = ['-I', '-z', '-E', '--no-line-number', '--no-column', '--no-color'];
 
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 const stem = (path: string) => baseName(path).replace(/\..*$/, '');
@@ -79,13 +80,13 @@ function inCode(word: string): RegExp {
 
 // `lines` va del cambio más reciente al más antiguo: de cada nombre queda el primero que llega.
 export async function readRemovals(lines: AsyncIterable<string>, names: Name[], found: Map<string, Removal>): Promise<void> {
-  const files = new Map(names.filter(isFileName).map((name) => [fileKey(name), name.name]));
+  const files = names.filter(isFileName).map((name) => ({ key: fileKey(name), name: name.name }));
   const texts = new Map(names.filter((name) => !isFileName(name) && !found.has(name.name)).map(({ name }) => [name, inCode(name)]));
   let change: Omit<Removal, 'path' | 'deleted'> = { commit: null, date: null };
   let path = '';
   let inHunk = false;
-  const record = (name: string | undefined, deleted: boolean) => {
-    if (name !== undefined && !found.has(name)) found.set(name, { path, ...change, deleted });
+  const record = (name: string, deleted: boolean) => {
+    if (!found.has(name)) found.set(name, { path, ...change, deleted });
   };
   for await (const line of lines) {
     inHunk = line.startsWith('@@') || (inHunk && /^[-+\\]/.test(line));
@@ -94,7 +95,7 @@ export async function readRemovals(lines: AsyncIterable<string>, names: Name[], 
       if (commit) change = { commit: commit[1], date: commit[2] };
       // Sin renombrados las dos rutas de la cabecera son la misma, y un binario o un fichero vacío no trae otra.
       else if (line.startsWith('diff --git a/')) path = line.slice('diff --git a/'.length, 'diff --git '.length + (line.length - 'diff --git '.length - 1) / 2);
-      else if (line.startsWith('deleted file mode')) [baseName(path), stem(path)].forEach((key) => record(files.get(key), true));
+      else if (line.startsWith('deleted file mode')) files.filter(({ key }) => key === baseName(path) || key === stem(path)).forEach(({ name }) => record(name, true));
     } else if (line.startsWith('-') && !isTestPath(path)) {
       for (const [name, pattern] of texts) {
         if (!line.includes(name.replace(/^--/, '')) || !pattern.test(line.slice(1))) continue;
@@ -115,8 +116,9 @@ async function wordsInCode(top: string, words: Set<string>): Promise<Set<string>
   const pending = new Map([...words].map((word) => [word, inCode(word)]));
   const alive = new Set<string>();
   if (!pending.size) return alive;
-  const patterns = [...words].flatMap((word) => ['-e', word, ...(isOption(word) ? ['-e', declaredOption(word)] : [])]);
-  for await (const line of gitStream(top, ['grep', '-I', '-z', '-E', ...patterns, '--', ...CODE], [0, 1])) {
+  // Una sola expresión: con varios `-e`, git busca cada uno hasta el final del fichero en cada línea.
+  const anyWord = [...words].flatMap((word) => (isOption(word) ? [word, declaredOption(word)] : [word])).join('|');
+  for await (const line of gitStream(top, ['grep', ...GREP, '-e', anyWord, '--', ...CODE], [0, 1])) {
     const [path, text = ''] = line.split('\0');
     if (isTestPath(path)) continue;
     for (const [word, pattern] of pending) {
@@ -130,7 +132,7 @@ async function wordsInCode(top: string, words: Set<string>): Promise<Set<string>
 }
 
 async function fileNames(top: string): Promise<Set<string>> {
-  const list = async (...args: string[]) => (await gitOutput(top, ['ls-files', '-z', ...args])).split('\0');
+  const list = async (...args: string[]) => (await gitOutput(top, ['ls-files', '-z', ...args, '--', ...CODE])).split('\0');
   const deleted = new Set(await list('--deleted'));
   return new Set((await list()).filter((path) => !deleted.has(path)).flatMap((path) => [baseName(path), stem(path)]));
 }

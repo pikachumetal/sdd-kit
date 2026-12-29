@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driftJson, driftLines, isTestPath, mentionsOf, namesIn, readRemovals, type Notice, type Removal } from '../../src/capabilities/drift.ts';
+import { driftJson, driftLines, GREP, isTestPath, mentionsOf, namesIn, PATCH, readRemovals, type Notice, type Removal } from '../../src/capabilities/drift.ts';
 
 const rooms = [
   '# Capacidad — rooms',
@@ -46,6 +46,12 @@ const deletion = (path: string, ...removed: string[]) => {
   return [header, 'deleted file mode 100644', index, from, '+++ /dev/null', ...hunk];
 };
 
+// Sin ellos, `diff.interHunkContext` o `grep.lineNumber` en la configuración de alguien pierden avisos o los dan falsos.
+it('la configuración de git de cada persona no cambia la salida que se lee', () => {
+  expect(PATCH).toEqual(expect.arrayContaining(['--inter-hunk-context=0', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/']));
+  expect(GREP).toEqual(expect.arrayContaining(['--no-line-number', '--no-column', '--no-color']));
+});
+
 describe('namesIn', () => {
   it.each([
     ['salas exportar --formato csv', [{ kind: 'option', name: '--formato' }, { kind: 'order', name: 'salas exportar' }]],
@@ -53,6 +59,8 @@ describe('namesIn', () => {
     ['BookingRefreshTests', [{ kind: 'class', name: 'BookingRefreshTests' }]],
     ['src/save.ts', [{ kind: 'file', name: 'src/save.ts' }]],
     ['manifest.json', []],
+    ['src/exportación.js', [{ kind: 'file', name: 'src/exportación.js' }]],
+    ['--noEmit', [{ kind: 'option', name: '--noEmit' }]],
     ['salas', []],
     ['GET /salas', []],
   ])('%s', (span, expected) => {
@@ -88,6 +96,11 @@ describe('readRemovals', () => {
       '--formato',
     );
     expect(found.get('--formato')).toEqual({ path: 'src/export.js', commit: '4f1c2ab', date: '2026-11-18', deleted: false });
+  });
+
+  it('un fichero citado con ruta en un sitio y sin ella en otro da los dos', async () => {
+    const found = await removalsIn(['commit 4f1c2ab 2026-11-18', '', ...deletion('src/export.js', 'x')], 'src/export.js', 'export.js');
+    expect([...found.keys()].sort()).toEqual(['export.js', 'src/export.js']);
   });
 
   it('una línea quitada que parece cabecera', async () => {
