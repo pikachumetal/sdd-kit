@@ -54,3 +54,28 @@ Una ruta `<fuente>@<tag>:<ruta>` se leyó en ese tag; `kit:<ruta>` es del kit. �
 | SK-13 | 1.3.0 a 1.5.1 | Altas en el catálogo de la comunidad (40 entradas) | se descarta | Son proyectos de terceros y su código no está en el clon: solo se leyó su descripción en `SpecKit@v1.5.1:extensions/catalog.community.json`. Dos tocan la 0382: Checkwright («dangling citations», comprobaciones que no usan IA) y Elephant-Goldfish, que la fila ya cita |
 | SK-14 | 1.3.0 a 1.5.1 | Subidas de versión de ese catálogo (55 entradas) | se descarta | Solo changelog. DocGuard anuncia «drift validation»; sin leer, por lo mismo que SK-13 |
 | SK-M | 1.3.0 a 1.5.1 | Mantenimiento: 200 entradas de arreglos, documentación, dependencias, CI y releases | se descarta | Son de su CLI en Python, sus scripts y su documentación |
+
+### 3.3 impeccable, de después de la 4.13.15 a la 4.13.22 (202 entradas)
+
+El repo no lleva changelog, así que la entrada es el commit de su rama principal. Solo llevan fila propia las funciones que sirven para verificar pantallas.
+
+| Id | Versión | Función | Veredicto | Motivo |
+| --- | --- | --- | --- | --- |
+| IM-1 | 4.13.19 | El detector escanea en cuanto el HTML está cargado, sin esperar a que la red se calme | se trae | Se trae la precaución, no el cambio. Una pantalla que pide sus datos y tarda 1,5 s sale limpia (código 0) con la 4.13.22, y con dos fallos en la 4.13.15; escanear con `--cdp` la página ya pintada los encuentra (`out/detector.txt`, 3 de 3 cada vez; `impeccable@skill-v4.13.22:docs/CLI-CONTRACT.md`). Ver §4.2 |
+| IM-2 | 4.13.19 | `detect --element <selector>` mide un elemento: tamaño, contraste y foco visible | se trae | Da el número y el elemento que el detector no da (`impeccable@skill-v4.13.22:crates/detect/src/element_measure.rs`). Ver §4.2 |
+| IM-3 | 4.13.20, 4.13.21 | Critique y polish miden la alineación con `measure align` y solo conservan el fallo que su recorte confirma | se trae | La herramienta ya existía en la 4.13.15; lo nuevo es cómo usarla sin falsos positivos (`impeccable@skill-v4.13.22:skill/reference/critique.md`). Ver §4.2 |
+| IM-4 | 4.13.20, 4.13.22 | Capturas de critique a página completa, con las imágenes diferidas cargadas y una caja por hallazgo | se descarta | Solo mensaje de commit. Son las capturas de su critique; el kit las hace con Playwright, que ya saca la página completa |
+| IM-5 | 4.13.20 | `--gitlab`: informe de calidad para GitLab | se descarta | Solo mensaje de commit. El kit lee el código de salida y los hallazgos |
+| IM-6 | 4.13.16 a 4.13.22 | Ocho mejoras de precisión: capas y anidado de CSS, zonas tapadas, configuración por carpeta | se descarta | Solo mensaje de commit. Llegan al subir la versión en `§Frontend` de cada proyecto; no piden nada al kit. Al subirla se aplica lo de IM-1 |
+| IM-7 | 4.13.22 | Critique y audit no dan «Good» con un fallo grave abierto | ya lo tenemos | El detector no se cierra con un hallazgo abierto y sin justificar (`impeccable@skill-v4.13.22:skill/reference/audit.md`; `kit:skills/sdd-implement/references/frontend-verification.md`) |
+| IM-8 | 4.13.17, 4.13.20 | Pruebas a ojo de la extensión de Chrome: mapa de calor, entrecerrar los ojos, Slop check | se descarta | Solo mensaje de commit. Las usa una persona en su navegador; el agente no las puede correr |
+| IM-9 | 4.13.16 a 4.13.22 | *Journeys* y paseos: un agente recorre la web como un usuario | se descarta | Solo mensaje de commit. Dependen de la cuenta y la extensión de impeccable; el kit recorre el flujo con Playwright (paso «Hands» de `kit:skills/sdd-implement/references/frontend-verification.md`) |
+| IM-X | 4.13.16 a 4.13.22 | Fuera de verificar pantallas: cuentas, Loop, Studio, World Builder, MCP e instalación (73 entradas) | se descarta | Por la decisión 3 de la spec. Solo título del commit |
+| IM-M | 4.13.16 a 4.13.22 | Mantenimiento: 37 entradas de releases, CI, dependencias y pruebas | se descarta | No cambian lo que hace la herramienta |
+
+### 3.4 Wondel, 1.11.0 (2 skills nuevas desde la 1.8.0)
+
+| Id | Versión | Función | Veredicto | Motivo |
+| --- | --- | --- | --- | --- |
+| WO-1 | 1.9.0 | `harness-audit`: audita instrucciones, permisos, hooks y MCP de un repo | se descarta | Interesante, sin problema nuestro detrás: ninguna fila pide auditar la configuración del agente. Quien la quiera la tiene como skill suelta (`Wondel@v1.11.0:harness-audit/SKILL.md`) |
+| WO-2 | 1.9.0 | `hillclimb`: puntúa un documento o una pantalla con una rúbrica fija y lo mejora por rondas | se descarta | Añade rondas, y la prioridad es acortar la feature. Lo que aporta, un juez que no es el autor, ya lo hace la revisión final (`Wondel@v1.11.0:hillclimb/SKILL.md`; `kit:skills/sdd-verify/SKILL.md`) |
