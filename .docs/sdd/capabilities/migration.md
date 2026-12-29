@@ -295,10 +295,10 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND con el «sí», añade a «Lint» lo propuesto y conserva lo que decía; con el «no», el campo no cambia
 - AND con la orden o `ninguno` tras `docs:` ya en «Lint», o sin el campo, se salta el paso y lo dice; un script que se llama `docs:<algo>` no cuenta, y con él lo propuesto va al principio del valor
 
-### La migración a la 3.4.0 propone el detector sobre la página abierta
+### La migración a la 3.3.2 propone el detector sobre la página abierta
 
 - GIVEN un proyecto en `3.3.1` cuyo Detector de `§Frontend` es `npx impeccable@4.1.0 detect {url} --viewport {viewport}`
-- WHEN el usuario pide «actualízame al kit» con la migración a la 3.4.0 en el kit
+- WHEN el usuario pide «actualízame al kit» con la migración a la 3.3.2 en el kit
 - THEN pregunta si lo cambia por `npx impeccable@4.13.22 detect --cdp {port}`, sobre la página que abre un script de `playwright`, y avisa de que sin ese paquete el detector no ejecuta, sin haber cambiado nada
 - AND con `pnpm dlx impeccable@4.9.0 detect {url} --viewport {viewport} --json` propone `pnpm dlx impeccable@4.9.0 detect --cdp {port} --json`: conserva el lanzador, las opciones propias y una versión 4.7.0 o posterior
 - AND sin versión en la orden, mira la instalada en el proyecto: si es anterior a la 4.7.0, propone fijar la 4.13.22; si no está instalada, la orden sigue sin versión, que con `npx` es la última

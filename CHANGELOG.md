@@ -4,6 +4,29 @@ Formato: [Keep a Changelog 1.1.0](https://keepachangelog.com/). Changelog técni
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-29
+
+smoke: pendiente
+
+### Added
+
+- **Feature 0382** — `sdd capability drift` lista lo que una capacidad nombra y la rama quitó del código, y el cierre lo corrige antes de fusionar. → [ref](.docs/sdd/changes/20261229-144532-feature-0382-capability-code-drift/)
+- **Feature 0463** — Spike: el cierre de un proyecto consumidor medido otra vez con la gate corta, sin veredicto y con la fila 0486. → [ref](.docs/sdd/changes/20261229-105438-feature-0463-closing-remeasure-short-gate/)
+- **Feature 0482** — Spike: qué traen de nuevo las fuentes del kit, con las filas 0483, 0484 y 0485. → [ref](.docs/sdd/changes/20261229-105207-feature-0482-upstream-news-review/)
+- **Feature 0486** — Spike: arreglar los hallazgos de la revisión mientras corre la gate no ahorra lo bastante; la skill no cambia. → [ref](.docs/sdd/changes/20261229-130307-feature-0486-fix-findings-during-gate/)
+- **Feature 0484** — Dos escenarios sobre medir un criterio visual con número; salieron sanos y el kit no cambia. → [ref](.docs/sdd/changes/20261229-154833-feature-0484-measure-visual-criteria/)
+- **Feature 0488** — Dos escenarios sobre recomendar o descartar sin medir en un spike; salieron sanos y el kit no cambia. → [ref](.docs/sdd/changes/20261229-175639-feature-0488-spike-measured-recommendations/)
+
+### Changed
+
+- **Feature 0483** — El detector de pantallas escanea la página abierta y pintada con `--cdp`, y la migración a la 3.3.2 propone el cambio. → [ref](.docs/sdd/changes/20261229-130721-feature-0483-detector-scans-painted-page/)
+- **Copias de OpenSpec** — La referencia del revisor de Spec sube a la v2.5.0, sin cambio de texto.
+
+### Fixed
+
+- **Patch 0485** — `capabilities/cli.md` ya no describe `sdd validation serve`, que se quitó en el patch 0351. → [ref](.docs/sdd/changes/20261229-130424-patch-0485-remove-validation-serve-requirement/)
+- **Config 0487** — La CI baja los plugins de moon de `ghcr.io/titon` y vuelve a correr.
+
 ## [3.3.1] - 2026-12-28
 
 smoke: pendiente
