@@ -3,11 +3,12 @@ import { requiredOption, text } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import type { Verb, VerbArgs } from '../cli/verbs.ts';
 import { listMeasured } from './measured.ts';
+import { checkProven } from './proven.ts';
 import { checkRetired } from './retired.ts';
 import { readArtifact, specSizeReport } from './size.ts';
 import { baseRef, checkWords } from './words.ts';
 
-const WORDS_USAGE = 'uso: sdd spec words --artifact <spec.md> [--project-root <raíz>] [--base <ref>]';
+const baseUsage = (verb: string) => `uso: sdd spec ${verb} --artifact <spec.md> [--project-root <raíz>] [--base <ref>]`;
 
 function existingArtifact(args: VerbArgs, io: Io): string | null {
   const artifact = requiredOption(args, 'artifact');
@@ -61,24 +62,32 @@ export const specSizeVerb: Verb = {
   },
 };
 
-export const specWordsVerb: Verb = {
-  noun: 'spec',
-  verb: 'words',
-  summary: 'Contrasta la tabla «Topes de palabras» de una spec con la base',
-  usage: WORDS_USAGE,
-  options: { artifact: { type: 'string' }, 'project-root': { type: 'string' }, base: { type: 'string' } },
-  async run(args, io) {
-    const artifact = existingArtifact(args, io);
-    if (artifact === null) return 1;
-    const projectRoot = text(args, 'project-root') ?? process.cwd();
-    const ref = await baseRef(text(args, 'base'), projectRoot);
-    if (ref === null) {
-      io.err('spec words: sin merge.into en sdd-kit.json; pasa --base <ref>');
-      io.err(WORDS_USAGE);
-      return 2;
-    }
-    const { lines, code } = await checkWords(artifact, projectRoot, ref);
-    lines.forEach((line) => io.out(line));
-    return code;
-  },
-};
+type CheckAgainstBase = (artifact: string, projectRoot: string, ref: string) => Promise<{ lines: string[]; code: number }>;
+
+function baseVerb(verb: string, summary: string, check: CheckAgainstBase): Verb {
+  return {
+    noun: 'spec',
+    verb,
+    summary,
+    usage: baseUsage(verb),
+    options: { artifact: { type: 'string' }, 'project-root': { type: 'string' }, base: { type: 'string' } },
+    async run(args, io) {
+      const artifact = existingArtifact(args, io);
+      if (artifact === null) return 1;
+      const projectRoot = text(args, 'project-root') ?? process.cwd();
+      const ref = await baseRef(text(args, 'base'), projectRoot);
+      if (ref === null) {
+        io.err(`spec ${verb}: sin merge.into en sdd-kit.json; pasa --base <ref>`);
+        io.err(baseUsage(verb));
+        return 2;
+      }
+      const { lines, code } = await check(artifact, projectRoot, ref);
+      lines.forEach((line) => io.out(line));
+      return code;
+    },
+  };
+}
+
+export const specWordsVerb = baseVerb('words', 'Contrasta la tabla «Topes de palabras» de una spec con la base', checkWords);
+
+export const specProvenVerb = baseVerb('proven', 'Nombra lo nuevo de una spec que no lleva su salida en «Lo nuevo, ejecutado»', checkProven);

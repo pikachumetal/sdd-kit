@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { specElements } from '../../src/spec/elements.ts';
+
+const found = (...lines: string[]) => specElements(lines).map(({ kind, text, line }) => [kind, text, line]);
+const literals = (...lines: string[]) => specElements(lines).filter(({ kind }) => kind === 'literal').map(({ text }) => text);
+
+describe('specElements', () => {
+  it('finds the ADDED and the new regex with their lines', () => {
+    const lines = Array.from({ length: 30 }, () => '');
+    lines[11] = '1. La regla: `^node "[^"]*sala\\.js"( |$)`.';
+    lines[29] = '#### ADDED — El README da una regla de permiso';
+    expect(found(...lines)).toEqual([
+      ['literal', '^node "[^"]*sala\\.js"( |$)', 12],
+      ['added', 'El README da una regla de permiso', 30],
+    ]);
+  });
+
+  it('keeps the whole requirement as the block of an ADDED', () => {
+    const [added] = specElements(['#### ADDED — A', '', '- THEN x', '', '### Capacidad: `b`', '- AND y']);
+    expect(added?.block).toBe('#### ADDED — A\n\n- THEN x');
+  });
+
+  it.each(['git grep -n', 'CI=1 node a.js', 'git.exe status', '^node .*x', 'a.+b', '[a-z]+', '(?:a)', '(?=a)', '(?!a)', '(?<n>a)', '\\bfin', '\\d'])('reads %s', (text) => {
+    expect(literals(`- \`${text}\``)).toEqual([text]);
+  });
+
+  it.each(['git', 'sdd-kit', 'nodemon x', 'D:\\sdd\\x', 'git dijo: «x»', 'src/app.js', '--base'])('leaves %s out', (text) => {
+    expect(literals(`- \`${text}\``)).toEqual([]);
+  });
+
+  it('reads one or two backticks, also inside guillemets', () => {
+    expect(literals('- ``git log `x` ``, «usa `git diff x`» y "git show x"')).toEqual(['git log `x`', 'git diff x']);
+  });
+
+  it('skips fenced blocks and the frontmatter', () => {
+    expect(found('---', 'title: `git log x`', '---', '```bash', '`git log x`', '#### ADDED — A', '```', '~~~', '`git log x`', '~~~')).toEqual([]);
+  });
+
+  it('reads on after a thematic break in the body', () => {
+    expect(literals('# Spec', '---', '`git log x`')).toEqual(['git log x']);
+  });
+
+  it.each(['Lo que se retira o cambia de forma', 'Reglas medidas que se mueven', 'Topes de palabras *(solo si…)*', 'Previsión de coste', 'Enmiendas', 'Aprobaciones'])('skips «%s»', (heading) => {
+    expect(literals(`## ${heading}`, '`git log x`', '## Approach', '`git diff x`')).toEqual(['git diff x']);
+  });
+
+  it('skips its own table and reads the next subsection', () => {
+    expect(literals('### Lo nuevo, ejecutado', '| `git log x` | a → b | c → d |', '### Decisiones tomadas con el dev-lead', '`git diff x`')).toEqual(['git diff x']);
+  });
+
+  it('counts a repeated text once, at its first line', () => {
+    expect(found('`git log x`', '`git log x`')).toEqual([['literal', 'git log x', 1]]);
+  });
+
+  it('keeps a command in an ADDED title with it', () => {
+    expect(found('- `git log x`', '#### ADDED — `git log x` lista los commits')).toEqual([['added', '`git log x` lista los commits', 2]]);
+  });
+
+  it('reads the objectives of a spike', () => {
+    const lines = ['## Forma spike', '- **Pregunta**: O7', '- **Objetivos**: O1 — la mediana', '- O10 — el máximo', '## Riesgos', '- O3 — fuera'];
+    expect(found(...lines)).toEqual([['objective', 'O1', 3], ['objective', 'O10', 4]]);
+  });
+
+  it('compares an escaped pipe as a pipe', () => {
+    expect(literals('| `a.*(b\\|c)` |', '`a.*(b|c)`')).toEqual(['a.*(b|c)']);
+  });
+});

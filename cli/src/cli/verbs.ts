@@ -14,7 +14,7 @@ import { ledgerRulingVerb, ledgerRulingsVerb, reviewPackageVerb, taskBriefVerb, 
 import { lockRunVerb } from '../lock/verbs.ts';
 import { reviewCommentsVerb } from '../comments/verbs.ts';
 import { reviewBriefVerb } from '../review/verbs.ts';
-import { specMeasuredVerb, specRetiredVerb, specSizeVerb, specWordsVerb } from '../spec/verbs.ts';
+import { specMeasuredVerb, specProvenVerb, specRetiredVerb, specSizeVerb, specWordsVerb } from '../spec/verbs.ts';
 import { planSizeVerb } from '../plan/verbs.ts';
 import { anchorWordsVerb } from '../anchors/verbs.ts';
 import type { Io } from './io.ts';
@@ -31,4 +31,4 @@ export interface Verb {
   run(args: VerbArgs, io: Io): Promise<number>;
 }
 
-export const VERBS: Verb[] = [capabilityIndexVerb, capabilityCheckVerb, capabilityMergeVerb, capabilityDriftVerb, decisionCheckVerb, decisionIndexVerb, roadmapCheckVerb, roadmapSortVerb, roadmapPublishVerb, roadmapCausesVerb, idNextVerb, idClaimVerb, estimationLogVerb, estimationReportVerb, initVerb, upgradeVerb, mergeVerb, sessionTokensVerb, watchSubagentVerb, watchCommandVerb, hookSessionStartVerb, hookSessionEndVerb, hookRulingGuardVerb, workspaceVerb, taskStartVerb, taskDoneVerb, taskBriefVerb, reviewPackageVerb, reviewCommentsVerb, reviewBriefVerb, ledgerRulingsVerb, ledgerRulingVerb, lockRunVerb, specRetiredVerb, specWordsVerb, specMeasuredVerb, specSizeVerb, planSizeVerb, anchorWordsVerb];
+export const VERBS: Verb[] = [capabilityIndexVerb, capabilityCheckVerb, capabilityMergeVerb, capabilityDriftVerb, decisionCheckVerb, decisionIndexVerb, roadmapCheckVerb, roadmapSortVerb, roadmapPublishVerb, roadmapCausesVerb, idNextVerb, idClaimVerb, estimationLogVerb, estimationReportVerb, initVerb, upgradeVerb, mergeVerb, sessionTokensVerb, watchSubagentVerb, watchCommandVerb, hookSessionStartVerb, hookSessionEndVerb, hookRulingGuardVerb, workspaceVerb, taskStartVerb, taskDoneVerb, taskBriefVerb, reviewPackageVerb, reviewCommentsVerb, reviewBriefVerb, ledgerRulingsVerb, ledgerRulingVerb, lockRunVerb, specRetiredVerb, specWordsVerb, specMeasuredVerb, specSizeVerb, specProvenVerb, planSizeVerb, anchorWordsVerb];
