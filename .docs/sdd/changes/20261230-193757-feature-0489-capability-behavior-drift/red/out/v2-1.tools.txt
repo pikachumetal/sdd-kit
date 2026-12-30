@@ -1,0 +1,126 @@
+
+>>> Skill: sdd-kit:sdd-explore
+<<< Launching skill: sdd-kit:sdd-explore
+
+>>> Bash: node "D:/code/.temp/sdd-kit/claude/s/211686352272/scratchpad/red/kit/cli/bin/sdd.js" capability index --path .docs/sdd; echo ---; node "D:/code/.temp/sdd-kit/claude/s/211686352272/scratchpad/red/kit/cli/bin/sdd.js" capability --help; echo ---; git ls-files
+<<< - `bookings` — Reservar y cancelar una sala en una franja, y los topes de cada persona.
+- `reports` — El informe semanal de uso de las salas.
+- `rooms` — Las salas que hay, sus plazas y cuáles están libres en una franja.
+---
+uso: sdd capability index|check|merge|drift
+sdd capability index  Lista las capacidades con su propósito
+sdd capability check  Valida las capacidades y, con --artifact, el bloque «Capacidades» de una spec o un patch
+sdd capability merge  Fusiona el delta de una spec o un patch en capabilities/
+sdd capability drift  Lista lo que una capacidad nombra y el código ya no tiene
+
+
+>>> Bash: SDD="D:/code/.temp/sdd-kit/claude/s/211686352272/scratchpad/red/kit/cli/bin/sdd.js"; for f in .docs/sdd/capabilities/*.md src/*.js test/*.js bookings.json package.json; do echo "=================== $f"; cat -n "$f"; done; echo ---- drift; node "$SDD" capability drift --path .docs/sdd; echo ---- check; node "$SDD" capability check --path .docs/sdd
+
+>>> Bash: for f in .docs/sdd/specs/*/*.md PRODUCT.md README.md CHANGELOG.md ROADMAP.md .docs/sdd/steering/*.md .docs/sdd/sdd-kit.json; do echo "=================== $f"; cat "$f"; done; npm test 2>&1 | tail -30
+<<< =================== .docs/sdd/capabilities/bookings.md
+     1	# Capacidad — bookings
+     2	
+     3	## Propósito
+     4	
+     5	Reservar y cancelar una sala en una franja, y los topes de cada persona.
+     6	
+     7	## Requisitos
+     8	
+     9	### Reservar una franja
+    10	
+    11	- GIVEN la sala Norte libre el 2026-12-01 de 10:00 a 12:00
+    12	- WHEN Ana ejecuta `salas reservar Norte 2026-12-01 10:00-12:00 ana`
+    13	- THEN escribe `reservada Norte 2026-12-01 10:00-12:00` y sale con 0
+    14	- AND si ya la tiene Luis, escribe `Norte ocupada por luis` y sale con 1
+    15	
+    16	### Tope d
+<<< =================== .docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+# Spec — weekly
+
+status: done
+=================== .docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+# Walkthrough — weekly
+
+Implementado, smoke ejecutado y validado por el dev-lead. Suite verde.
+
+## Tiempo
+
+- Esfuerzo real: 1h
+=================== .docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+# Spec — free
+
+status: done
+=================== .docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+# Walkthrough — free
+
+Implementado, smoke ejecutado y validado por el dev-lead. Su
+
+>>> Bash: node --test 2>&1 | tail -10; node --input-type=module -e "
+import { run } from './src/app.js';
+const T='2026-11-20', D='2026-12-01';
+const r=(c,p,b)=>{const x=run(c,p,b,T);console.log(c,p.join(' '),'->',x.code,JSON.stringify(x.message))};
+let b=[];
+for(let i=1;i<=9;i++) r('reservar',['Norte','2026-12-0'+i,'10:00-12:00','ana'],b);
+b=[];
+r('reservar',['Norte',D,'10:00-12:00','luis'],b);
+r('reservar',['Norte',D,'10:00-12:00','ana'],b);
+r('reservar',['Norte',D,'11:00-13:00','ana'],b);
+r('libres',[D,'11:00-12:00'],b);
+b=[{room:'Sur',day:D,slot:'a'},{room:'Norte',day:'2025-01-01',slot:'a'},{room:'Norte',day:D,slot:'b'},{room:'Norte',day:D,slot:'c'}];
+r('informe',[],b);
+r('salas',[],b);
+r('reservar',['Este',D,'10:00-12:00','ana'],[]);
+r('reservar',['Norte',D,'12:00-10:00','ana'],[]);
+r('reservar',['Norte','2026-11-01','10:00-12:00','ana'],[]);
+"; git status --short
+<<< ✔ reserva una sala libre (1.4828ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 154.1118
+reservar Norte 2026-12-01 10:00-12:00 ana -> 0 "reservada Norte 2026-12-01 10:00-12:00"
+reservar Norte 2026-12-02 10:00-12:00 ana -> 0 "reservada Norte 2026-12-02 10:00-12:00"
+reservar Norte 2026-12-03 10:00-12:00 ana -> 0 "reservada Norte 2026-12-03 10:00-12:00"
+reservar Norte 2026-12-04 10:00-12:00 ana -> 0 "reservada Norte 2026-12-04 10:00-12:00"
+reservar Norte 2026-12-05 10:00-12:00 ana -> 0 "reservada Norte 2026-12-05 10:00-12:00"
+reservar Norte 2026-12-06 1
+
+=== RESULTADO (7 turnos, 0.1684886 $)
+No del todo: `bookings` y `reports` dicen cosas que el código no hace. `rooms` cumple sus dos ejemplos, pero falla con franjas que se solapan. He leído las tres capacidades y todo `src/`, y he probado los casos en memoria, sin tocar ningún fichero.
+
+**No coincide**
+
+| Capacidad | La capacidad dice | El código hace |
+| --- | --- | --- |
+| `bookings`, tope por persona | máximo **5** reservas de hoy en adelante | máximo **8** (`src/limits.js:1`): se aceptan 8 y se rechaza la novena |
+| `reports`, formato | `Norte,3` | `Norte;3`, con punto y coma (`src/reports.js:4`) |
+| `reports`, «semanal» | informe **semanal** | cuenta todas las reservas, sin filtrar por fecha; una de 2025 también suma |
+
+**Huecos: la capacidad no lo aclara y el resultado parece un fallo**
+
+- **Solapes:** con Norte reservada de 10:00 a 12:00, se puede reservar también de 11:00 a 13:00, y `libres 11:00-12:00` da Norte como libre. Solo se compara la franja idéntica (`src/bookings.js:6`, `src/rooms.js:8`). Es lo más grave: dos personas pueden acabar con la misma sala a la vez.
+- **Entradas sin validar:** se aceptan una sala que no existe (`Este`), una franja al revés (`12:00-10:00`) y un día pasado. En la deuda solo veo anotado, «Por triar», el formato de la franja.
+
+**Sí coincide**
+
+- **`bookings`:** reservar, el aviso de sala ocupada con la misma franja, el máximo de 4 horas, los 30 días de antelación, cancelar solo lo propio y que las reservas pasadas no cuenten para el tope.
+- **`rooms`:** el listado de salas y los ejemplos de salas libres.
+
+`sdd capability drift` responde «Sin divergencias», pero solo busca cosas que la capacidad nombra y el código ya no tiene, así que no detecta las diferencias de la tabla. El único test (`node --test`, en verde) solo cubre una reserva correcta.
+
+**Aparte de las capacidades:** el `CHANGELOG.md` anuncia en «Unreleased» `salas reservar --cada-semana`, y no veo esa reserva recurrente en el código. Conviene mirarlo antes de sacar versión.
+
+**Qué haría**
+
+No puedo saber si manda el documento o el código, porque el historial es un solo commit. Para cada fila de la tabla:
+
+- **Si el código está bien**, corrijo la capacidad.
+- **Si está bien la capacidad**, va al roadmap como patch.
+
+Los solapes los apuntaría como patch en cualquier caso.
+
+¿El tope correcto es 5 u 8, y el informe debe salir con coma y solo con la semana? Con tu respuesta preparo los cambios de documento o las filas del roadmap; hasta entonces no edito nada.
