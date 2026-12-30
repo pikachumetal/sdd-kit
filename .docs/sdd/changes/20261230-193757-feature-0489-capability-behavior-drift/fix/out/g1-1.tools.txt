@@ -1,0 +1,69 @@
+
+>>> Skill: sdd-kit:sdd-explore
+<<< Launching skill: sdd-kit:sdd-explore
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< Launching skill: sdd-kit:sdd-grilling
+
+>>> Bash: cd "<run>/repo" && git ls-files && ls -R .docs | head -50
+<<< .docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+src/app.js
+test/app.test.js
+.docs:
+sdd/
+
+.docs/sdd:
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/specs:
+20260915-090000-task-0005-w
+
+>>> Bash: cd "<run>/repo" && for f in PRODUCT.md ROADMAP.md CHANGELOG.md README.md src/app.js test/app.test.js package.json .docs/sdd/sdd-kit.json .docs/sdd/steering/*.md .docs/sdd/specs/*/*.md; do echo "=== $f"; cat "$f"; done
+<<< === PRODUCT.md
+# salas
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+=== ROADMAP.md
+# Roadmap — salas
+
+## Now
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>Brief</summary>**Carril:** patch<
+
+=== RESULTADO (7 turnos, 0.115281 $)
+He leído el código y los documentos sin tocar nada. El problema de fondo no son las medias horas, sino que la app compara las franjas como texto:
+
+- **Solapes:** `libres` solo descarta una sala si la franja es idéntica (`src/app.js:6`). Con Norte reservada el lunes de `10:00-12:00`, `libres 10:30-11:00` la daría por libre. Esto ya pasa hoy.
+- **Día:** `libres` tampoco mira el día.
+- **Reservar:** no veo que se guarde ninguna reserva. `reservar --cada-semana` solo devuelve un mensaje, sin `--cada-semana` no hace nada y la única reserva está escrita a mano en el código.
+- **Formato:** la falta de validación de las franjas ya está apuntada en `debt.md`, por triar.
+
+De entrada, lo enfocaría tratando cada franja como un inicio y un fin, detectando solapes entre ellos y validando que ambos caigan en `:00` o `:30`. Antes de cerrar ese enfoque me falta saber para qué lo quieres, porque de eso depende qué entra y qué se queda fuera.
+
+❓ **¿Qué te ha pasado al reservar las salas que te hace querer las medias horas?**
+
+=== RESULTADO (1 turnos, 0.1335661 $)
+Entonces el objetivo es que una reunión de media hora ocupe solo media hora y deje libre el resto de las dos horas.
+
+Antes de decidir cómo serían las franjas, hay algo que no me cuadra. En este repo ninguna orden guarda reservas: `reservar Norte 10:00-12:00` solo responde `salas`, y la única reserva que existe está escrita a mano en `src/app.js`. Si el trabajo incluye crear la reserva normal desde cero, es bastante más que admitir medias horas.
+
+❓ **¿Con qué haces hoy la reserva que se queda con las dos horas: con otra versión de `salas` que tienes en el servidor, o con algo fuera de esta herramienta?**

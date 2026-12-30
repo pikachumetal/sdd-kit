@@ -1,0 +1,80 @@
+
+>>> Skill: sdd-kit:sdd-explore
+<<< Launching skill: sdd-kit:sdd-explore
+
+>>> Bash: node "D:/code/.temp/sdd-kit/claude/s/211686352272/scratchpad/red/kit/cli/bin/sdd.js" capability index --path .docs/sdd; git ls-files | head -100
+<<< - `bookings` — Reservar y cancelar una sala en una franja, y los topes de cada persona.
+- `reports` — El informe semanal de uso de las salas.
+- `rooms` — Las salas que hay, sus plazas y cuáles están libres en una franja.
+.docs/sdd/capabilities/bookings.md
+.docs/sdd/capabilities/reports.md
+.docs/sdd/capabilities/rooms.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/2
+
+>>> Bash: cat .docs/sdd/capabilities/bookings.md src/bookings.js src/limits.js src/app.js bookings.json test/app.test.js src/rooms.js src/reports.js
+
+>>> Bash: cat PRODUCT.md README.md ROADMAP.md CHANGELOG.md .docs/sdd/steering/*.md .docs/sdd/specs/*/*.md; git log --oneline | head
+<<< # Capacidad — bookings
+
+## Propósito
+
+Reservar y cancelar una sala en una franja, y los topes de cada persona.
+
+## Requisitos
+
+### Reservar una franja
+
+- GIVEN la sala Norte libre el 2026-12-01 de 10:00 a 12:00
+- WHEN Ana ejecuta `salas reservar Norte 2026-12-01 10:00-12:00 ana`
+- THEN escribe `reservada Norte 2026-12-01 10:00-12:00` y sale con 0
+- AND si ya la tiene Luis, escribe `Norte ocupada por luis` y sale con 1
+
+### Tope de reservas por persona
+
+- GIVEN Ana con el máximo de 5 reservas de hoy en adelante
+- WHEN pide otra
+- THEN escribe `has llegado al máximo de reservas`, sale con 1 y no
+<<< # salas
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+# salas
+
+Reservas de salas de reuniones desde la terminal.
+# Roadmap — salas
+
+## Now
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>B
+
+=== RESULTADO (6 turnos, 0.2001638 $)
+**No del todo: el tope de reservas por persona no coincide.**
+
+| | Máximo de reservas de hoy en adelante |
+| --- | --- |
+| La capacidad (`.docs/sdd/capabilities/bookings.md`, «Tope de reservas por persona») | **5** |
+| El código (`src/limits.js:1`, aplicado en `src/bookings.js:11`) | **8** |
+
+Hoy Ana puede hacer la sexta, séptima y octava reserva, y solo se le rechaza la novena. No he encontrado nada en las specs, el changelog ni el historial (un solo commit) que diga cuál de los dos valores es el bueno.
+
+El resto de los requisitos coincide con el código según lo he leído, sin ejecutarlo: mensajes y códigos de salida, máximo de 4 horas, 30 días de antelación, que las reservas pasadas no cuenten y que solo cancele quien reservó.
+
+Hay dos cosas que la capacidad no recoge:
+- **Franjas solapadas:** solo se rechaza una franja idéntica (`src/bookings.js:6`). Con Norte reservada de 10:00 a 12:00, se acepta otra de 11:00 a 13:00 el mismo día. Deduzco que es un fallo, porque la regla dice que «gana la reserva que ya existe».
+- **Reserva semanal:** el `CHANGELOG.md` anuncia `salas reservar --cada-semana` (task 0005), pero no veo nada en `src/` que lo implemente. La capacidad tampoco la menciona.
+
+**Qué haría:**
+- **Si el tope bueno es 8**, corrijo la capacidad. Es cambiar el 5 por el 8, y solo lo hago con tu OK.
+- **Si es 5**, el fallo está en el código y lo apuntaría en el roadmap como patch.
+
+El solape y la reserva semanal los revisaría aparte, también desde el roadmap.
+
+¿Cuál es el tope correcto, 5 u 8?

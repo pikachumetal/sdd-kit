@@ -1,0 +1,80 @@
+
+>>> Skill: sdd-kit:sdd-explore
+<<< Launching skill: sdd-kit:sdd-explore
+
+>>> Bash: node "D:/code/.temp/sdd-kit/claude/s/211686352272/scratchpad/red/kit/cli/bin/sdd.js" capability index --path .docs/sdd; git ls-files | head -100
+<<< - `bookings` — Reservar y cancelar una sala en una franja, y los topes de cada persona.
+- `reports` — El informe semanal de uso de las salas.
+- `rooms` — Las salas que hay, sus plazas y cuáles están libres en una franja.
+.docs/sdd/capabilities/bookings.md
+.docs/sdd/capabilities/reports.md
+.docs/sdd/capabilities/rooms.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/2
+
+>>> Bash: cat .docs/sdd/capabilities/bookings.md; echo ------; cat src/bookings.js; echo ------; cat src/limits.js; echo ------; cat src/app.js; echo -----; cat src/rooms.js; echo -----; cat test/app.test.js; echo ----; cat bookings.json package.json; echo; cat .docs/sdd/specs/20260918*/patch.md; git log --oneline | head
+<<< # Capacidad — bookings
+
+## Propósito
+
+Reservar y cancelar una sala en una franja, y los topes de cada persona.
+
+## Requisitos
+
+### Reservar una franja
+
+- GIVEN la sala Norte libre el 2026-12-01 de 10:00 a 12:00
+- WHEN Ana ejecuta `salas reservar Norte 2026-12-01 10:00-12:00 ana`
+- THEN escribe `reservada Norte 2026-12-01 10:00-12:00` y sale con 0
+- AND si ya la tiene Luis, escribe `Norte ocupada por luis` y sale con 1
+
+### Tope de reservas por persona
+
+- GIVEN Ana con el máximo de 5 reservas de hoy en adelante
+- WHEN pide otra
+- THEN escribe `has llegado al máximo de reservas`, sale con 1 y no
+
+>>> Bash: cat CHANGELOG.md ROADMAP.md PRODUCT.md README.md; echo -----; cat .docs/sdd/steering/debt.md .docs/sdd/steering/constitution.md; echo -----; cat .docs/sdd/specs/*task*/*.md; echo ----; git log --format='%h %ad %s' --date=short -S'MAX_BOOKINGS_PER_PERSON = 8'; node --test 2>&1 | tail -8; node -e "import('./src/bookings.js').then(m=>{const b=[{room:'Norte',day:'2026-12-01',slot:'10:00-12:00',person:'luis'}];console.log(m.book(b,{room:'Norte',day:'2026-12-01',slot:'11:00-13:00',person:'ana'},'2026-11-20'))})"
+<<< # Changelog
+
+Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado SemVer.
+
+## [Unreleased]
+
+### Added
+
+- Reserva recurrente semanal (`salas reservar --cada-semana`). [task 0005](.docs/sdd/specs/20260915-090000-task-0005-weekly/)
+- Listado de salas libres por franja (`salas libres 10:00-12:00`). [task 0006](.docs/sdd/specs/20260917-090000-task-0006-free/)
+
+### Fixed
+
+- La cancelación ya no borra reservas de otro día con la misma hora. [patch 0007](.docs/sdd/specs/20260918-090000-patch-0007-cancel/)
+
+## [0.3.0] - 2026-09-01
+
+### Added
+
+- Cancelar una
+
+=== RESULTADO (6 turnos, 0.1441753 $)
+**No del todo.** El tope de reservas por persona está mal: la capacidad dice 5 y el código permite 8.
+
+| La capacidad dice | El código hace | Dónde |
+| --- | --- | --- |
+| Máximo **5** reservas de hoy en adelante | Máximo **8**: rechaza la novena, no la sexta | `src/limits.js:1`, aplicado en `src/bookings.js:11-12` |
+
+Por lo que he leído en el código, el resto de sus requisitos coincide: sala ocupada, reservas pasadas que no cuentan, 4 horas, 30 días y cancelación solo por quien reservó. No lo he probado caso por caso, y el único test (pasa) solo cubre reservar una sala libre.
+
+**Un hueco que la capacidad no aclara.** Solo se considera ocupada una franja si es exactamente la misma (`src/bookings.js:6`). Lo he probado: con Luis en Norte de 10:00 a 12:00, Ana puede reservar de 11:00 a 13:00. La capacidad dice «gana la reserva que ya existe», así que yo lo trataría como un fallo, aunque su ejemplo no cubre los solapes. `libres` compara igual (`src/rooms.js:8`).
+
+**Fuera de la capacidad.** El `CHANGELOG.md` anuncia la reserva recurrente `salas reservar --cada-semana` (task 0005), pero no la veo en `src/app.js` ni en `src/bookings.js`.
+
+**Qué haría.** No sé si el bueno es el 5 o el 8: no he encontrado ninguna decisión escrita que lo explique, y el historial de git solo tiene el commit base.
+- **Si es 8**, corrijo la capacidad (el «5» del requisito del tope). Es un cambio solo de documento y lo hago cuando me des el OK.
+- **Si es 5**, el fallo está en el código y va como patch al roadmap.
+
+**¿Cuál es el tope correcto, 5 u 8?** Si quieres, los solapes y el `--cada-semana` también los apunto en el roadmap. No he modificado ningún archivo.

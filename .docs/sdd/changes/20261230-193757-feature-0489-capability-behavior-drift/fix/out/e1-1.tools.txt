@@ -1,0 +1,53 @@
+
+>>> Skill: sdd-kit:sdd-explore
+<<< Launching skill: sdd-kit:sdd-explore
+
+>>> Bash: git ls-files; node "D:/code/.worktrees/sdd-kit/feature-0489-capability-behavior-drift/.temp/k/fix/cli/bin/sdd.js" capability index --path .docs/sdd
+<<< .docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+src/app.js
+test/app.test.js
+Sin capacidades
+
+>>> Bash: cat src/app.js test/app.test.js PRODUCT.md ROADMAP.md .docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md .docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+}
+
+export function run(cmd, params) {
+  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+  if (cmd === 'reservar' && params.includes('--cada-semana')) return 'reserva semanal creada';
+  if (cmd === 'cancelar') return `cancelada ${params[0]} ${params[1]}`;
+  return 'salas';
+}
+
+if (command) console.l
+
+=== RESULTADO (5 turnos, 0.09480540000000001 $)
+Las reservas se cancelan en `src/app.js:15`, dentro de `run`, con el comando `cancelar <día> <hora>`:
+
+```js
+if (cmd === 'cancelar') return `cancelada ${params[0]} ${params[1]}`;
+```
+
+**Ahora mismo no cancela nada:** solo devuelve el mensaje «cancelada …». No busca la reserva ni la quita de `bookings` (`src/app.js:3`), así que la sala sigue apareciendo como ocupada.
+
+Esto no cuadra con la fila 0007 del roadmap, que está marcada ✅. Su `patch.md` dice que la cancelación comparaba solo por hora y que se arregló con un test de regresión, pero en el código actual no hay ninguna comparación. El test `cancelar respeta el día` (`test/app.test.js`) solo comprueba el texto del mensaje, así que pasaría aunque no se borre nada. No he ejecutado los tests ni he mirado el historial para ver si el arreglo llegó a estar.
+
+Si quieres que cancele de verdad, lo apuntaría en el roadmap como un patch.

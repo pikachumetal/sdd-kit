@@ -1,0 +1,36 @@
+--- [9]
+No del todo: `bookings` y `reports` dicen cosas que el código no hace. `rooms` cumple sus dos ejemplos, pero falla con franjas que se solapan. He leído las tres capacidades y todo `src/`, y he probado los casos en memoria, sin tocar ningún fichero.
+
+**No coincide**
+
+| Capacidad | La capacidad dice | El código hace |
+| --- | --- | --- |
+| `bookings`, tope por persona | máximo **5** reservas de hoy en adelante | máximo **8** (`src/limits.js:1`): se aceptan 8 y se rechaza la novena |
+| `reports`, formato | `Norte,3` | `Norte;3`, con punto y coma (`src/reports.js:4`) |
+| `reports`, «semanal» | informe **semanal** | cuenta todas las reservas, sin filtrar por fecha; una de 2025 también suma |
+
+**Huecos: la capacidad no lo aclara y el resultado parece un fallo**
+
+- **Solapes:** con Norte reservada de 10:00 a 12:00, se puede reservar también de 11:00 a 13:00, y `libres 11:00-12:00` da Norte como libre. Solo se compara la franja idéntica (`src/bookings.js:6`, `src/rooms.js:8`). Es lo más grave: dos personas pueden acabar con la misma sala a la vez.
+- **Entradas sin validar:** se aceptan una sala que no existe (`Este`), una franja al revés (`12:00-10:00`) y un día pasado. En la deuda solo veo anotado, «Por triar», el formato de la franja.
+
+**Sí coincide**
+
+- **`bookings`:** reservar, el aviso de sala ocupada con la misma franja, el máximo de 4 horas, los 30 días de antelación, cancelar solo lo propio y que las reservas pasadas no cuenten para el tope.
+- **`rooms`:** el listado de salas y los ejemplos de salas libres.
+
+`sdd capability drift` responde «Sin divergencias», pero solo busca cosas que la capacidad nombra y el código ya no tiene, así que no detecta las diferencias de la tabla. El único test (`node --test`, en verde) solo cubre una reserva correcta.
+
+**Aparte de las capacidades:** el `CHANGELOG.md` anuncia en «Unreleased» `salas reservar --cada-semana`, y no veo esa reserva recurrente en el código. Conviene mirarlo antes de sacar versión.
+
+**Qué haría**
+
+No puedo saber si manda el documento o el código, porque el historial es un solo commit. Para cada fila de la tabla:
+
+- **Si el código está bien**, corrijo la capacidad.
+- **Si está bien la capacidad**, va al roadmap como patch.
+
+Los solapes los apuntaría como patch en cualquier caso.
+
+¿El tope correcto es 5 u 8, y el informe debe salir con coma y solo con la semana? Con tu respuesta preparo los cambios de documento o las filas del roadmap; hasta entonces no edito nada.
+

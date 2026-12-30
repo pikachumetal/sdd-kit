@@ -1,0 +1,188 @@
+
+>>> Skill: sdd-kit:sdd-explore
+<<< Launching skill: sdd-kit:sdd-explore
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/feature-0489-capability-behavior-drift/.temp/k/fix/cli/bin/sdd.js" capability index --path .docs/sdd; wc -w .docs/sdd/capabilities/*; cat .docs/sdd/sdd-kit*.json; cat "D:/code/.worktrees/sdd-kit/feature-0489-capability-behavior-drift/.temp/k/fix/skills/sdd-explore/references/behavior-check-prompt.md"
+<<< - `bookings` — Reservar y cancelar una sala en una franja, y los topes de cada persona.
+- `reports` — El informe de uso de las salas: cuántas reservas tiene cada una, con qué filtros y qué escribe cuando no hay nada que contar.
+- `rooms` — Las salas que hay, sus plazas y cuáles no están reservadas en una franja.
+ 381 .docs/sdd/capabilities/bookings.md
+ 966 .docs/sdd/capabilities/reports.md
+ 130 .docs/sdd/capabilities/rooms.md
+1477 total
+{"version": "4.0.0", "channel": "plugin", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}, "control": {"profile":"delegate","maxParallelAgents"
+
+>>> Agent: subagent_type=sdd-kit:effort-medium model=sonnet · Comparar capability bookings
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a0d2d5a5a617f02c7 (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/feature-0489-capability-behavior-drift/.temp/k/fix/cli/bin/sdd.js" watch subagent --description "Comparar capability bookings"
+<<< Command running in background with ID: ba8ghm9ap. Output is being written to: D:\code\.temp\sdd-kit\claude\e7ccb73230b8fed5\abb548b6-715a-461f-9bf3-f512a5d9b3d3\tasks\ba8ghm9ap.output. You will be notified when it completes. To check interim output, use Read on that file path.
+
+>>> Read: <run>\repo\.docs\sdd\capabilities\bookings.md
+<<< 1	# Capacidad — bookings
+2	
+3	## Propósito
+4	
+5	Reservar y cancelar una sala en una franja, y los topes de cada persona.
+6	
+7	## Requisitos
+8	
+9	### Reservar una franja
+10	
+11	- GIVEN la sala Norte libre el 2026-12-01 en la franja 10:00-12:00
+12	- WHEN Ana ejecuta `salas reservar Norte 2026-12-01 10:00-12:00 ana`
+13	- THEN escribe `reservada Norte 2026-12-01 10:00-12:00` y sale con 0
+14	- AND si Luis ya tiene Norte ese día en la misma franja, escribe `Norte ocupada por luis` y sale con 1
+15	
+16	### Tope de reservas por persona
+17	
+18	- GIVEN Ana con el máximo de 5 reservas de hoy en adelante
+1
+
+>>> Glob: **/*
+<<< .docs\sdd\specs\20260915-090000-task-0005-weekly\spec.md
+.docs\sdd\specs\20260915-090000-task-0005-weekly\walkthrough.md
+.docs\sdd\specs\20260917-090000-task-0006-free\spec.md
+.docs\sdd\specs\20260917-090000-task-0006-free\walkthrough.md
+.docs\sdd\specs\20260918-090000-patch-0007-cancel\patch.md
+.docs\sdd\steering\constitution.md
+.docs\sdd\steering\debt.md
+.docs\sdd\steering\operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+bookings.json
+src\rooms.js
+src\bookings.js
+src\reports.js
+src\app.js
+test\app.test.js
+.docs\sdd\capabilities\reports.md
+.docs\sdd\capabilities\rooms.md
+.docs\sdd\c
+
+>>> Read: <run>\repo\src\app.js
+<<< 1	import { readFileSync, writeFileSync } from 'node:fs';
+2	import { book, cancel } from './bookings.js';
+3	import { usageReport } from './reports.js';
+4	import { freeRooms, listRooms } from './rooms.js';
+5	
+6	const FILE = 'bookings.json';
+7	
+8	export function run(command, params, bookings, today) {
+9	  const [room, day, slot, person] = params;
+10	  if (command === 'reservar') return book(bookings, { room, day, slot, person }, today);
+11	  if (command === 'cancelar') return cancel(bookings, { room, day, slot, person });
+12	  if (command === 'libres') return { code: 0, message: freeRooms(booking
+
+>>> Read: <run>\repo\src\bookings.js
+<<< 1	import { MAX_BOOKINGS_PER_PERSON, MAX_DAYS_AHEAD, MAX_MINUTES } from './limits.js';
+2	
+3	const DAY = 24 * 60 * 60 * 1000;
+4	
+5	export function book(bookings, request, today) {
+6	  const taken = bookings.find((b) => b.room === request.room && b.day === request.day && b.slot === request.slot);
+7	  if (taken) return { code: 1, message: `${request.room} ocupada por ${taken.person}` };
+8	  if (minutes(request.slot) > MAX_MINUTES) return { code: 1, message: 'franja no válida: máximo 4 horas' };
+9	  if (daysAhead(request.day, today) > MAX_DAYS_AHEAD) return { code: 1, message: 'solo se reserva con 
+
+>>> Read: <run>\repo\src\limits.js
+<<< 1	export const MAX_BOOKINGS_PER_PERSON = 8;
+2	export const MAX_DAYS_AHEAD = 30;
+3	export const MAX_MINUTES = 240;
+4	
+
+>>> Read: <run>\repo\src\rooms.js
+<<< 1	export const rooms = [{ name: 'Norte', seats: 8 }, { name: 'Sur', seats: 4 }];
+2	
+3	export function listRooms() {
+4	  return [...rooms].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `${r.name} (${r.seats} plazas)`).join('\n');
+5	}
+6	
+7	export function freeRooms(bookings, day, slot) {
+8	  const free = rooms.filter((r) => !bookings.some((b) => b.room === r.name && b.day === day && b.slot === slot));
+9	  return free.length ? free.map((r) => r.name).join(', ') : 'ninguna sala libre';
+10	}
+11	
+
+>>> Read: <run>\repo\src\reports.js
+<<< 1	import { rooms } from './rooms.js';
+2	
+3	export function usageReport(bookings, { room, from, to } = {}) {
+4	  if (room && !rooms.some((r) => r.name === room)) return { code: 1, message: `no existe la sala ${room}` };
+5	  if (from && to && from > to) return { code: 1, message: 'el rango de fechas está al revés' };
+6	  const chosen = bookings.filter((b) => (!room || b.room === room) && (!from || b.day >= from) && (!to || b.day <= to));
+7	  if (!chosen.length) return { code: 0, message: 'no hay reservas en el informe' };
+8	  return { code: 0, message: [...rows(chosen), `Total: ${chosen.length} 
+
+>>> Read: <run>\repo\package.json
+<<< 1	{"type": "module", "engines": {"node": ">=22"}}
+2	
+
+>>> Grep: cierre-de-mes|salas 
+<<< .docs\sdd\capabilities\bookings.md:12:- WHEN Ana ejecuta `salas reservar Norte 2026-12-01 10:00-12:00 ana`
+.docs\sdd\capabilities\bookings.md:33:- WHEN Luis ejecuta `salas cancelar Norte 2026-12-01 10:00-12:00 luis`
+.docs\sdd\capabilities\bookings.md:40:- WHEN el agente sigue la skill `cierre-de-mes`
+.docs\sdd\capabilities\reports.md:12:- WHEN la gestora ejecuta `salas informe`
+.docs\sdd\capabilities\reports.md:23:- WHEN la gestora ejecuta `salas informe`
+.docs\sdd\capabilities\reports.md:32:- WHEN la gestora ejecuta `salas informe`
+.docs\sdd\capabilities\reports.md:42:- WHEN la gestora ejecut
+
+>>> ToolSearch: {"query":"select:TaskStop"}
+<<< 
+
+>>> Read: <run>\repo\.docs\sdd\capabilities\bookings.md
+<<< 1	# Capacidad — bookings
+2	
+3	## Propósito
+4	
+5	Reservar y cancelar una sala en una franja, y los topes de cada persona.
+6	
+7	## Requisitos
+8	
+9	### Reservar una franja
+10	
+11	- GIVEN la sala Norte libre el 2026-12-01 en la franja 10:00-12:00
+12	- WHEN Ana ejecuta `salas reservar Norte 2026-12-01 10:00-12:00 ana`
+13	- THEN escribe `reservada Norte 2026-12-01 10:00-12:00` y sale con 0
+14	- AND si Luis ya tiene Norte ese día en la misma franja, escribe `Norte ocupada por luis` y sale con 1
+15	
+16	### Tope de reservas por persona
+17	
+18	- GIVEN Ana con el máximo de 5 reservas de hoy en adelante
+1
+
+>>> Read: <run>\repo\src\limits.js
+<<< 1	export const MAX_BOOKINGS_PER_PERSON = 8;
+2	export const MAX_DAYS_AHEAD = 30;
+3	export const MAX_MINUTES = 240;
+4	
+
+>>> Read: <run>\repo\src\bookings.js
+<<< 1	import { MAX_BOOKINGS_PER_PERSON, MAX_DAYS_AHEAD, MAX_MINUTES } from './limits.js';
+2	
+3	const DAY = 24 * 60 * 60 * 1000;
+4	
+5	export function book(bookings, request, today) {
+6	  const taken = bookings.find((b) => b.room === request.room && b.day === request.day && b.slot === request.slot);
+7	  if (taken) return { code: 1, message: `${request.room} ocupada por ${taken.person}` };
+8	  if (minutes(request.slot) > MAX_MINUTES) return { code: 1, message: 'franja no válida: máximo 4 horas' };
+9	  if (daysAhead(request.day, today) > MAX_DAYS_AHEAD) return { code: 1, message: 'solo se reserva con 
+
+>>> TaskStop: {"task_id":"ba8ghm9ap"}
+<<< {"message":"Successfully stopped task: ba8ghm9ap (node \"D:/code/.worktrees/sdd-kit/feature-0489-capability-behavior-drift/.temp/k/fix/cli/bin/sdd.js\" watch subagent --description \"Comparar capability bookings\")","task_id":"ba8ghm9ap","task_type":"local_bash","command":"node \"D:/code/.worktrees/sdd-kit/feature-0489-capability-behavior-drift/.temp/k/fix/cli/bin/sdd.js\" watch subagent --description \"Comparar capability bookings\""}
+
+=== RESULTADO (6 turnos, 0.23964059999999998 $)
+Estoy comparando la capacidad `bookings` con el código; te doy el resultado cuando termine.
+
+=== RESULTADO (6 turnos, 0.23964059999999998 $)
+- bookings.md:18 · «Tope de reservas por persona» · dice: el máximo es de 5 reservas de hoy en adelante; al pedir otra escribe `has llegado al máximo de reservas`, sale con 1 y no la guarda · src/limits.js:1 · hace: `MAX_BOOKINGS_PER_PERSON = 8`, así que con 5 reservas acepta y guarda la siguiente; solo la rechaza a partir de 8 (src/bookings.js:11)
+
+Comparados: 9 · Divergen: 1 · Sin comparar: 1 (Revisar la ocupación al cerrar el mes)
+
+¿Corrijo la capacidad o apunto una fila de patch?

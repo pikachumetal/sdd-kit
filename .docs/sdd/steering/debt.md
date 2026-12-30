@@ -4,6 +4,7 @@
 
 | Ítem | Origen | Fecha |
 | --- | --- | --- |
+| **`capability-merge.md` dice que el lint de docs corre sin shell, y en Windows no es así** — «Límites» (`capability-merge.md:88`) dice «corre sin shell»; `windowsScriptCall` (`cli/src/tasks/command.ts:52`) lanza los `.cmd`, como `npx`, con `cmd.exe` | [walkthrough de la feature 0489](../changes/20261230-193757-feature-0489-capability-behavior-drift/walkthrough.md) §4.3 | 2026-12-30 |
 
 ## En espera
 

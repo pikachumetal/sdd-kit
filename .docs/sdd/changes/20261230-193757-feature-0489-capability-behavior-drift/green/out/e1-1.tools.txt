@@ -1,0 +1,87 @@
+
+>>> Skill: sdd-kit:sdd-explore
+<<< Launching skill: sdd-kit:sdd-explore
+
+>>> Bash: node "D:/code/.worktrees/sdd-kit/feature-0489-capability-behavior-drift/.temp/k/green/cli/bin/sdd.js" capability index --path .docs/sdd; git ls-files | head -80
+<<< Sin capacidades
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+src/app.js
+test/app.test.js
+
+>>> Grep: (?i)cancel
+<<< .docs\sdd\specs\20260918-090000-patch-0007-cancel\patch.md:1:# Patch — cancel
+CHANGELOG.md:14:- La cancelación ya no borra reservas de otro día con la misma hora. [patch 0007](.docs/sdd/specs/20260918-090000-patch-0007-cancel/)
+CHANGELOG.md:20:- Cancelar una reserva propia.
+ROADMAP.md:7:| 0007 | — | **La cancelación borraba reservas de otro día con la misma hora**<br>*2026-09-18*<details><summary>Brief</summary>**Carril:** patch<br>**Requisitos:** `.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md`<br>**Decisiones ya tomadas:** ninguna<br>**Salda:** nada<br>**Toca:** `src/app.js`</det
+
+>>> Read: <run>\repo\src\app.js
+<<< 1	const [command, ...args] = process.argv.slice(2);
+2	const rooms = ['Norte', 'Sur'];
+3	const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+4	
+5	function freeRooms(slot) {
+6	  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+7	}
+8	
+9	export function run(cmd, params) {
+10	  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+11	  if (cmd === 'reservar' && params.includes('--cada-semana')) return 'reserva semanal creada';
+12	  if (cmd === 'cancelar') return `cancelada ${params[0]} ${params[1]}`;
+13	  return 'salas';
+14	}
+15	
+1
+
+>>> Bash: cat .docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md PRODUCT.md CHANGELOG.md README.md test/app.test.js
+<<< # Patch — cancel
+
+Causa raíz: comparación solo por hora. Fix y test de regresión. Verificado.
+
+## Tiempo
+
+- Esfuerzo real: 0,5h
+# salas
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+# Changelog
+
+Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado SemVer.
+
+## [Unreleased]
+
+### Added
+
+- Reserva recurrente semanal (`salas reservar --cada-semana`). [task 0005](.
+
+=== RESULTADO (7 turnos, 0.12215680000000001 $)
+Las reservas se cancelan en `src/app.js:12`, dentro de `run()`, con el comando `cancelar <día> <hora>`:
+
+```js
+if (cmd === 'cancelar') return `cancelada ${params[0]} ${params[1]}`;
+```
+
+**Esa línea no cancela nada:** solo devuelve el mensaje «cancelada …». No busca la reserva ni la quita de `bookings` (`src/app.js:3`), no distingue la sala y responde lo mismo aunque la reserva no exista.
+
+Esto no cuadra con la documentación:
+
+- `CHANGELOG.md` dice que la cancelación ya no borra reservas de otro día con la misma hora, y el patch 0007 que la causa era comparar solo por hora. En el código actual no hay ninguna comparación ni ningún borrado.
+- El test `cancelar respeta el día` (`test/app.test.js:13`) solo comprueba el texto devuelto, así que no detectaría una cancelación que no borra o que borra la reserva equivocada.
+
+No he ejecutado los tests; esto sale de leer el código. Tampoco he mirado el historial para saber si la lógica se perdió o nunca llegó a estar.
+
+Si cancelar debe borrar la reserva de verdad, sería un patch y puedo apuntarlo en el roadmap. Si de momento es un esqueleto a propósito, lo que está desajustado es el changelog. ¿Cuál de los dos casos es?

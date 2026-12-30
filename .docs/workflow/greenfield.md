@@ -133,7 +133,7 @@ Para un cambio pequeño con la solución ya fijada no hace falta el ciclo comple
 
 ### 2.4. Carril de consulta
 
-No todo lo que le pides a Claude es trabajo. Para preguntar, entender o pensar en voz alta con el contexto cargado está `sdd-explore`, que responde sin crear carpetas ni ramas. Tiene tres modos: entender, que lee y responde; sondear, para probar algo desechable cuya salida es una respuesta y no código que se conserve; y pensar, un interrogatorio (`sdd-grilling`) para estructurar una dirección. Cuando la consulta se convierte en trabajo, avisa y lo pasa a `sdd-roadmap`, que escribe la fila, reserva el id y te da el prompt de arranque; una config, que no lleva fila, recibe su prompt directamente.
+No todo lo que le pides a Claude es trabajo. Para preguntar, entender o pensar en voz alta con el contexto cargado está `sdd-explore`, que responde sin crear carpetas ni ramas. Tiene cuatro modos: entender, que lee y responde; sondear, para probar algo desechable cuya salida es una respuesta y no código que se conserve; comparar, que dice en qué no coinciden una capacidad y el código; y pensar, un interrogatorio (`sdd-grilling`) para estructurar una dirección. Cuando la consulta se convierte en trabajo, avisa y lo pasa a `sdd-roadmap`, que escribe la fila, reserva el id y te da el prompt de arranque; una config, que no lleva fila, recibe su prompt directamente.
 
 ### 2.5. Cuándo no usar el ciclo completo
 
