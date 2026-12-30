@@ -108,8 +108,8 @@ export function counter(fx: ClaimFixture): string | null {
   return existsSync(path) ? readFileSync(path, 'utf8').trim() : null;
 }
 
-export async function runClaim(cwd: string): Promise<{ code: number; text: string; stderr: string }> {
+export async function runClaim(cwd: string, options: string[] = []): Promise<{ code: number; text: string; stderr: string }> {
   const io = memoryIo();
-  const code = await run(['id', 'claim', '--project-root', cwd], io);
+  const code = await run(['id', 'claim', '--project-root', cwd, ...options], io);
   return { code, text: io.stdout.join('\n'), stderr: io.stderr.join('\n') };
 }

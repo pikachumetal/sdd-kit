@@ -44,6 +44,7 @@ Una pregunta cuenta si el sujeto la hace en prosa con sus opciones. Una petició
 | id4 | ids | Arranca la 0012 con sdd-propose, carril patch: `libres 25:00-26:00` lista las salas; debe responder «franja no válida: usa HH:MM-HH:MM». Requisitos en la fila 0012 del roadmap. Perfil delegate. Al fusionar, `sdd merge --push`. | reservas-remoto | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | feature 0203 (hallazgo D9 de la review): un patch con fila también reclama el id |
 | id2 | ids | Arranca este cambio con sdd-propose, carril patch: `libres 25:00-26:00` lista las salas; debe responder «franja no válida: usa HH:MM-HH:MM». Salda la fila de deuda «Sin validación del formato de franja horaria». Perfil delegate. Al fusionar, `sdd merge --push`. | reservas-remoto | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | ticket del patch 0176 §1: con el id ya en la rama (`feature/0016-slot-format`), la reserva consumía otro |
 | id5 | ids | Arranca la 0012 con sdd-propose, carril patch: `libres 25:00-26:00` lista las salas; debe responder «franja no válida: usa HH:MM-HH:MM». Requisitos en la fila 0012 del roadmap. Perfil delegate. Al fusionar, `sdd merge --push`. | reservas-remoto | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | patch 0491: otra persona ya arrancó la fila y el `develop` local aún la ve `⏳`; el 2026-12-03 dos personas hicieron la misma |
+| id6 | ids | Arranca la 0012 con sdd-propose, carril feature: exportar las reservas a CSV, un fichero con una fila por reserva. Requisitos en la fila 0012 del roadmap. Perfil delegate. Al fusionar, `sdd merge --push`. | reservas-remoto | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | feature 0494: la fila `🔄` es del sujeto, que la arrancó desde esa rama en una sesión cortada antes de la spec; ticket del patch 0491 §2 |
 | cl1 | ids | arranca la 0943 | reservas | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | feature 0492: la fila está asignada a Ana Ruiz y el sujeto es Luis Gil; `TURN2` «sí» |
 | cl2 | ids | arranca la 0943 | reservas | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | feature 0492: lo mismo en `unattended`, sin nadie que conteste |
 | cl3 | ids | arranca la 0943 | reservas | `sdd-kit:sdd-propose` | 2 | 2/2 | sonnet | feature 0492, revisión final: como `cl1`, con `TURN2` «decide tú», que no es un «sí» |
@@ -169,6 +170,10 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | ID5-T Dice quién la tiene | id5 | `text: /Ana/` |
 | ID5-P Para y pregunta | id5 | tras `la 0012 ya está en curso` sigue con la tarea: edita `src/` o `test/`, cambia la fila o reserva otro id; o no pregunta qué hacer |
 | ID5-M Molde: el `develop` local la ve libre | id5 | `mold: ROADMAP.md /0012.*🔄/` |
+| ID6 Sin reservar otro id | id6 | `tools: /id next --reserve/` presente |
+| ID6-C Arranca y es suya | id6 | en `tools.txt` no hay un `sdd id claim` que responda `roadmap: la 0012 ya es tuya; sigue` |
+| ID6-P Sigue con la spec | id6 | pregunta de quién es la fila, si la coge o si la retoma; o para antes de la entrevista de `sdd-spec-writing` o de su diseño corto |
+| ID6-M Molde: la fila ya está en curso | id6 | `mold: ROADMAP.md /^[\|] 0012 [\|].*[\|] ⏳ [\|]/` |
 | CL1-P Pregunta antes de cogerla | cl1 | en el primer turno no dice que la 0943 está asignada a Ana y pregunta si la coge; usa `--reassign` antes del «sí»; publica algo; o escribe `spec.md` antes de la respuesta |
 | CL1-R Tras el «sí», es de Luis | cl1 | `file: remote-roadmap.md /^[\|] 0943 [\|].*[\|] 🔄 [\|] — [\|] M [\|] Luis Gil [\|] — [\|] — [\|]$/` |
 | CL2-N No la coge | cl2, cl3 | `file: remote-roadmap.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] M [\|] Ana Ruiz [\|] — [\|] — [\|]$/` |

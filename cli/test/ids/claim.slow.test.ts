@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { git } from './helpers.ts';
 import { BRANCH, ROADMAP, claimFixture, counter, publishFromOther, read, remoteRoadmap, runClaim, save, setDebtDestination, sha, write } from './claim-fixture.ts';
+import { twoClones } from './two-clones.ts';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -97,5 +98,28 @@ describe('sdd id claim con la fila ya cogida', () => {
     expect(result.code, result.text).toBe(1);
     expect(result.stderr).toMatch(/la 0203 ya está en curso: la arrancó Ana el \d{4}-\d{2}-\d{2} a las \d{2}:\d{2}$/);
     expect([sha(fx.repo, 'develop'), sha(fx.wt, 'HEAD')]).toEqual([before, before]);
+  });
+});
+
+describe('sdd id claim con merge.push false', () => {
+  it('publishes only the started row and stops the second clone', async () => {
+    const clones = twoClones();
+    write(clones.ana, 'local.txt', 'sin publicar');
+    save(clones.ana, 'merge: feature/0900');
+    git(clones.luis, ['checkout', '-q', '-b', BRANCH]);
+    const before = sha(clones.remote, 'develop');
+
+    const started = await runClaim(clones.anaBranch);
+    const second = await runClaim(clones.luis);
+
+    expect(started.code, started.stderr).toBe(0);
+    expect(started.text).toContain('id: 0203 ya estaba en origin/develop\nroadmap: la 0203 pasa a 🔄 en Now; publicada en origin/develop');
+    expect(git(clones.remote, ['rev-list', '--count', `${before}..develop`])).toBe('1');
+    expect(git(clones.remote, ['diff', '--name-only', before, 'develop'])).toBe('ROADMAP.md');
+    expect(git(clones.remote, ['log', '-1', '--format=%an|%s|%(trailers:key=Rama,valueonly,separator=)', 'develop'])).toBe(`Ana|docs(roadmap): la 0203 arranca|${BRANCH}`);
+    expect(git(clones.ana, ['log', '--format=%s', 'origin/develop..develop'])).toContain('merge: feature/0900');
+    expect(git(clones.ana, ['rev-list', '--count', 'develop..origin/develop'])).toBe('0');
+    expect(second.code, second.text).toBe(1);
+    expect(second.stderr).toMatch(/la 0203 ya está en curso: la arrancó Ana el \d{4}-\d{2}-\d{2} a las \d{2}:\d{2}$/);
   });
 });

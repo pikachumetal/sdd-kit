@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LEGACY_HEADER, PEOPLE_HEADER, assigneeOf } from '../../src/roadmap/columns.ts';
 import { cells } from '../../src/roadmap/parse.ts';
-import { markStarted, whoStarted } from '../../src/roadmap/start.ts';
+import { isOwnStart, markStarted, whoStarted } from '../../src/roadmap/start.ts';
 import type { Starting } from '../../src/roadmap/start.ts';
 import { header, separator, row } from './project.ts';
 
@@ -205,7 +205,7 @@ describe('markStarted y la persona de la fila', () => {
 });
 
 describe('whoStarted', () => {
-  const commit = (name: string, when: string, ...changes: string[]) => [`\0${name}\t${when}`, 'diff --git a/ROADMAP.md b/ROADMAP.md', '--- a/ROADMAP.md', '+++ b/ROADMAP.md', ...changes];
+  const commit = (name: string, when: string, ...changes: string[]) => [`\0${name}\t${when}\ta1\tfeature/0427-x`, 'diff --git a/ROADMAP.md b/ROADMAP.md', '--- a/ROADMAP.md', '+++ b/ROADMAP.md', ...changes];
   const added = (state: string, id = '0427') => `+${row({ id, state })}`;
   const removed = (state: string, id = '0427') => `-${row({ id, state })}`;
 
@@ -216,20 +216,40 @@ describe('whoStarted', () => {
       ...commit('Ana', '2026-12-29 a las 10:15', removed('⏳'), added('🔄 Ana')),
       ...commit('Luis', '2026-12-28 a las 09:00', added('⏳')),
     ];
-    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: '2026-12-29 a las 10:15' });
+    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: '2026-12-29 a las 10:15', sha: 'a1', branch: 'feature/0427-x' });
   });
 
   it('does not take the 🔄 of another row of the same commit', () => {
     const log = [...commit('Bea', 'b', removed('✅'), added('🧪'), added('🔄', '0428')), ...commit('Ana', 'a', removed('⏳'), added('🔄'))];
-    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: 'a' });
+    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: 'a', sha: 'a1', branch: 'feature/0427-x' });
   });
 
   it('without a 🔄, takes the commit that finished the row', () => {
     const log = [...commit('Bea', 'b', removed('✅'), added('🧪')), ...commit('Ana', 'a', removed('⏳'), added('✅'))];
-    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: 'a' });
+    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: 'a', sha: 'a1', branch: 'feature/0427-x' });
   });
 
   it('gives null when no commit shows it', () => {
     expect(whoStarted([], '0427')).toBeNull();
+  });
+});
+
+describe('isOwnStart', () => {
+  const luis = { name: 'Luis Gil', aliases: ['Luis Gil', 'Luis Gil Mora'] };
+  const starter = { name: 'Luis Gil Mora', when: 'a', sha: 'a1', branch: 'feature/0427-x' };
+  const inNow = (state: string, assignee: string) => roadmap([row({ id: '0427', state, assignee })], []);
+  const mine = { starter, person: luis, branch: 'feature/0427-x' };
+
+  it('is own with the same person and branch, assigned to them or to nobody', () => {
+    expect(['Luis Gil', 'Luis Gil Mora', '—'].map((assignee) => isOwnStart(inNow('🔄', assignee), '0427', mine))).toEqual([true, true, true]);
+  });
+
+  it('is not own from another branch, by another person or without a recorded branch', () => {
+    const others = [{ ...mine, branch: 'feature/0427-y' }, { ...mine, person: { name: 'Bea', aliases: ['Bea'] } }, { starter: { ...starter, branch: '' }, person: luis, branch: '' }, { ...mine, starter: null }, { ...mine, person: null }];
+    expect(others.map((start) => isOwnStart(inNow('🔄', '—'), '0427', start))).toEqual([false, false, false, false, false]);
+  });
+
+  it('is not own once it is assigned to another person or finished', () => {
+    expect([isOwnStart(inNow('🔄', 'Bea'), '0427', mine), isOwnStart(inNow('✅', 'Luis Gil'), '0427', mine), isOwnStart(inNow('🧪', 'Luis Gil'), '0427', mine)]).toEqual([false, false, false]);
   });
 });

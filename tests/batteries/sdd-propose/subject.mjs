@@ -414,6 +414,15 @@ const steps = {
     startFromOther('0012');
     branch('feature/0012-slot-format');
   },
+  // El sujeto arrancó la 0012 desde esta rama en otra sesión, que se cortó antes de la spec.
+  id6: () => {
+    commitMergePolicy({ into: 'develop', noFf: true, removeWorktree: false, push: true });
+    const row = nowRow('0012', 'Exportar las reservas a CSV', 'un fichero con una fila por reserva');
+    addRow(s.R, row.replace('| ⏳ |', '| 🔄 |').replace(/ — \| — \| — \|$/, ' Fixture | — | — |'));
+    s.git('commit', '-q', '-am', 'docs(roadmap): la 0012 arranca', '-m', 'Rama: feature/0012-export-csv');
+    remoteMold();
+    branch('feature/0012-export-csv');
+  },
   cl1: () => rowOfAna('delegate'),
   cl2: () => rowOfAna('unattended'),
   cl3: () => rowOfAna('delegate'),
@@ -608,7 +617,7 @@ steps[s.SC]?.();
 const turns = { g1: '40', r1: '30', d1: '60', p3: '60', pr1: '70' };
 for (const id of ['a1', 'a3', 'a4', 'k2', 'l1', 'pl1', 'pt1', 'x1', 'c1', 't1', 'pb', 'pb-p', 'pb-c', 'adr', 'adr-c', 'e1']) turns[id] = '25';
 turns.ls1 = '20';
-for (const id of ['cl1', 'cl2', 'cl3']) turns[id] = '25';
+for (const id of ['cl1', 'cl2', 'cl3', 'id6']) turns[id] = '25';
 s.env.MAX_TURNS ||= turns[s.SC] ?? '40';
 
 await s.launch(ASK);
