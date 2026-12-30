@@ -20,7 +20,7 @@ describe('specElements', () => {
     expect(added?.block).toBe('#### ADDED — A\n\n- THEN x');
   });
 
-  it.each(['git grep -n', 'CI=1 node a.js', 'git.exe status', '^node .*x', 'a.+b', '[a-z]+', '(?:a)', '(?=a)', '(?!a)', '(?<n>a)', '\\bfin', '\\d', 'fin\\b', 'sala\\d+'])('reads %s', (text) => {
+  it.each(['git grep -n', 'CI=1 node a.js', 'git.exe status', '^node .*x', 'a.+b', '[a-z]+', '(?:a)', '(?=a)', '(?!a)', '(?<n>a)', '\\bfin', '\\d', 'fin\\b', 'sala\\d+', 'sala\\d.js', 'v\\d\\.x'])('reads %s', (text) => {
     expect(literals(`- \`${text}\``)).toEqual([text]);
   });
 
@@ -68,6 +68,10 @@ describe('specElements', () => {
   it('keeps the lines under an objective as its block', () => {
     const lines = ['## Forma spike', '- **Objetivos**: O1 — x', '  1. a', '  - O2 — y', '    - b', '- **Decisión**: z'];
     expect(specElements(lines).map(({ block }) => block)).toEqual(['- **Objetivos**: O1 — x\n  1. a', '  - O2 — y\n    - b']);
+  });
+
+  it('skips a block fenced with four backticks', () => {
+    expect(specElements(['````md', '`git log x`', '```', '#### ADDED — A', '```', '````'])).toEqual([]);
   });
 
   it('does not open a fence with inline code', () => {

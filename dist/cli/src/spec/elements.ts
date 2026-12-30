@@ -2,8 +2,8 @@ export const PROVEN_HEADING = '### Lo nuevo, ejecutado';
 
 const COMMAND = /^(?:\w+=\S+ )*(?:node|npx|pnpm|npm|yarn|bun|bunx|moon|git|gh|sdd|agy|claude|codex|bash|sh|pwsh|cmd|python3?|uv|pip|orca|grep|rg|curl|docker|dotnet|make|cargo|go|psql)(?:\.exe)? \S/;
 const REGEX = /\.[*+]|\\[bdsw]|\(\?[:=!<]|\[[^\]]+\][*+]/;
-// Una ruta relativa acaba en un nombre; `sala\d` acaba en una clase y es una expresión.
-const WINDOWS_PATH = /^[A-Za-z]:\\|^(?!.*\\[bdsw]$)[\w.%~-]+(?:\\[\w.-]+)+$/;
+// Una ruta relativa acaba en un nombre; en `sala\d.js` la clase no abre un nombre y es una expresión.
+const WINDOWS_PATH = /^[A-Za-z]:\\|^(?!.*\\[bdsw](?![\w-]))[\w.%~-]+(?:\\[\w.-]+)+$/;
 const INLINE_CODE = /(?<!`)(`{1,2})(?!`)(.+?)(?<!`)\1(?!`)/g;
 const ADDED = /^#### ADDED — (.+)$/;
 const OBJECTIVE = /^\s*- (?:\*\*Objetivos\*\*: )?(?:\*\*)?(O\d+)\b/;
@@ -36,7 +36,7 @@ function bodyStart(lines: string[]): number {
 export function withBlankFences(lines: string[]): string[] {
   let fence: string | null = null;
   return lines.map((line) => {
-    const mark = /^\s*(```(?!.*`)|~~~)/.exec(line)?.[1];
+    const mark = /^\s*(`{3,}(?!.*`)|~~~)/.exec(line)?.[1];
     const isFenced = fence !== null || mark !== undefined;
     if (fence === null) fence = mark ?? null;
     else if (mark === fence) fence = null;

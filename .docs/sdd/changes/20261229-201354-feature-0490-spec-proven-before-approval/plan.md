@@ -219,6 +219,18 @@ Art. I: los cinco fallos reales hacen de RED y la frase de `includes/deviation.m
 - [x] **Step 3: Sujetos** — `pv2` con cada texto, `pv1` y `co8` n = 1.
 ---
 
+### Task 5 — Lo que dejó abierto la re-revisión
+
+**Tras**: Task 4
+**Modelo**: hilo principal (Native)
+**Tests RED**: `elements.test.ts` y `proven.test.ts`: 20, vistos en rojo
+**Superficies**: tooling
+**Verificación**: `pnpm --dir cli exec vitest run test/spec --test-timeout 120000` → sale con 0
+**Ficheros**: `cli/src/spec/elements.ts`, `cli/src/spec/proven.ts` y sus tests
+
+- [x] **Step 1** — toda fila que diga `sin medir` se cuenta; un fence de cuatro backticks se salta; `sala\d.js` es una expresión.
+- [x] **Step 2** — cobertura y estado de la spec, con tests sin git: el cierre borra los `*.slow.test.ts` que no están en `critical-path.md`.
+
 ## Estimación y esfuerzo
 
 - Tipo: infra/tooling
@@ -248,7 +260,7 @@ Art. I: los cinco fallos reales hacen de RED y la frase de `includes/deviation.m
 - «solo pide lo que no estaba en la base»: THEN y AND → Task 1, step 4. ✓
 - «solo pide en una enmienda lo que cambia»: THEN y AND → Task 1, step 4. ✓
 - `feature-flow`, THEN y AND del verbo → Task 3, `pv1`. ✓
-- `feature-flow`, AND del GIVEN de cada `ADDED`, del `ADDED` de un agente y de `sin medir` → el caso de campo, no lanzar sujetos y evaluar sin el programa no están en ningún texto: salieron solos en `co4-1` y en los `pv1` (`tests/coherence-pass-0490-green.md`). ⚠
+- `feature-flow`, AND del GIVEN de cada `ADDED`, del `ADDED` de un agente y de `sin medir` → el caso de campo, no lanzar sujetos y evaluar sin el programa no están en ningún texto: no lanzar sujetos salió solo en `controls/out/co4-1.writes.md` (sus dos `ADDED` van `sin medir — falta el GREEN`) y evaluar sin el programa, en los `pv1`. ⚠
 - `spike`, THEN y AND del verbo → Task 3, `pv2`; el AND de la medida sobre un dato real, Task 4, `pv2` con su rúbrica.
 - `control-profiles`, los cuatro → sin sujetos (decisión 12 de la spec); la parte de la CLI, Task 1, step 4. ⚠
 - Saldo de palabras 0 o menos → Task 2, step 6. ✓

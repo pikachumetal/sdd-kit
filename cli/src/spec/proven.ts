@@ -31,6 +31,12 @@ interface ApprovedSpec {
   rows: Set<string>;
 }
 
+interface Contrast {
+  rows: ProvenRow[];
+  addedTitles: string[];
+  approved: ApprovedSpec | null;
+}
+
 export function provenRows(specLines: string[]): ProvenRow[] | 'bad-header' | null {
   const lines = withBlankFences(specLines);
   const start = lines.findIndex((line) => line.trimEnd() === PROVEN_HEADING);
@@ -86,7 +92,7 @@ function covers(row: ProvenRow, { kind, text }: SpecElement, addedTitles: string
   return inlineCode(row.what).includes(text);
 }
 
-function elementFailure(element: SpecElement, rows: ProvenRow[], addedTitles: string[], approved: ApprovedSpec | null): string | null {
+export function elementFailure(element: SpecElement, { rows, addedTitles, approved }: Contrast): string | null {
   const covering = rows.filter((row) => covers(row, element, addedTitles));
   const name = `línea ${element.line} «${element.text}»`;
   if (covering.length === 0) return `${name}: sin fila en «Lo nuevo, ejecutado»`;
@@ -101,14 +107,16 @@ async function isInBase(cwd: string, base: string, text: string): Promise<boolea
   return result.code === 0;
 }
 
-async function approvedSpec(artifact: string): Promise<ApprovedSpec | null> {
-  const { code, stdout } = await git(dirname(artifact), ['show', `HEAD:./${basename(artifact)}`]);
-  if (code !== 0) return null;
-  const lines = stdout.split(/\r?\n/);
+export function approvedFrom(lines: string[]): ApprovedSpec | null {
   const status = lines.map((line) => /^status:\s*["']?([\w-]+)/.exec(line)?.[1]).find(Boolean) ?? 'draft';
   if (UNAPPROVED.includes(status)) return null;
   const rows = provenRows(lines);
   return { elements: specElements(lines), rows: new Set(Array.isArray(rows) ? rows.map(({ source }) => source) : []) };
+}
+
+async function approvedSpec(artifact: string): Promise<ApprovedSpec | null> {
+  const { code, stdout } = await git(dirname(artifact), ['show', `HEAD:./${basename(artifact)}`]);
+  return code === 0 ? approvedFrom(stdout.split(/\r?\n/)) : null;
 }
 
 async function newElements(elements: SpecElement[], cwd: string, base: string): Promise<SpecElement[]> {
@@ -119,9 +127,9 @@ async function newElements(elements: SpecElement[], cwd: string, base: string): 
   return fresh;
 }
 
-function provenVerdict(failures: string[], elementCount: number, rows: ProvenRow[]): ProvenResult {
+export function provenVerdict(failures: string[], elementCount: number, rows: ProvenRow[]): ProvenResult {
   if (failures.length > 0) return { lines: failures, code: 1 };
-  const unmeasured = rows.filter(({ what, cells }) => [what, ...cells].some((cell) => UNMEASURED.test(cell))).length;
+  const unmeasured = rows.filter(({ what, cells }) => /sin medir/i.test([what, ...cells].join(' '))).length;
   if (unmeasured === 0) return { lines: [`Lo nuevo: todo con su salida (elementos: ${elementCount})`], code: 0 };
   return { lines: [`Lo nuevo: sin fallos (elementos: ${elementCount}, filas con sin medir: ${unmeasured})`], code: 0 };
 }
@@ -139,7 +147,7 @@ async function contrastWithBase(artifact: string, projectRoot: string, ref: stri
   if (rows === 'bad-header') return { lines: [`Lo nuevo, ejecutado: la cabecera es «| ${COLUMNS.join(' | ')} |»`], code: 1 };
   const addedTitles = all.filter(({ kind }) => kind === 'added').map(({ text }) => text);
   const failures = [
-    ...elements.flatMap((element) => elementFailure(element, rows, addedTitles, approved) ?? []),
+    ...elements.flatMap((element) => elementFailure(element, { rows, addedTitles, approved }) ?? []),
     ...rows.flatMap((row) => rowFailures(row, addedTitles, dirname(artifact))),
   ];
   return provenVerdict(failures, elements.length, rows);
