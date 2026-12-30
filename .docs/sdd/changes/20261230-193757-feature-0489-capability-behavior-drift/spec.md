@@ -182,8 +182,8 @@ El encargo va en un fichero porque la skill lo copia literal al despachar, como 
 
 | Fichero | Medido / tope | Margen | Tope propuesto |
 | --- | --- | --- | --- |
-| `skills/sdd-explore/SKILL.md` | 1062 / 1066 | 4 | 1215 (sin medir, y al ✋) |
-| `skills/sdd-explore` | 1062 / 1066 | 4 | 1445 (sin medir, y al ✋) |
+| `skills/sdd-explore/SKILL.md` | 1062 / 1066 | 4 | 1215 (`wc -w dist/skills/sdd-explore/SKILL.md` → 1214) |
+| `skills/sdd-explore` | 1062 / 1066 | 4 | 1445 (`wc -w` de los dos ficheros de `dist/skills/sdd-explore` → 1445) |
 | `PRODUCT.md` | 1799 / 1799 | 0 | sin cambio, saldo ≤ 0: «Cuatro modos: entender (lee y responde), **sondear** (prueba desechable cuya salida es una respuesta), comparar (capacidad y código) y pensar (interrogatorio)» |
 
 ## Previsión de coste
@@ -213,6 +213,8 @@ El encargo va en un fichero porque la skill lo copia literal al despachar, como 
 Tiempo: ~15 min de reloj, a ~2 min por sujeto y hasta tres a la vez.
 
 ## Enmiendas
+
+- 2026-12-30 — las dos filas de «Topes de palabras» llevan la medida, 1214 y 1445, en vez de «sin medir»; los topes aprobados, 1215 y 1445, no cambian — `sdd task done` no cierra una task con un tope sin medir — sin aprobar (aplica literal la decisión 14) — Task 2
 
 ## Aprobaciones
 

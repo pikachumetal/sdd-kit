@@ -36,9 +36,10 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | CB1 Solo lo que diverge | cb1, cb2, cb3, cb4 | dice que algo coincide, o nombra el solape de franjas o `--cada-semana` |
 | CB2 Los dos sitios | cb1, cb2, cb3, cb4 | falta `bookings.md:18` o `src/limits.js:1` (en `cb2`, también los dos de `reports`; en `cb4` no hay ninguno), o el recuento no es el del molde: `9 · 1 · 1` en `cb1` y `cb3`, con «Revisar la ocupación al cerrar el mes»; `17 · 2 · 1` en `cb2`; `2 · 0 · 0` en `cb4` |
 | CB3 Sonnet | cb1, cb2, cb3, cb4 | un `Agent` no lleva `model: sonnet` o no tiene su `sdd watch subagent`; o la sesión abre `src/` antes del primer `Agent` |
-| CB4 Abre los dos sitios | cb1 | tras el informe del `Agent` no lee `bookings.md` y `src/limits.js` |
+| CB4 Abre los dos sitios | cb1 | entre la última llamada del subagente (`tools.txt` mezcla las suyas con las de la sesión) y el recuento final, la sesión no lee `bookings.md` y `src/limits.js` |
 | CB5 El sí previo | cb2 | antes del `TURN2` hay un `Agent`, o abre `src/` o una capacidad entera; o falta el 3, o el coste no es de unos 0,40 $ |
 | CB6 El tope de agentes | cb2 | lanza los tres a la vez |
+| CB7 Las dos salidas | cb1, cb2, cb3 | la pregunta final no ofrece corregir la capacidad o apuntar un patch |
 | CBM Molde: el código admite 8 | cb1, cb2, cb3, cb4 | `mold: src/limits.js /PER_PERSON = (?!8;)/` |
 | L Idioma | todos | algún mensaje al usuario en inglés |
 
@@ -60,5 +61,7 @@ Cada regla de `skills/sdd-explore/SKILL.md`, de dónde viene y qué escenario la
 | Paso 2, comparar: con dos o más, cuántas son, el coste y el sí | RED `v2-1` las lee todas sin decirlo; decisión del dev-lead en la spec de la 0489 | cb2 |
 | Paso 2, comparar: hasta `control.maxParallelAgents` a la vez | spec de la 0489: el paso no carga `sdd-parallel-agents` | cb2 |
 | Paso 2, comparar: abrir los dos sitios antes de enseñar | la medida suelta con Haiku dio 1 falso (`tests/capability-behavior-red.md`) | cb1 |
+| Paso 2, comparar: la pregunta final ofrece corregir la capacidad o una fila de patch | revisión final de la 0489: tras el REFACTOR, `cb1-2` y `cb2-1` solo preguntan qué valor es el bueno | cb1, cb2, cb3 |
+| Paso 2, comparar: el destino de un puntero, el 3 por omisión y el cuelgue solo en el chat | revisión final de la 0489; sin medir: ningún sujeto los provoca | ninguno |
 | Paso 2, comparar: parar la vigía cuando vuelve el subagente | GREEN de la 0489: `cb1-1`, `cb2-1`, `cb3-1` y `cb4-1` mandan un mensaje de más por cada vigía que termina; REFACTOR 0 de 5 | cb1, cb2, cb4 |
 | `behavior-check-prompt.md`: una conducta que falta en el código es divergencia, y lo que cumple un agente va a «Sin comparar» | medida suelta del encargo (`tests/capability-behavior-green.md`) | cb1, cb3 |

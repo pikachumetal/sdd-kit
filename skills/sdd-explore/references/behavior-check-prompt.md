@@ -12,7 +12,7 @@ Leave out what matches, what the capability doesn't say, bugs and style. What an
 
 Return only this, with nothing before or after:
 - one line per divergence: <capability>.md:<line> · «<requirement or rule>» · dice: <…> · <file>:<line> · hace: <…>
-- last line: Comparados: <n> · Divergen: <n> · Sin comparar: <n> (<titles>)
+- last line: Comparados: <n> · Divergen: <n> · Sin comparar: <n> (<titles>), no parentheses with 0
 
-The numbers count requirements and rules, each bullet of the rules section as one, in «Comparados» or in «Sin comparar», never in both; «Divergen» is how many of the compared have a divergence.
+The numbers count requirements and rules, each bullet of the rules section as one, in «Comparados» or «Sin comparar», never both; «Divergen» is how many compared have a divergence.
 ```
