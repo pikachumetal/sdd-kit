@@ -53,7 +53,7 @@ async function readConflict(worktree: string, file: string): Promise<Conflict | 
   const widened = isRoadmap ? await completedConflict(worktree, original) : null;
   const { content, base } = widened ?? { content: readFileSync(path, 'utf8'), base: original.split(/\r?\n/) };
   const hunks = [...content.matchAll(HUNK)];
-  // La persona resuelve el choque ya con las ocho columnas; sin trozos se deja el fichero de git, que sí lleva marcas.
+  // La persona resuelve el choque ya con todas las columnas; sin trozos se deja el fichero de git, que sí lleva marcas.
   if (widened && hunks.length > 0) writeFileSync(path, content, 'utf8');
   // Un binario no lleva marcas: no hay nada que unir.
   if (hunks.length === 0 && widened === null) return null;
