@@ -18,7 +18,7 @@ Planificar no hace nada: deja el roadmap listo para que alguien arranque. Hacer 
 
 No hace falta nombrar ninguna skill. Al empezar cada sesión, el kit le inyecta al agente la skill `using-sdd`, que decide por qué verbo entra lo que escribes. Aparte de los tres verbos hay dos ayudas que no crean trabajo:
 
-- **Preguntar** (`sdd-explore`): «¿por qué…?», «¿se puede…?», «¿dónde tocaría…?», «¿cómo lo enfocarías?». Responde con los documentos del proyecto cargados y no crea ni carpetas ni ramas. Si la conversación acaba en trabajo, lo pasa a `sdd-roadmap`.
+- **Preguntar** (`sdd-explore`): «¿por qué…?», «¿se puede…?», «¿dónde tocaría…?», «¿cómo lo enfocarías?», «¿la capacidad X sigue diciendo lo que hace el código?». Responde con los documentos del proyecto cargados y no crea ni carpetas ni ramas. Si la conversación acaba en trabajo, lo pasa a `sdd-roadmap`.
 - **Cómo quieres trabajar tú** (`sdd-config`): «me paras mucho», «quiero trabajar en pair solo yo». Tus preferencias van a `.docs/sdd/sdd-kit.local.json`, que no va a git; las del equipo, a `.docs/sdd/sdd-kit.json`.
 
 Casi todo lo del kit acaba en `PRODUCT.md`, `ROADMAP.md` y `CHANGELOG.md`, en la raíz, y en `.docs/sdd/`. Los documentos de anclaje (`PRODUCT.md`, `constitution.md`, `operations.md`, `architecture.md`, `capabilities/` y `ROADMAP.md`) los lee el agente al arrancar cada tarea; qué es cada uno lo cuenta [greenfield](greenfield.md#11-documentación-de-anclaje).
@@ -58,7 +58,7 @@ Llega algo, o arrancas una fila, y lo escribes tal cual. El agente elige la puer
 | «Añade el filtro por estado en el listado de pedidos», «es una tontería, hazlo rápido», o `/sdd-propose` en la rama de una fila | Feature |
 | «El total del carrito no suma el envío cuando hay cupón» | Patch |
 | «Apunta en el roadmap lo de la exportación, no lo arranques» | Planificar (sección 2) |
-| «¿Por qué las reservas caducan a las 24 h?», «pruébalo rápido» | Preguntar (`sdd-explore`) |
+| «¿Por qué las reservas caducan a las 24 h?», «pruébalo rápido», «¿la capacidad X sigue diciendo lo que hace el código?» | Preguntar (`sdd-explore`) |
 | «Corrige la errata del botón» | Patch: la errata de un texto que se ve es una petición cerrada |
 | «Sube la versión de la librería», «cambia la variable de CI» | Config |
 

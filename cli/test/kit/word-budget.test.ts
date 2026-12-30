@@ -13,7 +13,7 @@ const skillBudgets: Record<string, Budget> = {
   'sdd-agent-writing': { skillMd: 2000, total: 9107 },
   'sdd-archive': { skillMd: 2850, total: 8400 },
   'sdd-config': { skillMd: 1450, total: 1450 },
-  'sdd-explore': { skillMd: 1066, total: 1066 },
+  'sdd-explore': { skillMd: 1215, total: 1445 },
   'sdd-release': { skillMd: 1929, total: 2127 },
   'sdd-feedback': { skillMd: 800, total: 800 },
   'sdd-grilling': { skillMd: 886, total: 886 },
