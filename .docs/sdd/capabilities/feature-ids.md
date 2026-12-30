@@ -157,7 +157,7 @@ La numeración del trabajo: cómo un proyecto decide sus ids de feature y de pat
 - THEN hace fetch, publica `develop` en `origin`, escribe `id: 0203 es tuya; publicada en origin/develop` y sale con 0
 - AND `origin/develop` tiene la fila `0203`, y la rama `feature/0203-single-id-sequence` apunta a la `develop` publicada
 - AND si `develop` local tenía también la fila `0204` sin publicar y libre en `origin`, escribe antes `push: también publica 1 commit de 'develop' que no es de la 0203:` y `- <hash> <asunto>`
-- AND relanzado, escribe `id: 0203 ya estaba en origin/develop; nada que publicar`, no hace push y sale con 0
+- AND relanzado con la fila sin marcar, porque no está en el `ROADMAP.md` 3.0 o está `⏸️`, escribe `id: 0203 ya estaba en origin/develop; nada que publicar`, no hace push y sale con 0; con la fila ya `🔄`, para como en «Al arrancar, la fila de la tarea pasa a `🔄` en Now de la integración»
 - AND si el worktree donde está `develop` tiene cambios sin commitear, escribe `destino con cambios: <ruta>; límpialo y relanza sdd id claim`, no toca nada y sale con 1
 
 ### Si otro publicó antes el mismo id, la tarea pasa al siguiente libre
@@ -227,16 +227,19 @@ La numeración del trabajo: cómo un proyecto decide sus ids de feature y de pat
 - AND la rama apunta a ese commit
 - AND con la fila `⏳ Ana`, queda `🔄 Ana`, junto a las demás `🔄 Ana` de Now
 - AND con la fila `⏳ Ana` y la 0399 `🔄` sin persona como única fila de Now, la 0427 `🔄 Ana` entra por delante de la 0399, y `sdd roadmap check` escribe `Roadmap válido`
-- AND relanzado, con la fila ya `🔄`, escribe solo `id: 0427 ya estaba en origin/develop; nada que publicar`, no hace push y sale con 0; lo mismo con la fila `✅`, `🧪` o `⏸️`, o sin fila de la `0427`
+- AND con la fila ya `🔄`, `✅` o `🧪` en `origin/develop`, escribe `la 0427 ya está en curso: la arrancó Ana el 2026-12-29 a las 10:15`, no toca `develop` local ni la rama, no hace push y sale con 1, también si quien la arrancó es la misma persona o la rama tiene trabajo propio; el nombre y la hora (la local de quien lo lee) son los del commit que puso el `🔄` o, si nunca lo tuvo, los del que puso el `✅` o el `🧪`; si ningún commit lo enseña, escribe `la 0427 ya está en curso en origin/develop`
+- AND si dos clones la arrancan a la vez, uno publica el `🔄` y sale con 0, y el otro para con ese error
+- AND una fila `🔄` no caduca: solo la suelta quien cambia su estado en el roadmap
+- AND con la fila `🔄`, `✅` o `🧪` en `origin/develop` y sin `merge.push: true`, o con la fila `⏸️`, o sin fila de la `0427`, escribe solo `id: 0427 ya estaba en origin/develop; nada que publicar`, no hace push y sale con 0
 - AND con la fila `⏳` de la 0427 en `## Later`, escribe `roadmap: la 0427 está en Later; no se marca: súbela a Next con su brief` y no publica nada; con dos filas `0427`, escribe `roadmap: la 0427 no es una sola fila de Next; no se marca`
 - AND con un estado no reconocido en otra fila de `ROADMAP.md`, o con otra `⏳` en Now de un proyecto sin migrar, marca igual y solo mueve la fila de la 0427: las demás filas no cambian de sitio
 - AND con la fila `⏳` de la 0427 en `## Now` (sin migrar), la marca `🔄` y la coloca como si viniera de Next
 - AND si la rama tiene trabajo propio (commits por delante de `develop` o cambios en ficheros con seguimiento; un fichero sin seguimiento no cuenta), escribe `roadmap: la rama tiene trabajo propio; la 0427 sigue ⏳ y la cierra el cierre`, no marca ni publica nada por el marcado y la rama no avanza
 - AND con renumeración (la `0427` ya la tiene otro y pasa a `0430`), el commit `chore(roadmap): la 0427 pasa a 0430` va antes que `docs(roadmap): la 0430 arranca`, los dos en el mismo push, y escribe `id: la 0427 ya la tiene otro en origin/develop; la 0427 pasa a 0430`, `roadmap: la 0430 pasa a 🔄 en Now; publicada en origin/develop`, `rama: …` y `worktree: …`, en este orden
-- AND si el push se rechaza porque el remoto avanzó, el reintento rehace el marcado sobre el `develop` integrado, con un solo commit de marcado; tras 3 intentos sale con 1, no escribe línea `roadmap:` y `develop` local vuelve al commit de antes del claim
+- AND si el push se rechaza porque el remoto avanzó, el reintento rehace el marcado sobre el `develop` integrado, con un solo commit de marcado; lo mismo si lo rechaza porque otro push tiene la rama bloqueada; tras 3 intentos sale con 1, no escribe línea `roadmap:` y `develop` local vuelve al commit de antes del claim
 - AND con la integración protegida o sin `merge.push: true`, el commit queda en `develop` local, escribe `roadmap: la 0427 pasa a 🔄 en Now de 'develop' local, sin publicar` tras la línea `push:` de la etiqueta, y la etiqueta `sdd-id/0427` apunta a `develop` local con el marcado
 - AND si el worktree donde está `develop` tiene cambios sin commitear, escribe `destino con cambios: <ruta>; límpialo y relanza sdd id claim`, no toca nada y sale con 1
-- AND en modo `tracker`, en la rama `feature/4711-export` con la fila `4711` `⏳` en Next, no reclama, no numera ni etiqueta: escribe solo `roadmap: la 4711 pasa a 🔄 en Now; publicada en origin/develop` y sale con 0; con `--id 4711` en una rama sin número, igual; sin id en la rama ni `--id`, el `UsageError` vigente; en `feature/0000-x`, `roadmap: la 0000 no es una sola fila de Next; no se marca`; protegido o sin `merge.push: true`, deja el marcado en `develop` local, sin etiqueta
+- AND en modo `tracker`, en la rama `feature/4711-export` con la fila `4711` `⏳` en Next, no reclama, no numera ni etiqueta: escribe solo `roadmap: la 4711 pasa a 🔄 en Now; publicada en origin/develop` y sale con 0; con `--id 4711` en una rama sin número, igual; sin id en la rama ni `--id`, el `UsageError` vigente; en `feature/0000-x`, `roadmap: la 0000 no es una sola fila de Next; no se marca`; con la fila ya `🔄`, `✅` o `🧪` en `origin/develop`, para con el mismo error que en `sequence`; protegido o sin `merge.push: true`, deja el marcado en `develop` local, sin etiqueta
 - AND con el roadmap 2.x (`.docs/sdd/roadmap.md`) no marca nada ni escribe línea `roadmap:`
 
 ## Reglas de la capacidad

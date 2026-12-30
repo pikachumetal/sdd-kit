@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { markStarted } from '../../src/roadmap/start.ts';
+import { markStarted, whoStarted } from '../../src/roadmap/start.ts';
 import { header, separator, row } from './project.ts';
 
 function roadmap(now: string[], next: string[], later: string[] = []): string[] {
@@ -82,10 +82,14 @@ describe('markStarted', () => {
     expect(marked(lines, '0427')).toContain(odd);
   });
 
-  it('ignores started, closed or parked rows and a missing id', () => {
-    for (const state of ['🔄', '✅', '🧪 validación diferida a 2.0', '⏸️ aparcada: espera']) {
-      expect(markStarted(roadmap([], [row({ id: '0427', state })]), '0427')).toEqual({ kind: 'none' });
+  it('says a started or finished row is taken', () => {
+    for (const state of ['🔄', '🔄 Ana', '✅', '🧪 validación diferida a 2.0']) {
+      expect(markStarted(roadmap([row({ id: '0427', state })], []), '0427')).toEqual({ kind: 'taken' });
     }
+  });
+
+  it('ignores a parked row and a missing id', () => {
+    expect(markStarted(roadmap([], [], [row({ id: '0427', state: '⏸️ aparcada: espera' })]), '0427')).toEqual({ kind: 'none' });
     expect(markStarted(roadmap([], [row({ id: '0428', state: '⏳' })]), '0427')).toEqual({ kind: 'none' });
   });
 
@@ -104,5 +108,35 @@ describe('markStarted', () => {
     const result = marked(lines, '0427');
     expect(result.every((line) => line.endsWith('\r'))).toBe(true);
     expect(idsIn(result, '## Now')).toEqual(['0427']);
+  });
+});
+
+describe('whoStarted', () => {
+  const commit = (name: string, when: string, ...changes: string[]) => [`\0${name}\t${when}`, 'diff --git a/ROADMAP.md b/ROADMAP.md', '--- a/ROADMAP.md', '+++ b/ROADMAP.md', ...changes];
+  const added = (state: string, id = '0427') => `+${row({ id, state })}`;
+  const removed = (state: string, id = '0427') => `-${row({ id, state })}`;
+
+  it('takes the commit that put the 🔄, not the later ones that edit the row', () => {
+    const log = [
+      ...commit('Bea', '2026-12-29 a las 12:00', removed('🔄'), added('✅')),
+      ...commit('Bea', '2026-12-29 a las 11:00', removed('🔄 Ana'), added('🔄')),
+      ...commit('Ana', '2026-12-29 a las 10:15', removed('⏳'), added('🔄 Ana')),
+      ...commit('Luis', '2026-12-28 a las 09:00', added('⏳')),
+    ];
+    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: '2026-12-29 a las 10:15' });
+  });
+
+  it('does not take the 🔄 of another row of the same commit', () => {
+    const log = [...commit('Bea', 'b', removed('✅'), added('🧪'), added('🔄', '0428')), ...commit('Ana', 'a', removed('⏳'), added('🔄'))];
+    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: 'a' });
+  });
+
+  it('without a 🔄, takes the commit that finished the row', () => {
+    const log = [...commit('Bea', 'b', removed('✅'), added('🧪')), ...commit('Ana', 'a', removed('⏳'), added('✅'))];
+    expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: 'a' });
+  });
+
+  it('gives null when no commit shows it', () => {
+    expect(whoStarted([], '0427')).toBeNull();
   });
 });

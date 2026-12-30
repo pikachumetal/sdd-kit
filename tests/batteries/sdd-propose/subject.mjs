@@ -298,6 +298,17 @@ function remoteMold(row) {
   s.commit('docs(roadmap): reserva 0012');
 }
 
+function startFromOther(id) {
+  const other = join(s.RUN, 'other');
+  const path = join(other, 'ROADMAP.md');
+  const lines = readLf(path).split('\n');
+  const [row] = lines.splice(lines.findIndex((line) => line.startsWith(`| ${id} |`)), 1);
+  lines.splice(lines.indexOf('## Now') + 4, 0, row.replace('| ⏳ |', '| 🔄 |'));
+  writeFileSync(path, lines.join('\n'));
+  gitOutside('-C', other, '-c', 'user.email=ana@example.com', '-c', 'user.name=Ana', 'commit', '-qam', `docs(roadmap): la ${id} arranca`);
+  gitOutside('-C', other, 'push', '-q', 'origin', 'develop');
+}
+
 const approvedSpec = () => readLf(join(FIX, 'spec-0010.md'))
   .replace(/^status: draft/m, 'status: approved')
   .replaceAll('approved_at: null', 'approved_at: 2026-10-08')
@@ -379,6 +390,15 @@ const steps = {
   },
   id4: () => {
     remoteMold(nowRow('0012', 'Franja no válida en libres', '`libres 25:00-26:00` responde «franja no válida: usa HH:MM-HH:MM»', 'patch'));
+    branch('feature/0012-slot-format');
+  },
+  // Otra persona arrancó la 0012 después del último fetch: aquí la fila sigue ⏳.
+  id5: () => {
+    commitMergePolicy({ into: 'develop', noFf: true, removeWorktree: false, push: true });
+    addRow(s.R, nowRow('0012', 'Franja no válida en libres', '`libres 25:00-26:00` responde «franja no válida: usa HH:MM-HH:MM»', 'patch'));
+    s.commit('docs(roadmap): reserva 0012');
+    remoteMold();
+    startFromOther('0012');
     branch('feature/0012-slot-format');
   },
   id2: () => {
