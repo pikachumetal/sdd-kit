@@ -12,7 +12,7 @@ The kit has three verbs: **plan** (`sdd-roadmap`) → **do** (`sdd-propose`) →
 
 **Central principle: proposing is not deciding.** You bring the changes in order with your recommendation; what goes in, in what order and what is discarded is the user's decision.
 
-**`sdd-roadmap` starts nothing: no branch, no feature folder, no spec, no code.** It ends in the roadmap, and in `proposal.md` if needed. The final message says which row goes first and gives its launch prompt.
+**`sdd-roadmap` starts nothing: no branch, no feature folder, no spec, no code.** It ends in the roadmap, and in `proposal.md` if needed.
 
 ## Which form
 
@@ -23,7 +23,7 @@ The project is on the **3.0.0 form** when it has `ROADMAP.md` at the root: Now, 
 Look at what the request brings, in this order:
 
 1. **Give a row's prompt** — «dame el prompt de la <id>»: read the row, its proposal with its amendments and `.docs/sdd/sdd-kit.json`, check with step 1 whether its branch is open, and give the launch prompt in the exact form of [launch-prompt-template.md](../sdd-templates/templates/launch-prompt-template.md), title included: `### *<emoji> <id> — <name>*`, in italics. Nothing else: you don't write, reserve, publish or commit. If the row is closed or in flight (checklist step 1), say so instead of giving the prompt. A Later row gives no prompt: say it is in Later and that raising it to Next writes its brief. An open «Tras» doesn't stop it: give the prompt.
-2. **What comes next** — «qué sigue», «dame la siguiente». After checklist step 1, offer first, in roadmap order, the open rows carrying the `parent:` or `proposal:` (its path in `**Requisitos:**`) of something started (a piece closed or in flight), then Next's open rows in order. Never offer, and say why: in flight, blocked («Tras» open or 🔒), a split mother (pieces carry its `parent:`), Later. Give the first one's prompt as in entry 1, without waiting; naming another gives that one's. Nothing to offer: say so. You write nothing.
+2. **What comes next** — «qué sigue», «dame la siguiente». After checklist step 1, offer Next's open rows in three groups by «Asignada a»: the asker's (`git config user.name`, unified by `.mailmap`), nobody's, then others', saying whose. Within each, first those carrying the `parent:` or `proposal:` (its path in `**Requisitos:**`) of something started (a piece closed or in flight), then roadmap order. Never offer, and say why: in flight, blocked («Tras» open or 🔒), a split mother (pieces carry its `parent:`), Later. Give the first one's prompt as in entry 1, without waiting; naming another gives that one's. Nothing to offer: say so. You write nothing.
 3. **Tracker items** — `ids.mode: tracker` in `.docs/sdd/sdd-kit.json` and ticket ids in the request.
 4. **A meeting** — notes or minutes of a meeting with the client.
 5. **Prepare a release** — «prepara la release N», «qué entra en la siguiente entrega».
@@ -41,8 +41,8 @@ Against `sdd-propose` the verb decides: doing it now («añade», «hazme», «a
 4. **Ids** — in `sequence`, the N new ids (N + 1 if there is a proposal) come from **one** reservation: `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" id next --project-root "<root>" --reserve --count N`. Without `--reserve` the script only proposes, and another worktree can take the same one. Later rows enter that reservation too, never `B<n>`. In `tracker`, the tracker sets the id; a Later row without ticket takes `0000`. Never a number by eye.
 5. **Check the form** — after writing in the roadmap and before committing, run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap check --path .docs/sdd`: it checks `ROADMAP.md` and `debt.md`.
 <!-- kit: incluye roadmap-check-failures -->
-6. **Publish the reservation** — run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap publish --project-root "<root>" --message "<message>" <the paths you touched>`: `ROADMAP.md` and `.docs/sdd/steering/debt.md` (plus the `proposal.md` if there is one). It commits only those files on top of `<remote>/<integration>` and pushes them, with the lock of `sdd merge`, in the worktree where it is checked out or in a temporary one if it is in none. The branch comes from `merge.into` in `sdd-kit.json`, or from `--into`. Until that push the reservation doesn't exist for the others; `push: no hecho` says it wasn't pushed.
-7. **Close** — say which row goes first and give its launch prompt, traced from [launch-prompt-template.md](../sdd-templates/templates/launch-prompt-template.md), also with «apunta, no lo arranques»: the prompt starts nothing. A triage that left no row says where each item went instead.
+6. **Publish the reservation** — run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap publish --project-root "<root>" --message "<message>" <the paths you touched>`: `ROADMAP.md` and `.docs/sdd/steering/debt.md` (plus the `proposal.md` if there is one). It commits only those files on top of `<remote>/<integration>` and pushes them. Until that push the reservation doesn't exist for the others; `push: no hecho` says it wasn't pushed.
+7. **Close** — by the order of «What comes next», not by what you just wrote, say which row goes first and give its launch prompt, traced from [launch-prompt-template.md](../sdd-templates/templates/launch-prompt-template.md), also with «apunta, no lo arranques»: the prompt starts nothing. A triage that left no row says where each item went instead.
 <!-- kit: incluye start-here-offer -->
 
 ## What each entry leaves
@@ -75,7 +75,7 @@ If the user asks for a section that is not in the template («abre una sección 
 ### Reorder or change
 
 - You change only the rows the request names; the rest stays the same.
-- A dependency goes in the «Tras» column, with no owner column. Each row lives in the section and order of its state; `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap sort ROADMAP.md` relocates and orders it, and `roadmap check` names and demands that order.
+- A dependency goes in the «Tras» column; a person, in «Asignada a». Each row lives in the section and order of its state; `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap sort ROADMAP.md` relocates and orders it, and `roadmap check` names and demands that order.
 - **If the definition of a proposal changes**: you add a dated entry in «Enmiendas» (which rule changes, the old and the new value with its example with data, who asked for it) and you **don't rewrite** «Reglas de negocio» or the minutes. You re-split **only what is pending**: a closed or in-flight feature (checklist step 1) is not touched, and what the change asks of it goes to a new row «tras» it. A new feature also enters the proposal's split; one that is parked is marked there, not deleted.
 
 ### Prepare a release

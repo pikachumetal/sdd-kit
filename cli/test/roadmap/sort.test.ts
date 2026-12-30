@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { LEGACY_HEADER } from '../../src/roadmap/columns.ts';
 import { sortRoadmap } from '../../src/roadmap/sort.ts';
+import { git } from '../ids/helpers.ts';
 import { sddFolder, runSdd } from '../capability/helpers.ts';
 import { header, separator, row } from './project.ts';
 
@@ -33,7 +35,7 @@ function rootWith(lines: string[], name = 'ROADMAP.md'): { root: string; file: s
 describe('sortRoadmap', () => {
   it('recoloca una ✅ de Next a la cabeza de Now y baja la ⏳ de Now arriba de Next', () => {
     const lines = roadmap(
-      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄 Ana' }), row({ id: '0303', state: '🔄 Ana' })],
+      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄', assignee: 'Ana' }), row({ id: '0303', state: '🔄', assignee: 'Ana' })],
       [row({ id: '0304', state: '✅' }), row({ id: '0305', state: '⏳' }), row({ id: '0306', state: '⏳' })],
       [row({ id: '0340', state: '⏳' })],
     );
@@ -54,7 +56,7 @@ describe('sortRoadmap', () => {
 
   it('agrupa personas con espacios de extremos recortados', () => {
     const lines = roadmap(
-      [row({ id: '0320', state: '🔄 Ana' }), row({ id: '0321', state: '🔄 Bea' }), row({ id: '0322', state: '🔄 Ana ' })],
+      [row({ id: '0320', state: '🔄', assignee: 'Ana' }), row({ id: '0321', state: '🔄', assignee: 'Bea' }), row({ id: '0322', state: '🔄', assignee: 'Ana ' })],
       [],
       [],
     );
@@ -63,7 +65,7 @@ describe('sortRoadmap', () => {
 
   it('es idempotente', () => {
     const lines = roadmap(
-      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄 Ana' })],
+      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄', assignee: 'Ana' })],
       [row({ id: '0304', state: '✅' })],
       [row({ id: '0340', state: '⏳' }), row({ id: '0341', state: '⏸️ aparcada: a la espera' })],
     );
@@ -73,7 +75,7 @@ describe('sortRoadmap', () => {
 
   it('preserva CRLF y el resto del fichero', () => {
     const lines = roadmap(
-      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄 Ana' })],
+      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄', assignee: 'Ana' })],
       [row({ id: '0304', state: '✅' })],
       [row({ id: '0340', state: '⏳' })],
       '\r\n',
@@ -103,12 +105,81 @@ describe('sortRoadmap', () => {
   it('no agrupa por persona en Next ni ordena entre dos ⏳ de Later', () => {
     const lines = roadmap(
       [],
-      [row({ id: '0330', state: '⏳ Ana' }), row({ id: '0331', state: '⏳' })],
+      [row({ id: '0330', state: '⏳', assignee: 'Ana' }), row({ id: '0331', state: '⏳' })],
       [row({ id: '0340', state: '⏳' }), row({ id: '0341', state: '⏳' })],
     );
     const sorted = sortRoadmap(lines);
     expect(idsIn(sorted, '## Next')).toEqual(['0330', '0331']);
     expect(idsIn(sorted, '## Later')).toEqual(['0340', '0341']);
+  });
+});
+
+const legacySeparator = '| --- | --- | --- | --- | --- | --- |';
+const legacyRow = (id: string, state: string) => `| ${id} | — | **Aviso ${id}**<br>*Avisa.*<details><summary>Brief</summary>nada</details> | ${state} | — | M |`;
+
+function legacyRoadmap(now: string[], next: string[], later: string[] = []): string[] {
+  return ['# Roadmap — salas', '', ...[now, next, later].flatMap((rows, index) => [['## Now', '## Next', '## Later'][index]!, '', LEGACY_HEADER, legacySeparator, ...rows, ''])];
+}
+
+const sortIn = (root: string) => runSdd(['roadmap', 'sort', 'ROADMAP.md', '--project-root', root]);
+
+function signedBy(root: string, name: string): void {
+  git(root, ['init', '-q', '-b', 'main']);
+  git(root, ['-c', 'user.email=ana@salas.test', '-c', `user.name=${name}`, 'commit', '-q', '--allow-empty', '-m', 'x']);
+}
+
+describe('sortRoadmap y la cabecera de seis columnas', () => {
+  const lines = legacyRoadmap([legacyRow('0301', '🔄 Ana'), legacyRow('0302', '🔄 Bea'), legacyRow('0303', '🔄 Ana')], []);
+
+  it('rejects it unless it is the expected one', () => {
+    expect(() => sortRoadmap(lines)).toThrow('la cabecera de «Now» no es la esperada');
+    expect(idsIn(sortRoadmap(lines, LEGACY_HEADER), '## Now')).toEqual(['0301', '0303', '0302']);
+  });
+});
+
+describe('sdd roadmap sort completa las columnas', () => {
+  const now = [legacyRow('0944', '🔄 Luis'), legacyRow('0946', '🔄 en curso'), legacyRow('0945', '✅ → 0950'), legacyRow('0947', '🧪 validación diferida a la 1.6')];
+  const next = [legacyRow('0942', '⏳'), legacyRow('0943', '⏳ Ana'), legacyRow('0950', '⏳')];
+  const later = [legacyRow('0948', '⏸️ aparcada: espera al cliente')];
+
+  it('converts, says who has pending rows and leaves a valid roadmap', async () => {
+    const { root, file } = rootWith(legacyRoadmap(now, next, later));
+    signedBy(root, 'Luis');
+    const said = ['Ana: 1 ⏳ asignada (0943); nadie firma commits como «Ana»', 'Roadmap ordenado'];
+
+    expect((await sortIn(root)).lines).toEqual(said);
+    const converted = readFileSync(file, 'utf8');
+    expect((await runSdd(['roadmap', 'check', '--path', join(root, '.docs/sdd')])).lines).toEqual(['Roadmap válido']);
+    expect((await sortIn(root)).lines).toEqual(said);
+    expect(readFileSync(file, 'utf8')).toBe(converted);
+  });
+
+  it('names every pending row of a person', async () => {
+    const { root } = rootWith(legacyRoadmap([], [legacyRow('0943', '⏳ Ana'), legacyRow('0950', '⏳ Ana')]));
+    signedBy(root, 'Ana');
+    expect((await sortIn(root)).lines).toEqual(['Ana: 2 ⏳ asignadas (0943, 0950)', 'Roadmap ordenado']);
+  });
+
+  it('does not flag a name that .mailmap gives to a signer', async () => {
+    const { root } = rootWith(legacyRoadmap([], [legacyRow('0943', '⏳ Ana')]));
+    writeFileSync(join(root, '.mailmap'), 'Ana <ana@salas.test> Ana Ruiz <ana@salas.test>\n');
+    signedBy(root, 'Ana Ruiz');
+    expect((await sortIn(root)).lines).toEqual(['Ana: 1 ⏳ asignada (0943)', 'Roadmap ordenado']);
+  });
+
+  it('does not flag names without history', async () => {
+    const { root } = rootWith(legacyRoadmap([], [legacyRow('0943', '⏳ Ana')]));
+    expect((await sortIn(root)).lines).toEqual(['Ana: 1 ⏳ asignada (0943)', 'Roadmap ordenado']);
+  });
+
+  it('refuses a name in the state of an eight-column roadmap', async () => {
+    const lines = roadmap([], [row({ id: '0943', state: '⏳ Ana', assignee: 'Bea' })], []);
+    const { root, file } = rootWith(lines);
+    const before = readFileSync(file, 'utf8');
+    const result = await sortIn(root);
+    expect(result.code).toBe(1);
+    expect(result.stderr.join('\n')).toContain('corre sdd roadmap check');
+    expect(readFileSync(file, 'utf8')).toBe(before);
   });
 });
 
@@ -151,7 +222,7 @@ describe('sdd roadmap sort (verbo)', () => {
 
   it('ordena ROADMAP.md en sitio y deja check válido', async () => {
     const lines = roadmap(
-      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄 Ana' })],
+      [row({ id: '0301', state: '⏳' }), row({ id: '0302', state: '🔄', assignee: 'Ana' })],
       [row({ id: '0304', state: '✅' })],
       [],
     );

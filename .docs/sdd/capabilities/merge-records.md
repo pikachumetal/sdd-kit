@@ -49,7 +49,7 @@ Cómo une `sdd merge` los registros que solo añaden líneas (roadmap, deuda, es
 - AND si las dos ramas añaden la misma fila `0201` con el mismo texto, queda una sola
 - AND si añaden dos filas `0201` con texto distinto, se quedan las dos, la de la rama destino primero, y la salida dice `registros: dos filas distintas con el id '0201' en .docs/sdd/roadmap.md; se quedan las dos, revísalas`
 - AND una entrada `- **Feature 0185** — …` en `### Added` y otra en `### Changed` son ids distintos
-- AND si las dos ramas cambian celdas distintas de la misma fila que ya estaba en la base, la fila queda con los cambios de las dos: la `0248` con el `✅` de la rama y el caso que `develop` añadió a la descripción; si cambian la misma celda de forma distinta, o la fila no tiene las mismas celdas en los dos lados, es conflicto y lo resuelve una persona
+- AND si las dos ramas cambian celdas distintas de la misma fila que ya estaba en la base, la fila queda con los cambios de las dos: la `0248` con el `✅` de la rama y el caso que `develop` añadió a la descripción; si cambian la misma celda de forma distinta, o la fila no tiene las mismas celdas en los dos lados, es conflicto y lo resuelve una persona; en `ROADMAP.md`, una fila de seis celdas se completa antes a ocho si el otro lado ya las tiene
 - AND la clave de una fila de deuda no cuenta los prefijos de cierre del principio de su primera celda (`**[Feature 0216, 2026-10-28: saldada — …]**`, o con `Patch` y `parcial`): si la rama salda la fila «Tres tests del lanzador en Vitest…» y `develop` le cambia la celda «Destino», queda una sola fila, con el prefijo de la rama y el «Destino» de `develop`, sin conflicto y sin aviso de `registros:`
 - AND si los dos lados añaden prefijos de cierre distintos a la misma fila, es conflicto
 - AND si el merge se aborta después por otro fichero en conflicto, la salida no dice `registros: …`
@@ -96,8 +96,8 @@ Cómo une `sdd merge` los registros que solo añaden líneas (roadmap, deuda, es
 - GIVEN `Now` de `ROADMAP.md` con las filas `0901`, `0902`, `0903` y `0904` en `🔄`, `develop` que cierra la `0901`, y una rama que cierra la `0902` y la `0904` y sube las dos a la cabeza
 - WHEN el cierre de la rama ejecuta `sdd merge --sync` (o `sdd merge`)
 - THEN `ROADMAP.md` queda unido sin conflicto, con las filas en el orden `0901` (`✅`), `0902` (`✅`), `0904` (`✅`), `0903`
-- AND siempre que `ROADMAP.md` se une por id se aplica `sdd roadmap sort` a todo el fichero, también sobre el orden «destino primero», y, si los dos lados pasaban `sdd roadmap check`, el resultado también
-- AND si la rama cambia en `Now` el orden de filas de la base cuyo Estado no ha cambiado, dentro de un trozo en conflicto, sigue siendo conflicto
+- AND siempre que `ROADMAP.md` se une por id se aplica `sdd roadmap sort` a todo el fichero, también sobre el orden «destino primero», y, si los dos lados pasaban `sdd roadmap check`, el resultado también; ese `sort` completa a ocho columnas solo si uno de los dos lados ya las tiene, y con los dos de seis ordena como hasta ahora
+- AND si la rama cambia en `Now` el orden de filas de la base cuyo Estado y cuya «Asignada a» no han cambiado, dentro de un trozo en conflicto, sigue siendo conflicto
 - AND si las dos cambian la misma celda de la misma fila, sigue siendo conflicto, también cuando las dos la mueven y git reparte el movimiento en varios trozos
 - AND si la rama que se fusiona cambia el orden de filas de la base en `Next` o `Later` dentro de un trozo en conflicto, sigue siendo conflicto, aunque el trozo empiece en `Now`
 - AND si `sdd roadmap sort` rechaza el fichero unido y algún trozo se unió gracias a la exención de `Now`, es conflicto
@@ -109,10 +109,20 @@ Cómo une `sdd merge` los registros que solo añaden líneas (roadmap, deuda, es
 - WHEN el cierre de la rama ejecuta `sdd merge --sync` (o `sdd merge`)
 - THEN `ROADMAP.md` queda con las filas en el orden `0901` (`✅`), `0903` (`🧪`), `0902`, `0904`
 
+### Una rama sin migrar se une a un roadmap migrado
+
+- GIVEN `develop` con `ROADMAP.md` de ocho columnas y, en Now, la 0901 `🔄` asignada a `Ana`; y una rama abierta antes de migrar, de seis columnas, que cambia esa fila de `🔄 Ana` a `✅ Ana`
+- WHEN el cierre de la rama ejecuta `sdd merge --sync` (o `sdd merge`)
+- THEN `ROADMAP.md` queda sin conflicto, con ocho columnas y la 0901 `✅` y asignada a `Ana`
+- AND una fila nueva de seis celdas que añade la rama queda con ocho, con «Reporta» `—`, también en una tabla vacía o fuera del trozo en conflicto, y `sdd roadmap check` escribe `Roadmap válido`
+- AND al revés, igual: la rama que migra se une a un `develop` de seis columnas en el que otra cerró una fila
+- AND si los dos lados son de seis columnas, el resultado sigue de seis
+- AND si las dos cambian la misma celda de forma distinta, sigue siendo conflicto
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: en los registros del repositorio; esta exención, solo en `ROADMAP.md`
 - **Idioma de los nombres**: `Now`, `Next` y `Later`, en inglés, como fija la capacidad `roadmap`
-- **Límites**: en la tabla `Now` solo pueden moverse las filas cuyo Estado ha cambiado
+- **Límites**: en la tabla `Now` solo pueden moverse las filas cuyo Estado o cuya «Asignada a» ha cambiado
 - **Avisos**: no aplica
-- **Regla ante conflicto**: la misma celda, un orden cambiado sin cambio de estado, un reordenado en `Next` o `Later` o, si hubo exención, un fichero que `sort` rechaza los decide una persona
+- **Regla ante conflicto**: la misma celda, un orden cambiado sin cambio de estado ni de «Asignada a», un reordenado en `Next` o `Later` o, si hubo exención, un fichero que `sort` rechaza los decide una persona

@@ -106,6 +106,21 @@ describe('mover en Now filas que cambiaron de estado', () => {
     expect(mergeKeyedHunk({ base, ours: base, theirs: [now('0902'), now('0901'), now('0903')] }, under('## Now'))).toBeNull();
   });
 
+  describe('con ocho columnas', () => {
+    const owned = (id: string, assignee: string) => `${now(id)} ${assignee} | — |`;
+    const mine = [owned('0901', 'Ana'), owned('0902', 'Bea'), owned('0903', 'Ana')];
+
+    it('una fila que solo cambia de persona puede moverse', () => {
+      const reassigned = [owned('0901', 'Ana'), owned('0903', 'Ana'), owned('0902', 'Luis')];
+      expect(mergeKeyedHunk({ base: mine, ours: mine, theirs: reassigned }, under('## Now'))?.reordered).toBe(true);
+    });
+
+    it('una fila que se mueve sin cambiar de estado ni de persona es conflicto', () => {
+      const moved = [owned('0902', 'Bea'), owned('0901', 'Ana'), owned('0903', 'Ana')];
+      expect(mergeKeyedHunk({ base: mine, ours: mine, theirs: moved }, under('## Now'))).toBeNull();
+    });
+  });
+
   it('la misma celda cambiada en los dos lados sigue siendo conflicto', () => {
     expect(mergeKeyedHunk({ base, ours: [now('0901'), now('0902'), now('0903', '🧪')], theirs }, under('## Now'))).toBeNull();
   });

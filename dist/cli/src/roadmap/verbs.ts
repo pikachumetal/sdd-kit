@@ -5,9 +5,12 @@ import { readLines } from '../cli/files.ts';
 import { docsFolder } from '../cli/layout.ts';
 import type { Verb } from '../cli/verbs.ts';
 import { configuredMergeInto } from '../merge/policy.ts';
+import { assignmentLines } from './assignments.ts';
 import { VERSION, causesReport, previousRetro, renderCauses } from './causes.ts';
 import { checkRoadmap } from './check.ts';
+import { completeRoadmap } from './columns.ts';
 import { debtPath } from './debt.ts';
+import { signerNames } from '../git/people.ts';
 import { publish, resolveProjectRoot } from './publish.ts';
 import { sortRoadmap } from './sort.ts';
 
@@ -47,7 +50,7 @@ export const roadmapCausesVerb: Verb = {
 export const roadmapSortVerb: Verb = {
   noun: 'roadmap',
   verb: 'sort',
-  summary: 'Recoloca cada fila en la sección de su estado y ordena Now, Next y Later en ROADMAP.md',
+  summary: 'Recoloca cada fila en la sección de su estado, ordena Now, Next y Later en ROADMAP.md y completa sus columnas',
   options: { 'project-root': { type: 'string' } },
   positionals: ['ROADMAP.md'],
   async run(args, io) {
@@ -57,8 +60,10 @@ export const roadmapSortVerb: Verb = {
     if (basename(file) !== 'ROADMAP.md') throw new UsageError('sdd roadmap sort: el fichero debe ser ROADMAP.md');
     const full = resolve(projectRoot, file);
     const before = readFileSync(full, 'utf8');
-    const sorted = sortRoadmap(before.split('\n')).join('\n');
+    const lines = sortRoadmap(completeRoadmap(before.split('\n')));
+    const sorted = lines.join('\n');
     if (sorted !== before) writeFileSync(full, sorted);
+    assignmentLines(lines, await signerNames(projectRoot)).forEach((line) => io.out(line));
     io.out('Roadmap ordenado');
     return 0;
   },

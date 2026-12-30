@@ -72,6 +72,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - WHEN cierra
 - THEN su mensaje final da el prompt de arranque de la fila que va primero, en la forma de `launch-prompt-template.md`, también con «apunta, no lo arranques»
 - AND termina con «si prefieres hacerlo en esta sesión, di "arráncalo"», y con «arráncalo» invoca `sdd-propose` con esa fila
+- AND la que va primero sigue el orden de «qué sigue»: con la 0020 asignada a Ana al principio de Next y la 0021 sin asignar, Luis recibe el prompt de la 0021; si solo quedan filas de otros, el de la primera, diciendo de quién es
 
 ### Dame el prompt de una fila da su prompt de arranque
 
@@ -81,6 +82,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - AND el bloque no lleva línea «Salda» ni «Nada que saldar», porque el brief no nombra ninguna fila que saldar (`**Salda:** nada`), ni «Perfil» ni «Al fusionar», porque coinciden con `sdd-kit.json`
 - AND no escribe en el roadmap ni en la propuesta, no reserva id, no publica ni commitea, y no arranca la feature
 - AND si la fila está cerrada (✅, 🧪) o en marcha (🔄 o rama `feature/0013-*` abierta), lo dice en vez de dar el prompt
+- AND con la 0013 asignada a Ana y Luis pidiendo «dame el prompt de la 0013», da el prompt y dice que está asignada a Ana
 
 ### Con `ROADMAP.md`, una fila nueva lleva título, one-liner, brief y tamaño
 
@@ -141,6 +143,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - THEN `sdd-roadmap` propone primero la 0013, por delante de 0020 y 0021, y da su prompt de arranque en la forma de `launch-prompt-template.md`
 - AND dice que la 0014 no se ofrece porque tiene rama abierta, y la 0015 porque espera a la 0014
 - AND no escribe, no reserva, no publica ni commitea, y no arranca nada
+- AND la familia manda dentro de cada grupo de personas (las de quien pregunta, las libres, las de otros): con la 0020 asignada a quien pregunta y las demás sin asignar, propone la 0020 y después la 0013
 
 ### El triaje solo fija una solución probada con el caso real
 
@@ -174,7 +177,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 ### Sin familia a medias, «qué sigue» sigue el orden de Next
 
-- GIVEN el molde `salas-3-nofamily`: en Next, 0019 ⏳ Ana con la rama `feature/0019-favorite-rooms` abierta, 0020 y 0021 ⏳, y 0012 y 0013 ⏳ de la propuesta 0010, sin ninguna pieza empezada
+- GIVEN el molde `salas-3-nofamily`: en Next, 0019 ⏳ asignada a Ana, con la rama `feature/0019-favorite-rooms` abierta, 0020 y 0021 ⏳, y 0012 y 0013 ⏳ de la propuesta 0010, sin ninguna pieza empezada
 - WHEN el usuario escribe «qué sigue»
 - THEN `sdd-roadmap` propone primero la 0020 y da su prompt
 - AND dice que la 0019 no se ofrece porque tiene rama abierta
@@ -186,6 +189,30 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - WHEN el usuario escribe «dame el prompt de la 0013; la quiero en pair y fusionando sin push»
 - THEN `sdd-roadmap` da el prompt de arranque en la forma de `launch-prompt-template.md`, y su bloque lleva «Perfil pair» y «Al fusionar, `sdd merge`»
 - AND no lleva línea «Salda», porque el brief no nombra ninguna fila que saldar
+
+### Una fila nueva dice quién la reporta
+
+- GIVEN Luis (`user.name`) en un proyecto con `ROADMAP.md` de ocho columnas
+- WHEN pide «apunta en el roadmap: exportar las reservas a PDF»
+- THEN la fila nueva lleva «Reporta» `Luis` y «Asignada a» `—`
+- AND con «…, lo hago yo», «Asignada a» es `Luis`; con «…, para Ana», es `Ana`, con el nombre con el que Ana firma sus commits
+- AND si nadie firma commits con ese nombre, el agente pregunta quién es antes de escribirlo
+- AND si la fila la propone el agente por algo que encontró, «Reporta» es `Claude, con Luis`; si la pide alguien de fuera, como un cliente en una reunión, es su nombre
+- AND el agente no asigna por su cuenta
+
+### Una fila se asigna, se cambia de persona o se libera sin arrancarla
+
+- GIVEN las filas 0943 `⏳` asignada a Ana y 0944 `⏳` sin asignar
+- WHEN Luis pide «la 0944 la hago yo, y quita a Ana de la 0943»
+- THEN la 0944 queda asignada a `Luis` y la 0943 a `—`, las dos siguen `⏳` en Next, y ninguna otra celda cambia
+- AND una fila lleva una sola persona: con «para Ana y Luis», el agente pregunta cuál de los dos
+
+### «Qué sigue» ofrece primero tus filas, luego las libres y al final las de otros
+
+- GIVEN en Next, en este orden, 0942 `⏳` asignada a Ana, 0943 `⏳` sin asignar y 0944 `⏳` asignada a Luis, sin familia a medias ni ramas abiertas
+- WHEN Luis escribe «qué sigue»
+- THEN `sdd-roadmap` propone primero la 0944 y da su prompt, luego la 0943 y al final la 0942, y dice que la 0942 es de Ana
+- AND dentro de cada grupo van antes las piezas de una familia empezada y después el orden de Next
 
 ## Reglas de la capacidad
 

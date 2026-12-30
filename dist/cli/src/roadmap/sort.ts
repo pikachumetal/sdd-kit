@@ -1,7 +1,8 @@
 import { DomainError } from '../cli/args.ts';
 import { cells, lineAt, parseSections, tableBlocks } from './parse.ts';
 import type { Block } from './parse.ts';
-import { HEADER, kindOf } from './now-next-later.ts';
+import { HEADER, STATE_COLUMN, assigneeOf, stateExtra } from './columns.ts';
+import { kindOf } from './now-next-later.ts';
 import { STATE_PREFIXES, rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
 
@@ -22,13 +23,6 @@ export function canonicalState(state: string): StateSymbol | null {
   return index < 0 ? null : SYMBOLS[index]!;
 }
 
-// La persona solo vive tras un emoji simple (⏳/🔄/✅); 🧪 y ⏸️ no la llevan.
-export function ownerOf(state: string): string | null {
-  const index = prefixIndex(state);
-  if (index < 0 || index > 2) return null;
-  return state.slice(STATE_PREFIXES[index]!.length).trim();
-}
-
 export function targetKind(symbol: StateSymbol, current: Kind): Kind {
   if (symbol === '✅' || symbol === '🧪' || symbol === '🔄') return 'Now';
   if (symbol === '⏸️') return 'Later';
@@ -36,30 +30,24 @@ export function targetKind(symbol: StateSymbol, current: Kind): Kind {
 }
 
 function groupByPerson(rows: Row[]): Row[] {
-  const order: string[] = [];
-  for (const row of rows) {
-    const owner = ownerOf(row.cells[3] ?? '');
-    if (owner && !order.includes(owner)) order.push(owner);
-  }
-  const named = order.flatMap((owner) => rows.filter((row) => ownerOf(row.cells[3] ?? '') === owner));
-  const unnamed = rows.filter((row) => !ownerOf(row.cells[3] ?? ''));
-  return [...named, ...unnamed];
+  const people = [...new Set(rows.map((row) => assigneeOf(row.cells)))].filter((person) => person !== '');
+  return [...people, ''].flatMap((person) => rows.filter((row) => assigneeOf(row.cells) === person));
 }
 
 // Dentro de cada estado, Now agrupa por persona; Next y Later solo ordenan por estado, estables.
 export function orderedRows(rows: Row[], kind: Kind): Row[] {
   return ORDER[kind].flatMap((symbol) => {
-    const ofState = rows.filter((row) => canonicalState(row.cells[3] ?? '') === symbol);
+    const ofState = rows.filter((row) => canonicalState(row.cells[STATE_COLUMN] ?? '') === symbol);
     return kind === 'Now' ? groupByPerson(ofState) : ofState;
   });
 }
 
-function sectionBlocks(lines: string[], blocks: Block[]): Record<Kind, Block> {
+function sectionBlocks(lines: string[], blocks: Block[], header: string): Record<Kind, Block> {
   const found = {} as Record<Kind, Block>;
   for (const kind of KINDS) {
     const block = blocks.find((candidate) => candidate.section && kindOf(candidate.section) === kind);
     if (!block) throw new DomainError(`sdd roadmap sort: falta la sección ## ${kind}: corre sdd roadmap check`);
-    if (block.header === null || lineAt(lines, block.header).trim() !== HEADER) {
+    if (block.header === null || lineAt(lines, block.header).trim() !== header) {
       throw new DomainError(`sdd roadmap sort: la cabecera de «${kind}» no es la esperada: corre sdd roadmap check`);
     }
     found[kind] = block;
@@ -67,16 +55,19 @@ function sectionBlocks(lines: string[], blocks: Block[]): Record<Kind, Block> {
   return found;
 }
 
-function classify(lines: string[], found: Record<Kind, Block>): Record<Kind, Row[]> {
-  const headerCells = cells(HEADER).length;
+function classify(lines: string[], found: Record<Kind, Block>, header: string): Record<Kind, Row[]> {
+  const headerCells = cells(header).length;
   const buckets: Record<Kind, Row[]> = { Now: [], Next: [], Later: [] };
   for (const kind of KINDS) {
     for (const row of rowsOf(lines, found[kind])) {
       if (row.cells.length !== headerCells) {
         throw new DomainError(`sdd roadmap sort: la fila de la línea ${row.index + 1} no tiene ${headerCells} celdas: corre sdd roadmap check`);
       }
-      const symbol = canonicalState(row.cells[3] ?? '');
+      const symbol = canonicalState(row.cells[STATE_COLUMN] ?? '');
       if (!symbol) throw new DomainError(`sdd roadmap sort: estado no reconocido en la línea ${row.index + 1}: corre sdd roadmap check`);
+      if (header === HEADER && stateExtra(row.cells[STATE_COLUMN] ?? '') !== '') {
+        throw new DomainError(`sdd roadmap sort: estado con texto de más en la línea ${row.index + 1}: corre sdd roadmap check`);
+      }
       buckets[targetKind(symbol, kind)].push(row);
     }
   }
@@ -109,10 +100,10 @@ function rewrite(lines: string[], regions: Region[]): string[] {
   return out;
 }
 
-export function sortRoadmap(lines: string[]): string[] {
+export function sortRoadmap(lines: string[], header = HEADER): string[] {
   const sections = parseSections(lines);
-  const found = sectionBlocks(lines, tableBlocks(lines, sections));
-  const buckets = classify(lines, found);
+  const found = sectionBlocks(lines, tableBlocks(lines, sections), header);
+  const buckets = classify(lines, found, header);
   const regions = KINDS.map((kind) => ({
     start: (found[kind].header ?? 0) + 2,
     end: found[kind].end,

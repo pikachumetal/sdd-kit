@@ -633,6 +633,23 @@ describe('Lanzar claude (lib.mjs)', () => {
     expect(calls.find(({ args }) => args.includes('config'))?.args.slice(0, 2)).toEqual(['-C', subject.R]);
   });
 
+  it('con SUBJECT_NAME, el sujeto firma con ese nombre en el entorno y en la config local', async () => {
+    const { subject, calls, claudeCalls } = start({ SUBJECT_NAME: 'Luis Gil' });
+
+    await subject.launch('x');
+
+    expect(claudeCalls[0].env).toMatchObject({ GIT_CONFIG_VALUE_0: 'Luis Gil', GIT_CONFIG_VALUE_1: 'fixture@example.com' });
+    expect(calls.some(({ args }) => args.slice(-2).join('=') === 'user.name=Luis Gil')).toBe(true);
+  });
+
+  it('con SUBJECT_NAME vacío, el sujeto no tiene nombre', async () => {
+    const { subject, claudeCalls } = start({ SUBJECT_NAME: '' });
+
+    await subject.launch('x');
+
+    expect(claudeCalls[0].env).toMatchObject({ GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: '' });
+  });
+
   it('sin repo propio no escribe la identidad: caería en el repo que contiene el molde', async () => {
     const { subject, calls, claudeCalls } = start({}, kitFs(), { run: ({ args }) => (args.includes('--show-cdup') ? { stdout: '../\n' } : undefined) });
 

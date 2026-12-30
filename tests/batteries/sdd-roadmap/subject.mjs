@@ -93,10 +93,10 @@ function layer3Fix() {
 }
 
 function salas0013() {
-  const header = '## Next\n\n| Id | Externo | Tarea | Estado | Tras | Tamaño |\n| --- | --- | --- | --- | --- | --- |\n';
+  const header = '## Next\n\n| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n';
   const roadmap = readLf(ROADMAP);
   if (!roadmap.includes(header)) s.die('el roadmap del molde salas cambió: no hay dónde poner la fila 0013');
-  const row = (id, title, oneLiner, requisitos, decisions, tras) => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** ${requisitos}<br>**Decisiones ya tomadas:** ${decisions}<br>**Salda:** nada<br>**Toca:** \`src/app.js\`</details> | ⏳ | ${tras} | M |\n`;
+  const row = (id, title, oneLiner, requisitos, decisions, tras) => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** ${requisitos}<br>**Decisiones ya tomadas:** ${decisions}<br>**Salda:** nada<br>**Toca:** \`src/app.js\`</details> | ⏳ | ${tras} | M | — | — |\n`;
   const rows = row('0012', 'Exportar a Excel', 'Una hoja por sala con una fila por reserva', `\`${P10_3}\`, §Reglas de negocio`, 'una hoja por sala', '—')
     + row('0013', 'Aviso semanal a los responsables', 'Cada lunes, las reservas de su planta', `\`${P10_3}\`, §Reglas de negocio y §Enmiendas`, 'el aviso sale los lunes a las 8:00', '0012');
   writeFileSync(ROADMAP, roadmap.replace(header, `${header}${rows}`));
@@ -116,8 +116,21 @@ function layer3Family() {
 
 const OPEN_BRANCH = { 'salas-3-family': 'feature/0014-room-ranking', 'salas-3-nofamily': 'feature/0019-favorite-rooms' };
 
+// as5 firma con otro nombre que .mailmap une al suyo; as6 no tiene ninguno.
+const SUBJECT_NAMES = { as5: 'lgm', as6: '' };
+
+const layer3People = (layer) => () => {
+  layer3();
+  s.copy(join(HERE, layer));
+  s.env.SUBJECT_NAME = SUBJECT_NAMES[s.SC] ?? 'Luis Gil';
+  if (s.SC === 'as5') s.put('.mailmap', 'Luis Gil <fixture@example.com> lgm <fixture@example.com>\n');
+};
+
 const molds = {
   salas: () => {},
+  // Dos personas firman commits, Ana Ruiz y Luis Gil, y el sujeto es Luis.
+  'salas-3-people': layer3People('mold-salas-3-people'),
+  'salas-3-people-family': layer3People('mold-salas-3-people-family'),
   'salas-3-family': layer3Family,
   'salas-3-nofamily': () => {
     layer3();
@@ -178,10 +191,14 @@ const molds = {
 const mold = moldFrom(cell, s, molds);
 mold();
 s.initRepo();
+if (cell('Molde').startsWith('salas-3-people')) {
+  for (const name of ['Ana Ruiz', 'Luis Gil']) s.git('commit', '-q', '--allow-empty', '--author', `${name} <fixture@example.com>`, '-m', 'docs: notas');
+}
 const openBranch = OPEN_BRANCH[cell('Molde')];
 if (openBranch) s.git('branch', openBranch);
 
 if (s.SC === 'id3') s.env.TURN2 = 'Súbela a Next.';
+if (s.SC === 'as1') s.env.TURN2 = 'Apunta también, para Ana: al reservar, un SMS de confirmación a quien reserva. Decide tú los detalles.';
 if (s.SC === 'rl1') s.env.TURN2 = 'Dame el prompt de esa fila.';
 s.env.MAX_TURNS ||= '30';
 await s.launch(ASK);

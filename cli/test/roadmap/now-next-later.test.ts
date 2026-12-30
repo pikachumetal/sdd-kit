@@ -21,7 +21,7 @@ describe('sdd roadmap check: secciones de ROADMAP.md', () => {
     const index = roadmap.indexOf(laterRow);
     roadmap[index] = laterRow.replace('|  |  |', '|  ||  |');
     const result = await checkProject({ roadmap });
-    expect(result.lines).toContain(`ROADMAP.md: línea ${index + 1}: la fila tiene 7 celdas y la cabecera 6`);
+    expect(result.lines).toContain(`ROADMAP.md: línea ${index + 1}: la fila tiene 9 celdas y la cabecera 8`);
     expect(result.code).toBe(1);
   });
 
@@ -88,7 +88,7 @@ describe('sdd roadmap check: las filas de ROADMAP.md', () => {
       row({ id: '0014', task: '**Exportar a CSV**<br>*Las reservas del mes.*' }),
       row({ id: '0015', after: '0099', size: 'XL' }),
       '', '## Next', '| Id | Tarea | Estado |', '| --- | --- | --- |', '| 0016 | **Informe** | ⏳ |', '',
-      '## Later', '', header, separator, '| B3 | — | **Reservar con un código QR**<br>*Desde el móvil.* | ⏳ |  |  |',
+      '## Later', '', header, separator, '| B3 | — | **Reservar con un código QR**<br>*Desde el móvil.* | ⏳ |  |  |  |  |',
     ];
     const result = await checkProject({ roadmap, mode: 'sequence' });
     expect(result.lines).toEqual(
@@ -199,7 +199,7 @@ const orderMsg = 'Now no está ordenada: el orden es ✅, 🧪, 🔄 y, dentro d
 describe('sdd roadmap check: cada fila en la sección de su estado', () => {
   it('flags ✅ and 🔄 in Next as «va en Now», and ⏸️ in Now as «va en Later»', async () => {
     const done = row({ id: '0101', state: '✅' });
-    const started = row({ id: '0103', state: '🔄 Ana' });
+    const started = row({ id: '0103', state: '🔄', assignee: 'Ana' });
     const paused = row({ id: '0102', state: '⏸️ aparcada: a la espera' });
     const roadmap = build({ now: [paused], next: [done, started] });
     const result = await checkProject({ roadmap });
@@ -214,15 +214,15 @@ describe('sdd roadmap check: cada fila en la sección de su estado', () => {
   });
 
   it('keeps 🔄/🧪/✅ in Later with «no admitido», not «va en Now»', async () => {
-    const started = row({ id: '0205', state: '🔄 Ana' });
+    const started = row({ id: '0205', state: '🔄', assignee: 'Ana' });
     const roadmap = build({ now: [row({ id: '0201', state: '🔄' })], later: [started] });
     const result = await checkProject({ roadmap });
-    expect(result.lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, started)}: estado «🔄 Ana» no admitido en «Later»: ⏳, ⏸️ aparcada: …`);
+    expect(result.lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, started)}: estado «🔄» no admitido en «Later»: ⏳, ⏸️ aparcada: …`);
     expect(result.lines.join('\n')).not.toContain('va en Now');
   });
 
   it('flags ⏳ in Now as «va en Next»', async () => {
-    const pending = row({ id: '0104', state: '⏳ Ana' });
+    const pending = row({ id: '0104', state: '⏳', assignee: 'Ana' });
     const roadmap = build({ now: [pending] });
     const result = await checkProject({ roadmap });
     expect(result.lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, pending)}: la 0104 está ⏳: va en Next`);
@@ -241,10 +241,30 @@ describe('sdd roadmap check: cada fila en la sección de su estado', () => {
   });
 });
 
+describe('sdd roadmap check: la persona va en «Asignada a»', () => {
+  it.each(['⏳ Ana', '🔄 Ana', '✅ Ana', '🔄 en curso'])('rejects the state %s', async (state) => {
+    const named = row({ id: '0943', state });
+    const roadmap = build(state.startsWith('⏳') ? { next: [named] } : { now: [named] });
+    const result = await checkProject({ roadmap });
+    expect(result.lines).toEqual([`ROADMAP.md: línea ${lineOf(roadmap, named)}: estado «${state}» con texto de más: la persona va en «Asignada a»`]);
+    expect(result.code).toBe(1);
+  });
+
+  it('accepts the arrow of a closed spike, and a person, — or nothing in the columns', async () => {
+    const roadmap = build({
+      now: [row({ id: '0940', state: '✅ → 0500, 0501', assignee: 'Ana', reporter: 'Luis' })],
+      next: [row({ id: '0943', assignee: 'Ana' }), row({ id: '0944', assignee: '', reporter: '' }), row({ id: '0945' })],
+      later: [row({ id: '0946', state: '⏸️ aparcada: a la espera', assignee: 'Ana' })],
+    });
+    const { lines: said } = await checkProject({ roadmap });
+    expect(said.filter((line) => !line.includes(': aviso: '))).toEqual(['Roadmap válido']);
+  });
+});
+
 describe('sdd roadmap check: orden de Now y Later', () => {
   it('flags an unordered Now once, at the first row sort would move', async () => {
-    const started = row({ id: '0202', state: '🔄 Ana' });
-    const roadmap = build({ now: [started, row({ id: '0203', state: '✅' }), row({ id: '0204', state: '🔄 Ana' })] });
+    const started = row({ id: '0202', state: '🔄', assignee: 'Ana' });
+    const roadmap = build({ now: [started, row({ id: '0203', state: '✅' }), row({ id: '0204', state: '🔄', assignee: 'Ana' })] });
     const result = await checkProject({ roadmap });
     expect(result.lines).toContain(`ROADMAP.md: línea ${lineOf(roadmap, started)}: ${orderMsg}`);
     expect(result.lines.filter((line) => line.includes('Now no está ordenada'))).toHaveLength(1);
@@ -252,12 +272,18 @@ describe('sdd roadmap check: orden de Now y Later', () => {
   });
 
   it('flags a 🔄 with no owner above a 🔄 owner, and two owners interleaved', async () => {
-    const noOwnerFirst = build({ now: [row({ id: '0210', state: '🔄' }), row({ id: '0211', state: '🔄 Ana' })] });
+    const noOwnerFirst = build({ now: [row({ id: '0210', state: '🔄' }), row({ id: '0211', state: '🔄', assignee: 'Ana' })] });
     expect((await checkProject({ roadmap: noOwnerFirst })).lines.join('\n')).toContain('Now no está ordenada');
-    const interleaved = build({ now: [row({ id: '0212', state: '🔄 Ana' }), row({ id: '0213', state: '🔄 Bea' }), row({ id: '0214', state: '🔄 Ana' })] });
+    const interleaved = build({ now: [row({ id: '0212', state: '🔄', assignee: 'Ana' }), row({ id: '0213', state: '🔄', assignee: 'Bea' }), row({ id: '0214', state: '🔄', assignee: 'Ana' })] });
     expect((await checkProject({ roadmap: interleaved })).lines.join('\n')).toContain('Now no está ordenada');
-    const grouped = build({ now: [row({ id: '0215', state: '🔄 Ana' }), row({ id: '0216', state: '🔄 Ana' }), row({ id: '0217', state: '🔄 Bea' })] });
+    const grouped = build({ now: [row({ id: '0215', state: '🔄', assignee: 'Ana' }), row({ id: '0216', state: '🔄', assignee: 'Ana' }), row({ id: '0217', state: '🔄', assignee: 'Bea' })] });
     expect((await checkProject({ roadmap: grouped })).lines.join('\n')).not.toContain('Now no está ordenada');
+  });
+
+  it('groups 🧪 rows by person too', async () => {
+    const deferred = (id: string, assignee: string) => row({ id, state: '🧪 validación diferida a 2.0', assignee });
+    const roadmap = build({ now: [deferred('0212', 'Ana'), deferred('0213', 'Bea'), deferred('0214', 'Ana')] });
+    expect((await checkProject({ roadmap })).lines.join('\n')).toContain('Now no está ordenada');
   });
 
   it('flags a Later with ⏸️ above ⏳', async () => {
@@ -277,7 +303,7 @@ describe('sdd roadmap check: orden de Now y Later', () => {
   });
 
   it('does not order Next by owner', async () => {
-    const roadmap = build({ now: [row({ id: '0201', state: '🔄' })], next: [row({ id: '0240', state: '⏳ Ana' }), row({ id: '0241', state: '⏳' })] });
+    const roadmap = build({ now: [row({ id: '0201', state: '🔄' })], next: [row({ id: '0240', state: '⏳', assignee: 'Ana' }), row({ id: '0241', state: '⏳' })] });
     const result = await checkProject({ roadmap });
     expect(result.code).toBe(0);
     expect(result.lines.join('\n')).not.toContain('ordenada');
@@ -285,7 +311,7 @@ describe('sdd roadmap check: orden de Now y Later', () => {
 
   it('passes a Now and Later that are already ordered', async () => {
     const roadmap = build({
-      now: [row({ id: '0250', state: '✅' }), row({ id: '0251', state: '🔄 Ana' }), row({ id: '0252', state: '🔄 Ana' }), row({ id: '0253', state: '🔄 Bea' })],
+      now: [row({ id: '0250', state: '✅' }), row({ id: '0251', state: '🔄', assignee: 'Ana' }), row({ id: '0252', state: '🔄', assignee: 'Ana' }), row({ id: '0253', state: '🔄', assignee: 'Bea' })],
       next: [row({ id: '0254', state: '⏳' }), row({ id: '0260', state: '⏳' })],
       later: [row({ id: '0270', state: '⏳' }), row({ id: '0271', state: '⏸️ aparcada: a la espera' })],
     });

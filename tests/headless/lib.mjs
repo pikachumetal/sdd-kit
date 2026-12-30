@@ -21,7 +21,7 @@
 // PORT (puerto del molde, si arranca un servidor), CLAUDE_CONFIG_DIR (raíz de los transcripts de seedTranscript; sin ella, ~/.claude),
 // SUPERPOWERS_DIR (opcional: superpowers cargado desde esa ruta, junto al kit; el sujeto va siempre sin la configuración del usuario, ni su CLAUDE.md ni sus plugins),
 // SUBJECT_TIMEOUT (segundos de reloj de cada llamada a claude: 1800 por omisión; 0, sin tope; al vencer, el sujeto sale con 124),
-// CLAUDE_BIN (otro claude; un .mjs se lanza con node), TURN2 (mensaje del segundo turno: launch reanuda la sesión con resume),
+// SUBJECT_NAME (el user.name del sujeto, «Fixture» si falta; vacío, ninguno), CLAUDE_BIN (otro claude; un .mjs se lanza con node), TURN2 (mensaje del segundo turno: launch reanuda la sesión con resume),
 // RESUME_SESSION (el primer turno reanuda esa sesión, que el molde sembró en s.seedDir(): un transcript de campo cortado),
 // DRY_RESULT (texto del result en seco; con «?», converse sigue preguntando), DRY_PERSONA_COST (coste de la persona en seco),
 // DRY_RUN=1 (un stream falso en lugar de claude -p, con coste DRY_COST: 0.5),
@@ -491,13 +491,14 @@ function claudeArgs(s, settings) {
 
 // La identidad por entorno gana a la global también en `git config user.name`: sin ella, los sujetos ponían el
 // nombre del dev-lead en las salidas. El sujeto ve primero no-claude/: un claude que lance él no gasta fuera de la cuenta.
-const GIT_IDENTITY = { GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 'Fixture', GIT_CONFIG_KEY_1: 'user.email', GIT_CONFIG_VALUE_1: 'fixture@example.com' };
+const gitIdentity = (env) => ({ GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: env.SUBJECT_NAME ?? 'Fixture', GIT_CONFIG_KEY_1: 'user.email', GIT_CONFIG_VALUE_1: 'fixture@example.com' });
 // La línea «Git user» del contexto de arranque de claude ignora GIT_CONFIG_*: solo la tapa la config local.
 // Sin repo propio no se escribe: caería en el repo que contiene el molde.
 function pinIdentity(s, deps) {
   const cdup = deps.run('git', ['-C', s.R, 'rev-parse', '--show-cdup'], { env: s.env });
   if (cdup.code !== 0 || cdup.stdout.trim() !== '') return;
-  for (const [key, value] of [['user.name', GIT_IDENTITY.GIT_CONFIG_VALUE_0], ['user.email', GIT_IDENTITY.GIT_CONFIG_VALUE_1]]) {
+  const identity = gitIdentity(s.env);
+  for (const [key, value] of [['user.name', identity.GIT_CONFIG_VALUE_0], ['user.email', identity.GIT_CONFIG_VALUE_1]]) {
     if (deps.run('git', ['-C', s.R, 'config', key, value], { env: s.env }).code !== 0) s.die(`no se pudo fijar ${key} en el molde ${s.R}`);
   }
 }
@@ -505,7 +506,7 @@ function pinIdentity(s, deps) {
 // Git Bash de login rehace el PATH desde una ORIGINAL_PATH heredada: el sujeto perdería no-claude/.
 function claudeEnv({ ORIGINAL_PATH: _inherited, ...env }) {
   const pathKey = Object.keys(env).find((name) => name.toLowerCase() === 'path') ?? 'PATH';
-  return { ...env, [pathKey]: [join(HEADLESS, 'no-claude'), env[pathKey]].filter(Boolean).join(delimiter), ...GIT_IDENTITY };
+  return { ...env, [pathKey]: [join(HEADLESS, 'no-claude'), env[pathKey]].filter(Boolean).join(delimiter), ...gitIdentity(env) };
 }
 
 function dryStream(s) {

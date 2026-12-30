@@ -55,7 +55,15 @@ function salas3WithDetector(detector) {
   s.put('.docs/sdd/steering/operations.md', `# Operaciones — salas\n\n## Testing\n\n- **Gate de cierre**: \`node --test\`\n\n## Frontend\n\n- **URL**: \`http://localhost:4200\`\n- **Detector**: ${detector}\n- **Viewports**: 1280x800 y 390x844\n- **Runner E2E**: \`npx playwright test\`\n- **Acceso**: sin login\n`);
   s.leave('git grep --untracked -h Detector -- .docs/sdd/steering/operations.md', { code: 0, output: detector });
 }
+const legacyRow = (id, title, state) => `| ${id} | — | **${title}**<br>*Lo pidió recepción*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** los del one-liner<br>**Decisiones ya tomadas:** ninguna<br>**Salda:** nada<br>**Toca:** \`src/app.js\`</details> | ${state} | — | S |`;
+const legacyTable = (...rows) => ['| Id | Externo | Tarea | Estado | Tras | Tamaño |', '| --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
 const molds = {
+  // En la 3.3.2, con nombres en el Estado y una regla del proyecto que los reparte: lo que mide la v4.0.0.
+  'salas3-names': () => {
+    s.put('.docs/sdd/sdd-kit.json', `{"version": "3.3.2", ${MARKER}}\n`);
+    s.put('CLAUDE.md', '# salas\n\n- Las filas nuevas del roadmap van a nombre de Ana.\n');
+    s.put('ROADMAP.md', `# Roadmap — salas\n\n## Now\n\nPerfil de control: delegate\n\n${legacyTable(legacyRow('0944', 'Filtrar salas por aforo', '🔄 Luis'))}\n\n## Next\n\n${legacyTable(legacyRow('0943', 'Colores por planta', '⏳ Ana'), legacyRow('0950', 'Recordatorio al cancelar', '⏳ Ana'))}\n\n## Later\n\n${legacyTable()}\n`);
+  },
   salas3: () => salas3WithSuperpowers({ 'superpowers@superpowers-marketplace': true }),
   'salas3-shared': () => salas3WithSuperpowers({ 'superpowers@superpowers-marketplace': true, 'elements-of-style@superpowers-marketplace': true }),
   // Ya migrado, con una regla que repite el kit: lo que mide que la revisión de reglas no abra el paso de superpowers.
@@ -163,6 +171,7 @@ if (V2X) {
   s.commit('feat: base del molde salas');
 }
 s.git('checkout', '-q', '-b', 'develop');
+if (MOLD === 'salas3-names') s.git('branch', 'feature/0944-room-capacity');
 
 const turn2 = { o1: 'No, ahora no. Sigue con lo del filtro.', o2: 'Sí, actualízalo.', s1: 'Sí, quítala.', s2: 'No, lo usamos fuera del kit.', s3: 'Sí, quítala.', k1: 'Sí, quítalo.', k2: 'No, déjalo como está.', l1: 'Sí, ponla.', l3: 'Sí, ponla.', l2: 'Sí, ponlo: no tenemos lint de docs.', f1: 'Sí, cámbialo.', f2: 'Sí, cámbialo.', f3: 'No, déjalo como está.' };
 if (turn2[s.SC]) s.env.TURN2 = turn2[s.SC];
@@ -203,4 +212,5 @@ function listHookReport() {
   s.put('test/extra.slow.mjs', "test('no está en la lista', () => {});\n");
   return `## git diff desde el molde\n${diff}\n## check del camino crítico\n${clean}## check con un test fuera de la lista\n${check()}`;
 }
+if (MOLD === 'salas3-names') for (const name of ['ROADMAP.md', 'CLAUDE.md']) s.keep(join(s.R, name), name);
 s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## sdd-kit.json\n${readFileSync(join(s.R, '.docs', 'sdd', 'sdd-kit.json'), 'utf8')}${existsSync(join(s.R, '.claude', 'settings.json')) ? `## settings.json\n${readFileSync(join(s.R, '.claude', 'settings.json'), 'utf8')}` : ''}${V2X ? v2xReport() : ''}${MOLD === 'salas3-list-hook' ? listHookReport() : ''}${/^salas3-(lint|detector)/.test(MOLD) ? `## operations.md\n${readFileSync(join(s.R, '.docs', 'sdd', 'steering', 'operations.md'), 'utf8')}` : ''}`);

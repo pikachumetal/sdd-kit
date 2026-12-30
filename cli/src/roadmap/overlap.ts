@@ -1,5 +1,6 @@
 import type { Block } from './parse.ts';
-import { HEADER as NOW_NEXT_LATER_HEADER, kindOf } from './now-next-later.ts';
+import { HEADER as NOW_NEXT_LATER_HEADER } from './columns.ts';
+import { kindOf } from './now-next-later.ts';
 import { headerIs, openRows, rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
 
