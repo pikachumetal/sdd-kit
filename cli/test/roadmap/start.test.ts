@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { LEGACY_HEADER } from '../../src/roadmap/columns.ts';
 import { markStarted, whoStarted } from '../../src/roadmap/start.ts';
+import type { Starting } from '../../src/roadmap/start.ts';
 import { header, separator, row } from './project.ts';
 
 function roadmap(now: string[], next: string[], later: string[] = []): string[] {
@@ -24,15 +26,23 @@ function stateOf(lines: string[], id: string): string {
   return lines.find((line) => line.startsWith(`| ${id} `))!.split('|')[4]!.trim();
 }
 
-function marked(lines: string[], id: string): string[] {
-  const outcome = markStarted(lines, id);
+function by(name: string, aliases = [name], reassign: string | null = null): Starting {
+  return { person: { name, aliases }, reassign };
+}
+
+function columnsOf(lines: string[], id: string): string[] {
+  return lines.find((line) => line.startsWith(`| ${id} `))!.split('|').slice(-3, -1).map((cell) => cell.trim());
+}
+
+function marked(lines: string[], id: string, starting = by('Luis')): string[] {
+  const outcome = markStarted(lines, id, starting);
   if (outcome.kind !== 'marked') throw new Error(`esperaba marked, salió ${outcome.kind}`);
   return outcome.lines;
 }
 
 describe('markStarted', () => {
   it('moves the pending row of Next to Now as 🔄', () => {
-    const lines = roadmap([row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳' }), row({ id: '0428', state: '⏳' })]);
+    const lines = roadmap([row({ id: '0399', state: '🔄', assignee: 'Luis' })], [row({ id: '0427', state: '⏳' }), row({ id: '0428', state: '⏳' })]);
     const result = marked(lines, '0427');
     expect(idsIn(result, '## Now')).toEqual(['0399', '0427']);
     expect(idsIn(result, '## Next')).toEqual(['0428']);
@@ -45,21 +55,21 @@ describe('markStarted', () => {
       [row({ id: '0401', state: '🔄', assignee: 'Ana María' }), row({ id: '0402', state: '🔄', assignee: 'Ana María' }), row({ id: '0403', state: '🔄', assignee: 'Bea' })],
       [row({ id: '0427', state: '⏳', assignee: 'Ana María' })],
     );
-    const result = marked(lines, '0427');
+    const result = marked(lines, '0427', by('Ana María'));
     expect(idsIn(result, '## Now')).toEqual(['0401', '0402', '0427', '0403']);
     expect(stateOf(result, '0427')).toBe('🔄');
   });
 
   it('goes after the last ✅/🧪/🔄 without owner rows', () => {
     const lines = roadmap([row({ id: '0401', state: '✅' }), row({ id: '0402', state: '🔄', assignee: 'Bea' })], [row({ id: '0427', state: '⏳', assignee: 'Ana' })]);
-    expect(idsIn(marked(lines, '0427'), '## Now')).toEqual(['0401', '0402', '0427']);
+    expect(idsIn(marked(lines, '0427', by('Ana')), '## Now')).toEqual(['0401', '0402', '0427']);
   });
 
   it('goes before the 🔄 rows without owner when its owner has none', () => {
     const alone = roadmap([row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳', assignee: 'Ana' })]);
-    expect(idsIn(marked(alone, '0427'), '## Now')).toEqual(['0427', '0399']);
+    expect(idsIn(marked(alone, '0427', by('Ana')), '## Now')).toEqual(['0427', '0399']);
     const mixed = roadmap([row({ id: '0401', state: '✅' }), row({ id: '0402', state: '🔄', assignee: 'Bea' }), row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳', assignee: 'Ana' })]);
-    expect(idsIn(marked(mixed, '0427'), '## Now')).toEqual(['0401', '0402', '0427', '0399']);
+    expect(idsIn(marked(mixed, '0427', by('Ana')), '## Now')).toEqual(['0401', '0402', '0427', '0399']);
   });
 
   it('fills an empty Now', () => {
@@ -70,7 +80,7 @@ describe('markStarted', () => {
   });
 
   it('marks a pending row already in Now and leaves the others in place', () => {
-    const lines = roadmap([row({ id: '0410', state: '⏳' }), row({ id: '0427', state: '⏳' }), row({ id: '0399', state: '🔄' })], []);
+    const lines = roadmap([row({ id: '0410', state: '⏳' }), row({ id: '0427', state: '⏳' }), row({ id: '0399', state: '🔄', assignee: 'Luis' })], []);
     const result = marked(lines, '0427');
     expect(idsIn(result, '## Now')).toEqual(['0410', '0399', '0427']);
     expect(stateOf(result, '0427')).toBe('🔄');
@@ -84,23 +94,23 @@ describe('markStarted', () => {
 
   it('says a started or finished row is taken', () => {
     for (const state of ['🔄', '🔄 Ana', '✅', '🧪 validación diferida a 2.0']) {
-      expect(markStarted(roadmap([row({ id: '0427', state })], []), '0427')).toEqual({ kind: 'taken' });
+      expect(markStarted(roadmap([row({ id: '0427', state })], []), '0427', by('Luis'))).toEqual({ kind: 'taken' });
     }
   });
 
   it('ignores a parked row and a missing id', () => {
-    expect(markStarted(roadmap([], [], [row({ id: '0427', state: '⏸️ aparcada: espera' })]), '0427')).toEqual({ kind: 'none' });
-    expect(markStarted(roadmap([], [row({ id: '0428', state: '⏳' })]), '0427')).toEqual({ kind: 'none' });
+    expect(markStarted(roadmap([], [], [row({ id: '0427', state: '⏸️ aparcada: espera' })]), '0427', by('Luis'))).toEqual({ kind: 'none' });
+    expect(markStarted(roadmap([], [row({ id: '0428', state: '⏳' })]), '0427', by('Luis'))).toEqual({ kind: 'none' });
   });
 
   it('refuses a pending row in Later', () => {
-    expect(markStarted(roadmap([], [], [row({ id: '0427', state: '⏳' })]), '0427')).toEqual({ kind: 'later' });
+    expect(markStarted(roadmap([], [], [row({ id: '0427', state: '⏳' })]), '0427', by('Luis'))).toEqual({ kind: 'later' });
   });
 
   it('refuses more than one row and the 0000 wildcard', () => {
     const twice = roadmap([], [row({ id: '0427', state: '⏳' }), row({ id: '0427', state: '⏳' })]);
-    expect(markStarted(twice, '0427')).toEqual({ kind: 'ambiguous' });
-    expect(markStarted(roadmap([], [row({ id: '0000', state: '⏳' })]), '0000')).toEqual({ kind: 'ambiguous' });
+    expect(markStarted(twice, '0427', by('Luis'))).toEqual({ kind: 'ambiguous' });
+    expect(markStarted(roadmap([], [row({ id: '0000', state: '⏳' })]), '0000', by('Luis'))).toEqual({ kind: 'ambiguous' });
   });
 
   it('keeps CRLF', () => {
@@ -108,6 +118,63 @@ describe('markStarted', () => {
     const result = marked(lines, '0427');
     expect(result.every((line) => line.endsWith('\r'))).toBe(true);
     expect(idsIn(result, '## Now')).toEqual(['0427']);
+  });
+});
+
+describe('markStarted y la persona de la fila', () => {
+  const luis = by('Luis', ['Luis', 'Luis Mora']);
+  const anas = row({ id: '0943', assignee: 'Ana', reporter: 'Bea' });
+
+  it.each(['—', 'Luis', 'Luis Mora'])('assigns a row of «%s» to who starts it', (assignee) => {
+    const now = [row({ id: '0940', state: '🔄', assignee: 'Luis' }), row({ id: '0941', state: '🔄', assignee: 'Bea' })];
+    const result = marked(roadmap(now, [row({ id: '0943', assignee, reporter: 'Bea' })]), '0943', luis);
+    expect(idsIn(result, '## Now')).toEqual(['0940', '0943', '0941']);
+    expect([stateOf(result, '0943'), ...columnsOf(result, '0943')]).toEqual(['🔄', 'Luis', 'Bea']);
+  });
+
+  it('stops at a row of someone else in Next, in Later and parked', () => {
+    const parked = row({ id: '0943', state: '⏸️ aparcada: espera', assignee: 'Ana' });
+    for (const lines of [roadmap([], [anas]), roadmap([], [], [anas]), roadmap([], [], [parked])]) {
+      expect(markStarted(lines, '0943', luis)).toEqual({ kind: 'assigned', to: 'Ana' });
+    }
+  });
+
+  it('with the confirmed name goes on as with a free row', () => {
+    const confirmed = by('Luis', ['Luis'], 'Ana');
+    const parked = row({ id: '0943', state: '⏸️ aparcada: espera', assignee: 'Ana' });
+    expect(columnsOf(marked(roadmap([], [anas]), '0943', confirmed), '0943')).toEqual(['Luis', 'Bea']);
+    expect(markStarted(roadmap([], [], [anas]), '0943', confirmed)).toEqual({ kind: 'later' });
+    expect(markStarted(roadmap([], [], [parked]), '0943', confirmed)).toEqual({ kind: 'none' });
+  });
+
+  it('stops when the confirmed name differs', () => {
+    expect(markStarted(roadmap([], [anas]), '0943', by('Luis', ['Luis'], 'ana'))).toEqual({ kind: 'assigned', to: 'Ana' });
+    expect(markStarted(roadmap([], [row({ id: '0943', assignee: 'Bea' })]), '0943', by('Luis', ['Luis'], 'Ana'))).toEqual({ kind: 'assigned', to: 'Bea' });
+  });
+
+  it('does not reopen a started row', () => {
+    expect(markStarted(roadmap([row({ id: '0943', state: '🔄', assignee: 'Ana' })], []), '0943', by('Luis', ['Luis'], 'Ana'))).toEqual({ kind: 'taken' });
+  });
+
+  it('without a person, names the owner first', () => {
+    expect(markStarted(roadmap([], [anas]), '0943', { person: null, reassign: null })).toEqual({ kind: 'assigned', to: 'Ana' });
+  });
+
+  it('asks for a name before assigning', () => {
+    expect(markStarted(roadmap([], [row({ id: '0943' })]), '0943', { person: null, reassign: null })).toEqual({ kind: 'anonymous' });
+  });
+
+  it('keeps the person in the state of a six-column roadmap', () => {
+    const legacy = roadmap([], ['| 0943 | — | **Aviso** | ⏳ Ana | — | M |']).map((line) => (line === header ? LEGACY_HEADER : line === separator ? '| --- | --- | --- | --- | --- | --- |' : line));
+    for (const person of [null, luis.person]) {
+      expect(stateOf(marked(legacy, '0943', { person, reassign: null }), '0943')).toBe('🔄 Ana');
+    }
+  });
+
+  it('starts a row whose task has an escaped pipe', () => {
+    const task = '**Aviso**<details>| ⏳ | a \\| b</details>'.replace('| ⏳ | ', '');
+    const result = marked(roadmap([], [row({ id: '0943', task })]), '0943', luis);
+    expect(result.find((line) => line.startsWith('| 0943 '))).toBe(row({ id: '0943', task, state: '🔄', assignee: 'Luis' }));
   });
 });
 

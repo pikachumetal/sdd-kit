@@ -45,6 +45,7 @@ export const idClaimVerb: Verb = {
     'project-root': { type: 'string' },
     id: { type: 'string' },
     into: { type: 'string' },
+    reassign: { type: 'string' },
     'lock-timeout': { type: 'string' },
   },
   async run(args, io) {
@@ -52,6 +53,7 @@ export const idClaimVerb: Verb = {
       projectRoot: optionalText(args, 'project-root') ?? '.',
       id: optionalText(args, 'id'),
       into: optionalText(args, 'into'),
+      reassign: optionalText(args, 'reassign'),
       lockTimeoutMinutes: lockTimeoutOption(args),
     };
     await claimIds(options, io);

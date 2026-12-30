@@ -3,11 +3,12 @@ import { join } from 'node:path';
 import { DomainError, UsageError } from '../cli/args.ts';
 import type { Io } from '../cli/io.ts';
 import { git, gitLines, hasContentChanges, refreshStat, samePath, toplevel } from '../git/git.ts';
+import { currentPerson } from '../git/people.ts';
 import { runGit, withIntegrationTarget, withMergeLock } from '../merge/integration.ts';
 import { configuredMergeInto, configuredMergePush } from '../merge/policy.ts';
 import { fetchBase, remoteForBranch, remoteMoved, syncBaseBranch, unpublishedLines } from '../merge/steps.ts';
 import { resolveProjectRoot } from '../roadmap/publish.ts';
-import { STARTS_LOG_FORMAT, markStarted, whoStarted } from '../roadmap/start.ts';
+import { STARTS_LOG_FORMAT, markStarted, whoStarted, type MarkOutcome, type Starting } from '../roadmap/start.ts';
 import { raiseCounter, reserveIds } from './next.ts';
 import { renumberLines, type IdChange } from './renumber.ts';
 import { BRANCH_CHANGE_FOLDERS, BRANCH_ID, BRANCH_ROADMAPS, ID_TAG_PREFIX, TRACKER_BRANCH_ID, idsMode, idsOutsideTask, rowIds } from './scan.ts';
@@ -17,6 +18,7 @@ export interface ClaimOptions {
   projectRoot: string;
   id: string | null;
   into: string | null;
+  reassign: string | null;
   lockTimeoutMinutes: number;
 }
 
@@ -27,6 +29,7 @@ interface Claim {
   remote: string;
   push: boolean | null;
   mark: boolean;
+  starting: Starting;
   lockTimeoutMinutes: number;
   io: Io;
 }
@@ -43,7 +46,8 @@ const TASK_ID = /^[0-9]{4}$/;
 const TRACKER_ID = /^[0-9]+$/;
 const ROADMAP_FILE = 'ROADMAP.md';
 
-type MarkResult = 'marked' | 'published' | 'none' | 'taken' | 'later' | 'ambiguous' | 'own-work';
+type MarkResult = 'marked' | 'published' | 'none' | 'taken' | 'later' | 'ambiguous' | 'own-work' | 'own-work-reassigned';
+type Startable = Exclude<MarkOutcome, { kind: 'assigned' | 'anonymous' }>;
 
 const remoteName = (claim: Claim) => `${claim.remote}/${claim.into}`;
 const remoteRef = (claim: Claim) => `refs/remotes/${claim.remote}/${claim.into}`;
@@ -73,18 +77,29 @@ async function nextFreeIds(claim: Claim, count: number): Promise<string[]> {
   return count === 0 ? [] : reserveIds({ root: claim.root, io: claim.io }, count, claim.lockTimeoutMinutes);
 }
 
+function startRow(text: string, id: string, { starting }: Claim): Startable {
+  const outcome = markStarted(text.split('\n'), id, starting);
+  if (outcome.kind === 'anonymous') throw new DomainError('sin user.name: git config user.name "<tu nombre>"');
+  if (outcome.kind === 'assigned') {
+    throw new DomainError(`la ${id} está asignada a ${outcome.to}; con el «sí» del usuario, relanza con --reassign "${outcome.to}"`);
+  }
+  return outcome;
+}
+
+const ownWork = ({ reassigned }: { reassigned: boolean }) => (reassigned ? 'own-work-reassigned' : 'own-work');
+
 function markOutcome(text: string, id: string, claim: Claim): MarkResult {
-  const outcome = markStarted(text.split('\n'), id);
+  const outcome = startRow(text, id, claim);
   if (outcome.kind !== 'marked') return outcome.kind;
-  return claim.mark ? 'marked' : 'own-work';
+  return claim.mark ? 'marked' : ownWork(outcome);
 }
 
 async function markRow(target: string, claim: Claim, id: string): Promise<MarkResult> {
   const path = join(target, ROADMAP_FILE);
   if (!existsSync(path)) return 'none';
-  const outcome = markStarted(readFileSync(path, 'utf8').split('\n'), id);
+  const outcome = startRow(readFileSync(path, 'utf8'), id, claim);
   if (outcome.kind !== 'marked') return outcome.kind;
-  if (!claim.mark) return 'own-work';
+  if (!claim.mark) return ownWork(outcome);
   writeFileSync(path, outcome.lines.join('\n'));
   await runGit(target, ['add', '--', ROADMAP_FILE]);
   await runGit(target, ['commit', '-q', '-m', `docs(roadmap): la ${id} arranca`]);
@@ -95,7 +110,11 @@ function markLine(claim: Claim, id: string, result: MarkResult): string[] {
   if (result === 'none' || result === 'taken') return [];
   if (result === 'later') return [`roadmap: la ${id} está en Later; no se marca: súbela a Next con su brief`];
   if (result === 'ambiguous') return [`roadmap: la ${id} no es una sola fila de Next; no se marca`];
-  if (result === 'own-work') return [`roadmap: la rama tiene trabajo propio; la ${id} sigue ⏳ y la cierra el cierre`];
+  if (result === 'own-work' || result === 'own-work-reassigned') {
+    // Lo que no se publica al arrancar llega a la integración con el merge de la rama.
+    const pending = result === 'own-work' ? '' : `; pon «Asignada a» ${claim.starting.person?.name} en esta rama`;
+    return [`roadmap: la rama tiene trabajo propio; la ${id} sigue ⏳ y la cierra el cierre${pending}`];
+  }
   if (result === 'published') return [`roadmap: la ${id} pasa a 🔄 en Now; publicada en ${remoteName(claim)}`];
   return [`roadmap: la ${id} pasa a 🔄 en Now de '${claim.into}' local, sin publicar`];
 }
@@ -364,7 +383,8 @@ async function newClaim(options: ClaimOptions, io: Io, branch: string): Promise<
   const found = await claimRemote(root, into);
   const remote = 'remote' in found ? found.remote : '';
   const mark = !(await hasOwnWork(root, into));
-  return { claim: { root, id, into, remote, push: configuredMergePush(root), mark, lockTimeoutMinutes: options.lockTimeoutMinutes, io }, found, tracker };
+  const starting = { person: await currentPerson(root), reassign: options.reassign };
+  return { claim: { root, id, into, remote, push: configuredMergePush(root), mark, starting, lockTimeoutMinutes: options.lockTimeoutMinutes, io }, found, tracker };
 }
 
 export async function claimIds(options: ClaimOptions, io: Io): Promise<string> {

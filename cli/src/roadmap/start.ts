@@ -1,4 +1,5 @@
-import { assigneeOf } from './columns.ts';
+import type { Person } from '../git/people.ts';
+import { ASSIGNEE_COLUMN, STATE_COLUMN, assigneeOf, withCells } from './columns.ts';
 import { cells, parseSections, tableBlocks } from './parse.ts';
 import type { Block } from './parse.ts';
 import { kindOf } from './now-next-later.ts';
@@ -6,11 +7,18 @@ import { canonicalState } from './sort.ts';
 import { rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
 
-export type MarkOutcome = { kind: 'marked'; lines: string[] } | { kind: 'none' } | { kind: 'taken' } | { kind: 'later' } | { kind: 'ambiguous' };
+export type MarkOutcome = { kind: 'marked'; lines: string[]; reassigned: boolean } | { kind: 'none' } | { kind: 'taken' } | { kind: 'later' } | { kind: 'ambiguous' } | { kind: 'assigned'; to: string } | { kind: 'anonymous' };
+
+export interface Starting {
+  person: Person | null;
+  // El nombre que el usuario ha confirmado quitar de la fila.
+  reassign: string | null;
+}
 
 const WILDCARD_ID = '0000';
 const PENDING = '⏳';
 const STARTED = '🔄';
+const PARKED = '⏸️';
 const SETTLED_IN_NOW = new Set(['✅', '🧪', '🔄']);
 const COMMIT_MARK = '\0';
 
@@ -54,25 +62,44 @@ function insertionIndex(lines: string[], owner: string): number {
   return anchor ? anchor.index + 1 : (block.header ?? block.start) + 2;
 }
 
-function moveToNow(lines: string[], { row }: Located): string[] {
-  const pending = row.cells[3] ?? '';
-  const started = `${STARTED}${pending.slice(PENDING.length)}`;
-  const moved = lines[row.index]!.replace(`| ${pending} |`, `| ${started} |`);
+// Con seis columnas la persona sigue en el Estado: ahí no hay dónde asignar.
+const hasAssigneeColumn = (row: Row) => row.cells.length > ASSIGNEE_COLUMN;
+
+function moveToNow(lines: string[], { row }: Located, person: Person | null): string[] {
+  const state = `${STARTED}${(row.cells[STATE_COLUMN] ?? '').slice(PENDING.length)}`;
+  const owner = hasAssigneeColumn(row) && person ? person.name : assigneeOf(row.cells);
+  const changes: Record<number, string> = hasAssigneeColumn(row) ? { [STATE_COLUMN]: state, [ASSIGNEE_COLUMN]: owner } : { [STATE_COLUMN]: state };
+  const moved = withCells(lines[row.index]!, changes);
   const rest = lines.filter((_, index) => index !== row.index);
-  const at = insertionIndex(rest, assigneeOf(row.cells));
+  const at = insertionIndex(rest, owner);
   return [...rest.slice(0, at), moved, ...rest.slice(at)];
 }
 
-export function markStarted(lines: string[], id: string): MarkOutcome {
+function isOfAnother(row: Row, person: Person | null): boolean {
+  const owner = assigneeOf(row.cells);
+  return hasAssigneeColumn(row) && owner !== '' && !person?.aliases.includes(owner);
+}
+
+function startProblem(row: Row, { person, reassign }: Starting): MarkOutcome | null {
+  if (!hasAssigneeColumn(row)) return null;
+  const owner = assigneeOf(row.cells);
+  if (isOfAnother(row, person) && owner !== reassign) return { kind: 'assigned', to: owner };
+  return person ? null : { kind: 'anonymous' };
+}
+
+export function markStarted(lines: string[], id: string, starting: Starting): MarkOutcome {
   const found = rowsWithId(lines, id);
   if (id === WILDCARD_ID || found.length > 1) return { kind: 'ambiguous' };
   const [match] = found;
   const state = canonicalState(match?.row.cells[3] ?? '') ?? '';
   if (SETTLED_IN_NOW.has(state)) return { kind: 'taken' };
-  if (!match || state !== PENDING) return { kind: 'none' };
+  if (!match || (state !== PENDING && state !== PARKED)) return { kind: 'none' };
+  const problem = startProblem(match.row, starting);
+  if (problem) return problem;
+  if (state === PARKED) return { kind: 'none' };
   if (match.kind === 'Later') return { kind: 'later' };
   if (!blockOf(lines, 'Now')) return { kind: 'none' };
-  return { kind: 'marked', lines: moveToNow(lines, match) };
+  return { kind: 'marked', lines: moveToNow(lines, match, starting.person), reassigned: isOfAnother(match.row, starting.person) };
 }
 
 function rowCommits(log: string[], id: string): RowCommit[] {
