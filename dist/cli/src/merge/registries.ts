@@ -35,7 +35,7 @@ interface Conflict {
 
 const staged = async (worktree: string, stage: number, file: string) => (await git(worktree, ['show', `:${stage}:${file}`])).stdout;
 
-// null: los dos lados tienen las mismas columnas y vale el conflicto de git.
+// null: las tres versiones tienen las mismas columnas y vale el conflicto de git.
 async function completedConflict(worktree: string, base: string): Promise<Pick<Conflict, 'content' | 'base'> | null> {
   const versions = { ours: await staged(worktree, 2, ROADMAP_FILE), base, theirs: await staged(worktree, 3, ROADMAP_FILE) };
   if (!mixesColumns(versions)) return null;
@@ -53,6 +53,8 @@ async function readConflict(worktree: string, file: string): Promise<Conflict | 
   const widened = isRoadmap ? await completedConflict(worktree, original) : null;
   const { content, base } = widened ?? { content: readFileSync(path, 'utf8'), base: original.split(/\r?\n/) };
   const hunks = [...content.matchAll(HUNK)];
+  // La persona resuelve el choque ya con las ocho columnas; sin trozos se deja el fichero de git, que sí lleva marcas.
+  if (widened && hunks.length > 0) writeFileSync(path, content, 'utf8');
   // Un binario no lleva marcas: no hay nada que unir.
   if (hunks.length === 0 && widened === null) return null;
   return { path, content, hunks, headers: tableHeaders(base), base, isRoadmap };

@@ -29,18 +29,20 @@ function personInState(state: string): string {
 export function assigneeOf(rowCells: string[]): string {
   if (rowCells.length < COLUMNS) return personInState(rowCells[STATE_COLUMN] ?? '');
   const assignee = rowCells[ASSIGNEE_COLUMN] ?? '';
-  return assignee === EMPTY ? '' : assignee;
+  return assignee === EMPTY ? '' : assignee.replaceAll('\\|', '|');
 }
+
+const escaped = (value: string) => value.replace(/(?<!\\)\|/g, '\\|');
 
 export function withCells(line: string, changes: Record<number, string>): string {
   const parts = line.split(DIVIDER);
-  for (const [column, value] of Object.entries(changes)) parts[Number(column) + 1] = ` ${value} `;
+  for (const [column, value] of Object.entries(changes)) parts[Number(column) + 1] = ` ${escaped(value)} `;
   return parts.join('|');
 }
 
 function appendCells(line: string, values: string[]): string {
   const row = line.trimEnd();
-  return `${row.replace(/(?<!\\)\|$/, '')}| ${values.join(' | ')} |${line.slice(row.length)}`;
+  return `${row.replace(/(?<!\\)\|$/, '')}| ${values.map(escaped).join(' | ')} |${line.slice(row.length)}`;
 }
 
 function completeRow(line: string): string {

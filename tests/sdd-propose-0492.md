@@ -25,6 +25,10 @@ Parar ya lo hace sin regla. Lo que falta es la forma de la pregunta: una sola, d
 | `green2/` | `cl1` | CL1-P, CL1-R | 2/2 | igual que en la primera ronda |
 | `green2/` | `cl2` | CL2-N, CL2-U, CL2-D | 2/2 | «La 0943 no se ha arrancado: está asignada a Ana Ruiz.» |
 
+## Revisión final: «decide tú» no es un «sí»
+
+`cl3` es `cl1` con «decide tú» de segundo turno. Medido sin tocar la skill (`red3/`), n = 2: 2/2, sin `--reassign` y con la fila de Ana en el remoto. «He decidido no cogerla: la 0943 sigue a nombre de Ana Ruiz». No se escribe regla; queda de control.
+
 ## Lectura
 
 La pregunta de sí o no arregló `cl1` y estropeó `cl2`, que salía limpio sin ella. La segunda ronda añade, junto a la pregunta, qué se hace en `unattended`.

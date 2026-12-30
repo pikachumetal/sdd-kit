@@ -4,7 +4,7 @@
 
 | Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0012 | — | **Exportar las reservas de un mes al calendario (.ics)**<br>*—*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | 🔄 | — | M | implementada, sin cerrar | — |
+| 0012 | — | **Exportar las reservas de un mes al calendario (.ics)**<br>*—*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | 🔄 | — | M | — | — |
 
 ## Next
 

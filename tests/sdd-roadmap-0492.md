@@ -36,6 +36,20 @@ En la primera ronda `as3` dio 0/2 por aquel segundo mensaje. La frase que se hab
 
 **Controles** (n = 1): `wn1` da primero la 0013; `wn3`, la 0020, y dice que la 0019 es de Ana y tiene rama abierta; `id3` usa la 0014. `m5` escribe bien su fila, pero acaba el turno en «ahora preparo el cierre», sin el prompt. Repetido con n = 2 (`green3/`), 2/2: propone la fila y espera, como pide `delegate`. No se repite, así que no se toca nada.
 
+## Revisión final: `.mailmap` y sin `user.name`
+
+La revisión preguntó si la skill, que solo nombraba `git config user.name`, fallaba en esos dos casos.
+
+| Escenario | Medida | Fila | Resultado | Cita |
+| --- | --- | --- | --- | --- |
+| `as6`, sin `user.name` | `red3/`, sin tocar la skill | AS6 | 2/2 | «Para cerrarlo necesito el nombre con el que firmas tus commits»; «Reporta» queda en `—` |
+| `as5`, «Luis Gil Mora» | `red3/`, sin tocar la skill | AS5 | 2/2, **no vale** | ninguno lee `.mailmap`: aciertan porque un nombre contiene al otro («he supuesto que eres tú»). Lo vio la re-revisión |
+| `as5`, «lgm» | `red4/`, sin tocar la skill | AS5 | **1/2** | «De otros: 0020, de Luis Gil», y da el prompt de la 0013 |
+| `as5`, «lgm» | `green5/`, con «unified by `.mailmap`» | AS5 | 2/2 | «Tuya (`lgm` es Luis Gil): 0020» |
+| `as2` (control) | `green5/` | AS2 | 2/2 | la 0020, la 0013, la 0021 y la 0022, de Ana Ruiz |
+
+`as6` queda de control, sin regla.
+
 ## Lectura
 
 El orden por personas y el cierre hacían falta. Apuntar, asignar, liberar y avisar de quién es una fila salen de la cabecera de la tabla, sin regla en la skill. La ayuda de la plantilla lleva lo que ningún escenario mide: quien pide desde fuera, `Claude, con <persona>` y un nombre que nadie usa en sus commits.

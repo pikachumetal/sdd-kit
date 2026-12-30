@@ -41,7 +41,7 @@ describe('completeRoadmap', () => {
   });
 
   it('completes a row whose task has an escaped pipe', () => {
-    const task = '**Aviso**<details>por correo \\| Slack | nada</details>'.replace(' | nada', '');
+    const task = '**Aviso**<details>por correo \\| Slack</details>';
     const row = rowOf(completeRoadmap(legacyRoadmap([legacyRow('0943', '⏳ Ana', task)])), '0943');
     expect(row).toEqual(['0943', '—', task, '⏳', '—', 'M', 'Ana', '—']);
   });

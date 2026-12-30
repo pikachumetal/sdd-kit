@@ -1,7 +1,7 @@
 import { DomainError } from '../cli/args.ts';
 import { cells, lineAt, parseSections, tableBlocks } from './parse.ts';
 import type { Block } from './parse.ts';
-import { HEADER, assigneeOf, stateExtra } from './columns.ts';
+import { HEADER, STATE_COLUMN, assigneeOf, stateExtra } from './columns.ts';
 import { kindOf } from './now-next-later.ts';
 import { STATE_PREFIXES, rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
@@ -37,7 +37,7 @@ function groupByPerson(rows: Row[]): Row[] {
 // Dentro de cada estado, Now agrupa por persona; Next y Later solo ordenan por estado, estables.
 export function orderedRows(rows: Row[], kind: Kind): Row[] {
   return ORDER[kind].flatMap((symbol) => {
-    const ofState = rows.filter((row) => canonicalState(row.cells[3] ?? '') === symbol);
+    const ofState = rows.filter((row) => canonicalState(row.cells[STATE_COLUMN] ?? '') === symbol);
     return kind === 'Now' ? groupByPerson(ofState) : ofState;
   });
 }
@@ -63,9 +63,9 @@ function classify(lines: string[], found: Record<Kind, Block>, header: string): 
       if (row.cells.length !== headerCells) {
         throw new DomainError(`sdd roadmap sort: la fila de la línea ${row.index + 1} no tiene ${headerCells} celdas: corre sdd roadmap check`);
       }
-      const symbol = canonicalState(row.cells[3] ?? '');
+      const symbol = canonicalState(row.cells[STATE_COLUMN] ?? '');
       if (!symbol) throw new DomainError(`sdd roadmap sort: estado no reconocido en la línea ${row.index + 1}: corre sdd roadmap check`);
-      if (header === HEADER && stateExtra(row.cells[3] ?? '') !== '') {
+      if (header === HEADER && stateExtra(row.cells[STATE_COLUMN] ?? '') !== '') {
         throw new DomainError(`sdd roadmap sort: estado con texto de más en la línea ${row.index + 1}: corre sdd roadmap check`);
       }
       buckets[targetKind(symbol, kind)].push(row);

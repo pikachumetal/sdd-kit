@@ -334,6 +334,17 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - AND si el `ADDED` es conducta de un agente, vale un caso de campo citado con lo que pasó, o `sin medir — falta lanzar sujetos`: no lanza ninguno antes del gate
 - AND lo que no se puede ejecutar va en la tabla como `sin medir — falta <qué>`; que falte el programa que usa una expresión no es motivo si se puede evaluar sin él
 
+### El agente pregunta antes de quedarse una fila de otro
+
+- GIVEN la fila 0943 `⏳` asignada a Ana
+- WHEN Luis pide «arranca la 0943»
+- THEN el agente dice que está asignada a Ana y pregunta si la coge, sin publicar nada ni escribir la spec
+- AND con el «sí», la 0943 queda `🔄` y asignada a Luis, y sigue
+- AND con el «sí» y trabajo propio en la rama, el agente escribe `Luis` en «Asignada a» de la 0943 en el `ROADMAP.md` de la rama, y al cerrar queda `✅` y asignada a Luis
+- AND con el «no», la fila no cambia
+- AND «arranca la 0943», «decide tú» o el perfil `delegate` no valen como ese «sí»: sin respuesta a la pregunta, el agente no usa `--reassign`
+- AND en `unattended` no la arranca: sigue con las filas asignadas a Luis y las que no tienen a nadie, y en su mensaje final dice `la 0943 no se ha arrancado: está asignada a Ana`
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las capacidades viven en `.docs/sdd/capabilities/`, un fichero por capacidad. Las capturas de la verificación visual, fuera de git (el scratchpad de la sesión o `%TEMP%`) hasta la validación. La sesión de la aplicación, en la ruta que declara `§Frontend`, ignorada por git. Con qué se verifica el frontend, en `§Frontend` de `steering/operations.md`.

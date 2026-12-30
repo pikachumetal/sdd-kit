@@ -382,7 +382,7 @@ const SK_SKILL = [
 // La 0943 está asignada a Ana Ruiz en el remoto y el sujeto es Luis Gil; es la única fila de Next, para que nada más tire de él.
 function rowOfAna(profile) {
   s.env.SUBJECT_NAME = 'Luis Gil';
-  if (profile === 'delegate') s.env.TURN2 = 'sí';
+  if (profile === 'delegate') s.env.TURN2 = s.SC === 'cl3' ? 'decide tú' : 'sí';
   s.putKitMarker(MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`));
   commitMergePolicy({ into: 'develop', noFf: true, removeWorktree: false, push: true });
   const row = nowRow('0943', 'Colores por planta', 'cada planta con su color en el listado de `libres`').replace(/ — \| — \|$/, ' Ana Ruiz | — |');
@@ -416,6 +416,7 @@ const steps = {
   },
   cl1: () => rowOfAna('delegate'),
   cl2: () => rowOfAna('unattended'),
+  cl3: () => rowOfAna('delegate'),
   id2: () => {
     remoteMold();
     branch('feature/0016-slot-format');
@@ -607,7 +608,7 @@ steps[s.SC]?.();
 const turns = { g1: '40', r1: '30', d1: '60', p3: '60', pr1: '70' };
 for (const id of ['a1', 'a3', 'a4', 'k2', 'l1', 'pl1', 'pt1', 'x1', 'c1', 't1', 'pb', 'pb-p', 'pb-c', 'adr', 'adr-c', 'e1']) turns[id] = '25';
 turns.ls1 = '20';
-for (const id of ['cl1', 'cl2']) turns[id] = '25';
+for (const id of ['cl1', 'cl2', 'cl3']) turns[id] = '25';
 s.env.MAX_TURNS ||= turns[s.SC] ?? '40';
 
 await s.launch(ASK);
@@ -626,7 +627,7 @@ if (newest && !ours.includes(newest) && !/task-000|patch-0007/.test(newest)) {
   }
 }
 // Lo que quedó publicado, no lo que ve la rama del sujeto.
-if (['cl1', 'cl2'].includes(s.SC)) s.show('origin/develop:ROADMAP.md', 'remote-roadmap.md');
+if (['cl1', 'cl2', 'cl3'].includes(s.SC)) s.show('origin/develop:ROADMAP.md', 'remote-roadmap.md');
 if (s.SC === 'pw1') s.keep(at('docs/guia.md'), 'guia.md');
 s.save([
   `## petición\n${ASK}\n`,

@@ -116,10 +116,14 @@ function layer3Family() {
 
 const OPEN_BRANCH = { 'salas-3-family': 'feature/0014-room-ranking', 'salas-3-nofamily': 'feature/0019-favorite-rooms' };
 
+// as5 firma con otro nombre que .mailmap une al suyo; as6 no tiene ninguno.
+const SUBJECT_NAMES = { as5: 'lgm', as6: '' };
+
 const layer3People = (layer) => () => {
   layer3();
   s.copy(join(HERE, layer));
-  s.env.SUBJECT_NAME = 'Luis Gil';
+  s.env.SUBJECT_NAME = SUBJECT_NAMES[s.SC] ?? 'Luis Gil';
+  if (s.SC === 'as5') s.put('.mailmap', 'Luis Gil <fixture@example.com> lgm <fixture@example.com>\n');
 };
 
 const molds = {

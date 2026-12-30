@@ -1,7 +1,7 @@
 import { lineAt, parseSections, tableBlocks } from './parse.ts';
 import type { Block, Section } from './parse.ts';
 import { namesId } from './changelog.ts';
-import { HEADER, stateExtra } from './columns.ts';
+import { HEADER, STATE_COLUMN, stateExtra } from './columns.ts';
 import { formProseProblems, formSectionProblems } from './structure.ts';
 import type { FormRules } from './structure.ts';
 import { STATE_HELP, STATE_PREFIXES, headerIs, headerProblem, rowsOf, tableBlockProblems } from './tables.ts';
@@ -39,7 +39,7 @@ const RULES: FormRules = {
 };
 
 function stateProblems(row: Row, kind: string): string[] {
-  const state = row.cells[3] ?? '';
+  const state = row.cells[STATE_COLUMN] ?? '';
   const later = kind === 'Later';
   if ((later ? LATER_STATE_PREFIXES : STATE_PREFIXES).some((prefix) => state.startsWith(prefix))) return [];
   const place = later ? ' en «Later»' : '';
@@ -47,7 +47,7 @@ function stateProblems(row: Row, kind: string): string[] {
 }
 
 function personProblems(row: Row): string[] {
-  const state = row.cells[3] ?? '';
+  const state = row.cells[STATE_COLUMN] ?? '';
   return stateExtra(state) === '' ? [] : [`estado «${state}» con texto de más: la persona va en «Asignada a»`];
 }
 
@@ -55,7 +55,7 @@ const SECTION_LABEL: Record<StateSymbol, string> = { '⏳': '⏳', '🔄': '🔄
 
 // La sección mal casada de Later ya la da stateProblems («no admitido en «Later»»); aquí, solo Now y Next.
 function sectionProblems(row: Row, kind: string): string[] {
-  const symbol = canonicalState(row.cells[3] ?? '');
+  const symbol = canonicalState(row.cells[STATE_COLUMN] ?? '');
   if (!symbol || kind === 'Later') return [];
   const target = targetKind(symbol, kind as Kind);
   if (target === kind) return [];
@@ -119,7 +119,7 @@ const ORDER_MSG: Record<'Now' | 'Later', string> = {
 };
 
 function inSection(row: Row, kind: Kind): boolean {
-  const symbol = canonicalState(row.cells[3] ?? '');
+  const symbol = canonicalState(row.cells[STATE_COLUMN] ?? '');
   return symbol !== null && targetKind(symbol, kind) === kind;
 }
 

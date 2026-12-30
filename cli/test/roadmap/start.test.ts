@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LEGACY_HEADER } from '../../src/roadmap/columns.ts';
+import { LEGACY_HEADER, assigneeOf } from '../../src/roadmap/columns.ts';
+import { cells } from '../../src/roadmap/parse.ts';
 import { markStarted, whoStarted } from '../../src/roadmap/start.ts';
 import type { Starting } from '../../src/roadmap/start.ts';
 import { header, separator, row } from './project.ts';
@@ -171,8 +172,16 @@ describe('markStarted y la persona de la fila', () => {
     }
   });
 
+  it('escapes a pipe in the name of who starts it, and recognises it later', () => {
+    const person = { name: 'Luis | Salas', aliases: ['Luis | Salas'] };
+    const result = marked(roadmap([], [row({ id: '0943' })]), '0943', { person, reassign: null });
+    const started = result.find((line) => line.startsWith('| 0943 '))!;
+    expect(started).toBe(row({ id: '0943', state: '🔄', assignee: 'Luis \\| Salas' }));
+    expect(assigneeOf(cells(started))).toBe('Luis | Salas');
+  });
+
   it('starts a row whose task has an escaped pipe', () => {
-    const task = '**Aviso**<details>| ⏳ | a \\| b</details>'.replace('| ⏳ | ', '');
+    const task = '**Aviso**<details>a \\| b</details>';
     const result = marked(roadmap([], [row({ id: '0943', task })]), '0943', luis);
     expect(result.find((line) => line.startsWith('| 0943 '))).toBe(row({ id: '0943', task, state: '🔄', assignee: 'Luis' }));
   });

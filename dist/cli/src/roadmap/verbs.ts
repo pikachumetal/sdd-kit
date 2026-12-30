@@ -5,15 +5,14 @@ import { readLines } from '../cli/files.ts';
 import { docsFolder } from '../cli/layout.ts';
 import type { Verb } from '../cli/verbs.ts';
 import { configuredMergeInto } from '../merge/policy.ts';
+import { assignmentLines } from './assignments.ts';
 import { VERSION, causesReport, previousRetro, renderCauses } from './causes.ts';
 import { checkRoadmap } from './check.ts';
-import { assigneeOf, completeRoadmap } from './columns.ts';
+import { completeRoadmap } from './columns.ts';
 import { debtPath } from './debt.ts';
 import { signerNames } from '../git/people.ts';
-import { parseSections, tableBlocks } from './parse.ts';
 import { publish, resolveProjectRoot } from './publish.ts';
-import { canonicalState, sortRoadmap } from './sort.ts';
-import { rowsOf } from './tables.ts';
+import { sortRoadmap } from './sort.ts';
 
 export const roadmapCheckVerb: Verb = {
   noun: 'roadmap',
@@ -48,24 +47,6 @@ export const roadmapCausesVerb: Verb = {
   },
 };
 
-function pendingByPerson(lines: string[]): Map<string, string[]> {
-  const pending = new Map<string, string[]>();
-  for (const row of tableBlocks(lines, parseSections(lines)).flatMap((block) => rowsOf(lines, block))) {
-    const person = assigneeOf(row.cells);
-    if (person === '' || canonicalState(row.cells[3] ?? '') !== '⏳') continue;
-    pending.set(person, [...(pending.get(person) ?? []), row.cells[0] ?? '']);
-  }
-  return pending;
-}
-
-async function assignmentLines(projectRoot: string, lines: string[]): Promise<string[]> {
-  const signers = await signerNames(projectRoot);
-  return [...pendingByPerson(lines)].map(([person, ids]) => {
-    const unknown = signers.size > 0 && !signers.has(person) ? `; nadie firma commits como «${person}»` : '';
-    return `${person}: ${ids.length} ⏳ ${ids.length === 1 ? 'asignada' : 'asignadas'} (${ids.join(', ')})${unknown}`;
-  });
-}
-
 export const roadmapSortVerb: Verb = {
   noun: 'roadmap',
   verb: 'sort',
@@ -82,7 +63,7 @@ export const roadmapSortVerb: Verb = {
     const lines = sortRoadmap(completeRoadmap(before.split('\n')));
     const sorted = lines.join('\n');
     if (sorted !== before) writeFileSync(full, sorted);
-    (await assignmentLines(projectRoot, lines)).forEach((line) => io.out(line));
+    assignmentLines(lines, await signerNames(projectRoot)).forEach((line) => io.out(line));
     io.out('Roadmap ordenado');
     return 0;
   },

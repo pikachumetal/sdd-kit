@@ -18,8 +18,10 @@ const has = (text: string, header: string) => text.split('\n').some((line) => li
 
 export const headerOf = (text: string): string => (has(text, HEADER) ? HEADER : LEGACY_HEADER);
 
-export function mixesColumns({ ours, theirs }: Versions): boolean {
-  return (has(ours, HEADER) && has(theirs, LEGACY_HEADER)) || (has(ours, LEGACY_HEADER) && has(theirs, HEADER));
+// La base cuenta: una rama que ordena su roadmap antes de cerrar ya llega con ocho, y su base sigue con seis.
+export function mixesColumns(versions: Versions): boolean {
+  const texts = Object.values(versions);
+  return texts.some((text) => has(text, HEADER)) && texts.some((text) => has(text, LEGACY_HEADER));
 }
 
 export const completed = (text: string): string => completeRoadmap(text.split('\n')).join('\n');

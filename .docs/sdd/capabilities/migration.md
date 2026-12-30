@@ -307,6 +307,16 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND sin respuesta, el campo no cambia, el marcador se queda en `3.3.1` y el paso queda pendiente en el informe
 - AND sin `§Frontend`, con `Detector: ninguno`, con otro detector, con impeccable sobre ficheros o con `--cdp` ya puesta, se salta el paso y lo dice
 
+### La migración a la 4.0.0 pasa los nombres del Estado a «Asignada a»
+
+- GIVEN un proyecto en `3.3.2` con `ROADMAP.md` de seis columnas y las filas 0943 y 0950 `⏳ Ana` y 0944 `🔄 Luis`
+- WHEN el usuario pide «actualízame al kit» con la migración a la 4.0.0 en el kit
+- THEN, sin preguntar, las tres quedan asignadas a la persona que nombraba su Estado, «Reporta» vacía, y `sdd roadmap check` escribe `Roadmap válido`
+- AND el informe final dice cuántas `⏳` tiene cada persona y cómo soltarlas: `Ana: 2 ⏳ asignadas (0943, 0950); si no son suyas, pide «libera las de Ana»`; si nadie firma commits como «Ana», lo dice y ofrece «cambia Ana por <su nombre en los commits>», sin parar
+- AND el informe nombra cada rama `feature/` y `patch/` abierta que sale de antes de migrar y le pide `sdd merge --sync` antes de seguir: sin él, la comparación de su fila con la base la vería cambiada y el agente pararía
+- AND desde la 3.1, donde el `sort` de la 3.2.0 ya convierte, el informe es el mismo
+- AND una regla del proyecto sobre el nombre de las filas («las filas nuevas van a nombre de Ana») sale en la tabla del repaso de reglas, y no se toca sin el «sí»
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las migraciones viven en `skills/sdd-upgrade/references/migrations/vX.Y.Z.md`; la versión aplicada, en `.docs/sdd/sdd-kit.json` del proyecto, que escribe `sdd upgrade --mark`; lo que escribe cada migración, en su línea `**Writes**:`. La memoria automática, en `~/.claude/projects/<project>/memory/` (o en `autoMemoryDirectory` si el proyecto la redefine), una por repositorio y compartida por sus worktrees; cada entrada es un fichero de memoria indexado en `MEMORY.md`. El roadmap anterior a la migración a v2.3.0, en el commit que nombran el informe y el commit de la migración. Los `mission.md`, `tech-stack.md`, `environments.md` y `roadmap.md` anteriores a la migración a v3.0.0, en el commit que nombran su informe y su commit (`git show <sha>:<ruta>`); los documentos de estado, en `.docs/sdd/steering/` tras ella.

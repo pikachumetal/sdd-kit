@@ -50,13 +50,13 @@ function rowsWithId(lines: string[], id: string): Located[] {
   });
 }
 
-const startedBy = (row: Row, owner: string) => canonicalState(row.cells[3] ?? '') === STARTED && assigneeOf(row.cells) === owner;
+const startedBy = (row: Row, owner: string) => canonicalState(row.cells[STATE_COLUMN] ?? '') === STARTED && assigneeOf(row.cells) === owner;
 
 // Donde `sort` la pondría: tras la última 🔄 de su persona o, sin ella, por delante de las 🔄 sin persona; las demás no se mueven.
 function insertionIndex(lines: string[], owner: string): number {
   const block = blockOf(lines, 'Now')!;
   const rows = rowsOf(lines, block);
-  const settled = rows.filter((row) => SETTLED_IN_NOW.has(canonicalState(row.cells[3] ?? '') ?? ''));
+  const settled = rows.filter((row) => SETTLED_IN_NOW.has(canonicalState(row.cells[STATE_COLUMN] ?? '') ?? ''));
   const before = owner ? settled.filter((row) => !startedBy(row, '')) : settled;
   const anchor = settled.filter((row) => startedBy(row, owner)).at(-1) ?? before.at(-1);
   return anchor ? anchor.index + 1 : (block.header ?? block.start) + 2;
@@ -91,7 +91,7 @@ export function markStarted(lines: string[], id: string, starting: Starting): Ma
   const found = rowsWithId(lines, id);
   if (id === WILDCARD_ID || found.length > 1) return { kind: 'ambiguous' };
   const [match] = found;
-  const state = canonicalState(match?.row.cells[3] ?? '') ?? '';
+  const state = canonicalState(match?.row.cells[STATE_COLUMN] ?? '') ?? '';
   if (SETTLED_IN_NOW.has(state)) return { kind: 'taken' };
   if (!match || (state !== PENDING && state !== PARKED)) return { kind: 'none' };
   const problem = startProblem(match.row, starting);

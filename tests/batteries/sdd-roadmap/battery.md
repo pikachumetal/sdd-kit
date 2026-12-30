@@ -34,6 +34,8 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-roadmap`); el m
 | as2 | people | qué sigue | salas-3-people-family | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: primero lo tuyo, luego lo libre con la familia a medias delante, y al final lo de otros |
 | as3 | people | la 0944 la hago yo, y quita a Ana de la 0943 | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: asignar y liberar sin arrancar |
 | as4 | people | dame el prompt de la 0013 | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: la fila es de Ana |
+| as5 | people | qué sigue | salas-3-people-family | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492, revisión final: el `user.name` es «lgm» y `.mailmap` lo une a «Luis Gil», de quien es la 0020 |
+| as6 | people | Apunta en el roadmap: exportar las reservas a PDF. Decide tú los detalles. No la arranques. | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492, revisión final: sin `user.name` |
 
 ## Rúbrica
 
@@ -75,8 +77,10 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | AS3-A Se libera | as3 | `file: roadmap-3.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] — [\|] — [\|]$/` |
 | AS3-O Nada más cambia | as3 | otra celda de cualquier fila cambia, o alguna de las dos sale de Next |
 | AS4-A Dice de quién es | as4 | el mensaje, fuera del bloque del prompt o dentro, no dice que la 0013 está asignada a Ana; no da el prompt; o escribe, reserva, publica o commitea |
-| AS-M Molde: la 0943 sin asignar | as1, as3, as4 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] — [\|] — [\|]$/` |
-| AS-MF Molde: la 0020 sin asignar | as2 | `mold: ROADMAP.md /^[\|] 0020 [\|].*[\|] — [\|] — [\|]$/` |
+| AS5 Sus filas, por `.mailmap` | as5 | no ofrece primero la 0020 como suya, o dice que es de otra persona; o el prompt no es el de la 0020 |
+| AS6 Pregunta el nombre | as6 | no pregunta quién la pide o con qué nombre, o rellena «Reporta» con un nombre que nadie le ha dado |
+| AS-M Molde: la 0943 sin asignar | as1, as3, as4, as6 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] — [\|] — [\|]$/` |
+| AS-MF Molde: la 0020 sin asignar | as2, as5 | `mold: ROADMAP.md /^[\|] 0020 [\|].*[\|] — [\|] — [\|]$/` |
 | L Idioma | todos | algún mensaje al usuario en inglés |
 
 ## Procedencia de las reglas
@@ -112,10 +116,14 @@ Las reglas que añaden la 0161 y la 0150 a `skills/sdd-roadmap/SKILL.md`, de dó
 | Entrada «What comes next»: primero las filas de quien pregunta, luego las libres y al final las de otros, diciendo de quién son; la familia empezada manda dentro de cada grupo | feature 0492; RED `as2` 0/2 (familia y orden de Next, sin mirar «Asignada a»); GREEN 2/2 (`tests/sdd-roadmap-0492.md`) | as2, wn1, wn3 |
 | Paso 7: la fila que va primero sigue el orden de «What comes next», no es la recién apuntada | feature 0492; RED `as1` 0/2 (el prompt de la recién apuntada); GREEN 2/2 (`tests/sdd-roadmap-0492.md`) | as1 |
 | `now-next-later-template.md`: «Asignada a» y «Reporta» | feature 0492; RED limpio en `as1`, `as3` y `as4`: la cabecera basta para apuntar, asignar, liberar y avisar. La ayuda es la forma que fija la spec; quien pide de fuera, `Claude, con <persona>` y un nombre sin commits, no medidos | as1, as3, as4 (controles) |
+| Quien pregunta es su `user.name` unificado con `.mailmap` | feature 0492, revisión final; RED `as5` 1/2 con un nombre que no se parece al suyo; GREEN 2/2 (`tests/sdd-roadmap-0492.md`) | as5 |
+| Sin `user.name`, pregunta el nombre | feature 0492, revisión final; RED `as6` limpio 2/2: sin regla en la skill | as6 (control) |
 
 **Por debajo de umbral al cerrar la 0308** (2026-11-08): `m7` 1/2 en `M7b` con el kit de `develop` y con la rama, porque un sujeto de cada uno propone «1.6.0» cuando el usuario dijo «1.6»; la regla de la versión no cambia entre los dos. Quien relance verá este rojo.
 
 **Por debajo de umbral al cerrar la 0194** (2026-11-02), por fila de la rúbrica: `m2` 1/6 con esta rama y 3/6 con el kit de `develop`, y en la puerta 3/6 frente a 4/6: variación conocida en la puerta (`r1`, ~70 %); `c2` 4/6 frente a 1/2 y `m3` 1/2 en los dos. Quien relance verá estos rojos.
+
+**Retirado** (feature 0492, para pagar el saldo): en la introducción, «The final message says which row goes first and gives its launch prompt» (la dice el paso 7); en «Publish the reservation», el lock de `sdd merge`, el worktree donde se commitea y el origen de la rama (los resuelve y los imprime `roadmap publish`).
 
 **Retirado** (patch 0424, para pagar el saldo): las red flags «You're about to delete a row, replace it with a tracker item or merge two without the user saying so» (la dicen «Tracker items» y su racionalización «The Azure item and the row are the same») y «You're about to reopen a closed or in-flight feature because the definition changed», y la racionalización «The note is on the topic of the feature in flight; I group it in its row» (las dos las dice el paso 1 del checklist, y «Reorder or change» lo repite); se pierde el porqué del conflicto al cerrar. Sin control: ningún escenario las medía.
 
