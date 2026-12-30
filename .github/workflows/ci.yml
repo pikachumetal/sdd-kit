@@ -24,11 +24,23 @@ jobs:
       - run: proto install node 22.18.0
       - run: pnpm install --frozen-lockfile
       # mergiraf es obligatorio para la suite (.docs/sdd/steering/operations.md); proto no tiene plugin.
+      - id: mergiraf
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/mergiraf
+          key: mergiraf-0.20.0-linux-64
+      # De conda-forge y no de Codeberg, cuyas caídas dejaban el run sin suite. Una rama nueva no ve la caché de otra y pasa por aquí.
       # A un fichero y con reintentos: en tubería, una descarga cortada llegaba a tar a medias (ticket del patch 0260 §1).
+      - if: steps.mergiraf.outputs.cache-hit != 'true'
+        run: |
+          package=mergiraf-0.20.0-hf19af3b_0
+          mkdir -p "$HOME/.local"
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/$package.conda" "https://conda.anaconda.org/conda-forge/linux-64/$package.conda"
+          echo "e8600da02105b2de3d94425a69ec9866a03b33184405c846b080b2d5ff240689  $RUNNER_TEMP/$package.conda" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/$package.conda" "pkg-$package.tar.zst" -d "$RUNNER_TEMP"
+          tar --zstd -xf "$RUNNER_TEMP/pkg-$package.tar.zst" -C "$HOME/.local" bin/mergiraf
       - run: |
-          mkdir -p "$HOME/.local/bin"
-          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/mergiraf.tar.gz" https://codeberg.org/mergiraf/mergiraf/releases/download/v0.20.0/mergiraf_x86_64-unknown-linux-gnu.tar.gz
-          tar -xzf "$RUNNER_TEMP/mergiraf.tar.gz" -C "$HOME/.local/bin" mergiraf
+          "$HOME/.local/bin/mergiraf" --version
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # Los tests de sdd roadmap publish commitean con la identidad global; una propia, que no casa con la de nadie.
       - run: |
