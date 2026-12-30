@@ -35,8 +35,8 @@ function gitAt(root: string, date: string, ...args: string[]): void {
 
 const commit = (root: string, date: string, message: string) => gitAt(root, date, 'commit', '-q', '--allow-empty', '-m', message);
 
-function roadmapOf(state: string, assignee: string): string {
-  const started = row({ id: '0942', state, assignee });
+function roadmapOf(state: string, assignee: string, id = '0942'): string {
+  const started = row({ id, state, assignee });
   const inNow = ['🔄', '✅'].includes(state) || state.startsWith('🧪');
   const inLater = state.startsWith('⏸️');
   const table = (rows: string[]) => ['', header, separator, ...rows, ''];
@@ -97,6 +97,12 @@ describe('sdd roadmap check con una fila en curso', () => {
   it('does not warn about a row that has just started', () => {
     const root = project();
     commit(root, '2026-12-30T08:00:00', 'docs(roadmap): la 0942 arranca');
+    expect(staleWarnings(root)).toEqual([]);
+  });
+
+  it('leaves a malformed id to the validator', () => {
+    const root = project();
+    writeFileSync(join(root, 'ROADMAP.md'), roadmapOf('🔄', 'Ana', '**0942**'));
     expect(staleWarnings(root)).toEqual([]);
   });
 

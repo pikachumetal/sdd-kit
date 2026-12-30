@@ -2,6 +2,7 @@ import { gitSync } from '../git/git.ts';
 import { STATE_COLUMN, assigneeOf } from './columns.ts';
 import { kindOf } from './now-next-later.ts';
 import { parseSections, tableBlocks } from './parse.ts';
+import { escapeRegExp } from './releases.ts';
 import { canonicalState } from './sort.ts';
 import { rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
@@ -33,7 +34,8 @@ function branchTips(root: string): Tip[] {
   });
 }
 
-function lastActivity(root: string, id: string, tips: Tip[]): Date | null {
+function lastActivity(root: string, rowId: string, tips: Tip[]): Date | null {
+  const id = escapeRegExp(rowId);
   const naming = gitSync(root, ['log', '-1', '--branches', '--remotes', '--format=%ct', '--extended-regexp', `--grep=(^|[^0-9])${id}([^0-9]|$)`]) ?? [];
   const own = tips.filter(({ branch }) => new RegExp(`(?<!\\d)${id}(?!\\d)`).test(branch));
   const latest = Math.max(0, ...naming.map(Number), ...own.map(({ seconds }) => seconds));

@@ -219,6 +219,11 @@ describe('whoStarted', () => {
     expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: '2026-12-29 a las 10:15', sha: 'a1', branch: 'feature/0427-x' });
   });
 
+  it('takes the last start of a row that was released and started again', () => {
+    const log = [...commit('Bea', 'c', removed('⏳'), added('🔄')), ...commit('Ana', 'b', removed('🔄'), added('⏳')), ...commit('Ana', 'a', removed('⏳'), added('🔄'))];
+    expect(whoStarted(log, '0427')).toMatchObject({ name: 'Bea', when: 'c' });
+  });
+
   it('does not take the 🔄 of another row of the same commit', () => {
     const log = [...commit('Bea', 'b', removed('✅'), added('🧪'), added('🔄', '0428')), ...commit('Ana', 'a', removed('⏳'), added('🔄'))];
     expect(whoStarted(log, '0427')).toEqual({ name: 'Ana', when: 'a', sha: 'a1', branch: 'feature/0427-x' });
@@ -247,6 +252,10 @@ describe('isOwnStart', () => {
   it('is not own from another branch, by another person or without a recorded branch', () => {
     const others = [{ ...mine, branch: 'feature/0427-y' }, { ...mine, person: { name: 'Bea', aliases: ['Bea'] } }, { starter: { ...starter, branch: '' }, person: luis, branch: '' }, { ...mine, starter: null }, { ...mine, person: null }];
     expect(others.map((start) => isOwnStart(inNow('🔄', '—'), '0427', start))).toEqual([false, false, false, false, false]);
+  });
+
+  it('is own from the same branch with another id: renumbering renames it', () => {
+    expect(isOwnStart(inNow('🔄', '—'), '0427', { ...mine, starter: { ...starter, branch: 'feature/0425-x' } })).toBe(true);
   });
 
   it('is not own once it is assigned to another person or finished', () => {

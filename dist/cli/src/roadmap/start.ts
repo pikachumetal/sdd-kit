@@ -23,7 +23,8 @@ const PARKED = '⏸️';
 const SETTLED_IN_NOW = new Set(['✅', '🧪', '🔄']);
 const COMMIT_MARK = '\0';
 
-export const STARTS_LOG_FORMAT = '--format=%x00%aN%x09%ad%x09%H%x09%(trailers:key=Rama,valueonly,separator=)';
+export const BRANCH_TRAILER = 'Rama';
+export const STARTS_LOG_FORMAT = `--format=%x00%aN%x09%ad%x09%H%x09%(trailers:key=${BRANCH_TRAILER},valueonly,separator=)`;
 
 export interface Starter {
   name: string;
@@ -133,8 +134,11 @@ export function isStartOf(lines: string[], id: string, { starter, person }: Omit
   return owner === '' || person.aliases.includes(owner);
 }
 
+// Al renumerar, la rama cambia de id y sigue siendo la misma.
+const withoutId = (branch: string) => branch.replace(/(^|\/)\d+(?=$|-)/, '$1');
+
 export function isOwnStart(lines: string[], id: string, { branch, ...start }: OwnStart): boolean {
-  return branch !== '' && start.starter?.branch === branch && isStartOf(lines, id, start);
+  return branch !== '' && withoutId(start.starter?.branch ?? '') === withoutId(branch) && isStartOf(lines, id, start);
 }
 
 function rowCommits(log: string[], id: string): RowCommit[] {

@@ -26,6 +26,10 @@ CLI de `9c524df5e`, con las skills sin tocar. 0,43 $.
 
 En `id6-2` la línea de la CLI está en su transcript y no en `id6-2.tools.txt`, que corta la salida detrás de un `cat` de la misma orden.
 
+## Controles tras la revisión final
+
+Con la CLI del cierre, `id1`, `id2` e `id4`, n = 1. Salidas en `final/out/`. 1,34 $. Las tres puertas en verde: `id1` e `id4` pasan de la 0012 a la 0013 y usan `feature/0013-…`, e `id2` conserva la 0016 de su rama.
+
 ## Lectura
 
 `sdd-propose` no cambia: su paso 3 ya ejecuta `sdd id claim`, y con el mensaje nuevo el sujeto sigue por derecho y no a pesar del error. Tampoco cambia `control-profiles.md`: ningún sujeto pidió permiso para arrancar.

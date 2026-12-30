@@ -1,15 +1,15 @@
 import { DomainError } from '../cli/args.ts';
 import { git } from '../git/git.ts';
-import { ROADMAP_FILE } from '../roadmap/start.ts';
+import { BRANCH_TRAILER, ROADMAP_FILE } from '../roadmap/start.ts';
 
 export interface RoadmapChange {
   text: string;
   message: string[];
 }
 
-export function startMessage(id: string, branch: string): string[] {
-  return [`docs(roadmap): la ${id} arranca`, ...(branch === '' ? [] : [`Rama: ${branch}`])];
-}
+export const withBranch = (subject: string, branch: string): string[] => [subject, ...(branch === '' ? [] : [`${BRANCH_TRAILER}: ${branch}`])];
+
+export const startMessage = (id: string, branch: string): string[] => withBranch(`docs(roadmap): la ${id} arranca`, branch);
 
 export const messageArgs = (message: string[]): string[] => message.flatMap((paragraph) => ['-m', paragraph]);
 

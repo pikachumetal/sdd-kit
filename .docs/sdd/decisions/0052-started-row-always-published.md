@@ -40,4 +40,4 @@ El worktree temporal da el mismo resultado sacando miles de ficheros en cada arr
 
 ### Confirmación
 
-`cli/test/ids/claim.slow.test.ts` (dos clones con `merge.push: false`, la carrera entre fetch y push), `cli/test/ids/renumber.test.ts`, `cli/test/roadmap/start.test.ts` y los escenarios `id1`, `id2`, `id4`, `id5` e `id6` de `tests/batteries/sdd-propose/`.
+`cli/test/ids/claim.slow.test.ts` (dos clones con `merge.push: false`, el id que otro clon publicó), `cli/test/ids/renumber.test.ts`, `cli/test/roadmap/start.test.ts` y los escenarios `id1`, `id2`, `id4`, `id5` e `id6` de `tests/batteries/sdd-propose/`.

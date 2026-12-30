@@ -6,13 +6,13 @@ import { git, gitLines, hasContentChanges, refreshStat, samePath, toplevel } fro
 import { currentPerson } from '../git/people.ts';
 import { runGit, withIntegrationTarget, withMergeLock } from '../merge/integration.ts';
 import { configuredMergeInto, configuredMergePush } from '../merge/policy.ts';
-import { fetchBase, remoteForBranch, remoteMoved, syncBaseBranch, unpublishedLines } from '../merge/steps.ts';
+import { fetchBase, remoteForBranch, remoteMoved, syncBaseBranch, undoMerge, unpublishedLines } from '../merge/steps.ts';
 import { resolveProjectRoot } from '../roadmap/publish.ts';
 import { ROADMAP_FILE, STARTS_LOG_FORMAT, assignedTo, hasRow, isOwnStart, isSettled, isStartOf, markStarted, whoStarted, type MarkOutcome, type Starter, type Starting } from '../roadmap/start.ts';
 import { raiseCounter, reserveIds } from './next.ts';
 import { renumberLines, type IdChange } from './renumber.ts';
 import { BRANCH_CHANGE_FOLDERS, BRANCH_ID, BRANCH_ROADMAPS, ID_TAG_PREFIX, TRACKER_BRANCH_ID, idsMode, idsOutsideTask, rowIds } from './scan.ts';
-import { commitRoadmapOn, messageArgs, startMessage } from './start-commit.ts';
+import { commitRoadmapOn, messageArgs, startMessage, withBranch } from './start-commit.ts';
 import { refIds, unpublishedReservations, type Reservation } from './unpublished.ts';
 
 export interface ClaimOptions {
@@ -29,6 +29,7 @@ interface Claim {
   into: string;
   remote: string;
   push: boolean | null;
+  tracker: boolean;
   // Vacía sin rama o en la propia integración: no se puede reconocer después.
   branch: string;
   starting: Starting;
@@ -55,7 +56,6 @@ interface LocalStart {
   kind: 'none' | 'own' | 'unnamed';
   starter: Starter | null;
 }
-
 
 const remoteName = (claim: Claim) => `${claim.remote}/${claim.into}`;
 const remoteRef = (claim: Claim) => `refs/remotes/${claim.remote}/${claim.into}`;
@@ -124,7 +124,7 @@ async function localStart(target: string, claim: Claim): Promise<LocalStart> {
   throw inProgress(claim, starter, `'${claim.into}' local`);
 }
 
-async function namedLocalStart(target: string, claim: Claim): Promise<void> {
+async function assertLocalStartIsNamed(target: string, claim: Claim): Promise<void> {
   const { kind, starter } = await localStart(target, claim);
   if (kind === 'unnamed') throw inProgress(claim, starter, `'${claim.into}' local`);
 }
@@ -150,11 +150,12 @@ function markLine(claim: Claim, id: string, result: MarkResult): string[] {
   return [`roadmap: la ${id} pasa a 🔄 en Now de '${claim.into}' local, sin publicar`];
 }
 
-async function commitRenumbering(target: string, changes: IdChange[], files: string[]): Promise<void> {
+// Con la rama: si la fila ya estaba 🔄, este commit pasa a ser el que la arrancó.
+async function commitRenumbering(target: string, claim: Claim, { changes, files }: { changes: IdChange[]; files: string[] }): Promise<void> {
   await runGit(target, ['add', '--', ...files]);
   if ((await git(target, ['diff', '--cached', '--quiet'])).code === 0) return;
   const subject = changes.map(({ from, to }) => `la ${from} pasa a ${to}`).join(', ');
-  await runGit(target, ['commit', '-q', '-m', `chore(roadmap): ${subject}`]);
+  await runGit(target, ['commit', '-q', ...messageArgs(withBranch(`chore(roadmap): ${subject}`, claim.branch))]);
 }
 
 async function renumber(target: string, claim: Claim, taken: string[]): Promise<IdChange[]> {
@@ -164,7 +165,7 @@ async function renumber(target: string, claim: Claim, taken: string[]): Promise<
   const files = RENUMBERED_FILES.filter((file) => existsSync(join(target, file)));
   for (const file of files) rewriteFile(join(target, file), changes, new Set(await remoteLinesOf(target, claim, file)));
   for (const change of changes) await moveOwnFolders(target, claim, change);
-  await commitRenumbering(target, changes, files);
+  await commitRenumbering(target, claim, { changes, files });
   return changes;
 }
 
@@ -231,7 +232,7 @@ async function claimWithoutRow(target: string, claim: Claim): Promise<Outcome> {
 }
 
 async function publishRow(target: string, claim: Claim, reservations: Reservation[]): Promise<Outcome | 'moved'> {
-  await namedLocalStart(target, claim);
+  await assertLocalStartIsNamed(target, claim);
   const others = reservations.filter((reservation) => !reservation.ids.includes(claim.id)).map((reservation) => reservation.commit);
   const remoteIds = await refIds(target, remoteRef(claim));
   const taken = [...new Set(reservations.flatMap((reservation) => reservation.ids))].filter((id) => remoteIds.has(id)).sort();
@@ -262,12 +263,14 @@ async function publishedRowTitle(target: string, claim: Claim): Promise<string |
   return null;
 }
 
-const alreadyThere = (claim: Claim, title = '') => `id: ${claim.id} ya estaba en ${remoteName(claim)}${title}; nada que publicar`;
+// Con el ticket del tracker no hay id que reservar ni línea que lo cuente.
+const alreadyThere = (claim: Claim) => (claim.tracker ? [] : [`id: ${claim.id} ya estaba en ${remoteName(claim)}`]);
+const nothingToPublish = (idLines: string[]) => idLines.map((line) => `${line}; nada que publicar`);
 
-async function alreadyPublished(target: string, claim: Claim): Promise<Outcome | null> {
-  if ((await refIds(target, claim.into)).has(claim.id)) return { id: claim.id, report: [alreadyThere(claim)] };
+async function alreadyPublished(target: string, claim: Claim): Promise<string[] | null> {
+  if ((await refIds(target, claim.into)).has(claim.id)) return alreadyThere(claim);
   const title = await publishedRowTitle(target, claim);
-  return title === null ? null : { id: claim.id, report: [alreadyThere(claim, ` («${title}»)`)] };
+  return title === null ? null : alreadyThere(claim).map((line) => `${line} («${title}»)`);
 }
 
 async function attemptClaim(target: string, claim: Claim): Promise<Outcome | 'moved'> {
@@ -286,23 +289,22 @@ async function integratePublished(target: string, claim: Claim, before: string):
     return { behind: false, lines: [] };
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
-    await restore(target, before);
+    const refused = await undoMerge(target, before);
     const [reason] = error.message.split('\n');
-    return { behind: true, lines: [`develop: no integra la fila publicada; hazlo con sdd merge o a mano: ${reason}`] };
+    return { behind: true, lines: [`${claim.into}: no integra la fila publicada; hazlo con sdd merge o a mano: ${reason}`, ...(refused === null ? [] : [refused])] };
   }
 }
 
-async function resume(target: string, claim: Claim, published: Outcome): Promise<Outcome> {
+async function resume(target: string, claim: Claim): Promise<Outcome> {
   const lines = await roadmapLines(target, remoteRef(claim));
   const starter = await starterIn(target, claim, remoteRef(claim));
   if (!isOwn(claim, lines, starter)) throw inProgress(claim, starter, remoteName(claim));
   const { behind, lines: pending } = await integratePublished(target, claim, await runGit(target, ['rev-parse', 'HEAD']));
-  const report = published.report.map(() => alreadyThere(claim));
-  return { id: claim.id, behind, report: [...report, ...markLine(claim, claim.id, 'own'), ...pending] };
+  return { id: claim.id, behind, report: [...nothingToPublish(alreadyThere(claim)), ...markLine(claim, claim.id, 'own'), ...pending] };
 }
 
 async function markLocally(target: string, claim: Claim): Promise<MarkResult> {
-  await namedLocalStart(target, claim);
+  await assertLocalStartIsNamed(target, claim);
   return markRow(target, claim, claim.id);
 }
 
@@ -311,7 +313,7 @@ function startingOver(claim: Claim, local: LocalStart, lines: string[]): Claim {
   return local.kind === 'none' ? claim : { ...claim, starting: { ...claim.starting, reassign: assignedTo(lines, claim.id) } };
 }
 
-async function publishStart(target: string, claim: Claim, published: Outcome): Promise<Outcome | 'moved'> {
+async function publishStart(target: string, claim: Claim, idLines: string[]): Promise<Outcome | 'moved'> {
   const before = await runGit(target, ['rev-parse', 'HEAD']);
   await syncBaseBranch(target, { into: claim.into, remote: claim.remote }, claim.io.out);
   const lines = await roadmapLines(target, remoteRef(claim));
@@ -320,20 +322,19 @@ async function publishStart(target: string, claim: Claim, published: Outcome): P
   const commit = await commitRoadmapOn(target, remoteRef(claim), { text: outcome.lines.join('\n'), message: startMessage(claim.id, claim.branch) });
   const pushed = await pushAs(target, claim, commit);
   if (pushed === 'moved') return 'moved';
-  const report = published.report.map((line) => line.replace('; nada que publicar', ''));
-  if (pushed === 'protected') return { id: claim.id, report: [...report, ...markLine(claim, claim.id, await markLocally(target, claim))] };
+  if (pushed === 'protected') return { id: claim.id, report: [...idLines, ...markLine(claim, claim.id, await markLocally(target, claim))] };
   const { behind, lines: pending } = await integratePublished(target, claim, before);
-  return { id: claim.id, behind, report: [...report, ...markLine(claim, claim.id, 'published'), ...pending] };
+  return { id: claim.id, behind, report: [...idLines, ...markLine(claim, claim.id, 'published'), ...pending] };
 }
 
 // La fila que ya está en el remoto; sin nada que marcar, la integración local no se toca.
-async function markPublished(target: string, claim: Claim, published: Outcome): Promise<Outcome | 'moved'> {
+async function markPublished(target: string, claim: Claim, idLines: string[]): Promise<Outcome | 'moved'> {
   const lines = await roadmapLines(target, remoteRef(claim));
-  if (isSettled(lines, claim.id)) return resume(target, claim, published);
+  if (isSettled(lines, claim.id)) return resume(target, claim);
   const starting = startingOver(claim, await localStart(target, claim), lines);
   const { kind } = startRow(lines.join('\n'), claim.id, starting);
-  if (kind === 'marked') return publishStart(target, claim, published);
-  return { ...published, report: [...published.report, ...markLine(claim, claim.id, kind === 'taken' ? 'own' : kind)] };
+  if (kind === 'marked') return publishStart(target, claim, idLines);
+  return { id: claim.id, report: [...nothingToPublish(idLines), ...markLine(claim, claim.id, kind === 'taken' ? 'own' : kind)] };
 }
 
 // La fila que solo está en la integración local no la ve nadie más: se publica con ella o se queda ahí.
@@ -342,7 +343,7 @@ async function markUnpublished(target: string, claim: Claim): Promise<Outcome | 
   if (kind !== 'marked' && kind !== 'taken') return { id: claim.id, report: markLine(claim, claim.id, kind) };
   await syncBaseBranch(target, { into: claim.into, remote: claim.remote }, claim.io.out);
   const mark = await markLocally(target, claim);
-  const pushed = mark === 'marked' && claim.push === true ? await pushInto(target, claim) : 'protected';
+  const pushed = (mark === 'marked' || mark === 'own') && claim.push === true ? await pushInto(target, claim) : 'protected';
   if (pushed === 'moved') return 'moved';
   return { id: claim.id, report: markLine(claim, claim.id, pushed === 'pushed' ? 'published' : mark) };
 }
@@ -350,7 +351,7 @@ async function markUnpublished(target: string, claim: Claim): Promise<Outcome | 
 async function attemptTracker(target: string, claim: Claim): Promise<Outcome | 'moved'> {
   await fetchBase(target, claim);
   const published = hasRow(await roadmapLines(target, remoteRef(claim)), claim.id);
-  return published ? markPublished(target, claim, { id: claim.id, report: [] }) : markUnpublished(target, claim);
+  return published ? markPublished(target, claim, []) : markUnpublished(target, claim);
 }
 
 async function attemptLocal(target: string, claim: Claim): Promise<Outcome> {
@@ -464,7 +465,7 @@ async function newClaim(options: ClaimOptions, io: Io, branch: string): Promise<
   const found = await claimRemote(root, into);
   const remote = 'remote' in found ? found.remote : '';
   const starting = { person: await currentPerson(root), reassign: options.reassign };
-  return { claim: { root, id, into, remote, push: configuredMergePush(root), branch: branch === into ? '' : branch, starting, lockTimeoutMinutes: options.lockTimeoutMinutes, io }, found, tracker };
+  return { claim: { root, id, into, remote, push: configuredMergePush(root), tracker, branch: branch === into ? '' : branch, starting, lockTimeoutMinutes: options.lockTimeoutMinutes, io }, found, tracker };
 }
 
 export async function claimIds(options: ClaimOptions, io: Io): Promise<string> {
