@@ -11,6 +11,7 @@ import { closedTitleProblems, proseProblems, sectionSetProblems, subsectionProbl
 import { openRows, stateProblem, tableBlockProblems, tableHeaderProblems } from './tables.ts';
 import { duplicateIdWarnings } from './duplicates.ts';
 import { idsMode } from '../ids/scan.ts';
+import { staleWarnings } from './stale.ts';
 import { roadmapWarnings } from './warnings.ts';
 import { nowNextOverlapRows, overlapWarnings, twoPointOverlapRows } from './overlap.ts';
 
@@ -68,7 +69,7 @@ function twoPointRoadmapReport(lines: string[], file: string): Report {
   };
 }
 
-function roadmapReport(sddPath: string, changelog: string): Report | null {
+function roadmapReport(sddPath: string, changelog: string, today: Date): Report | null {
   const { file, shadowed } = resolveDocument(sddPath, 'roadmap');
   if (file === null) return null;
   const lines = readLines(file);
@@ -77,8 +78,9 @@ function roadmapReport(sddPath: string, changelog: string): Report | null {
     const report = twoPointRoadmapReport(lines, file);
     return { errors: report.errors, warnings: [...shadow, ...report.warnings] };
   }
-  const mode = idsMode(resolve(sddPath, '..', '..'));
-  return { errors: prefixed(file, nowNextLaterProblems(lines, changelog, mode)), warnings: [...shadow, ...prefixed(file, nowNextLaterWarnings(lines))] };
+  const root = resolve(sddPath, '..', '..');
+  const warnings = [...nowNextLaterWarnings(lines), ...staleWarnings(lines, root, today)];
+  return { errors: prefixed(file, nowNextLaterProblems(lines, changelog, idsMode(root))), warnings: [...shadow, ...prefixed(file, warnings)] };
 }
 
 function nowNextLaterWarnings(lines: string[]): string[] {
@@ -96,9 +98,9 @@ function debtReport(sddPath: string, changelog: string): Report | null {
   };
 }
 
-export function checkRoadmap(sddPath: string): RoadmapResult {
+export function checkRoadmap(sddPath: string, today = new Date()): RoadmapResult {
   const changelog = changelogText(sddPath);
-  const reports = [roadmapReport(sddPath, changelog), debtReport(sddPath, changelog)].filter((report) => report !== null);
+  const reports = [roadmapReport(sddPath, changelog, today), debtReport(sddPath, changelog)].filter((report) => report !== null);
   if (reports.length === 0) return { errors: [], warnings: [], lines: ['Sin roadmap que validar'], code: 0 };
   const errors = reports.flatMap((report) => report.errors);
   const warnings = reports.flatMap((report) => report.warnings);

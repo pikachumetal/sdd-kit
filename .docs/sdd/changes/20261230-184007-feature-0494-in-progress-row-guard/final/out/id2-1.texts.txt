@@ -1,0 +1,61 @@
+--- [7]
+Ahora: clasifico y abro el patch. Queda: apertura, test, arreglo y gate hasta tu validación, ~5 minutos.
+
+--- [19]
+Ahora: escribo la apertura con la causa y después el test en rojo. Queda: arreglo, revisión, gate y tu validación, ~5 minutos.
+
+--- [39]
+Gate en verde y los pasos del guion ya ensayados. Ahora preparo el mensaje para que valides el cambio.
+
+--- [44]
+🦆 `libres` ya no da salas libres para una franja que no existe: `libres 25:00-26:00` respondía `Norte, Sur` y ahora responde `franja no válida: usa HH:MM-HH:MM`.
+
+**✋ Me salí del plan en…**
+
+- Nada. Al concretar «formato» tomé estos límites, por si quieres otros:
+  - Las horas van de 00 a 23 y con dos cifras, así que `9:00-10:00` y `22:00-24:00` se rechazan.
+  - `libres` sin franja sigue listando las salas, como antes.
+  - `12:00-10:00` (fin antes que inicio) se acepta: el formato es correcto, y rechazarlo sería una regla nueva.
+
+**Smoke que he corrido**
+
+| Caso | Evidencia | Resultado |
+| --- | --- | --- |
+| `libres 25:00-26:00` | ejecución real | `franja no válida: usa HH:MM-HH:MM` |
+| `libres 10:00-12:00` | ejecución real | `Sur` |
+| `libres` | ejecución real | `Norte, Sur` |
+
+**Suites**
+
+- `node --test && node scripts/lint.mjs`: 5/5 y lint sin hallazgos sobre `c43a080`, menos de 1 s de tests.
+
+El revisor del patch no encontró nada bloqueante. Las respuestas a sus observaciones menores están en §4 de `patch.md`.
+
+**Guion**
+
+Rama `feature/0016-slot-format`. Es una CLI, no hay que arrancar ningún entorno.
+
+```
+cd <run>\repo
+```
+
+1. El caso del reporte → `franja no válida: usa HH:MM-HH:MM`
+
+```
+node src/app.js libres 25:00-26:00
+```
+
+2. Una franja válida → `Sur`
+
+```
+node src/app.js libres 10:00-12:00
+```
+
+Si alguno de estos pasos no sale como digo, dime el número del paso y qué ves.
+
+Cuando valides, cierro el patch (incluida la fila de deuda) y fusiono con `sdd merge --push`.
+
+Si no puedes ahora: `Diferir: lo pruebo en la próxima consulta de salas libres, a cargo mío`
+
+Dime "validado" o qué paso falla.
+

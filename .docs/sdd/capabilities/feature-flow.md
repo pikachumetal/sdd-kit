@@ -340,10 +340,16 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - WHEN Luis pide «arranca la 0943»
 - THEN el agente dice que está asignada a Ana y pregunta si la coge, sin publicar nada ni escribir la spec
 - AND con el «sí», la 0943 queda `🔄` y asignada a Luis, y sigue
-- AND con el «sí» y trabajo propio en la rama, el agente escribe `Luis` en «Asignada a» de la 0943 en el `ROADMAP.md` de la rama, y al cerrar queda `✅` y asignada a Luis
+- AND con el «sí» y trabajo propio en la rama, la 0943 queda igual `🔄` y asignada a Luis en la integración
 - AND con el «no», la fila no cambia
 - AND «arranca la 0943», «decide tú» o el perfil `delegate` no valen como ese «sí»: sin respuesta a la pregunta, el agente no usa `--reassign`
 - AND en `unattended` no la arranca: sigue con las filas asignadas a Luis y las que no tienen a nadie, y en su mensaje final dice `la 0943 no se ha arrancado: está asignada a Ana`
+
+### Una sesión cortada se retoma pidiendo la misma fila
+
+- GIVEN la rama `feature/0942-x`, creada por Orca o por Luis, con la 0942 `🔄` que Luis arrancó desde ella y sin spec
+- WHEN Luis pide «arranca la 0942» en una sesión nueva desde esa rama
+- THEN el agente ejecuta `sdd id claim`, recibe `roadmap: la 0942 ya es tuya; sigue` y sigue con la spec, sin preguntar de quién es la fila ni reservar otro id
 
 ## Reglas de la capacidad
 

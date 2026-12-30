@@ -7,7 +7,7 @@ import { canonicalState } from './sort.ts';
 import { rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
 
-export type MarkOutcome = { kind: 'marked'; lines: string[]; reassigned: boolean } | { kind: 'none' } | { kind: 'taken' } | { kind: 'later' } | { kind: 'ambiguous' } | { kind: 'assigned'; to: string } | { kind: 'anonymous' };
+export type MarkOutcome = { kind: 'marked'; lines: string[] } | { kind: 'none' } | { kind: 'taken' } | { kind: 'later' } | { kind: 'ambiguous' } | { kind: 'assigned'; to: string } | { kind: 'anonymous' };
 
 export interface Starting {
   person: Person | null;
@@ -15,6 +15,7 @@ export interface Starting {
   reassign: string | null;
 }
 
+export const ROADMAP_FILE = 'ROADMAP.md';
 const WILDCARD_ID = '0000';
 const PENDING = '⏳';
 const STARTED = '🔄';
@@ -22,11 +23,20 @@ const PARKED = '⏸️';
 const SETTLED_IN_NOW = new Set(['✅', '🧪', '🔄']);
 const COMMIT_MARK = '\0';
 
-export const STARTS_LOG_FORMAT = '--format=%x00%aN%x09%ad';
+export const BRANCH_TRAILER = 'Rama';
+export const STARTS_LOG_FORMAT = `--format=%x00%aN%x09%ad%x09%H%x09%(trailers:key=${BRANCH_TRAILER},valueonly,separator=)`;
 
 export interface Starter {
   name: string;
   when: string;
+  sha: string;
+  branch: string;
+}
+
+export interface OwnStart {
+  starter: Starter | null;
+  person: Person | null;
+  branch: string;
 }
 
 interface RowCommit extends Starter {
@@ -99,15 +109,44 @@ export function markStarted(lines: string[], id: string, starting: Starting): Ma
   if (state === PARKED) return { kind: 'none' };
   if (match.kind === 'Later') return { kind: 'later' };
   if (!blockOf(lines, 'Now')) return { kind: 'none' };
-  return { kind: 'marked', lines: moveToNow(lines, match, starting.person), reassigned: isOfAnother(match.row, starting.person) };
+  return { kind: 'marked', lines: moveToNow(lines, match, starting.person) };
+}
+
+export function isSettled(lines: string[], id: string): boolean {
+  return markStarted(lines, id, { person: null, reassign: null }).kind === 'taken';
+}
+
+export function assignedTo(lines: string[], id: string): string {
+  const [match] = rowsWithId(lines, id);
+  return match ? assigneeOf(match.row.cells) : '';
+}
+
+export function hasRow(lines: string[], id: string): boolean {
+  return rowsWithId(lines, id).length > 0;
+}
+
+// La persona que la arrancó sigue siendo la de la fila, sin mirar la rama.
+export function isStartOf(lines: string[], id: string, { starter, person }: Omit<OwnStart, 'branch'>): boolean {
+  if (!starter || !person?.aliases.includes(starter.name)) return false;
+  const [match] = rowsWithId(lines, id);
+  if (!match || canonicalState(match.row.cells[STATE_COLUMN] ?? '') !== STARTED) return false;
+  const owner = assigneeOf(match.row.cells);
+  return owner === '' || person.aliases.includes(owner);
+}
+
+// Al renumerar, la rama cambia de id y sigue siendo la misma.
+const withoutId = (branch: string) => branch.replace(/(^|\/)\d+(?=$|-)/, '$1');
+
+export function isOwnStart(lines: string[], id: string, { branch, ...start }: OwnStart): boolean {
+  return branch !== '' && withoutId(start.starter?.branch ?? '') === withoutId(branch) && isStartOf(lines, id, start);
 }
 
 function rowCommits(log: string[], id: string): RowCommit[] {
   const commits: RowCommit[] = [];
   for (const line of log) {
     if (line.startsWith(COMMIT_MARK)) {
-      const [name = '', when = ''] = line.slice(COMMIT_MARK.length).split('\t');
-      commits.push({ name, when, added: [], removed: [] });
+      const [name = '', when = '', sha = '', branch = ''] = line.slice(COMMIT_MARK.length).split('\t');
+      commits.push({ name, when, sha, branch, added: [], removed: [] });
       continue;
     }
     const [rowId, , , state = ''] = cells(line.slice(1));
@@ -124,5 +163,5 @@ export function whoStarted(log: string[], id: string): Starter | null {
   const commits = rowCommits(log, id);
   const entering = (states: Set<string>) => commits.find(({ added, removed }) => added.some((state) => states.has(state)) && !removed.some((state) => states.has(state)));
   const found = entering(new Set([STARTED])) ?? entering(SETTLED_IN_NOW);
-  return found ? { name: found.name, when: found.when } : null;
+  return found ? { name: found.name, when: found.when, sha: found.sha, branch: found.branch } : null;
 }
