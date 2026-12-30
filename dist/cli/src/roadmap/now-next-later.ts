@@ -1,7 +1,7 @@
 import { lineAt, parseSections, tableBlocks } from './parse.ts';
 import type { Block, Section } from './parse.ts';
 import { namesId } from './changelog.ts';
-import { HEADER, STATE_COLUMN, stateExtra } from './columns.ts';
+import { HEADER, PRIORITIES, PRIORITY_COLUMN, STATE_COLUMN, priorityRank, stateExtra } from './columns.ts';
 import { formProseProblems, formSectionProblems } from './structure.ts';
 import type { FormRules } from './structure.ts';
 import { STATE_HELP, STATE_PREFIXES, headerIs, headerProblem, rowsOf, tableBlockProblems } from './tables.ts';
@@ -87,6 +87,12 @@ function sizeProblems(row: Row, kind: string): string[] {
   return kind === 'Later' || SIZES.includes(size) ? [] : [`tamaño «${size}» no admitido: ${SIZES.join(', ')}`];
 }
 
+const hasKnownPriority = (row: Row) => priorityRank(row.cells) >= 0;
+
+function priorityProblems(row: Row): string[] {
+  return hasKnownPriority(row) ? [] : [`prioridad «${row.cells[PRIORITY_COLUMN]}» no admitida: ${PRIORITIES.join(', ')}`];
+}
+
 function rowProblems(row: Row, kind: string, { known, changelogText, mode }: RowContext): string[] {
   const problems = [
     ...idProblems(row.cells[0] ?? '', mode),
@@ -96,6 +102,7 @@ function rowProblems(row: Row, kind: string, { known, changelogText, mode }: Row
     ...taskProblems(row, kind),
     ...afterProblems(row, known, changelogText),
     ...sizeProblems(row, kind),
+    ...priorityProblems(row),
   ];
   return problems.map((problem) => `línea ${row.index + 1}: ${problem}`);
 }
@@ -113,8 +120,9 @@ function blockProblems(lines: string[], block: Block, context: RowContext): stri
   return [...tableBlockProblems(lines, block), ...headerProblem(lines, block, kind, HEADER), ...rows];
 }
 
-const ORDER_MSG: Record<'Now' | 'Later', string> = {
+const ORDER_MSG: Record<Kind, string> = {
   Now: 'Now no está ordenada: el orden es ✅, 🧪, 🔄 y, dentro de cada estado, las filas de cada persona juntas',
+  Next: 'Next no está ordenada: el orden es Blocker, Critical, Major (o vacía), Minor y Trivial',
   Later: 'Later no está ordenada: ⏳ antes de ⏸️',
 };
 
@@ -127,8 +135,9 @@ function inSection(row: Row, kind: Kind): boolean {
 // están en la sección de su estado: las descolocadas ya dan el fallo de sección.
 function orderProblems(lines: string[], block: Block): string[] {
   const kind = block.section ? kindOf(block.section) : '';
-  if ((kind !== 'Now' && kind !== 'Later') || !headerIs(lines, block, HEADER)) return [];
+  if ((kind !== 'Now' && kind !== 'Next' && kind !== 'Later') || !headerIs(lines, block, HEADER)) return [];
   const rows = rowsOf(lines, block).filter((row) => inSection(row, kind));
+  if (kind === 'Next' && !rows.every(hasKnownPriority)) return [];
   const expected = orderedRows(rows, kind);
   const at = rows.findIndex((row, index) => row.index !== expected[index]?.index);
   return at < 0 ? [] : [`línea ${rows[at]!.index + 1}: ${ORDER_MSG[kind]}`];

@@ -495,7 +495,7 @@ No se mide, con su motivo: `unattended` y el orden que choca con los niveles, qu
 | --- | --- | --- | --- |
 | `skills/sdd-roadmap/SKILL.md` | 2762 / 3222 | 460 | sin cambio |
 | `skills/sdd-roadmap/` (total) | 3127 / 3630 | 503 | sin cambio |
-| `skills/sdd-templates/` (total) | 17933 / 18010 | 77 | 18090 (sin medir: preveo unas 60 palabras más en la ayuda de la plantilla, y al ✋) |
+| `skills/sdd-templates/` (total) | 17933 / 18010 | 77 | 18090 (medido con el texto propuesto: 18013) |
 
 ## Previsión de coste
 

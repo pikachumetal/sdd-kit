@@ -1,7 +1,7 @@
 import { DomainError } from '../cli/args.ts';
 import { cells, lineAt, parseSections, tableBlocks } from './parse.ts';
 import type { Block } from './parse.ts';
-import { HEADER, STATE_COLUMN, assigneeOf, stateExtra } from './columns.ts';
+import { HEADER, STATE_COLUMN, assigneeOf, priorityRank, stateExtra } from './columns.ts';
 import { kindOf } from './now-next-later.ts';
 import { STATE_PREFIXES, rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
@@ -38,6 +38,7 @@ function groupByPerson(rows: Row[]): Row[] {
 export function orderedRows(rows: Row[], kind: Kind): Row[] {
   return ORDER[kind].flatMap((symbol) => {
     const ofState = rows.filter((row) => canonicalState(row.cells[STATE_COLUMN] ?? '') === symbol);
+    if (kind === 'Next') return ofState.sort((a, b) => priorityRank(a.cells) - priorityRank(b.cells));
     return kind === 'Now' ? groupByPerson(ofState) : ofState;
   });
 }
@@ -67,6 +68,9 @@ function classify(lines: string[], found: Record<Kind, Block>, header: string): 
       if (!symbol) throw new DomainError(`sdd roadmap sort: estado no reconocido en la línea ${row.index + 1}: corre sdd roadmap check`);
       if (header === HEADER && stateExtra(row.cells[STATE_COLUMN] ?? '') !== '') {
         throw new DomainError(`sdd roadmap sort: estado con texto de más en la línea ${row.index + 1}: corre sdd roadmap check`);
+      }
+      if (priorityRank(row.cells) < 0) {
+        throw new DomainError(`sdd roadmap sort: prioridad no reconocida en la línea ${row.index + 1}: corre sdd roadmap check`);
       }
       buckets[targetKind(symbol, kind)].push(row);
     }

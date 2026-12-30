@@ -64,7 +64,7 @@ const DEBT = [
   '## Por triar', '', '| Ítem | Origen | Fecha |', '| --- | --- | --- |', '',
   '## En espera', '', '| Ítem | Causa | Origen | Impacto | Falta | Fecha |', '| --- | --- | --- | --- | --- | --- |',
   '| El aviso sale doble | regla lejos de su paso | [e](e.md) | bajo | 2.º caso | 2026-10-01 |', '',
-  '## Lista', '', '| Ítem | Causa | Origen | Impacto | Evidencia | Remedio temporal | Arreglo | Destino |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...LIST, '',
+  '## Lista', '', '| Ítem | Causa | Origen | Impacto | Evidencia | Remedio temporal | Arreglo | Destino |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...LIST, '',
 ].join('\n');
 const PREVIOUS_RETRO = [
   '# Retro — v1.3.0', '', '## Repaso por causa', '', '| Causa | En espera | Lista |', '| --- | --- | --- |', '| regla lejos de su paso | 0 | 2 |', '',
@@ -74,10 +74,10 @@ const PREVIOUS_RETRO = [
 ].join('\n');
 const ROADMAP = [
   '# Roadmap — salas', '', '## Now', '', 'Perfil de control: unattended', '',
-  '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |', '| --- | --- | --- | --- | --- | --- | --- | --- |',
-  '| 0040 | — | **Exportar salas**<br>*A CSV.*<details><summary>Brief</summary>**Carril:** feature</details> | ✅ |  | S | — | — |', '',
-  '## Next', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |', '| --- | --- | --- | --- | --- | --- | --- | --- |', '',
-  '## Later', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |', '| --- | --- | --- | --- | --- | --- | --- | --- |', '',
+  '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  '| 0040 | — | **Exportar salas**<br>*A CSV.*<details><summary>Brief</summary>**Carril:** feature</details> | ✅ |  | S | — | — | — |', '',
+  '## Next', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', '',
+  '## Later', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', '',
 ].join('\n');
 const CHANGELOG = ['# Changelog', '', '## [Unreleased]', '', '## [1.3.0] - 2026-09-01', '', '### Added', '', '- Reservas.', ''].join('\n');
 

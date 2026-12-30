@@ -10,7 +10,7 @@ created: 2026-12-30
 
 | Task | Estado | Commit |
 | --- | --- | --- |
-| 1 — La columna «Prioridad»: `check`, `sort` y conversión | pendiente | — |
+| 1 — La columna «Prioridad»: `check`, `sort` y conversión | hecha | — |
 | 2 — Unir ramas con prioridades y ramas sin la columna | pendiente | — |
 | 3 — La plantilla y `sdd-roadmap`: qué nivel lleva una fila y qué se ofrece | pendiente | — |
 | 4 — La migración a la 4.0.0 y la guía | pendiente | — |

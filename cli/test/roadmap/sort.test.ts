@@ -128,6 +128,40 @@ function signedBy(root: string, name: string): void {
   git(root, ['-c', 'user.email=ana@salas.test', '-c', `user.name=${name}`, 'commit', '-q', '--allow-empty', '-m', 'x']);
 }
 
+describe('sortRoadmap y la prioridad', () => {
+  const pending = (id: string, priority = '—') => row({ id, state: '⏳', priority });
+
+  it('orders Next by priority and keeps the position within a level', () => {
+    expect(idsIn(sortRoadmap(roadmap([], [pending('0950'), pending('0951', 'Minor'), pending('0952', 'Critical')], [])), '## Next')).toEqual(['0952', '0950', '0951']);
+    const all = [pending('0961', 'Trivial'), pending('0962'), pending('0963', 'Major'), pending('0964', 'Blocker'), pending('0965', ''), pending('0966', 'Minor'), pending('0967', 'Critical')];
+    expect(idsIn(sortRoadmap(roadmap([], all, [])), '## Next')).toEqual(['0964', '0967', '0962', '0963', '0965', '0966', '0961']);
+  });
+
+  it('leaves Next alone without priorities, and Now and Later always', () => {
+    const lines = roadmap(
+      [row({ id: '0970', state: '🔄', priority: 'Trivial' }), row({ id: '0971', state: '🔄', priority: 'Blocker' })],
+      [pending('0972'), pending('0950')],
+      [pending('0973', 'Trivial'), pending('0974', 'Blocker')],
+    );
+    expect(sortRoadmap(lines)).toEqual(lines);
+  });
+
+  it('orders a relocated row by its level', () => {
+    const lines = roadmap([pending('0950', 'Minor'), pending('0952', 'Critical')], [pending('0951', 'Major')], []);
+    expect(idsIn(sortRoadmap(lines), '## Next')).toEqual(['0952', '0951', '0950']);
+  });
+
+  it('refuses an unknown level without rewriting', async () => {
+    const lines = roadmap([], [pending('0950', 'Alta')], []);
+    const { root, file } = rootWith(lines);
+    const before = readFileSync(file, 'utf8');
+    const result = await runSdd(['roadmap', 'sort', 'ROADMAP.md', '--project-root', root]);
+    expect([...result.lines, ...result.stderr].join('\n')).toContain(`sdd roadmap sort: prioridad no reconocida en la línea ${lines.indexOf(pending('0950', 'Alta')) + 1}: corre sdd roadmap check`);
+    expect(result.code).toBe(1);
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+});
+
 describe('sortRoadmap y la cabecera de seis columnas', () => {
   const lines = legacyRoadmap([legacyRow('0301', '🔄 Ana'), legacyRow('0302', '🔄 Bea'), legacyRow('0303', '🔄 Ana')], []);
 

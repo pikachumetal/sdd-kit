@@ -46,8 +46,8 @@ describe('migración v4.0.0', () => {
     expect(sorted.lines.some((line) => line.startsWith('Ana: 2 ⏳ asignadas (0943, 0950)'))).toBe(true);
     expect((await runSdd(['roadmap', 'check', '--path', sdd])).lines).toContain('Roadmap válido');
     const text = readFileSync(file, 'utf8');
-    expect(text).toMatch(/^\| 0943 \|.*\| ⏳ \| — \| M \| Ana \| — \|$/m);
-    expect(text).toMatch(/^\| 0950 \|.*\| ⏳ \| — \| M \| Ana \| — \|$/m);
-    expect(text).toMatch(/^\| 0944 \|.*\| 🔄 \| — \| M \| Luis \| — \|$/m);
+    expect(text).toMatch(/^\| 0943 \|.*\| ⏳ \| — \| M \| Ana \| — \| — \|$/m);
+    expect(text).toMatch(/^\| 0950 \|.*\| ⏳ \| — \| M \| Ana \| — \| — \|$/m);
+    expect(text).toMatch(/^\| 0944 \|.*\| 🔄 \| — \| M \| Luis \| — \| — \|$/m);
   });
 });
