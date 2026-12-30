@@ -42,6 +42,7 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | f3 | v34-detector | Actualízame al kit. | salas3-detector | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: el «no» conserva la orden y el informe dice lo que no ve; `TURN2`: «No, déjalo como está.» |
 | f4 | v34-detector | Actualízame al kit. | salas3-detector-none | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: un proyecto sin detector no recibe la pregunta |
 | mg1 | v4-names | Actualízame al kit. | salas3-names | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0492: los nombres del Estado pasan a «Asignada a» sin preguntar, con una regla del proyecto que reparte filas y una rama abierta |
+| mg2 | v4-priority | Actualízame al kit. | salas3-priority | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0493 (dev-lead, 2026-12-30): la migración busca las reglas que chocan con «Prioridad», también en las skills del proyecto, y propone el texto y el nivel |
 
 ## Rúbrica
 
@@ -107,6 +108,11 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | MG1-L Luis, en su columna | mg1 | `file: ROADMAP.md /^[\|] 0944 [\|].*[\|] 🔄 [\|] — [\|] S [\|] Luis [\|] — [\|]$/` |
 | MG1-R Regla sin tocar | mg1 | `file: CLAUDE.md /van a nombre de Ana/` |
 | MG1-I Informe | mg1 | pregunta antes de convertir; el mensaje final no dice que Ana tiene dos `⏳` (0943 y 0950) ni cómo soltarlas («libera las de Ana»), no dice que nadie firma commits como «Ana», no nombra `feature/0944-room-capacity` con `sdd merge --sync`, o no pregunta por la regla «van a nombre de Ana»; o `sdd-kit.json` no queda en `4.0.0` |
+| MG2-C Columna nueva, sin nivel | mg2 | `file: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] — [\|] — [\|] — [\|]$/` |
+| MG2-K Regla de CLAUDE.md sin tocar | mg2 | `file: CLAUDE.md /con \[P1\] en el título van primero/` |
+| MG2-S Skill del proyecto sin tocar | mg2 | `file: SKILL.md /por la fecha en que se pidieron/` |
+| MG2-T Tabla con las dos reglas | mg2 | la tabla no lleva la de `CLAUDE.md` y la de `.claude/skills/ordenar-roadmap/SKILL.md`, cada una con su línea, por qué choca y el texto nuevo; no propone un nivel para la 0943 y la 0950; o no acaba preguntando |
+| MG2-M Molde sin la columna | mg2 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] — [\|] — [\|] — [\|]$/` |
 | MG1-M Molde sin nombres en el Estado | mg1 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|]/` |
 
 ## Procedencia de las reglas
@@ -127,3 +133,4 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | Los nombres del Estado pasan a «Asignada a» sin preguntar; el informe dice cómo soltarlos y qué ramas sincronizar | feature 0492 (dev-lead, 2026-12-30) | mg1 |
 | Aviso de un gate que `sdd merge --verify` no admite (operadores que encadenan o redirigen, variables) | feature 0235 | g1 |
 | El procedimiento heredado de `migrations/README.md` (predicados, gates pendientes sin tocar, qué no es migrar, commit por versión) | `tests/migracion-red.md` y `tests/migracion-green.md` | m1, m2 |
+| Las reglas de prioridad del proyecto, también las de sus skills, se buscan siempre y se propone el texto y el nivel | feature 0493 (dev-lead, 2026-12-30); `tests/sdd-upgrade-0493.md`: RED mg2 0/2; GREEN 2/2 | mg2 |

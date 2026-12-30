@@ -32,6 +32,19 @@ describe('migración v4.0.0', () => {
     expect(text).toContain('Roadmap válido');
   });
 
+  it('busca las reglas de prioridad del proyecto en un paso que corre siempre, antes del marcador', () => {
+    const steps = readFileSync(migration, 'utf8').split(/^(?=\d+\. )/m);
+    const at = steps.findIndex((step) => step.includes('.agents/skills/'));
+    const marker = steps.findIndex((step) => step.includes('"version": "4.0.0"'));
+
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(marker);
+    for (const place of ['CLAUDE.md', 'AGENTS.md', 'PRODUCT.md', 'steering/', 'capabilities/', '.claude/skills/', '«Prioridad»', '**gate**']) {
+      expect(steps[at]).toContain(place);
+    }
+    expect(steps[at]).not.toContain('unless it already ran');
+  });
+
   it.each([
     ['seis columnas', legacyHeader, legacySeparator],
     ['lo que deja v3.0.0.md: cabecera de ocho y filas de seis', header, separator],
@@ -49,5 +62,6 @@ describe('migración v4.0.0', () => {
     expect(text).toMatch(/^\| 0943 \|.*\| ⏳ \| — \| M \| Ana \| — \| — \|$/m);
     expect(text).toMatch(/^\| 0950 \|.*\| ⏳ \| — \| M \| Ana \| — \| — \|$/m);
     expect(text).toMatch(/^\| 0944 \|.*\| 🔄 \| — \| M \| Luis \| — \| — \|$/m);
+    expect(text.indexOf('| 0943 |')).toBeLessThan(text.indexOf('| 0950 |'));
   });
 });

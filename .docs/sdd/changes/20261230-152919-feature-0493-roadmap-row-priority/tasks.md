@@ -12,8 +12,8 @@ created: 2026-12-30
 | --- | --- | --- |
 | 1 — La columna «Prioridad»: `check`, `sort` y conversión | hecha | `d8a624737` |
 | 2 — Unir ramas con prioridades y ramas sin la columna | hecha | `2128c9147` |
-| 3 — La plantilla y `sdd-roadmap`: qué nivel lleva una fila y qué se ofrece | hecha | — |
-| 4 — La migración a la 4.0.0 y la guía | pendiente | — |
+| 3 — La plantilla y `sdd-roadmap`: qué nivel lleva una fila y qué se ofrece | hecha | `bf3dbb297` |
+| 4 — La migración a la 4.0.0 y la guía | hecha | — |
 
 ## Rulings
 
