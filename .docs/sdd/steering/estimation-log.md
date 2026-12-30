@@ -444,19 +444,20 @@
 | 2026-12-29 | 0382 | infra/tooling | 3 | 2.08 | 0.69 | 41595k | 6873k | 12.33 | 30.11 | 20261229-144532-feature-0382-capability-code-drift |
 | 2026-12-29 | 0484 | docs | — | 0.15 | — | 3233k | no aplica | 0.65 | 2.88 | 20261229-154833-feature-0484-measure-visual-criteria |
 | 2026-12-29 | 0488 | docs | — | 0.09 | — | 3926k | no aplica | 1.55 | 3 | 20261229-175639-feature-0488-spike-measured-recommendations |
+| 2026-12-30 | 0490 | infra/tooling | 2 | 1.4 | 0.7 | 51053k | 8521k | 15.38 | 35.39 | 20261229-201354-feature-0490-spec-proven-before-approval |
 
-**Factor de calibración** (ratio mediano real/estimado, 398 artefactos): **0.6** · media 0.76
+**Factor de calibración** (ratio mediano real/estimado, 399 artefactos): **0.6** · media 0.76
 
 - p25–p75: 0.39–0.94
 - p80: 1.04 — para comprometer una fecha, multiplica la estimación por el p80: así cubre 4 de cada 5 artefactos.
 - Dentro de ±25 %: 25 % · sobreestimadas: 63 % · infraestimadas: 12 %
-- Error absoluto (h): media 1.1 · mediana 0.56
+- Error absoluto (h): media 1.1 · mediana 0.57
 - Tendencia (mediana de las 10 primeras frente a las 10 últimas): 0.33 frente a 0.72
 
 | Tramo del ratio | n | % |
 | --- | --- | --- |
 | <0.5 | 141 | 35 % |
-| 0.5–0.8 | 123 | 31 % |
+| 0.5–0.8 | 124 | 31 % |
 | 0.8–1.25 | 87 | 22 % |
 | 1.25–2 | 34 | 9 % |
 | ≥2 | 13 | 3 % |
@@ -466,7 +467,7 @@
 | backend | 1 | 1.16 | — |
 | chore | 1 | 0.67 | — |
 | docs | 136 | 0.63 | 0.44–0.9 |
-| infra/tooling | 135 | 0.58 | 0.4–1.02 |
+| infra/tooling | 136 | 0.59 | 0.4–1.02 |
 | migration | 1 | 0.66 | — |
 | patch | 122 | 0.59 | 0.34–0.9 |
 | skill | 1 | 2.6 | — |
@@ -501,7 +502,8 @@
 | 3.2.1 | 1 | 3.55 | 1.18 | 39.79 | — |
 | 3.3.0 | 34 | 33.72 | 0.72 | 109.11 | 154.61 |
 | 3.3.1 | 10 | 4.63 | 0.63 | 5.18 | 71.59 |
-| sin publicar | 8 | 5.61 | 0.97 | 21.35 | 92.89 |
+| 3.3.2 | 8 | 5.61 | 0.97 | 21.35 | 92.89 |
+| sin publicar | 1 | 1.4 | 0.7 | 15.38 | 35.39 |
 
 > Ver `estimation.md`.
 
@@ -509,12 +511,12 @@
 
 | Fase | n | Agente (h) | Ejecución (h) | Espera (h) | Gate (h) | % del trabajo | Ceremonia | Est (h) | Real (h) | Ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| apertura | 160 | 45.53 | 20.76 | 642.24 | 0 | 18 % | sí | 135.6 | 66.29 | 0.44 |
-| implementación | 158 | 145.21 | 113.74 | 786.52 | 3.13 | 70 % | no | 246.85 | 258.95 | 1 |
-| revisión | 92 | 9.6 | 29.42 | 44.62 | 0.83 | 11 % | sí | 32.9 | 39.02 | 0.96 |
-| cierre | 139 | 1.99 | 3.67 | 23.78 | 0.31 | 2 % | sí | 36.95 | 5.65 | 0.12 |
+| apertura | 161 | 45.57 | 20.79 | 642.46 | 0 | 18 % | sí | 138.6 | 66.36 | 0.43 |
+| implementación | 159 | 145.58 | 114.13 | 786.98 | 3.13 | 70 % | no | 248.85 | 259.71 | 0.99 |
+| revisión | 93 | 9.73 | 29.71 | 55.44 | 0.83 | 11 % | sí | 33.4 | 39.45 | 0.96 |
+| cierre | 140 | 2.03 | 3.77 | 23.78 | 0.31 | 2 % | sí | 37.45 | 5.8 | 0.12 |
 
-Ceremonia: 52 % del trabajo (81 tareas, 79 fuera por una fase sin eventos).
+Ceremonia: 51 % del trabajo (82 tareas, 79 fuera por una fase sin eventos).
 
 ## Coste por fase
 
@@ -569,7 +571,8 @@ Ceremonia: 52 % del trabajo (81 tareas, 79 fuera por una fase sin eventos).
 | 0463 | 2.2 M · 2.44 $ | 0.4 M · 0.3 $ | 2.6 M · 1.88 $ | 17.7 M · 9.53 $ | — | 14.14 $ |
 | 0486 | 2 M · 1.8 $ | 0.2 M · 0.24 $ | 5.9 M · 5.11 $ | 8 M · 5.32 $ | — | 12.47 $ |
 | 0483 | 12.7 M · 8.57 $ | 0.9 M · 0.55 $ | 8.1 M · 4.3 $ | 10.8 M · 5.6 $ | 2.7 M · 0.95 $ | 19.97 $ |
-| 0382 | 11.5 M · 7.93 $ | 1.1 M · 2.02 $ | 18.4 M · 9.76 $ | 16.8 M · 9.95 $ | 0.7 M · 0.46 $ | 30.11 $ |
+| 0382 | 11.5 M · 7.93 $ | 1.1 M · 2.02 $ | 18.4 M · 9.76 $ | 16.8 M · 9.95 $ | 4.4 M · 1.7 $ | 31.36 $ |
 | 0484 | 4.2 M · 3.27 $ | — | 1.1 M · 0.34 $ | — | — | 3.61 $ |
 | 0488 | 4.2 M · 3.08 $ | — | 1.8 M · 0.55 $ | — | — | 3.63 $ |
-| **Mediana** | 4.2 M · 2.48 $ | 0.8 M · 0.49 $ | 5.5 M · 1.9 $ | 9.5 M · 5.32 $ | 4 M · 1.14 $ | 12.43 $ |
+| 0490 | 1.7 M · 1.94 $ | — | 29.3 M · 16.67 $ | 23.2 M · 14.48 $ | 5.3 M · 2.29 $ | 35.39 $ |
+| **Mediana** | 4.2 M · 2.46 $ | 0.8 M · 0.49 $ | 5.6 M · 1.92 $ | 10 M · 5.46 $ | 4.1 M · 1.21 $ | 12.47 $ |

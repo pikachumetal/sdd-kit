@@ -202,6 +202,14 @@ Cuánto para el agente a esperar al dev: perfiles de control, gates, desvío, ap
 - AND con un desvío sobre una copia, igual
 - AND con la marca `<!-- kit: 0042 · sustituye: «S» -->`, que lleva la tarea y no el commit, la línea es `Copia:` y la salida de `git log -S 'S' --reverse --format='%h %s' -- skills/sdd-x/references/foo-prompt.md`, su primera línea; si no da ninguna, `Copia: no encuentro el commit del kit que lo cambió`
 
+### Una enmienda ejecuta lo nuevo antes de parar
+
+- GIVEN una enmienda que añade el aviso «ábrelo con `sdd task start`» a un `ADDED` de la spec, y esa orden no crea el fichero que falta
+- WHEN el agente la escribe en su sitio de `spec.md`
+- THEN ejecuta la orden, corrige el aviso y pone al día la fila de ese `ADDED` en «Lo nuevo, ejecutado», con sus dos casos si ya hay código
+- AND ejecuta `sdd spec proven --artifact <spec.md>` hasta que pasa antes de lo que «Un cambio a la spec aprobada es un desvío» pide para parar: el revisor de la enmienda, si lo hay, y la pregunta
+- AND donde esa regla no para (`unattended`, o un AND que aplica literal una línea del dev-lead), la orden pasa antes del commit de la enmienda
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: `.docs/sdd/sdd-kit.json` (`control`, `merge` con `merge.push` opcional, y `execution`); las preferencias de cada persona, en `.docs/sdd/sdd-kit.local.json` (`control.profile`, `execution`, `validation.startEnvironment`), fuera de git; el perfil de la feature, en el frontmatter de su spec; el de la release, en la línea `Perfil de control:` bajo el encabezado de su sección del roadmap (en `ROADMAP.md`, entre `## Now` y su tabla); los ficheros que prevé tocar una feature abierta, en el «Toca:» de su brief (`ROADMAP.md`) o en «Ficheros que toca» (roadmap 2.x); el método de un plan, en la línea `Ejecución:` de su cabecera.

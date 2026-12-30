@@ -217,7 +217,6 @@ Art. I: los cinco fallos reales hacen de RED y la frase de `includes/deviation.m
 - [x] **Step 1: Hallazgos** — los tres ejes, menores incluidos, con su test.
 - [x] **Step 2: Textos** — toda enmienda pasa `sdd spec proven`; la medida de un objetivo, con dato real o `sin medir`.
 - [x] **Step 3: Sujetos** — `pv2` con cada texto, `pv1` y `co8` n = 1.
----
 
 ### Task 5 — Lo que dejó abierto la re-revisión
 
@@ -230,6 +229,8 @@ Art. I: los cinco fallos reales hacen de RED y la frase de `includes/deviation.m
 
 - [x] **Step 1** — toda fila que diga `sin medir` se cuenta; un fence de cuatro backticks se salta; `sala\d.js` es una expresión.
 - [x] **Step 2** — cobertura y estado de la spec, con tests sin git: el cierre borra los `*.slow.test.ts` que no están en `critical-path.md`.
+
+---
 
 ## Estimación y esfuerzo
 

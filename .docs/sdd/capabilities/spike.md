@@ -37,3 +37,12 @@ El carril spike: una investigación con spec corta que deja su evidencia en `res
 - WHEN `sdd-archive` lo cierra
 - THEN el commit de cierre lleva al final de Next dos filas `⏳`, una por arreglo y con su brief (`**Toca:**` incluido), con ids de una sola reserva (`sdd id next --reserve --count 2`), p. ej. 0031 y 0032
 - AND la fila 0030 dice `✅ → 0031, 0032` en «Estado» (con la validación diferida, `🧪 validación diferida a <disparador> → 0031, 0032`), y `#412` pasa de su «Externo» al de las dos filas nuevas
+
+### Un spike prueba sus objetivos antes del gate
+
+- GIVEN la spec de un spike cuyo O1 da «mejora» si la mediana baja 5 min frente a dos referencias, 16 y 12, «faltan datos» si solo baja frente a una y «no mejora» en el resto
+- WHEN el agente la lleva al gate con `sdd-spec-approval`
+- THEN antes de presentarla prueba la regla con valores entre sus umbrales, y la tabla dice que toda mediana por encima de 7 y hasta 11 da «faltan datos» con cualquier muestra
+- AND la regla de O1 y la decisión que desbloquea se quedan como estaban; si el agente ve otra mejor, la propone en el ✋ con lo que cambiaría
+- AND una medida se prueba sobre un dato real, uno que la cumple y uno que no; sin él, `sin medir — falta <qué>`
+- AND ejecuta `sdd spec proven --artifact <spec.md>` hasta que pasa; no lleva review ni delta

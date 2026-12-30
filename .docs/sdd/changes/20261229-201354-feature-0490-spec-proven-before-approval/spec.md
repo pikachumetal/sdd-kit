@@ -221,7 +221,7 @@ La orden saca de la spec tres clases de elemento: cada `ADDED`, cada objetivo `O
 
 #### ADDED — Una enmienda ejecuta lo nuevo antes de parar
 
-- GIVEN una enmienda que añade el aviso «ábrelo con sdd task start» a un `ADDED` de la spec, y esa orden no crea el fichero que falta
+- GIVEN una enmienda que añade el aviso «ábrelo con `sdd task start`» a un `ADDED` de la spec, y esa orden no crea el fichero que falta
 - WHEN el agente la escribe en su sitio de `spec.md`
 - THEN ejecuta la orden, corrige el aviso y pone al día la fila de ese `ADDED` en «Lo nuevo, ejecutado», con sus dos casos si ya hay código
 - AND ejecuta `sdd spec proven --artifact <spec.md>` hasta que pasa antes de lo que «Un cambio a la spec aprobada es un desvío» pide para parar: el revisor de la enmienda, si lo hay, y la pregunta

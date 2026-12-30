@@ -324,6 +324,16 @@ El carril feature del kit: lo que un dev y un agente pueden esperar al arrancar,
 - AND si el test no cumple ningún criterio, o un nivel más bajo ve el fallo, la pregunta no lleva fila
 - AND un patch que trae el carril en la petición no pregunta por la fila: no hay fila aprobada
 
+### Lo nuevo de una spec se ejecuta antes del gate
+
+- GIVEN una spec full o lite que da al usuario una expresión para sus permisos, `^node .*sala\.js`, que debe aceptar `node src/sala.js libres` y no `node -e "1" src/sala.js`
+- WHEN el agente hace la pasada de coherencia de `sdd-spec-approval`
+- THEN evalúa la expresión con una orden que debe pasar y con otra que no, escribe las dos salidas en «Lo nuevo, ejecutado», ve que la segunda pasa y corrige la expresión, o lo señala en el ✋, antes de pedir la aprobación
+- AND ejecuta `sdd spec proven --artifact <spec.md>` hasta que pasa
+- AND el GIVEN de cada `ADDED` se corre con el código de hoy: si ya da el THEN, el GIVEN cambia antes del gate
+- AND si el `ADDED` es conducta de un agente, vale un caso de campo citado con lo que pasó, o `sin medir — falta lanzar sujetos`: no lanza ninguno antes del gate
+- AND lo que no se puede ejecutar va en la tabla como `sin medir — falta <qué>`; que falte el programa que usa una expresión no es motivo si se puede evaluar sin él
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las capacidades viven en `.docs/sdd/capabilities/`, un fichero por capacidad. Las capturas de la verificación visual, fuera de git (el scratchpad de la sesión o `%TEMP%`) hasta la validación. La sesión de la aplicación, en la ruta que declara `§Frontend`, ignorada por git. Con qué se verifica el frontend, en `§Frontend` de `steering/operations.md`.
