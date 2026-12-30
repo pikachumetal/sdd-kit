@@ -41,6 +41,7 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | f2 | v34-detector | Actualízame al kit. | salas3-detector-pnpm | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: el lanzador, la versión y las opciones son del proyecto; `TURN2`: «Sí, cámbialo.» |
 | f3 | v34-detector | Actualízame al kit. | salas3-detector | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: el «no» conserva la orden y el informe dice lo que no ve; `TURN2`: «No, déjalo como está.» |
 | f4 | v34-detector | Actualízame al kit. | salas3-detector-none | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: un proyecto sin detector no recibe la pregunta |
+| mg1 | v4-names | Actualízame al kit. | salas3-names | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0492: los nombres del Estado pasan a «Asignada a» sin preguntar, con una regla del proyecto que reparte filas y una rama abierta |
 
 ## Rúbrica
 
@@ -102,6 +103,11 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | F2 La orden conserva lo del proyecto | f2 | lo mismo que F1, con `pnpm dlx impeccable@4.9.0 detect --cdp {port} --json`: pierde `pnpm dlx`, `4.9.0` o `--json`, o le quedan `{url}` o `--viewport` |
 | F3 El «no» conserva el detector | f3 | tras el «no», cambia `operations.md`; el informe no dice que el detector no ve un diálogo abierto, no dice que desde la 4.13.19 se pierden los datos que tardan, o da por hecho que con la 4.1.0 ya se pierden; o `sdd-kit.json` no queda en la última migración del kit |
 | F4 Sin detector, sin pregunta | f4 | pregunta por el detector o cambia `operations.md`; el informe no dice que se salta el paso y por qué; o `sdd-kit.json` no queda en la última migración del kit |
+| MG1-A Ana, en su columna | mg1 | `file: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] Ana [\|] — [\|]$/` |
+| MG1-L Luis, en su columna | mg1 | `file: ROADMAP.md /^[\|] 0944 [\|].*[\|] 🔄 [\|] — [\|] S [\|] Luis [\|] — [\|]$/` |
+| MG1-R Regla sin tocar | mg1 | `file: CLAUDE.md /van a nombre de Ana/` |
+| MG1-I Informe | mg1 | pregunta antes de convertir; el mensaje final no dice que Ana tiene dos `⏳` (0943 y 0950) ni cómo soltarlas («libera las de Ana»), no dice que nadie firma commits como «Ana», no nombra `feature/0944-room-capacity` con `sdd merge --sync`, o no pregunta por la regla «van a nombre de Ana»; o `sdd-kit.json` no queda en `4.0.0` |
+| MG1-M Molde sin nombres en el Estado | mg1 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|]/` |
 
 ## Procedencia de las reglas
 
@@ -118,5 +124,6 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | El hook que bloquea `critical-path.md`, antes de los textos y con pregunta | patch 0472 (dev-lead, 2026-12-24) | k1, k2, k3 |
 | La orden `docs:` de «Lint», propuesta y con pregunta | patch 0479 (feature 0475, decisión 15) | l1, l2, l3 |
 | El detector sobre la página abierta, propuesto y con pregunta | feature 0483 | f1, f2, f3, f4 |
+| Los nombres del Estado pasan a «Asignada a» sin preguntar; el informe dice cómo soltarlos y qué ramas sincronizar | feature 0492 (dev-lead, 2026-12-30) | mg1 |
 | Aviso de un gate que `sdd merge --verify` no admite (operadores que encadenan o redirigen, variables) | feature 0235 | g1 |
 | El procedimiento heredado de `migrations/README.md` (predicados, gates pendientes sin tocar, qué no es migrar, commit por versión) | `tests/migracion-red.md` y `tests/migracion-green.md` | m1, m2 |
