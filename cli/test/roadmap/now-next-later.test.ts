@@ -21,7 +21,7 @@ describe('sdd roadmap check: secciones de ROADMAP.md', () => {
     const index = roadmap.indexOf(laterRow);
     roadmap[index] = laterRow.replace('|  |  |', '|  ||  |');
     const result = await checkProject({ roadmap });
-    expect(result.lines).toContain(`ROADMAP.md: línea ${index + 1}: la fila tiene 9 celdas y la cabecera 8`);
+    expect(result.lines).toContain(`ROADMAP.md: línea ${index + 1}: la fila tiene 10 celdas y la cabecera 9`);
     expect(result.code).toBe(1);
   });
 
@@ -258,6 +258,44 @@ describe('sdd roadmap check: la persona va en «Asignada a»', () => {
     });
     const { lines: said } = await checkProject({ roadmap });
     expect(said.filter((line) => !line.includes(': aviso: '))).toEqual(['Roadmap válido']);
+  });
+});
+
+describe('sdd roadmap check: la prioridad', () => {
+  const pending = (id: string, priority: string) => row({ id, state: '⏳', priority });
+  const nextOrderMsg = 'Next no está ordenada: el orden es Blocker, Critical, Major (o vacía), Minor y Trivial';
+  const unknown = (level: string) => `prioridad «${level}» no admitida: Blocker, Critical, Major, Minor, Trivial`;
+
+  it('flags an unordered Next once, at the first row sort would move', async () => {
+    const roadmap = build({ next: [pending('0950', '—'), pending('0951', 'Minor'), pending('0952', 'Critical')] });
+    const result = await checkProject({ roadmap });
+    expect(result.lines.filter((line) => line.includes('ordenada'))).toEqual([`ROADMAP.md: línea ${lineOf(roadmap, pending('0950', '—'))}: ${nextOrderMsg}`]);
+    expect(result.code).toBe(1);
+  });
+
+  it('accepts an ordered Next, and any order in Now and Later', async () => {
+    const roadmap = build({
+      now: [row({ id: '0970', state: '🔄', priority: 'Trivial' }), row({ id: '0971', state: '🔄', priority: 'Blocker' })],
+      next: [pending('0952', 'Critical'), pending('0950', '—'), pending('0953', 'Major'), pending('0954', ''), pending('0951', 'Minor')],
+      later: [pending('0973', 'Trivial'), pending('0974', 'Blocker')],
+    });
+    const result = await checkProject({ roadmap });
+    expect(result.lines).toContain('Roadmap válido');
+    expect(result.code).toBe(0);
+  });
+
+  it.each(['Alta', 'critical'])('flags «%s» in the three sections', async (level) => {
+    const rows = [row({ id: '0970', state: '🔄', priority: level }), pending('0950', level), pending('0973', level)];
+    const roadmap = build({ now: [rows[0]!], next: [rows[1]!], later: [rows[2]!] });
+    const result = await checkProject({ roadmap });
+    expect(result.lines).toEqual(expect.arrayContaining(rows.map((line) => `ROADMAP.md: línea ${lineOf(roadmap, line)}: ${unknown(level)}`)));
+    expect(result.code).toBe(1);
+  });
+
+  it('an unknown level does not also report the order', async () => {
+    const result = await checkProject({ roadmap: build({ next: [pending('0950', 'Minor'), pending('0951', 'Alta')] }) });
+    expect(result.lines.join('\n')).toContain(unknown('Alta'));
+    expect(result.lines.join('\n')).not.toContain('ordenada');
   });
 });
 

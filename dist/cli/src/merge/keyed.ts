@@ -1,4 +1,4 @@
-import { ASSIGNEE_COLUMN, STATE_COLUMN } from '../roadmap/columns.ts';
+import { ASSIGNEE_COLUMN, PRIORITY_COLUMN, STATE_COLUMN } from '../roadmap/columns.ts';
 import { cells } from '../roadmap/parse.ts';
 import { CLOSING_PREFIX } from '../roadmap/releases.ts';
 
@@ -11,7 +11,7 @@ export interface Hunk {
 export interface KeyedMerge {
   lines: string[];
   duplicates: string[];
-  // La otra rama movió filas de Now: un resultado que «roadmap sort» rechace ya no se puede escribir sin ordenar.
+  // La otra rama movió filas de Now o de Next: un resultado que «roadmap sort» rechace ya no se puede escribir sin ordenar.
   reordered?: true;
 }
 
@@ -34,7 +34,13 @@ export interface KeyContext {
 }
 
 const NOW_TITLE = /^## Now\b/;
-const SORTED_BY = [STATE_COLUMN, ASSIGNEE_COLUMN];
+const NEXT_TITLE = /^## Next\b/;
+
+// Las celdas por las que «roadmap sort» mueve una fila dentro de cada sección.
+function sortedBy(section: string): number[] {
+  if (NOW_TITLE.test(section)) return [STATE_COLUMN, ASSIGNEE_COLUMN];
+  return NEXT_TITLE.test(section) ? [PRIORITY_COLUMN] : [];
+}
 
 const NO_CONTEXT: KeyContext = { headers: new Set(), column: 0 };
 
@@ -132,11 +138,10 @@ interface Sides {
   theirs: Map<string, string>;
 }
 
-// Una fila de Now que cambia de estado o de persona la mueve «roadmap sort»; si no, su orden es la prioridad.
 function movedBySort(id: string, { side, base }: Record<'side' | 'base', Map<string, string>>, above: string): boolean {
   const section = id.split('\u0000')[1] || above;
   const [mine, original] = [side, base].map((rows) => cells(rows.get(id) ?? ''));
-  return NOW_TITLE.test(section) && SORTED_BY.some((column) => mine[column] !== original[column]);
+  return sortedBy(section).some((column) => mine[column] !== original[column]);
 }
 
 // La unión sigue el orden de la rama destino: si la otra rama reordena filas de la base, decide una persona.

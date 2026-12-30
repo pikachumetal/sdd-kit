@@ -3,11 +3,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runSdd, sddFolder } from '../capability/helpers.ts';
 
-export const header = '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |';
-export const separator = '| --- | --- | --- | --- | --- | --- | --- | --- |';
+export const header = '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |';
+export const separator = '| --- | --- | --- | --- | --- | --- | --- | --- | --- |';
 export const brief =
   '<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** `.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md`, §Reglas de negocio<br>**Decisiones ya tomadas:** el aviso sale los lunes a las 8:00<br>**Salda:** nada<br>**Toca:** `src/avisos.js`</details>';
-export const laterRow = '| 0020 | — | **Reservar con un código QR**<br>*Desde el móvil, sin pasar por la web.* | ⏳ |  |  | — | — |';
+export const laterRow = '| 0020 | — | **Reservar con un código QR**<br>*Desde el móvil, sin pasar por la web.* | ⏳ |  |  | — | — | — |';
 
 export interface RowSpec {
   id: string;
@@ -17,10 +17,11 @@ export interface RowSpec {
   size?: string;
   assignee?: string;
   reporter?: string;
+  priority?: string;
 }
 
-export function row({ id, task = `**Aviso ${id}**<br>*Avisa por correo al responsable.*${brief}`, state = '⏳', after = '', size = 'M', assignee = '—', reporter = '—' }: RowSpec): string {
-  return `| ${id} | — | ${task} | ${state} | ${after} | ${size} | ${assignee} | ${reporter} |`;
+export function row({ id, task = `**Aviso ${id}**<br>*Avisa por correo al responsable.*${brief}`, state = '⏳', after = '', size = 'M', assignee = '—', reporter = '—', priority = '—' }: RowSpec): string {
+  return `| ${id} | — | ${task} | ${state} | ${after} | ${size} | ${assignee} | ${reporter} | ${priority} |`;
 }
 
 export const validRoadmap = [
@@ -33,7 +34,7 @@ export const validRoadmap = [
   header,
   separator,
   row({ id: '0012', state: '✅' }),
-  `| 0013 | [AB#4512](https://dev.azure.com/salas/_workitems/edit/4512) | **Aviso semanal**<br>*Cada lunes, las reservas de sus salas.*${brief} | 🔄 | 0012 | S | — | — |`,
+  `| 0013 | [AB#4512](https://dev.azure.com/salas/_workitems/edit/4512) | **Aviso semanal**<br>*Cada lunes, las reservas de sus salas.*${brief} | 🔄 | 0012 | S | — | — | — |`,
   '',
   '## Next',
   '',

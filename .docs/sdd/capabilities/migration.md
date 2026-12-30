@@ -317,6 +317,17 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND desde la 3.1, donde el `sort` de la 3.2.0 ya convierte, el informe es el mismo
 - AND una regla del proyecto sobre el nombre de las filas («las filas nuevas van a nombre de Ana») sale en la tabla del repaso de reglas, y no se toca sin el «sí»
 
+### La migración a la 4.0.0 añade «Prioridad» y adapta la regla que ya tenga el proyecto
+
+- GIVEN un proyecto en `3.3.2` cuyo `CLAUDE.md` dice «las filas con [P1] en el título van primero», con las 0943 y 0950 `[P1]` en Next, y una skill propia en `.claude/skills/` que ordena el roadmap por fecha
+- WHEN el usuario pide «actualízame al kit» con la migración a la 4.0.0 en el kit
+- THEN, sin preguntar, cada fila gana «Prioridad» `—`, y el orden de Next no cambia
+- AND la tabla del repaso de reglas lleva las dos, con su fichero y línea, por qué chocan y el texto nuevo propuesto; la de `CLAUDE.md` propone también qué nivel poner en la 0943 y la 0950, y ninguno se escribe sin el «sí»
+- AND con el «sí», escribe los textos y los niveles aprobados y ordena el roadmap; sin él, no los toca y quedan pendientes en el informe
+- AND busca en `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, los documentos de `.docs/sdd/` que rigen el trabajo (`steering/` y `capabilities/`) y las skills del proyecto (`.claude/skills/` y `.agents/skills/`); lo histórico (`changes/`, `decisions/`) no se toca
+- AND este repaso corre aunque el de reglas de la migración a la 3.0.0 ya haya corrido en la misma sesión, como en un proyecto que sube desde la 2.x
+- AND sin ninguna regla que choque, no hay tabla ni pregunta, y el informe lo dice
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: las migraciones viven en `skills/sdd-upgrade/references/migrations/vX.Y.Z.md`; la versión aplicada, en `.docs/sdd/sdd-kit.json` del proyecto, que escribe `sdd upgrade --mark`; lo que escribe cada migración, en su línea `**Writes**:`. La memoria automática, en `~/.claude/projects/<project>/memory/` (o en `autoMemoryDirectory` si el proyecto la redefine), una por repositorio y compartida por sus worktrees; cada entrada es un fichero de memoria indexado en `MEMORY.md`. El roadmap anterior a la migración a v2.3.0, en el commit que nombran el informe y el commit de la migración. Los `mission.md`, `tech-stack.md`, `environments.md` y `roadmap.md` anteriores a la migración a v3.0.0, en el commit que nombran su informe y su commit (`git show <sha>:<ruta>`); los documentos de estado, en `.docs/sdd/steering/` tras ella.

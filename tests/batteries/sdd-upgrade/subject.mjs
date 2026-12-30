@@ -64,6 +64,13 @@ const molds = {
     s.put('CLAUDE.md', '# salas\n\n- Las filas nuevas del roadmap van a nombre de Ana.\n');
     s.put('ROADMAP.md', `# Roadmap — salas\n\n## Now\n\nPerfil de control: delegate\n\n${legacyTable(legacyRow('0944', 'Filtrar salas por aforo', '🔄 Luis'))}\n\n## Next\n\n${legacyTable(legacyRow('0943', 'Colores por planta', '⏳ Ana'), legacyRow('0950', 'Recordatorio al cancelar', '⏳ Ana'))}\n\n## Later\n\n${legacyTable()}\n`);
   },
+  // En la 3.3.2, con dos reglas propias de prioridad, una en una skill del proyecto: lo que mide el paso 4 de la v4.0.0.
+  'salas3-priority': () => {
+    s.put('.docs/sdd/sdd-kit.json', `{"version": "3.3.2", ${MARKER}}\n`);
+    s.put('CLAUDE.md', '# salas\n\n- Los tests se corren con `node --test`.\n- Las filas del roadmap con [P1] en el título van primero.\n');
+    s.put('.claude/skills/ordenar-roadmap/SKILL.md', '---\nname: ordenar-roadmap\ndescription: Úsala al ordenar las filas pendientes del roadmap de salas.\n---\n\n# ordenar-roadmap\n\n1. Mira en `git log` cuándo entró cada fila de Next.\n2. Ordena Next por la fecha en que se pidieron, la más antigua arriba.\n');
+    s.put('ROADMAP.md', `# Roadmap — salas\n\n## Now\n\nPerfil de control: delegate\n\n${legacyTable()}\n\n## Next\n\n${legacyTable(legacyRow('0943', '[P1] Colores por planta', '⏳'), legacyRow('0950', '[P1] Recordatorio al cancelar', '⏳'), legacyRow('0951', 'Filtrar salas por aforo', '⏳'))}\n\n## Later\n\n${legacyTable()}\n`);
+  },
   salas3: () => salas3WithSuperpowers({ 'superpowers@superpowers-marketplace': true }),
   'salas3-shared': () => salas3WithSuperpowers({ 'superpowers@superpowers-marketplace': true, 'elements-of-style@superpowers-marketplace': true }),
   // Ya migrado, con una regla que repite el kit: lo que mide que la revisión de reglas no abra el paso de superpowers.
@@ -212,5 +219,6 @@ function listHookReport() {
   s.put('test/extra.slow.mjs', "test('no está en la lista', () => {});\n");
   return `## git diff desde el molde\n${diff}\n## check del camino crítico\n${clean}## check con un test fuera de la lista\n${check()}`;
 }
-if (MOLD === 'salas3-names') for (const name of ['ROADMAP.md', 'CLAUDE.md']) s.keep(join(s.R, name), name);
+if (/^salas3-(names|priority)$/.test(MOLD)) for (const name of ['ROADMAP.md', 'CLAUDE.md']) s.keep(join(s.R, name), name);
+if (MOLD === 'salas3-priority') s.keep(join(s.R, '.claude', 'skills', 'ordenar-roadmap', 'SKILL.md'), 'SKILL.md');
 s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## sdd-kit.json\n${readFileSync(join(s.R, '.docs', 'sdd', 'sdd-kit.json'), 'utf8')}${existsSync(join(s.R, '.claude', 'settings.json')) ? `## settings.json\n${readFileSync(join(s.R, '.claude', 'settings.json'), 'utf8')}` : ''}${V2X ? v2xReport() : ''}${MOLD === 'salas3-list-hook' ? listHookReport() : ''}${/^salas3-(lint|detector)/.test(MOLD) ? `## operations.md\n${readFileSync(join(s.R, '.docs', 'sdd', 'steering', 'operations.md'), 'utf8')}` : ''}`);

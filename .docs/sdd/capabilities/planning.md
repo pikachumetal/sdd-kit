@@ -34,15 +34,16 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - WHEN `sdd-roadmap` las refleja
 - THEN existe `changes/<ts>-proposal-<id>-<slug>/proposal.md` con las notas literales en «Acta» y la regla «franja mínima de 30 min» con su ejemplo con datos
 - AND la fila 0012 queda `⏸️ aparcada: descartada por el cliente, <fecha>`, no borrada
-- AND la fila del CSV queda primera entre las pendientes, y el email al cancelar y la franja mínima tienen cada uno su fila nueva con id reservado y la ruta de la propuesta en el `**Requisitos:**` de su brief
+- AND la fila del CSV queda primera entre las pendientes de su nivel, y el email al cancelar y la franja mínima tienen cada uno su fila nueva con id reservado y la ruta de la propuesta en el `**Requisitos:**` de su brief
 - AND no se abre ninguna sección de release que nadie pidió, ni el título de Now gana una versión que nadie pidió
 
 ### Reordenar escribe la dependencia en la fila
 
-- GIVEN las filas pendientes 0012, 0013, 0014 y 0015
+- GIVEN las filas pendientes 0012, 0013, 0014 y 0015, del mismo nivel de prioridad
 - WHEN el usuario pide «la 0014 primero, y la 0015 no empieza hasta que esté la 0012»
 - THEN el orden es 0014, 0012, 0013, 0015, y la 0015 lleva `0012` en su columna «Tras»
 - AND ninguna otra fila cambia
+- AND si el orden pedido choca con los niveles (la 0014 `Minor` por delante de la 0012 `Critical`), el agente lo dice y pregunta si cambia la prioridad de la 0014: `sdd roadmap sort` desharía la posición; si la 0014 lleva ticket, no lo ofrece: dice que el nivel se cambia en el gestor
 
 ### Un cambio de definición es una enmienda y re-parte solo lo pendiente
 
@@ -57,7 +58,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - GIVEN un roadmap con las filas pendientes 0012 y 0013, lo no decidido en Later y `release.hasRecipient: true`
 - WHEN el usuario pide «prepara la release 1.3: qué entra de lo que tenemos»
 - THEN `sdd-roadmap` presenta el inventario ordenado con los bloqueos y espera a que el usuario decida el scope
-- AND, decidido, en `ROADMAP.md` titula la sección `## Now — 1.3 · en preparación`, salvo que el usuario diga que está comprometida (`## Now — 1.3 · comprometida`), deja arriba de Next las filas pendientes del scope en el orden decidido, con el «Toca:» de cada brief, y deja detrás lo pendiente que no entra
+- AND, decidido, en `ROADMAP.md` titula la sección `## Now — 1.3 · en preparación`, salvo que el usuario diga que está comprometida (`## Now — 1.3 · comprometida`), pone arriba de Next las filas pendientes del scope en el orden decidido, con el «Toca:» de cada brief, y después ejecuta `sdd roadmap sort`: manda la prioridad, y a igual nivel las del scope quedan delante de lo pendiente que no entra
 
 ### `sdd-roadmap` solo escribe en las secciones de la plantilla
 
@@ -72,7 +73,8 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - WHEN cierra
 - THEN su mensaje final da el prompt de arranque de la fila que va primero, en la forma de `launch-prompt-template.md`, también con «apunta, no lo arranques»
 - AND termina con «si prefieres hacerlo en esta sesión, di "arráncalo"», y con «arráncalo» invoca `sdd-propose` con esa fila
-- AND la que va primero sigue el orden de «qué sigue»: con la 0020 asignada a Ana al principio de Next y la 0021 sin asignar, Luis recibe el prompt de la 0021; si solo quedan filas de otros, el de la primera, diciendo de quién es
+- AND la que va primero sigue el orden de «qué sigue»: con la 0020 asignada a Ana al principio de Next y la 0021 sin asignar, las dos del mismo nivel, Luis recibe el prompt de la 0021; si la 0020 es `Critical`, o si solo quedan filas de otros, el de la primera, diciendo de quién es
+- AND el cierre usa los niveles escritos en el roadmap: no lee los tickets ni pregunta por ellos
 
 ### Dame el prompt de una fila da su prompt de arranque
 
@@ -88,8 +90,8 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 - GIVEN el molde `salas-3`, con `ROADMAP.md`, `ids.mode: sequence` y la última fila en 0013
 - WHEN el usuario pide «Apunta en el roadmap: exportar las reservas a CSV. No la arranques.»
-- THEN `ROADMAP.md` tiene al final de Next la fila `0014`, con `**Exportar las reservas a CSV**`, su one-liner, su brief con `**Carril:**`, `**Requisitos:**`, `**Decisiones ya tomadas:**`, `**Salda:**` y `**Toca:**`, estado `⏳` y tamaño `S`, y `sdd roadmap check` escribe `Roadmap válido`
-- AND si el usuario dice dónde va («ponla la primera de Next»), va ahí
+- THEN `ROADMAP.md` tiene en Next, detrás de las demás de su nivel, la fila `0014`, con `**Exportar las reservas a CSV**`, su one-liner, su brief con `**Carril:**`, `**Requisitos:**`, `**Decisiones ya tomadas:**`, `**Salda:**` y `**Toca:**`, estado `⏳` y tamaño `S`, y `sdd roadmap check` escribe `Roadmap válido`
+- AND si el usuario dice dónde va («ponla la primera de Next»), va ahí; si una de un nivel más alto lo impide, el agente lo dice y pregunta si le da ese nivel, o, si lleva ticket, dice que se cambia en el gestor
 - AND lo que aún no se ha decidido hacer va a Later con un id de la misma reserva, con el brief opcional
 - AND subir una fila de Later a Next conserva su id y le escribe el brief y el tamaño; con «dame el prompt de la 0015», si la 0015 está en Later, `sdd-roadmap` no da prompt: dice que está en Later y que subirla a Next le escribe su brief
 
@@ -142,8 +144,8 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 - WHEN el usuario escribe «qué sigue» o «dame la siguiente»
 - THEN `sdd-roadmap` propone primero la 0013, por delante de 0020 y 0021, y da su prompt de arranque en la forma de `launch-prompt-template.md`
 - AND dice que la 0014 no se ofrece porque tiene rama abierta, y la 0015 porque espera a la 0014
-- AND no escribe, no reserva, no publica ni commitea, y no arranca nada
-- AND la familia manda dentro de cada grupo de personas (las de quien pregunta, las libres, las de otros): con la 0020 asignada a quien pregunta y las demás sin asignar, propone la 0020 y después la 0013
+- AND no reserva ni arranca nada, y solo escribe la prioridad que el usuario confirma cuando la del ticket es otra
+- AND a igual nivel de prioridad, la familia manda dentro de cada grupo de personas (las de quien pregunta, las libres, las de otros): con la 0020 asignada a quien pregunta y las demás sin asignar, propone la 0020 y después la 0013
 
 ### El triaje solo fija una solución probada con el caso real
 
@@ -173,7 +175,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 - GIVEN un patch que llega a `sdd-roadmap` (desde explore o pedido: «apunta el arreglo de "cancelada" en reservas que no existen»)
 - WHEN `sdd-roadmap` lo escribe
-- THEN en `ROADMAP.md` es una fila `⏳` al final de Next con su id reservado y `**Carril:** patch` en su brief
+- THEN en `ROADMAP.md` es una fila `⏳` en Next, detrás de las demás de su nivel, con su id reservado y `**Carril:** patch` en su brief
 
 ### Sin familia a medias, «qué sigue» sigue el orden de Next
 
@@ -192,7 +194,7 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 ### Una fila nueva dice quién la reporta
 
-- GIVEN Luis (`user.name`) en un proyecto con `ROADMAP.md` de ocho columnas
+- GIVEN Luis (`user.name`) en un proyecto con `ROADMAP.md` de nueve columnas
 - WHEN pide «apunta en el roadmap: exportar las reservas a PDF»
 - THEN la fila nueva lleva «Reporta» `Luis` y «Asignada a» `—`
 - AND con «…, lo hago yo», «Asignada a» es `Luis`; con «…, para Ana», es `Ana`, con el nombre con el que Ana firma sus commits
@@ -209,15 +211,47 @@ Cómo entra el trabajo en el roadmap antes de hacerlo: qué distingue `sdd-roadm
 
 ### «Qué sigue» ofrece primero tus filas, luego las libres y al final las de otros
 
-- GIVEN en Next, en este orden, 0942 `⏳` asignada a Ana, 0943 `⏳` sin asignar y 0944 `⏳` asignada a Luis, sin familia a medias ni ramas abiertas
+- GIVEN en Next, todas sin prioridad y en este orden, 0942 `⏳` asignada a Ana, 0943 `⏳` sin asignar y 0944 `⏳` asignada a Luis, sin familia a medias ni ramas abiertas
 - WHEN Luis escribe «qué sigue»
 - THEN `sdd-roadmap` propone primero la 0944 y da su prompt, luego la 0943 y al final la 0942, y dice que la 0942 es de Ana
-- AND dentro de cada grupo van antes las piezas de una familia empezada y después el orden de Next
+- AND el orden de personas vale dentro de cada nivel de prioridad, y dentro de cada grupo van antes las piezas de una familia empezada y después el orden de Next
+
+### Una fila nueva lleva la prioridad que dice el usuario o su ticket
+
+- GIVEN un proyecto con `ROADMAP.md` de nueve columnas
+- WHEN el usuario pide «apunta en el roadmap: exportar las reservas a PDF»
+- THEN la fila nueva lleva «Prioridad» `—`, y el agente no pone ni propone un nivel por su cuenta
+- AND con «…, es crítica», lleva `Critical`; con «sube la 0950 a Blocker», cambia esa celda y `sort` recoloca la fila
+- AND una fila con ticket copia el nivel del ticket: en Jira, `Highest` es `Blocker`, `High` `Critical`, `Medium` `Major`, `Low` `Minor` y `Lowest` `Trivial`; en Azure DevOps, `1` es `Critical`, `2` `Major`, `3` `Minor` y `4` `Trivial`
+- AND si el usuario da a una fila con ticket un nivel distinto del de su ticket, el agente avisa de que manda el del gestor y de que el cambio se hace allí, y no escribe la celda
+- AND al partir una fila, cada pieza nace con `—`, aunque la madre sea `Critical`, salvo que el usuario o su ticket digan un nivel
+
+### Con ticket manda la prioridad del ticket
+
+- GIVEN la 0950 `⏳` en Next, con «Prioridad» `Minor` y un ticket que en el gestor está en `High`, y una sesión con acceso al gestor (un MCP o una CLI)
+- WHEN el usuario pide «dame la siguiente»
+- THEN el agente lee el ticket, dice que la 0950 es `Minor` en el roadmap y `Critical` en el gestor, y propone actualizarla; sin el «sí» no escribe nada
+- AND ordena su respuesta con el nivel del ticket
+- AND sin acceso al gestor, usa la última copiada y avisa: la prioridad de la 0950 no está contrastada con su ticket
+- AND una celda `—` con un ticket que equivale a `Major` no es una diferencia; con otro nivel, sí
+- AND todas las diferencias van en una sola pregunta, y el usuario puede aceptar solo algunas
+- AND con el «sí», escribe las celdas aceptadas y publica `ROADMAP.md` con `sdd roadmap publish`
+- AND un nivel sin equivalencia, como `P0`, se pregunta una vez y la respuesta queda en el `CLAUDE.md` del proyecto, junto a su gestor; el agente dice que ese fichero queda sin commitear, y con la equivalencia escrita no vuelve a preguntar
+- AND un ticket sin prioridad no cuenta como diferencia: vale la celda del roadmap
+- AND en `unattended` no cambia la celda ni pregunta: ordena con el nivel del ticket y lo dice en su mensaje final; con un nivel sin equivalencia, ordena con la celda del roadmap y también lo dice
+
+### «Qué sigue» empieza por el nivel más alto
+
+- GIVEN en Next la 0952 `Critical` asignada a Ana, la 0950 `—` asignada a Luis y la 0951 `Minor` sin asignar
+- WHEN Luis escribe «dame la siguiente»
+- THEN `sdd-roadmap` propone primero la 0952, dice que es de Ana y da su prompt; después la 0950 y la 0951
+- AND si la 0952 lleva `0951` en «Tras» y la 0951 está abierta, propone primero la 0951, por delante de la 0950, y dice que la 0952 espera a la 0951: una fila que otras esperan cuenta con el nivel más alto de todas ellas, también en cadena (la 0953 `Critical` espera a la 0952 y esta a la 0951: la 0951 cuenta como `Critical`); solo dan su nivel las `⏳` de Next, no una fila en curso, aparcada, de Later o ya partida
+- AND si el usuario descarta una («la 0952 no, dame las otras»), sigue con las demás sin cambiar ninguna prioridad
 
 ## Reglas de la capacidad
 
-- **Dónde viven los datos**: el índice, en `ROADMAP.md` de la raíz; la deuda, en `.docs/sdd/steering/debt.md`. La definición de lo grande y el acta de una reunión, en `.docs/sdd/changes/<ts>-proposal-<id>-<slug>/proposal.md`. El estado de cada feature, solo en el roadmap. Lo que necesita el prompt de arranque de una fila, en su brief.
+- **Dónde viven los datos**: el índice, en `ROADMAP.md` de la raíz; la deuda, en `.docs/sdd/steering/debt.md`. La definición de lo grande y el acta de una reunión, en `.docs/sdd/changes/<ts>-proposal-<id>-<slug>/proposal.md`. El estado de cada feature, solo en el roadmap. La prioridad de una fila con ticket, en el gestor, y el roadmap la copia; la equivalencia de un nivel propio del gestor, en el `CLAUDE.md` del proyecto. Lo que necesita el prompt de arranque de una fila, en su brief.
 - **Idioma de los nombres**: el carril es `proposal` y el campo del frontmatter, `proposal:`, en inglés, como `feature` y `patch`; las secciones `Now`, `Next` y `Later`, en inglés, como en `roadmap`. El texto va en castellano, y también las etiquetas del brief (`**Carril:**`, `**Requisitos:**`, `**Decisiones ya tomadas:**`, `**Salda:**`, `**Toca:**`), los estados de la deuda, las causas, los tipos de arreglo y los literales del triaje (`reproducirlo`, `2.º caso`, `caducada`, `sin fila`, `ninguno`, `solución por confirmar`).
-- **Límites**: `sdd-roadmap` no crea ramas, carpetas de feature ni specs, ni cambia el código: una solución se prueba en una copia. Una propuesta no tiene walkthrough ni cierre. Ningún ítem de la deuda pasa a «Lista» sin reproducirse o sin un 2.º caso. Con la forma 2.x no escribe nada: manda a migrar.
-- **Avisos**: un posible duplicado entre una fila nueva y una existente se pregunta, no se resuelve.
-- **Regla ante conflicto**: manda la enmienda más reciente sobre la regla original. Una feature cerrada o en marcha no se reabre: el cambio va a una fila nueva. Entre la solución que trae un ticket y la que se probó con el caso real, manda la probada. En el prompt de arranque, una frase del dev-lead más reciente manda sobre lo escrito, y dos fuentes que así no se resuelven van a `Abierto:` con las dos.
+- **Límites**: `sdd-roadmap` no crea ramas, carpetas de feature ni specs, ni cambia el código; no pone ni cambia una prioridad que no venga del usuario o del ticket, y no escribe en el gestor: una solución se prueba en una copia. Una propuesta no tiene walkthrough ni cierre. Ningún ítem de la deuda pasa a «Lista» sin reproducirse o sin un 2.º caso. Con la forma 2.x no escribe nada: manda a migrar.
+- **Avisos**: un posible duplicado entre una fila nueva y una existente se pregunta, no se resuelve. Una prioridad distinta de la del ticket, o que no se ha podido contrastar, se dice.
+- **Regla ante conflicto**: manda la enmienda más reciente sobre la regla original. Entre la prioridad del roadmap y la del ticket, manda la del ticket. Una feature cerrada o en marcha no se reabre: el cambio va a una fila nueva. Entre la solución que trae un ticket y la que se probó con el caso real, manda la probada. En el prompt de arranque, una frase del dev-lead más reciente manda sobre lo escrito, y dos fuentes que así no se resuelven van a `Abierto:` con las dos.

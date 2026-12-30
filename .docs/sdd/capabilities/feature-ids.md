@@ -257,6 +257,13 @@ La numeración del trabajo: cómo un proyecto decide sus ids de feature y de pat
 - AND sin `user.name`, escribe `sin user.name: git config user.name "<tu nombre>"`, sale con 1 y no toca nada
 - AND con el roadmap de seis columnas, arranca como antes: `⏳ Ana` pasa a `🔄 Ana`, sin parar
 
+### Arrancar una fila conserva su prioridad
+
+- GIVEN un `ROADMAP.md` de nueve columnas con la 0950 `⏳` `Critical` en Next
+- WHEN Luis la arranca con `sdd id claim`
+- THEN pasa a Now `🔄`, asignada a `Luis` y con «Prioridad» `Critical`
+- AND con ocho columnas arranca igual, y el roadmap sigue de ocho: `id claim` no convierte
+
 ## Reglas de la capacidad
 
 - **Dónde viven los datos**: el modo, en `.docs/sdd/sdd-kit.json` (`ids.mode`). El último id consumido, en `<git-common-dir>/sdd-ids` (`sdd-ids-<ruta relativa>` si el proyecto está en una subcarpeta), compartido por todos los worktrees del repositorio y fuera del árbol versionado. La fila del roadmap y la rama siguen siendo donde se ve cada reserva. Con la integración protegida, el id reclamado queda en la etiqueta `sdd-id/<id>` del remoto, que no se borra.

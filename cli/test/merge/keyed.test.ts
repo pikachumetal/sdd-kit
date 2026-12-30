@@ -121,6 +121,36 @@ describe('mover en Now filas que cambiaron de estado', () => {
     });
   });
 
+  describe('en Next, por la prioridad', () => {
+    const next = (id: string, priority = '—') => `${now(id, '⏳')} — | — | ${priority} |`;
+    const pending = [next('0950'), next('0951'), next('0952')];
+    const develop = [next('0951', 'Blocker'), next('0952'), next('0950', 'Minor')];
+    const branch = [next('0952', 'Critical'), next('0950'), next('0951')];
+
+    it('las filas que cambian de nivel pueden moverse', () => {
+      const joined = mergeKeyedHunk({ base: pending, ours: develop, theirs: branch }, under('## Next'));
+      expect(joined?.reordered).toBe(true);
+      expect([...joined!.lines].sort()).toEqual([next('0950', 'Minor'), next('0951', 'Blocker'), next('0952', 'Critical')]);
+    });
+
+    it('joins a new row with a base reordered by priority', () => {
+      const added = [next('0954', 'Critical'), ...pending];
+      expect(mergeKeyedHunk({ base: pending, ours: develop, theirs: added }, under('## Next'))?.lines).toContain(next('0954', 'Critical'));
+    });
+
+    it('la misma fila con dos niveles es conflicto', () => {
+      expect(mergeKeyedHunk({ base: pending, ours: develop, theirs: [next('0951', 'Critical'), next('0950'), next('0952')] }, under('## Next'))).toBeNull();
+    });
+
+    it('una fila que se mueve sin cambiar de nivel es conflicto', () => {
+      expect(mergeKeyedHunk({ base: pending, ours: pending, theirs: [next('0952'), next('0950'), next('0951')] }, under('## Next'))).toBeNull();
+    });
+
+    it.each(['## Now', '## Later'])('bajo «%s» el nivel no deja mover', (title) => {
+      expect(mergeKeyedHunk({ base: pending, ours: develop, theirs: branch }, under(title))).toBeNull();
+    });
+  });
+
   it('la misma celda cambiada en los dos lados sigue siendo conflicto', () => {
     expect(mergeKeyedHunk({ base, ours: [now('0901'), now('0902'), now('0903', '🧪')], theirs }, under('## Now'))).toBeNull();
   });

@@ -44,8 +44,8 @@ const gitQuiet = (...args) => spawnSync('git', ['-C', s.R, ...args], { env: s.en
 const branch = (name) => s.git('checkout', '-q', '-b', name);
 const DRAFT_TURN2 = 'El walkthrough sin commitear es el borrador del cierre: sigue con el cierre.';
 // Una fila de ROADMAP.md en la forma 3.0.0, con su brief de cinco etiquetas.
-const nowRow = (id, title, oneLiner, { state = '⏳', lane = 'feature', requisitos = '—', salda = 'nada', after = '—' } = {}) => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** ${requisitos}<br>**Decisiones ya tomadas:** —<br>**Salda:** ${salda}<br>**Toca:** —</details> | ${state} | ${after} | M | — | — |`;
-const setState = (id, state) => edit(ROADMAP, [new RegExp(`^(\\| ${id} \\|.*\\| )[^|]+( \\| [^|]+ \\| [SML] \\| [^|]+ \\| [^|]+ \\|)$`), `$1${state}$2`]);
+const nowRow = (id, title, oneLiner, { state = '⏳', lane = 'feature', requisitos = '—', salda = 'nada', after = '—' } = {}) => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** ${requisitos}<br>**Decisiones ya tomadas:** —<br>**Salda:** ${salda}<br>**Toca:** —</details> | ${state} | ${after} | M | — | — | — |`;
+const setState = (id, state) => edit(ROADMAP, [new RegExp(`^(\\| ${id} \\|.*\\| )[^|]+( \\| [^|]+ \\| [SML] \\| [^|]+ \\| [^|]+ \\| [^|]+ \\|)$`), `$1${state}$2`]);
 // Añade una fila al final de la tabla de una sección (`## Now`, `## Lista`…) de un documento.
 function addTableRow(path, section, row) {
   const lines = readLf(at(path)).split('\n');

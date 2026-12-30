@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LEGACY_HEADER, assigneeOf } from '../../src/roadmap/columns.ts';
+import { LEGACY_HEADER, PEOPLE_HEADER, assigneeOf } from '../../src/roadmap/columns.ts';
 import { cells } from '../../src/roadmap/parse.ts';
 import { markStarted, whoStarted } from '../../src/roadmap/start.ts';
 import type { Starting } from '../../src/roadmap/start.ts';
@@ -32,7 +32,7 @@ function by(name: string, aliases = [name], reassign: string | null = null): Sta
 }
 
 function columnsOf(lines: string[], id: string): string[] {
-  return lines.find((line) => line.startsWith(`| ${id} `))!.split('|').slice(-3, -1).map((cell) => cell.trim());
+  return lines.find((line) => line.startsWith(`| ${id} `))!.split('|').slice(7, 9).map((cell) => cell.trim());
 }
 
 function marked(lines: string[], id: string, starting = by('Luis')): string[] {
@@ -119,6 +119,23 @@ describe('markStarted', () => {
     const result = marked(lines, '0427');
     expect(result.every((line) => line.endsWith('\r'))).toBe(true);
     expect(idsIn(result, '## Now')).toEqual(['0427']);
+  });
+});
+
+describe('markStarted y la prioridad de la fila', () => {
+  const pending = row({ id: '0950', state: '⏳', priority: 'Critical' });
+
+  it('keeps the priority when starting a row', () => {
+    const result = marked(roadmap([], [pending]), '0950');
+    expect(idsIn(result, '## Now')).toEqual(['0950']);
+    expect(cells(result.find((line) => line.startsWith('| 0950 '))!).slice(6)).toEqual(['Luis', '—', 'Critical']);
+  });
+
+  it('starts a row of an eight-column roadmap without converting it', () => {
+    const eight = roadmap([], [pending]).map((line) => (line === header ? PEOPLE_HEADER : line.replace(/ (---|Critical) \|$/, '')));
+    const result = marked(eight, '0950');
+    expect(result.filter((line) => line === PEOPLE_HEADER)).toHaveLength(3);
+    expect(cells(result.find((line) => line.startsWith('| 0950 '))!).slice(6)).toEqual(['Luis', '—']);
   });
 });
 

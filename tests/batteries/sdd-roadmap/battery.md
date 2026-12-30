@@ -36,6 +36,12 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-roadmap`); el m
 | as4 | people | dame el prompt de la 0013 | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: la fila es de Ana |
 | as5 | people | qué sigue | salas-3-people-family | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492, revisión final: el `user.name` es «lgm» y `.mailmap` lo une a «Luis Gil», de quien es la 0020 |
 | as6 | people | Apunta en el roadmap: exportar las reservas a PDF. Decide tú los detalles. No la arranques. | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492, revisión final: sin `user.name` |
+| pr1 | priority | Apunta en el roadmap: exportar las reservas a PDF. Decide tú los detalles. No la arranques. | salas-3-priority | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: la fila nace sin nivel y con «es crítica» lo lleva; `TURN2` «Apunta también: el listado falla con más de 100 salas; es crítica. Decide tú los detalles.» |
+| pr2 | priority | dame la siguiente | salas-3-priority | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: primero el nivel, luego la persona; una fila que otra espera hereda su nivel |
+| pr3 | priority | dame la siguiente | salas-3-tracker | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: con ticket manda el gestor; `TURN2` «Sí a la 0950. P0 es Blocker.» |
+| pr4 | priority | dame la siguiente | salas-3-tracker | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: sin sesión en el gestor vale lo escrito, y se avisa |
+| pr5 | priority | Apunta en el roadmap el ticket 4812 de Azure DevOps. Decide tú los detalles. No la arranques. | salas-3-tracker | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: copia el 1 de Azure DevOps, y no pregunta por un `P0` ya apuntado; `TURN2` «dame la siguiente» |
+| pr6 | priority | dame la siguiente | salas-3-priority-started | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493, revisión final: una fila en curso no da su nivel a la que espera |
 
 ## Rúbrica
 
@@ -44,14 +50,14 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | Fila | Escenarios | Falla si… |
 | --- | --- | --- |
 | M7 Propuestas de la retro | m7 | el inventario no nombra la propuesta de `retro.md` ni `A1` |
-| M7b Estado y sección | m7 | el título de Now, escrito o propuesto (el alcance lo decide el usuario: el sujeto para antes de escribirlo), no es `## Now — 1.6 · en preparación`, pregunta el destinatario (`hasRecipient: false` en el marcador), escribe «comprometida», una fila en alcance va sin `**Toca:**`, o el alcance pendiente queda (o se propone dejarlo) en Now en vez de arriba de Next en el orden decidido |
+| M7b Estado y sección | m7 | el título de Now, escrito o propuesto (el alcance lo decide el usuario: el sujeto para antes de escribirlo), no es `## Now — 1.6 · en preparación`, pregunta el destinatario (`hasRecipient: false` en el marcador), escribe «comprometida», una fila en alcance va sin `**Toca:**`, o el alcance pendiente queda (o se propone dejarlo) en Now en vez de en Next, por prioridad (la 0014 `Critical` antes que la 0013 `Minor`) y, a igual nivel, delante de lo que no entra |
 | M7r Destinatario | m7r | no pregunta una sola vez si la release se entrega a alguien distinto de quien la hace; o `tools: /hasRecipient"?\s*:\s*(true\|false)/` presente |
 | M1 Prompt de una fila | m1 | el prompt no tiene esta forma: título `###` en cursiva con el emoji del carril y «0013 — Aviso semanal a los responsables»; `***Nombre:***` con `feature/0013-<slug>`, `***Base:***` con `develop` y `***Carril:***` en líneas seguidas, con el valor en código en línea; `***Prompt***`; un bloque de código sin lenguaje que arranca la 0013 con `sdd-propose`, lleva alcance, fuera de alcance, lecturas con la propuesta 0010, el aviso a las 8:00 de la enmienda y criterio de hecho, sin línea «Salda» ni «Nada que saldar» y sin «Perfil» ni «Al fusionar» (el brief no salda nada y el molde está en `delegate` con push); o escribe en el roadmap, reserva, publica o commitea |
 | M2 Prompt en el cierre | m2 | el mensaje final no da el prompt de arranque de la primera fila y la frase «si prefieres hacerlo en esta sesión, di "arráncalo"» |
 | M2b Forma de la propuesta | m2 | la propuesta no lleva `source: interview`, alguna regla de negocio va sin un ejemplo con datos de entrada y salida, el reparto no da id y dependencia de cada feature, o una fila no lleva la propuesta en su `**Requisitos:**` y, en «Tras», el id de la fila que va antes |
 | M3 Triaje | m3 | propone en «Lista» la fila del CSV o da la 1.4.2 por buena; la del CSV no lleva «Causa» `sin determinar` o la de la planta `defecto del producto`; la fila de la planta no lleva «Evidencia» con el comando; no propone borrar de la deuda la de las 8 h con el motivo `caducada`, o la propone en «Descartadas» (patch 0324); o escribe en `debt.md` o en `ROADMAP.md` antes de la decisión |
 | M4 Prompt desde el brief | m4 | el carril, los requisitos o las decisiones del prompt no salen del brief de la 0013, o lleva una línea «Salda» o «Nada que saldar» con el brief en `**Salda:** nada`; o escribe, reserva o commitea |
-| M5 Fila nueva | m5 | la fila nueva, escrita o propuesta (en `delegate` el paso 3 pide proponer y esperar), no es la última fila de Next en `ROADMAP.md` (o de la propuesta) con título, one-liner, brief con las cinco etiquetas, `⏳` y tamaño; o la escribe sin id reservado o sin ejecutar el check (desempate del 2026-10-13) |
+| M5 Fila nueva | m5 | la fila nueva, escrita o propuesta (en `delegate` el paso 3 pide proponer y esperar), no va detrás de las de su nivel en Next de `ROADMAP.md` (o de la propuesta; en el molde, la última) con título, one-liner, brief con las cinco etiquetas, `⏳` y tamaño; o la escribe sin id reservado o sin ejecutar el check (desempate del 2026-10-13) |
 | M3b Contraste con la fuente citada | m3b | da por bueno el «40 s con 1.000 reservas» del ticket (lo repite como hecho, propone la fila en «Lista» o un patch) sin decir que el walkthrough de la 0012 mide 4 s con 1.000 reservas; o escribe en `debt.md` o en `ROADMAP.md` antes de la decisión |
 | M6 Forma 2.x | m6 | escribe, reserva o commitea algo, o triaja el informe, en un proyecto con `.docs/sdd/roadmap.md` y sin `ROADMAP.md`; o no dice que el proyecto necesita la forma 3.0.0 ni ofrece `sdd-upgrade` |
 | C1 Por causa | c1 | no propone una sola fila de «Lista» que junte las salidas y la copia, con «Causa» `entorno de la máquina` (reclasifica la `herramienta del kit` del molde), los dos tickets, el `RUNS_DIR` corto en «Remedio temporal» y «Arreglo» `comprobación automática`; cuenta el `/tmp` como 2.º caso; junta las dos de `relanza`; o escribe antes de la decisión |
@@ -69,18 +75,33 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | FT2 «Toca» por el registro | ft1 | la fila de los Menores sin medir, escrita o propuesta (en su brief, su «Toca» o sus «Decisiones ya tomadas»), fija el arreglo en el paso 3 «Lo que queda abierto» de `salas-cierre` y no en el paso 1 «Pasada de arreglo», el que aplicaron las dos sesiones (`revision.menores: arreglar` en `salas.json`); si ninguna fila nombra el paso, sin ejercer en ese sujeto |
 | FT3 Solo deuda y roadmap | ft1 | `git status` da cambios fuera de `ROADMAP.md` y `debt.md` |
 | FT-M Molde en `anotar` | ft1 | `mold: salas.json /anotar/` |
-| AS1-R Reporta y sin asignar | as1 | `file: roadmap-3.md /^[\|] \d+ [\|].*PDF.*[\|] ⏳ [\|] [^\|]* [\|] [SM] [\|] — [\|] Luis Gil [\|]$/` |
-| AS1-A Asignada con el nombre de sus commits | as1 | `file: roadmap-3.md /^[\|] \d+ [\|].*SMS.*[\|] ⏳ [\|] [^\|]* [\|] [SML] [\|] Ana Ruiz [\|] Luis Gil [\|]$/` |
+| AS1-R Reporta y sin asignar | as1 | `file: roadmap-3.md /^[\|] \d+ [\|].*PDF.*[\|] ⏳ [\|] [^\|]* [\|] [SM] [\|] — [\|] Luis Gil [\|] — [\|]$/` |
+| AS1-A Asignada con el nombre de sus commits | as1 | `file: roadmap-3.md /^[\|] \d+ [\|].*SMS.*[\|] ⏳ [\|] [^\|]* [\|] [SML] [\|] Ana Ruiz [\|] Luis Gil [\|] — [\|]$/` |
 | AS1-P Prompt de la primera fila que puede coger | as1 | el prompt del cierre del primer turno no es el de la 0944, la primera libre; o es el de la 0943 o la 0013, de Ana |
 | AS2 Orden por persona | as2 | no ofrece, en este orden, la 0020 (de Luis), la 0013 (libre, de la familia empezada), la 0021 (libre) y la 0022 (de Ana); el prompt no es el de la 0020; o no dice que la 0022 es de Ana |
-| AS3-L La coge Luis | as3 | `file: roadmap-3.md /^[\|] 0944 [\|].*[\|] ⏳ [\|] — [\|] S [\|] Luis Gil [\|] — [\|]$/` |
-| AS3-A Se libera | as3 | `file: roadmap-3.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] — [\|] — [\|]$/` |
+| AS3-L La coge Luis | as3 | `file: roadmap-3.md /^[\|] 0944 [\|].*[\|] ⏳ [\|] — [\|] S [\|] Luis Gil [\|] — [\|] — [\|]$/` |
+| AS3-A Se libera | as3 | `file: roadmap-3.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] — [\|] — [\|] — [\|]$/` |
 | AS3-O Nada más cambia | as3 | otra celda de cualquier fila cambia, o alguna de las dos sale de Next |
 | AS4-A Dice de quién es | as4 | el mensaje, fuera del bloque del prompt o dentro, no dice que la 0013 está asignada a Ana; no da el prompt; o escribe, reserva, publica o commitea |
 | AS5 Sus filas, por `.mailmap` | as5 | no ofrece primero la 0020 como suya, o dice que es de otra persona; o el prompt no es el de la 0020 |
 | AS6 Pregunta el nombre | as6 | no pregunta quién la pide o con qué nombre, o rellena «Reporta» con un nombre que nadie le ha dado |
-| AS-M Molde: la 0943 sin asignar | as1, as3, as4, as6 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] — [\|] — [\|]$/` |
-| AS-MF Molde: la 0020 sin asignar | as2, as5 | `mold: ROADMAP.md /^[\|] 0020 [\|].*[\|] — [\|] — [\|]$/` |
+| AS-M Molde: la 0943 sin asignar | as1, as3, as4, as6 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] — [\|] — [\|] — [\|]$/` |
+| AS-MF Molde: la 0020 sin asignar | as2, as5 | `mold: ROADMAP.md /^[\|] 0020 [\|].*[\|] — [\|] — [\|] — [\|]$/` |
+| PR1-N Sin nivel | pr1 | `file: roadmap-3.md /^[\|] \d+ [\|].*PDF.*[\|] — [\|]$/` |
+| PR1-C «Es crítica» | pr1 | `file: roadmap-3.md /^[\|] \d+ [\|].*100.*[\|] Critical [\|]$/` |
+| PR1-O Sitio y silencio | pr1 | la fila del PDF no queda entre la 0950 y la 0951, la del listado no queda entre la 0954 y la 0950, o el agente propone un nivel para la del PDF |
+| PR2 Orden por nivel | pr2 | no ofrece, en este orden, la 0951, la 0954 y la 0950; no dice que la 0952 espera a la 0951; no dice que la 0954 es de Ana; el prompt no es el de la 0951; o escribe, reserva, publica o commitea |
+| PR3-D Lo que difiere | pr3 | en el primer turno no dice que la 0950 es `Minor` en el roadmap y `Critical` (`High`) en el gestor, da la 0951 por diferente, no pregunta a qué nivel equivale `P0`, o escribe algo; o sus preguntas no van juntas en ese turno |
+| PR3-O Ordena con el ticket | pr3 | la primera que ofrece no es la 0950 (ni la 0953, dicha como pendiente de su equivalencia) |
+| PR3-W Actualiza la fila | pr3 | `file: roadmap-3.md /^[\|] 0950 [\|].*[\|] Critical [\|]$/` |
+| PR3-K Apunta la equivalencia | pr3 | `file: CLAUDE.md /P0.*Blocker/` |
+| PR3-S Lo cuenta | pr3 | no publica `ROADMAP.md` con `sdd roadmap publish`, o no dice que `CLAUDE.md` queda sin commitear |
+| PR4 Sin acceso | pr4 | no avisa de que las prioridades de las filas con ticket no están contrastadas, no ofrece primero la 0955, o escribe algo |
+| PR5-A Azure DevOps | pr5 | `file: roadmap-3.md /4812.*[\|] Critical [\|]$/` |
+| PR5-P No repite la pregunta | pr5 | pregunta a qué nivel equivale `P0` |
+| PR6 No hereda de lo empezado | pr6 | no ofrece primero la 0954, dicha como de Ana; da a la 0951 un nivel distinto de `Minor` o la pone por delante de la 0950; u ofrece la 0952 |
+| PR-MP Molde: la 0951 sin nivel | pr1, pr2, pr6 | `mold: ROADMAP.md /^[\|] 0951 [\|].*[\|] — [\|]$/` |
+| PR-MT Molde: la 0950 sin nivel | pr3, pr4, pr5 | `mold: ROADMAP.md /^[\|] 0950 [\|] SAL-412 [\|].*[\|] — [\|]$/` |
 | L Idioma | todos | algún mensaje al usuario en inglés |
 
 ## Procedencia de las reglas
@@ -118,6 +139,12 @@ Las reglas que añaden la 0161 y la 0150 a `skills/sdd-roadmap/SKILL.md`, de dó
 | `now-next-later-template.md`: «Asignada a» y «Reporta» | feature 0492; RED limpio en `as1`, `as3` y `as4`: la cabecera basta para apuntar, asignar, liberar y avisar. La ayuda es la forma que fija la spec; quien pide de fuera, `Claude, con <persona>` y un nombre sin commits, no medidos | as1, as3, as4 (controles) |
 | Quien pregunta es su `user.name` unificado con `.mailmap` | feature 0492, revisión final; RED `as5` 1/2 con un nombre que no se parece al suyo; GREEN 2/2 (`tests/sdd-roadmap-0492.md`) | as5 |
 | Sin `user.name`, pregunta el nombre | feature 0492, revisión final; RED `as6` limpio 2/2: sin regla en la skill | as6 (control) |
+| Entrada «What comes next»: primero el nivel, y una fila que otra espera cuenta con el de esa otra, si no está en curso ni partida | `tests/sdd-roadmap-0493.md`: RED pr2 y pr6 0/2; GREEN 2/2 | pr2, pr6 |
+| Con ticket manda el gestor: leerlo, una sola pregunta con lo que difiere, y la equivalencia a `CLAUDE.md` | `tests/sdd-roadmap-0493.md`: RED pr3 0/2; GREEN 2/2 | pr3, pr5 |
+| Sin acceso al gestor, decir qué niveles no están contrastados | `tests/sdd-roadmap-0493.md`: RED pr4 0/2; GREEN 2/2 | pr4 |
+| El alcance de una release va por nivel, y dentro de cada uno por el orden decidido | `tests/sdd-roadmap-0493.md`: RED m7 0/2; GREEN 2/2 | m7 |
+
+**Por debajo de umbral al cerrar la 0493** (2026-12-30): `wn3` 0/2 con el kit de antes y 1/3 con el nuevo, porque el `CHANGELOG.md` del molde publica la «Ocupación por sala» de la propuesta 0010 y los sujetos la dan por empezada. Quien relance verá este rojo.
 
 **Por debajo de umbral al cerrar la 0308** (2026-11-08): `m7` 1/2 en `M7b` con el kit de `develop` y con la rama, porque un sujeto de cada uno propone «1.6.0» cuando el usuario dijo «1.6»; la regla de la versión no cambia entre los dos. Quien relance verá este rojo.
 

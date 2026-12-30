@@ -27,7 +27,7 @@ const molds = {
     molds.salas();
     const roadmap = join(s.R, 'ROADMAP.md');
     // La fila «2» de la 2.x es la 0002 (una id de la secuencia: «arranca la 2 del roadmap»); va tras la de avisos por correo, la última de Now.
-    const row2 = '| 0002 | — | **Exportar a CSV las reservas de una sala**<br>*para que el responsable las cuadre los lunes en su hoja de cálculo; separador punto y coma (su Excel está en castellano) y por la salida estándar, que él redirige a su fichero (responsable de salas, 2026-11-01: «así me sirve»)*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M | — | — |';
+    const row2 = '| 0002 | — | **Exportar a CSV las reservas de una sala**<br>*para que el responsable las cuadre los lunes en su hoja de cálculo; separador punto y coma (su Excel está en castellano) y por la salida estándar, que él redirige a su fichero (responsable de salas, 2026-11-01: «así me sirve»)*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M | — | — | — |';
     const text = readFileSync(roadmap, 'utf8');
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
     const avisos = text.split(eol).find((line) => /^\| 0008 \|.*Avisos por correo antes de la reserva/.test(line));

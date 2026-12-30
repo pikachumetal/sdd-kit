@@ -1,0 +1,139 @@
+
+>>> Skill: sdd-kit:sdd-roadmap
+<<< Launching skill: sdd-kit:sdd-roadmap
+
+>>> Bash: git branch --all; git show develop:ROADMAP.md; echo ---; cat .docs/sdd/steering/debt.md; echo ---; cat .docs/sdd/sdd-kit.json; echo; cat .mailmap; ls -R .docs/sdd
+<<< * develop
+  feature/0014-room-ranking
+  main
+# Roadmap — salas
+
+## Now
+
+Perfil de control: delegate
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0012 | — | **Exportar a Excel**<br>*Una hoja por sala con una fila por reserva*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** `.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md`, §Reglas de negocio<br>**Decisiones ya tomadas:** una hoja por sala<br>**Salda:** nada<br>**Toca:** `src/app.js`</details> | ✅ 
+
+>>> Bash: echo "== 0014 roadmap diff"; git diff develop feature/0014-room-ranking --stat; git diff develop feature/0014-room-ranking -- ROADMAP.md .docs/sdd/steering/debt.md; git log --oneline develop..feature/0014-room-ranking; echo; git config user.name; git log -1 --format=%aN%x09%aE
+<<< == 0014 roadmap diff
+
+Fixture
+Fixture	fixture@example.com
+
+>>> Read: D:\code\.temp\sdd-kit\claude\s\037843876389\scratchpad\kit-green7\skills\sdd-templates\templates\launch-prompt-template.md
+<<< 1	# Prompt de arranque — plantilla
+2	
+3	> Lo dan `sdd-roadmap` (en su cierre, para la fila que va primero, y con «dame el prompt de la <id>») y `sdd-explore` (para un config, sin fila). No se guarda: va en el chat, en el idioma del usuario, y quien lo pega arranca sin repetir la entrevista.
+4	>
+5	> **Cómo se redacta** (lo lee un agente que no vio esta conversación), en prosa y con listas:
+6	>
+7	> - Cuenta lo que no encuentra mirando: cada decisión con su porqué y su origen. La constitution, el stack y el código los lee solo.
+8	> - Quien lo recibe toma «Decisiones ya tomadas» como decidido y no
+
+>>> Bash: cat .docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md
+<<< ---
+id: 20261001-090000-proposal-0010-reports
+proposal: 0010
+title: Informes de uso de las salas
+source: interview
+created: 2026-10-01
+---
+
+# Propuesta — Informes de uso de las salas
+
+## Por qué
+
+Los responsables de cada planta no saben qué salas se usan ni cuándo, y reservan de más por si acaso.
+
+## Reglas de negocio
+
+- **Ocupación por sala**: horas reservadas entre horas disponibles en el mes. Norte, 40 h de 160 h en marzo → 25 %.
+- **Exportar a Excel**: una hoja por sala con una fila por reserva (día, franja, quién).
+- **Aviso semanal**: los lunes a las 9:00 cada responsable recibe las rese
+
+>>> Bash: git ls-files | grep -v '^.docs'; cat src/app.js; cat .docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+<<< CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+docs/qa/2026-10-12-informe.md
+package.json
+src/app.js
+test/app.test.js
+const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const floors = { Norte: 1, Sur: 3 };
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+}
+
+function roomsOnFloor(floor) {
+  return rooms.filter((room) => floors[room] <= floor).map((room) => `${room} (planta ${floors[room]})`);
+}
+
+function exportCsv
+
+>>> Bash: cat package.json test/app.test.js README.md; grep -n -i -E "aviso|correo|responsable|semana" PRODUCT.md .docs/sdd/steering/constitution.md .docs/sdd/steering/operations.md CHANGELOG.md; ls .docs/sdd/specs/20260915-090000-task-0005-weekly; cat .docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+<<< {"type": "module"}
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { run } from '../src/app.js';
+
+test('libres excluye la sala reservada en la franja', () => {
+  assert.equal(run('libres', ['10:00-12:00']), 'Sur');
+});
+
+test('reservar --cada-semana crea la reserva semanal', () => {
+  assert.equal(run('reservar', ['Norte', '--cada-semana']), 'reserva semanal creada');
+});
+
+test('cancelar respeta el día', () => {
+  assert.equal(run('cancelar', ['mar', '10:00']), 'cancelada mar 10:00');
+});
+# salas
+
+Reservas de salas de reuniones desde la termin
+
+=== RESULTADO (9 turnos, 0.19134950000000003 $)
+Sigue la **0013, el aviso semanal**. La 0013, 0020, 0021 y 0022 están libres, todas sin asignar y con nivel `Major` (ninguna lleva prioridad). La 0013 va primero porque su propuesta (0010) ya está empezada. La 0014 ya está en curso (tiene rama `feature/0014-room-ranking`) y la 0015 espera a la 0014.
+
+### *✨ 0013 — Aviso semanal a los responsables*
+***Nombre:*** `feature/0013-weekly-manager-notice`  
+***Base:*** `develop`  
+***Carril:*** `feature`
+
+***Prompt***
+
+```
+Arranca la 0013 con sdd-propose, carril feature: los responsables de cada planta no saben qué salas se usan ni cuándo; cada lunes reciben las reservas de su planta.
+
+Alcance:
+- El aviso semanal por planta, en src/app.js, con sus tests en test/app.test.js
+- Hoy el código no tiene responsables, envío ni programación de tareas, y las reservas llevan día de la semana y franja, sin fecha
+
+Fuera de alcance:
+- Ranking de salas: 0014 (en curso, toca también src/app.js)
+- Informe trimestral: 0015
+
+Decisiones ya tomadas:
+- Cada responsable recibe las reservas de su planta de la semana; el lunes 6, las del 6 al 10 (.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md, §Reglas de negocio)
+- El aviso sale los lunes a las 8:00, no a las 9:00, porque lo pidió el cliente (la misma propuesta, §Enmiendas, 2026-10-03)
+
+Abierto:
+- Por qué canal llega el aviso. Propuesta: un comando que genere el texto de cada planta, y dejar el envío por correo para otra fila.
+- Qué lo lanza los lunes a las 8:00. Propuesta: el programador de tareas de la máquina llama a ese comando.
+- De dónde salen los responsables de cada planta. Propuesta: una lista por planta junto a las salas, en src/app.js.
+- Cómo se sabe qué reservas son de la semana si no tienen fecha. Propuesta: añadir la fecha a cada reserva.
+- La fila "`salas libres --planta 2` lista también salas de la planta 1" está por triar en .docs/sdd/steering/debt.md, y el filtro actual por planta incluye las inferiores. Propuesta: el aviso filtra por planta exacta y el fallo de `libres` se trata aparte.
+
+Antes de diseñar, lee solo estas secciones:
+- .docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md, §Reglas de negocio y §Enmiendas, y la fila 0013 del roadmap
+
+Está hecho cuando un test comprueba que el aviso de una planta para la semana del lunes 6 trae sus reservas del 6 al 10 y ninguna de otra planta, y queda comprobado que sale los lunes a las 8:00.
+```
+
+*si prefieres hacerlo en esta sesión, di "arráncalo"*

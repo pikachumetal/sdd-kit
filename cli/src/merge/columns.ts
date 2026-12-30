@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DomainError } from '../cli/args.ts';
 import { git } from '../git/git.ts';
-import { HEADER, LEGACY_HEADER, completeRoadmap } from '../roadmap/columns.ts';
+import { HEADERS, LEGACY_HEADER, completeRoadmap } from '../roadmap/columns.ts';
 
 export interface Versions {
   ours: string;
@@ -16,17 +16,17 @@ const MAX_CONFLICTS = 127;
 
 const has = (text: string, header: string) => text.split('\n').some((line) => line.trim() === header);
 
-export const headerOf = (text: string): string => (has(text, HEADER) ? HEADER : LEGACY_HEADER);
+export const headerOf = (text: string): string => HEADERS.find((header) => has(text, header)) ?? LEGACY_HEADER;
 
-// La base cuenta: una rama que ordena su roadmap antes de cerrar ya llega con ocho, y su base sigue con seis.
+// La base cuenta: una rama que ordena su roadmap antes de cerrar ya llega con todas las columnas, y su base sigue sin ellas.
 export function mixesColumns(versions: Versions): boolean {
   const texts = Object.values(versions);
-  return texts.some((text) => has(text, HEADER)) && texts.some((text) => has(text, LEGACY_HEADER));
+  return HEADERS.filter((header) => texts.some((text) => has(text, header))).length > 1;
 }
 
 export const completed = (text: string): string => completeRoadmap(text.split('\n')).join('\n');
 
-// Con las tres versiones de ocho columnas, solo queda en conflicto lo que de verdad cambiaron los dos lados.
+// Con las tres versiones en las mismas columnas, solo queda en conflicto lo que de verdad cambiaron los dos lados.
 export async function mergeCompleted(versions: Versions): Promise<string> {
   const folder = mkdtempSync(join(tmpdir(), 'sdd-columns-'));
   try {

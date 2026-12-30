@@ -74,10 +74,10 @@ const PREVIOUS_RETRO = [
 ].join('\n');
 const ROADMAP = [
   '# Roadmap — salas', '', '## Now', '', 'Perfil de control: unattended', '',
-  '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |', '| --- | --- | --- | --- | --- | --- | --- | --- |',
-  '| 0040 | — | **Exportar salas**<br>*A CSV.*<details><summary>Brief</summary>**Carril:** feature</details> | ✅ |  | S | — | — |', '',
-  '## Next', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |', '| --- | --- | --- | --- | --- | --- | --- | --- |', '',
-  '## Later', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |', '| --- | --- | --- | --- | --- | --- | --- | --- |', '',
+  '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  '| 0040 | — | **Exportar salas**<br>*A CSV.*<details><summary>Brief</summary>**Carril:** feature</details> | ✅ |  | S | — | — | — |', '',
+  '## Next', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', '',
+  '## Later', '', '| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', '',
 ].join('\n');
 const CHANGELOG = ['# Changelog', '', '## [Unreleased]', '', '## [1.3.0] - 2026-09-01', '', '### Added', '', '- Reservas.', ''].join('\n');
 
