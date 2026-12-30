@@ -206,8 +206,11 @@ describe('sdd roadmap sort completa las columnas', () => {
     expect((await sortIn(root)).lines).toEqual(['Ana: 1 ⏳ asignada (0943)', 'Roadmap ordenado']);
   });
 
-  it('refuses a name in the state of an eight-column roadmap', async () => {
-    const lines = roadmap([], [row({ id: '0943', state: '⏳ Ana', assignee: 'Bea' })], []);
+  it.each([
+    ['nine', (line: string) => line],
+    ['eight', (line: string) => (line.startsWith('|') ? line.replace(/ [^|]+ \|$/, '') : line)],
+  ])('refuses a name in the state of a roadmap with %s columns', async (_name, columns) => {
+    const lines = roadmap([], [row({ id: '0943', state: '⏳ Ana', assignee: 'Bea' })], []).map(columns);
     const { root, file } = rootWith(lines);
     const before = readFileSync(file, 'utf8');
     const result = await sortIn(root);

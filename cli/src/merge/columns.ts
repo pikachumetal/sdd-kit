@@ -26,7 +26,7 @@ export function mixesColumns(versions: Versions): boolean {
 
 export const completed = (text: string): string => completeRoadmap(text.split('\n')).join('\n');
 
-// Con las tres versiones de ocho columnas, solo queda en conflicto lo que de verdad cambiaron los dos lados.
+// Con las tres versiones en las mismas columnas, solo queda en conflicto lo que de verdad cambiaron los dos lados.
 export async function mergeCompleted(versions: Versions): Promise<string> {
   const folder = mkdtempSync(join(tmpdir(), 'sdd-columns-'));
   try {

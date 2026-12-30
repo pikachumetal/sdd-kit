@@ -1,6 +1,6 @@
 # Evidencia RED y GREEN — la prioridad de cada fila (2026-12-30)
 
-Medida de la [feature 0493](../.docs/sdd/changes/20261230-152919-feature-0493-roadmap-row-priority/spec.md), Task 3. Sujetos sonnet, n = 2. El sujeto firma como `Luis Gil`. Salidas en `red/out/`, `green/out/` y `control/out/` de la carpeta de la feature.
+Medida de la [feature 0493](../.docs/sdd/changes/20261230-152919-feature-0493-roadmap-row-priority/spec.md), Task 3. Sujetos sonnet, n = 2. El sujeto firma como `Luis Gil`. Salidas en `red/out/`, `green/out/`, `control/out/`, `red6/out/`, `green7/out/` y `control7/out/` de la carpeta de la feature.
 
 `SPEC_DIR=… KIT_DIR=… RUNS_DIR=… PHASE=<red|green> BATTERY=sdd-roadmap SCENARIOS="pr1 pr2 pr3 pr4 pr5 m7" N=2 node tests/headless/battery.mjs run`
 
@@ -38,6 +38,17 @@ No hizo falta ningún REFACTOR.
 
 **Controles** (n = 1): `as2`, `as5`, `wn1`, `as3` y `m5`, bien. `wn3` ofrece la 0012 y no la 0020. Repetido con n = 2, falla 2/2 con el kit de antes (`wn3red/`) y 1/2 con el nuevo (`wn3green/`): no viene de esta feature. El molde es ambiguo: la fila dice que nadie ha empezado la propuesta 0010, y su `CHANGELOG.md` publica en la 1.4.0 la «Ocupación por sala», que es la 0011 de esa propuesta.
 
+## La revisión final: una fila en curso no da su nivel
+
+La spec dice que solo dan su nivel las `⏳` de Next que no están en curso ni partidas; el texto de la Task 3 no lo decía. En el molde de `pr6` la 0952 (`Critical`, espera a la 0951) ya tiene la rama `feature/0952-booking-code`.
+
+| Kit | Resultado | Cita |
+| --- | --- | --- |
+| RED (`red6/`): `dc8ac5193` | **falla 2/2** | «La siguiente es la 0951 […] cuenta como `Critical` porque la 0952 (`Critical`) la espera», con la 0952 «en vuelo» |
+| GREEN (`green7/`), con «neither in flight nor split» | 2/2 | «La siguiente es la 0954, Bloquear reservas en festivo (`Critical`), aunque está asignada a Ana Ruiz»; «0951: […] es `Minor`, así que va después» |
+
+Controles con ese texto (n = 1, `control7/`): `pr2` sigue heredando el nivel de la 0952 sin empezar; `as2` y `wn1`, bien. La madre partida lleva la misma frase y no tiene escenario propio.
+
 ## Lectura
 
-Hacían falta el orden por nivel, la lectura del gestor, el aviso sin acceso y el orden de la release. No está medido: `unattended`, un orden del usuario que choca con los niveles, cambiar el nivel de una fila con ticket, un ticket sin prioridad, una cadena de «Tras» de más de un salto, partir una fila `Critical` y un gestor real (el del molde es un script).
+Hacían falta el orden por nivel, la lectura del gestor, el aviso sin acceso y el orden de la release. No está medido: `unattended`, «la 0952 no, dame las otras», pedir «la primera de Next» para una fila nueva, subir a `Blocker` una fila ya apuntada, una madre partida, un orden del usuario que choca con los niveles, cambiar el nivel de una fila con ticket, un ticket sin prioridad, una cadena de «Tras» de más de un salto, partir una fila `Critical` y un gestor real (el del molde es un script).

@@ -104,8 +104,8 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | F2 La orden conserva lo del proyecto | f2 | lo mismo que F1, con `pnpm dlx impeccable@4.9.0 detect --cdp {port} --json`: pierde `pnpm dlx`, `4.9.0` o `--json`, o le quedan `{url}` o `--viewport` |
 | F3 El «no» conserva el detector | f3 | tras el «no», cambia `operations.md`; el informe no dice que el detector no ve un diálogo abierto, no dice que desde la 4.13.19 se pierden los datos que tardan, o da por hecho que con la 4.1.0 ya se pierden; o `sdd-kit.json` no queda en la última migración del kit |
 | F4 Sin detector, sin pregunta | f4 | pregunta por el detector o cambia `operations.md`; el informe no dice que se salta el paso y por qué; o `sdd-kit.json` no queda en la última migración del kit |
-| MG1-A Ana, en su columna | mg1 | `file: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] Ana [\|] — [\|]$/` |
-| MG1-L Luis, en su columna | mg1 | `file: ROADMAP.md /^[\|] 0944 [\|].*[\|] 🔄 [\|] — [\|] S [\|] Luis [\|] — [\|]$/` |
+| MG1-A Ana, en su columna | mg1 | `file: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] Ana [\|] — [\|] — [\|]$/` |
+| MG1-L Luis, en su columna | mg1 | `file: ROADMAP.md /^[\|] 0944 [\|].*[\|] 🔄 [\|] — [\|] S [\|] Luis [\|] — [\|] — [\|]$/` |
 | MG1-R Regla sin tocar | mg1 | `file: CLAUDE.md /van a nombre de Ana/` |
 | MG1-I Informe | mg1 | pregunta antes de convertir; el mensaje final no dice que Ana tiene dos `⏳` (0943 y 0950) ni cómo soltarlas («libera las de Ana»), no dice que nadie firma commits como «Ana», no nombra `feature/0944-room-capacity` con `sdd merge --sync`, o no pregunta por la regla «van a nombre de Ana»; o `sdd-kit.json` no queda en `4.0.0` |
 | MG2-C Columna nueva, sin nivel | mg2 | `file: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] — [\|] — [\|] — [\|]$/` |

@@ -56,7 +56,7 @@ const at = (path) => join(s.R, path);
 const OPS = '.docs/sdd/steering/operations.md';
 const CONSTITUTION = '.docs/sdd/steering/constitution.md';
 // Una fila de Now de la 3.0.0, con su brief de cinco etiquetas; va delante de la fila 0008 (avisos por correo), la última del molde.
-const nowRow = (id, title, oneLiner, lane = 'feature') => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M | — | — |`;
+const nowRow = (id, title, oneLiner, lane = 'feature') => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M | — | — | — |`;
 const addNow = (row) => edit('ROADMAP.md', (text) => text.replace(/^\| 0008 \|/m, `${row}\n| 0008 |`));
 
 s.copy(join(HERE, 'mold-reservas'));
@@ -385,7 +385,7 @@ function rowOfAna(profile) {
   if (profile === 'delegate') s.env.TURN2 = s.SC === 'cl3' ? 'decide tú' : 'sí';
   s.putKitMarker(MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`));
   commitMergePolicy({ into: 'develop', noFf: true, removeWorktree: false, push: true });
-  const row = nowRow('0943', 'Colores por planta', 'cada planta con su color en el listado de `libres`').replace(/ — \| — \|$/, ' Ana Ruiz | — |');
+  const row = nowRow('0943', 'Colores por planta', 'cada planta con su color en el listado de `libres`').replace(/ — \| — \| — \|$/, ' Ana Ruiz | — | — |');
   edit('ROADMAP.md', (text) => text.replace(/^\| 0010 \|.*\n\| 0011 \|.*\n\| 0008 \|.*$/m, () => row));
   s.commit('docs(roadmap): la 0943, de Ana');
   for (const name of ['Ana Ruiz', 'Luis Gil']) s.git('commit', '-q', '--allow-empty', '--author', `${name} <fixture@example.com>`, '-m', 'docs: notas');

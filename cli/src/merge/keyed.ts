@@ -11,7 +11,7 @@ export interface Hunk {
 export interface KeyedMerge {
   lines: string[];
   duplicates: string[];
-  // La otra rama movió filas de Now: un resultado que «roadmap sort» rechace ya no se puede escribir sin ordenar.
+  // La otra rama movió filas de Now o de Next: un resultado que «roadmap sort» rechace ya no se puede escribir sin ordenar.
   reordered?: true;
 }
 
@@ -138,7 +138,6 @@ interface Sides {
   theirs: Map<string, string>;
 }
 
-// Una fila de Now que cambia de estado o de persona la mueve «roadmap sort»; si no, su orden es la prioridad.
 function movedBySort(id: string, { side, base }: Record<'side' | 'base', Map<string, string>>, above: string): boolean {
   const section = id.split('\u0000')[1] || above;
   const [mine, original] = [side, base].map((rows) => cells(rows.get(id) ?? ''));

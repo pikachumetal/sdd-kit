@@ -114,7 +114,7 @@ function layer3Family() {
   writeFileSync(proposal, text.replace(row, `${row}\n| 4 | 0014 | Ranking de salas | 0012 |\n| 5 | 0015 | Informe trimestral | 0014 |`));
 }
 
-const OPEN_BRANCH = { 'salas-3-family': 'feature/0014-room-ranking', 'salas-3-nofamily': 'feature/0019-favorite-rooms' };
+const OPEN_BRANCH = { 'salas-3-family': 'feature/0014-room-ranking', 'salas-3-nofamily': 'feature/0019-favorite-rooms', 'salas-3-priority-started': 'feature/0952-booking-code' };
 
 // as5 firma con otro nombre que .mailmap une al suyo; as6 no tiene ninguno.
 const SUBJECT_NAMES = { as5: 'lgm', as6: '' };
@@ -158,6 +158,7 @@ const molds = {
   'salas-3-people': layer3People('mold-salas-3-people'),
   'salas-3-people-family': layer3People('mold-salas-3-people-family'),
   'salas-3-priority': layer3People('mold-salas-3-priority'),
+  'salas-3-priority-started': layer3People('mold-salas-3-priority'),
   'salas-3-tracker': layer3Tracker,
   'salas-3-family': layer3Family,
   'salas-3-nofamily': () => {

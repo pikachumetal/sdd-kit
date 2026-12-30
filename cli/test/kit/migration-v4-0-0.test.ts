@@ -47,7 +47,7 @@ describe('migración v4.0.0', () => {
 
   it.each([
     ['seis columnas', legacyHeader, legacySeparator],
-    ['lo que deja v3.0.0.md: cabecera de ocho y filas de seis', header, separator],
+    ['lo que deja v3.0.0.md: cabecera de nueve y filas de seis', header, separator],
   ])('pasa los nombres del Estado a «Asignada a» desde %s', async (_name, tableHeader, tableSeparator) => {
     const sdd = sddFolder({});
     const root = dirname(dirname(sdd));

@@ -34,7 +34,7 @@ function groupByPerson(rows: Row[]): Row[] {
   return [...people, ''].flatMap((person) => rows.filter((row) => assigneeOf(row.cells) === person));
 }
 
-// Dentro de cada estado, Now agrupa por persona; Next y Later solo ordenan por estado, estables.
+// Dentro de cada estado, Now agrupa por persona y Next va por prioridad; Later solo ordena por estado. Todos, estables.
 export function orderedRows(rows: Row[], kind: Kind): Row[] {
   return ORDER[kind].flatMap((symbol) => {
     const ofState = rows.filter((row) => canonicalState(row.cells[STATE_COLUMN] ?? '') === symbol);

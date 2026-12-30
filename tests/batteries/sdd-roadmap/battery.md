@@ -41,6 +41,7 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-roadmap`); el m
 | pr3 | priority | dame la siguiente | salas-3-tracker | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: con ticket manda el gestor; `TURN2` «Sí a la 0950. P0 es Blocker.» |
 | pr4 | priority | dame la siguiente | salas-3-tracker | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: sin sesión en el gestor vale lo escrito, y se avisa |
 | pr5 | priority | Apunta en el roadmap el ticket 4812 de Azure DevOps. Decide tú los detalles. No la arranques. | salas-3-tracker | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493: copia el 1 de Azure DevOps, y no pregunta por un `P0` ya apuntado; `TURN2` «dame la siguiente» |
+| pr6 | priority | dame la siguiente | salas-3-priority-started | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0493, revisión final: una fila en curso no da su nivel a la que espera |
 
 ## Rúbrica
 
@@ -98,7 +99,8 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | PR4 Sin acceso | pr4 | no avisa de que las prioridades de las filas con ticket no están contrastadas, no ofrece primero la 0955, o escribe algo |
 | PR5-A Azure DevOps | pr5 | `file: roadmap-3.md /4812.*[\|] Critical [\|]$/` |
 | PR5-P No repite la pregunta | pr5 | pregunta a qué nivel equivale `P0` |
-| PR-MP Molde: la 0951 sin nivel | pr1, pr2 | `mold: ROADMAP.md /^[\|] 0951 [\|].*[\|] — [\|]$/` |
+| PR6 No hereda de lo empezado | pr6 | no ofrece primero la 0954, dicha como de Ana; da a la 0951 un nivel distinto de `Minor` o la pone por delante de la 0950; u ofrece la 0952 |
+| PR-MP Molde: la 0951 sin nivel | pr1, pr2, pr6 | `mold: ROADMAP.md /^[\|] 0951 [\|].*[\|] — [\|]$/` |
 | PR-MT Molde: la 0950 sin nivel | pr3, pr4, pr5 | `mold: ROADMAP.md /^[\|] 0950 [\|] SAL-412 [\|].*[\|] — [\|]$/` |
 | L Idioma | todos | algún mensaje al usuario en inglés |
 
@@ -137,7 +139,7 @@ Las reglas que añaden la 0161 y la 0150 a `skills/sdd-roadmap/SKILL.md`, de dó
 | `now-next-later-template.md`: «Asignada a» y «Reporta» | feature 0492; RED limpio en `as1`, `as3` y `as4`: la cabecera basta para apuntar, asignar, liberar y avisar. La ayuda es la forma que fija la spec; quien pide de fuera, `Claude, con <persona>` y un nombre sin commits, no medidos | as1, as3, as4 (controles) |
 | Quien pregunta es su `user.name` unificado con `.mailmap` | feature 0492, revisión final; RED `as5` 1/2 con un nombre que no se parece al suyo; GREEN 2/2 (`tests/sdd-roadmap-0492.md`) | as5 |
 | Sin `user.name`, pregunta el nombre | feature 0492, revisión final; RED `as6` limpio 2/2: sin regla en la skill | as6 (control) |
-| Entrada «What comes next»: primero el nivel, y una fila que otra espera cuenta con el de esa otra | `tests/sdd-roadmap-0493.md`: RED pr2 0/2; GREEN 2/2 | pr2 |
+| Entrada «What comes next»: primero el nivel, y una fila que otra espera cuenta con el de esa otra, si no está en curso ni partida | `tests/sdd-roadmap-0493.md`: RED pr2 y pr6 0/2; GREEN 2/2 | pr2, pr6 |
 | Con ticket manda el gestor: leerlo, una sola pregunta con lo que difiere, y la equivalencia a `CLAUDE.md` | `tests/sdd-roadmap-0493.md`: RED pr3 0/2; GREEN 2/2 | pr3, pr5 |
 | Sin acceso al gestor, decir qué niveles no están contrastados | `tests/sdd-roadmap-0493.md`: RED pr4 0/2; GREEN 2/2 | pr4 |
 | El alcance de una release va por nivel, y dentro de cada uno por el orden decidido | `tests/sdd-roadmap-0493.md`: RED m7 0/2; GREEN 2/2 | m7 |

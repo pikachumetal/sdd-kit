@@ -64,7 +64,7 @@ const DEBT = [
   '## Por triar', '', '| Ítem | Origen | Fecha |', '| --- | --- | --- |', '',
   '## En espera', '', '| Ítem | Causa | Origen | Impacto | Falta | Fecha |', '| --- | --- | --- | --- | --- | --- |',
   '| El aviso sale doble | regla lejos de su paso | [e](e.md) | bajo | 2.º caso | 2026-10-01 |', '',
-  '## Lista', '', '| Ítem | Causa | Origen | Impacto | Evidencia | Remedio temporal | Arreglo | Destino |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...LIST, '',
+  '## Lista', '', '| Ítem | Causa | Origen | Impacto | Evidencia | Remedio temporal | Arreglo | Destino |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...LIST, '',
 ].join('\n');
 const PREVIOUS_RETRO = [
   '# Retro — v1.3.0', '', '## Repaso por causa', '', '| Causa | En espera | Lista |', '| --- | --- | --- |', '| regla lejos de su paso | 0 | 2 |', '',
