@@ -20,11 +20,11 @@ describe('specElements', () => {
     expect(added?.block).toBe('#### ADDED — A\n\n- THEN x');
   });
 
-  it.each(['git grep -n', 'CI=1 node a.js', 'git.exe status', '^node .*x', 'a.+b', '[a-z]+', '(?:a)', '(?=a)', '(?!a)', '(?<n>a)', '\\bfin', '\\d'])('reads %s', (text) => {
+  it.each(['git grep -n', 'CI=1 node a.js', 'git.exe status', '^node .*x', 'a.+b', '[a-z]+', '(?:a)', '(?=a)', '(?!a)', '(?<n>a)', '\\bfin', '\\d', 'fin\\b', 'sala\\d+'])('reads %s', (text) => {
     expect(literals(`- \`${text}\``)).toEqual([text]);
   });
 
-  it.each(['git', 'sdd-kit', 'nodemon x', 'D:\\sdd\\x', 'git dijo: «x»', 'src/app.js', '--base'])('leaves %s out', (text) => {
+  it.each(['git', 'sdd-kit', 'nodemon x', 'D:\\sdd\\x', 'src\\sala.js', '.claude\\settings.json', '.temp\\sdd\\plan', '%USERPROFILE%\\bin', 'git dijo: «x»', 'src/app.js', '--base'])('leaves %s out', (text) => {
     expect(literals(`- \`${text}\``)).toEqual([]);
   });
 
@@ -59,6 +59,24 @@ describe('specElements', () => {
   it('reads the objectives of a spike', () => {
     const lines = ['## Forma spike', '- **Pregunta**: O7', '- **Objetivos**: O1 — la mediana', '- O10 — el máximo', '## Riesgos', '- O3 — fuera'];
     expect(found(...lines)).toEqual([['objective', 'O1', 3], ['objective', 'O10', 4]]);
+  });
+
+  it('reads an objective in bold', () => {
+    expect(found('## Forma spike', '- **O1** — x')).toEqual([['objective', 'O1', 2]]);
+  });
+
+  it('keeps the lines under an objective as its block', () => {
+    const lines = ['## Forma spike', '- **Objetivos**: O1 — x', '  1. a', '  - O2 — y', '    - b', '- **Decisión**: z'];
+    expect(specElements(lines).map(({ block }) => block)).toEqual(['- **Objetivos**: O1 — x\n  1. a', '  - O2 — y\n    - b']);
+  });
+
+  it('does not open a fence with inline code', () => {
+    expect(literals('```git log``` es la orden', '`git log x`')).toEqual(['git log x']);
+  });
+
+  it('keeps a requirement whole over a comment of a fenced block', () => {
+    const lines = ['#### ADDED — A', '```bash', '# comentario', '```', '- AND y'];
+    expect(specElements(lines)[0]?.block).toBe(lines.join('\n'));
   });
 
   it('compares an escaped pipe as a pipe', () => {

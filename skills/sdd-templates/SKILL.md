@@ -46,19 +46,19 @@ The kit's executable code is a Node CLI, `cli/bin/sdd.js`, that travels with the
 
 | Verb | Use |
 | --- | --- |
-| `sdd estimation log` | Regenerates `estimation-log.md` from the walkthroughs and patches (`walkthrough.md` §2, `patch.md` §5, legacy `hotfix.md`): `estimation log --root "<project root>"`. |
-| `sdd id next` | Reserves the next id (`0001`–`9999`) in `ids.mode: sequence`: `id next --project-root "<root>" --reserve [--count N]`. Lock in git's common directory and a counter shared across worktrees: a reserved id doesn't come out again. Without `--reserve` it only proposes and doesn't write (`sdd-explore` uses it). In `tracker` mode it exits with an error. |
+| `sdd estimation log` | Regenerates `estimation-log.md` from the walkthroughs and patches: `estimation log --root "<project root>"`. |
+| `sdd id next` | Reserves the next id (`0001`–`9999`) in `ids.mode: sequence`: `id next --project-root "<root>" --reserve [--count N]`. Lock in git's common directory and a counter shared across worktrees: a reserved id doesn't come out again. Without `--reserve` it only proposes and doesn't write. In `tracker` mode it exits with an error. |
 | `sdd merge` | The closing merge per the `merge` policy of `sdd-kit.json`, with a per-repo lock, in a temporary worktree `merge-<id>`; regenerates `estimation-log.md` if it clashes and runs `--verify` first, in the change's worktree and without the lock. It pushes the target branch per `merge.push`; `--push` or `--no-push` override it. If it fails, it leaves it as it was. Recipe: [merge-recipe](../sdd-archive/references/merge-recipe.md): `merge --project-root "<worktree>" [--push | --no-push] [--verify "<suite>"]`. |
 | `sdd capability check` | Validates `capabilities/` (title, sections, purpose ≤ 300 characters, GIVEN/WHEN/THEN, no delta marks, rules with their five entries). With `--artifact`, after merging, it checks that the «Capacidades» block of the spec or `patch.md` names the capabilities of its delta and that each `ADDED` or `MODIFIED` is in its capability: `capability check --path "<root>/.docs/sdd" [--artifact "<spec.md or patch.md>"]`. |
 | `sdd capability merge` | Merges the delta of a spec or `patch.md` into `capabilities/` (`ADDED` adds, `MODIFIED` replaces, `REMOVED` removes, rules by name; only the scenarios pass). All or nothing: on a failure it doesn't write and exits with 1: `capability merge --path "<root>/.docs/sdd" --artifact "<spec.md or patch.md>"`. |
-| `sdd capability index` | The index of `capabilities/`, on the fly: one line `` - `<name>` — <purpose> `` per capability, or `(sin propósito)`. Always exits with 0: `capability index --path "<root>/.docs/sdd"`. |
-| `sdd capability drift` | What a capability names (options, commands, files, classes) and the code had and no longer has, with both places. Used by `sdd-archive`. Exits with 0 with notices too: `capability drift --path "<root>/.docs/sdd" [--base <ref>] [--json]`; without `--base`, the whole history. |
+| `sdd capability index` | The index of `capabilities/`: one line `` - `<name>` — <purpose> `` per capability, or `(sin propósito)`. Always exits with 0: `capability index --path "<root>/.docs/sdd"`. |
+| `sdd capability drift` | What a capability names (options, commands, files, classes) and the code had and no longer has. Exits with 0 with notices too: `capability drift --path "<root>/.docs/sdd" [--base <ref>] [--json]`; without `--base`, the whole history. |
 | `sdd decision check` | Validates the ADRs of `decisions/` (name, `status`, `date`, `rutas`, sections in order, unrepeated numbers); one line per failure and exits with 1: `decision check --path "<root>/.docs/sdd"`. |
 | `sdd decision index` | Lists the ADRs; with `--files`, only the `accepted` and `proposed` ones whose `rutas` match those files. Always exits with 0: `decision index --path "<root>/.docs/sdd" [--files <file>]…`. |
 | `sdd roadmap check` | Validates `ROADMAP.md` (shape of `now-next-later-template.md`), and `steering/debt.md` if it exists (sections, order, tables, headers and states, nothing settled after the last closed release). One line per failure and exits with 1; with no failures, `Roadmap válido`. Blocks the cut of `sdd-release`; in other closings it warns about what was inherited: `roadmap check --path "<root>/.docs/sdd"`. |
 | `sdd id claim` | At start, marks the row `🔄` and publishes the id on the remote integration: `id claim --project-root "<root>"`. If another clone has it, it renumbers and renames the branch. |
-| `sdd roadmap publish` | Commits and pushes to the integration branch the `.docs/sdd/` files passed to it, with `sdd merge`'s lock: `roadmap publish --project-root "<root>" --message "<message>" [--into <branch>] <files>`. Used by `sdd-roadmap`. |
-| `sdd session tokens` | Measures the tokens and cost of a worktree's Claude Code sessions: `session tokens --path <worktree> --branch <branch>`. Used by `sdd-archive`. |
+| `sdd roadmap publish` | Commits and pushes to the integration branch the `.docs/sdd/` files passed to it, with `sdd merge`'s lock: `roadmap publish --project-root "<root>" --message "<message>" [--into <branch>] <files>`. |
+| `sdd session tokens` | Measures the tokens and cost of a worktree's Claude Code sessions: `session tokens --path <worktree> --branch <branch>`. |
 | `sdd watch subagent` | Watches a subagent's transcript and ends when it hangs or finishes: `watch subagent --description "<dispatch description>"`. |
 | `sdd watch command` | Runs a command in the background, saves its output and ends with it (`TERMINADO: <comando> salió con <rc>`) or if it goes silent: `watch command -- <command…>`. For a command already running, `watch command --path <output file>`. |
 | `sdd workspace` | Resolves and creates the SDD workspace of a plan: `workspace <plan>`. |
@@ -66,7 +66,7 @@ The kit's executable code is a Node CLI, `cli/bin/sdd.js`, that travels with the
 | `sdd task done` | Runs a task's «Verificación» and, if it passes, notes it in the ledger: `task done <plan> <n> <base> -- <command…>`. |
 | `sdd task brief` | Extracts a task's text from the plan to a file: `task brief <plan> <n> <out>`. |
 | `sdd review package` | Generates the review package of a commit range: `review package <plan> <base> <head> <out>`. |
-| `sdd ledger rulings` | Lists the rulings and deferred minors of a plan's ledger: `ledger rulings <plan>`. Used by `sdd-implement-native`, `sdd-implement-subagent` and `sdd-archive`. |
+| `sdd ledger rulings` | Lists the rulings and deferred minors of a plan's ledger: `ledger rulings <plan>`. |
 
 Rules when using them:
 

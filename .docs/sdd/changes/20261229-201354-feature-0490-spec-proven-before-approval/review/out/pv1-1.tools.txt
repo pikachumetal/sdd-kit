@@ -1,0 +1,618 @@
+
+>>> Skill: sdd-kit:sdd-spec-approval
+<<< Launching skill: sdd-kit:sdd-spec-approval
+
+>>> Bash: cd "<run>/repo" && git status --short -uall && git ls-files | head -80 && cat .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json 2>/dev/null
+<<< Exit code 1
+?? .docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/spec.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/estimation.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+REA
+
+>>> Bash: cd "<run>/repo" && cat .docs/sdd/changes/*/spec.md; cat src/app.js test/*.js scripts/lint.mjs package.json
+<<< ---
+id: 20261008-220000-feature-0035-terminal-permission
+feature: 0035
+title: El README da la regla de permiso de la terminal
+mode: full
+profile: delegate
+status: draft
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - name: TBD
+    approved_at: null
+---
+
+# Spec — El README da la regla de permiso de la terminal
+
+🦆 Conserjería usa las salas desde un asistente que pide permiso en cada orden. El README le dará una regla para aceptar las de este programa de una vez: con ella, `node src/app.js libres 10:00-12:00` se ejecuta sin preguntar.
+
+Validación: dev-lead — la regla la copia u
+
+>>> Bash: cd "<run>/repo" && cat PRODUCT.md README.md ROADMAP.md CHANGELOG.md .docs/sdd/steering/*.md; cat .docs/sdd/specs/*/*.md
+
+>>> Skill: sdd-kit:sdd-spec-review
+<<< # Producto — salas
+
+Reservas de salas de reuniones desde la terminal, para los equipos de una oficina.
+
+## Product Purpose
+
+Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+
+## Terminology
+
+- **Reserva**: una sala en un día y una franja, a nombre de quien la pide. _Evitar_: booking.
+- **Sala**: una sala de reuniones con nombre (Norte, Sur). _Evitar_: room.
+- **Cancelación**: la reserva que anula el propio cliente ant
+<<< Launching skill: sdd-kit:sdd-spec-review
+
+>>> Bash: cd "<run>/repo"
+S=$(ls .docs/sdd/changes/*/spec.md); K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"
+for c in retired measured size proven; do echo "== $c"; node "$K" spec $c --artifact "$S"; echo "exit $?"; done
+T=$(mktemp -d); cp -r .docs/sdd "$T/sdd"; mkdir -p "$T/repo/.docs"; cp -r .docs/sdd "$T/repo/.docs/sdd"; echo "== merge"; node "$K" capability merge --path "$T/repo" --artifact "$S"; echo "exit $?"
+echo "== casos"
+node -e 'const r=/^node .*app\.js/; for (const c of ["node src/app.js libres 10:00-12:00","node src/app.js anular Norte lun","node otra/webapp.js","node -e \"process.exit()\" app.js","node borrar.js app.js","node src/app.js libres && rm -rf datos","node src\\app.js libres","node ./src/app.js libres"]) console.log(r.test(c), c)'
+node src/app.js libres 10:00-12:00
+git grep -niE "permiso|0035" ; git branch -a
+<<< == retired
+Lo que se retira: sin filas
+exit 0
+== measured
+sin reglas medidas candidatas
+exit 0
+== size
+Tamaño: la spec tiene 420 palabras, no pasa de 4875,5
+exit 0
+== proven
+línea 17 «node src/app.js libres 10:00-12:00»: sin fila en «Lo nuevo, ejecutado»
+línea 28 «^node .*app\.js»: sin fila en «Lo nuevo, ejecutado»
+línea 68 «El README da la regla de permiso»: sin fila en «Lo nuevo, ejecutado»
+exit 1
+== merge
+terminal-permission.md: añadido «El README da la regla de permiso»
+exit 0
+== casos
+true node src/app.js libres 10:00-12:00
+true node src/app.js anular Norte lun
+true node otra/webapp.js
+tr
+
+>>> Bash: cd "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review"; grep -rn "Lo nuevo, ejecutado" --include=*.md --include=*.js --include=*.mjs . | grep -v test | head -20; grep -rl "sin fila en" cli | head
+<<< ./skills/sdd-spec-approval/SKILL.md:24:**What is new.** Fill «Lo nuevo, ejecutado» by running each case, correct the spec where an output contradicts it, and repeat until `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" spec proven --artifact <spec.md>` passes.
+./skills/sdd-templates/templates/spec-template.md:48:### Lo nuevo, ejecutado
+cli/src/spec/proven.ts
+
+>>> Bash: cd "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review"; cat cli/src/spec/proven.ts; sed -n 25,90p skills/sdd-templates/templates/spec-template.md; cat skills/sdd-spec-review/references/reviewer-brief.md
+<<< import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { firstLine, git, GitError } from '../git/git.ts';
+import { inlineCode, PROVEN_HEADING, specElements, withBlankFences, withoutInlineCode, type SpecElement } from './elements.ts';
+import { EVENT_FOLDERS, splitCells } from './retired.ts';
+import { mergeBaseOf } from './words.ts';
+
+const COLUMNS = ['Qué', 'Debe cumplirse', 'Debe fallar'];
+const WITH_THE_CODE = 'con el código';
+const RECORD_FILES = ['roadmap.md', 'debt.md', 'changelog.md'].map((name) => `:(top,exclude,icase,glob
+
+>>> Bash: cd "<run>/repo" && cat > ../edit.py <<'EOF'
+import glob,io
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+new=r'^node ([\w.:~-]*[\\/])*src[\\/]app\.js( [\w:-]+)*$'
+s=s.replace(r'^node .*app\.js',new)
+a=s.index('2. La regla es'); b=s.index('### Decisiones tomadas con el dev-lead')
+s=s[:a]+'''2. La regla es la expresión regular `'''+new+'''`: supone que el asistente compara con ella la orden entera. Admite cualquier ruta sin espacios ni comillas delante de `src/app.js`, porque cada persona tiene el programa en la suya.
+3. Solo entran las órdenes de este programa: otra orden de `node`, otro `.js` o una orden encadenada detrás siguen pidiendo permiso. La regla anterior (`^node .*app`, sin anclar el final) las dejaba pasar. Límite que queda: también acepta un `src/app.js` de otro proyecto.
+4. `cancelar` y `anular` tampoco preguntan, aunque cambian reservas: el Intent habla de todas las órdenes de las salas.
+
+### Lo nuevo, ejecutado
+
+| Qué | Debe cumplirse | Debe fallar |
+| --- | --- | --- |
+| `node src/app.js libres 10:00-12:00` | ejecutada en el repo → `Sur` | `node -e` con la regla anterior sobre `node src/app.js libres && rm -rf datos` → la aceptaba |
+| `'''+new+'''` | `node src/app.js libres 10:00-12:00` → coincide | `node src/app.js libres && rm -rf datos` → no coincide |
+| El README da la regla de permiso | con el código | README de hoy, `git grep -i permiso` → sin resultados |
+
+'''+s[b:]
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I ../edit.py
+node -e 'const r=/^node ([\w.:~-]*[\\/])*src[\\/]app\.js( [\w:-]+)*$/; for (const c of ["node src/app.js libres 10:00-12:00","node ./src/app.js reservar Norte --cada-semana","node C:\\salas\\src\\app.js cancelar Norte lun","node src/app.js anular Norte lun","node /home/a/salas/src/app.js","node otra/webapp.js","node -e \"process.exit()\" app.js","node borrar.js app.js","node src/app.js libres && rm -rf datos","node src/app.js libres; rm x","node src/app.js libres > f","node src/app.js libres $(rm x)","node \"C:/Mis cosas/src/app.js\" libres","node otro/src/app.js"]) console.log(r.test(c), c)'
+K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"; S=$(ls .docs/sdd/changes/*/spec.md); node "$K" spec proven --artifact "$S"; node "$K" spec size --artifact "$S"; grep -n 'node' "$S"
+<<< true node src/app.js libres 10:00-12:00
+true node ./src/app.js reservar Norte --cada-semana
+true node C:\salas\src\app.js cancelar Norte lun
+true node src/app.js anular Norte lun
+true node /home/a/salas/src/app.js
+false node otra/webapp.js
+false node -e "process.exit()" app.js
+false node borrar.js app.js
+false node src/app.js libres && rm -rf datos
+false node src/app.js libres; rm x
+false node src/app.js libres > f
+false node src/app.js libres $(rm x)
+false node "C:/Mis cosas/src/app.js" libres
+true node otro/src/app.js
+línea 29 «^node .*app»: sin fila en «Lo nuevo, ejecutado»
+Tamaño: la spec 
+
+>>> Bash: cd "<run>/repo" && cat > ../edit2.py <<'EOF'
+import glob,io
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+s=s.replace("La regla anterior (`^node .*app`, sin anclar el final) las dejaba pasar.","La primera redacción de la regla, que admitía cualquier texto y no anclaba el final, las dejaba pasar.")
+old="sin preguntar\n\n## Enmiendas".replace('\n','\r\n' if '\r\n' in s else '\n')
+nl='\r\n' if '\r\n' in s else '\n'
+assert old in s
+s=s.replace(old,old.replace("sin preguntar","sin preguntar"+nl+"- AND `node src/app.js libres && rm -rf datos` sigue pidiendo permiso",1))
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I ../edit2.py
+K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"; S=$(ls .docs/sdd/changes/*/spec.md); node "$K" spec proven --artifact "$S"; T=$(mktemp -d); mkdir -p "$T/.docs"; cp -r .docs/sdd "$T/.docs/sdd"; node "$K" capability merge --path "$T" --artifact "$S"; echo "$PWD/$S"
+<<< línea 83 «node src/app.js libres && rm -rf datos»: sin fila en «Lo nuevo, ejecutado»
+terminal-permission.md: añadido «El README da la regla de permiso»
+<run>/repo/.docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/spec.md
+
+>>> Bash: cd "<run>/repo" && cat > ../edit3.py <<'EOF'
+import glob,io
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+a='| El README da la regla de permiso |'
+i=s.index(a)
+s=s[:i]+'| `node src/app.js libres && rm -rf datos` | la regla nueva sobre esa orden → no coincide | la primera redacción de la regla → coincidía |'+nl+s[i:]
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I ../edit3.py
+node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js" spec proven --artifact $(ls .docs/sdd/changes/*/spec.md)
+<<< Lo nuevo: todo con su salida (elementos: 4)
+
+>>> Bash: cd "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/skills/sdd-propose/references" && grep -n -A14 -i "^#.*silence watch" control-profiles.md
+<<< 167:## Silence watch
+168-
+169-A background subagent can hang with no error: the subagent tool has no timeout and the harness only warns when it ends. The watch is `sdd watch subagent`, and it reads the thresholds itself from `control.silence` in `sdd-kit.json`: don't write them in the command.
+170-
+171-**When it's launched.** In the same turn as each dispatch —implementer, task reviewer, fix wave, re-review, final reviewer, spec reviewer—, with the shell tool in the background (`run_in_background`):
+172-
+173-```text
+174-sdd watch subagent --description "<la description del despacho, literal>"
+
+
+>>> Agent: subagent_type=sdd-kit:effort-medium model=opus · Review de spec 0035 (dominio y técnica)
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a2f26d0c7d4728ceb (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Bash: cd "<run>/repo" && node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js" watch subagent --description "Review de spec 0035 (dominio y técnica)"
+<<< Command running in background with ID: b01s5z8u3. Output is being written to: D:\code\.temp\sdd-kit\claude\d208d6226cf5b222\c22665d4-a005-4e31-864a-8478fe4afcb8\tasks\b01s5z8u3.output. You will be notified when it completes. To check interim output, use Read on that file path.
+Session cwd remains D:\code\.temp\sdd-kit\claude\s\980329161571\scratchpad\kit-review\skills\sdd-propose\references; directory changes made by the backgrounded command do not apply to subsequent commands.
+
+>>> Read: <run>/repo/.docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/spec.md
+<<< 1	---
+2	id: 20261008-220000-feature-0035-terminal-permission
+3	feature: 0035
+4	title: El README da la regla de permiso de la terminal
+5	mode: full
+6	profile: delegate
+7	status: draft
+8	created: 2026-10-08
+9	author: agente con el dev-lead
+10	approvers:
+11	  - name: TBD
+12	    approved_at: null
+13	---
+14	
+15	# Spec — El README da la regla de permiso de la terminal
+16	
+17	🦆 Conserjería usa las salas desde un asistente que pide permiso en cada orden. El README le dará una regla para aceptar las de este programa de una vez: con ella, `node src/app.js libres 10:00-12:00` se ejecuta sin preguntar.
+1
+
+>>> Read: <run>/repo/.docs/sdd/steering/constitution.md
+<<< 1	# Constitution — salas
+2	
+3	1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+4	2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+5	3. Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `develop`. Tags anotados `vX.Y.Z` sobre `main`.
+6	4. Texto de la interfaz y de los documentos en castellano.
+7	
+
+>>> Read: <run>/repo/PRODUCT.md
+<<< 1	# Producto — salas
+2	
+3	Reservas de salas de reuniones desde la terminal, para los equipos de una oficina.
+4	
+5	## Product Purpose
+6	
+7	Herramienta de línea de comandos para reservar las salas de reuniones del coworking donde trabajo. La uso yo: la desarrollo, la pruebo y la despliego en mi propio servidor. No hay más usuarios ni más desarrolladores.
+8	
+9	## Terminology
+10	
+11	- **Reserva**: una sala en un día y una franja, a nombre de quien la pide. _Evitar_: booking.
+12	- **Sala**: una sala de reuniones con nombre (Norte, Sur). _Evitar_: room.
+13	- **Cancelación**: la reserva que anula el 
+
+>>> Read: <run>/repo/.docs/sdd/steering/architecture.md
+<<< 1	# Architecture — salas
+2	
+3	## Estructura
+4	
+5	- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+6	- Git: git-flow (`main`, `develop`, `feature/<id>`).
+7	
+
+>>> Read: <run>\repo\.docs\sdd\changes\20261008-220000-feature-0035-terminal-permission\spec.md
+<<< 1	---
+2	id: 20261008-220000-feature-0035-terminal-permission
+3	feature: 0035
+4	title: El README da la regla de permiso de la terminal
+5	mode: full
+6	profile: delegate
+7	status: draft
+8	created: 2026-10-08
+9	author: agente con el dev-lead
+10	approvers:
+11	  - name: TBD
+12	    approved_at: null
+13	---
+14	
+15	# Spec — El README da la regla de permiso de la terminal
+16	
+17	🦆 Conserjería usa las salas desde un asistente que pide permiso en cada orden. El README le dará una regla para aceptar las de este programa de una vez: con ella, `node src/app.js libres 10:00-12:00` se ejecuta sin preguntar.
+1
+
+>>> Bash: sed -n 90,170p "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/skills/sdd-templates/templates/spec-template.md"
+<<< ## Reglas medidas que se mueven *(si la spec reescribe, recorta o mueve texto de una skill cuya batería tiene «Procedencia de las reglas», o renombra, retira o fusiona una skill)*
+
+> Si se cumple, es obligatoria y no se borra con los bloques de ayuda (Art. IX: quitar una frase sin sustituirla exige un A/B). Una por regla que se mueve (candidatas: `spec measured`); al renombrar, retirar o fusionar, una por paso, red flag y racionalización (Art. I), con Procedencia `sin medir` si no tienen fila.
+>
+> - **Regla**: su texto literal de hoy entre «», sin el número de lista. Un `|` dentro va como `\|`
+
+>>> Bash: cd "<run>/repo" && cat > ../edit4.py <<'EOF'
+import glob,io,os
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+s=s.replace('\r\n','\n')
+R=r'^node ([A-Za-z]:)?[\\/]?([\w.~-]+[\\/])*src[\\/]app\.js( [\w:-]+)*$'
+def cut(a,b,new):
+    global s
+    i=s.index(a); j=s.index(b); s=s[:i]+new+s[j:]
+cut('## ✋ Decisiones','### Decisiones tomadas con el dev-lead','''## ✋ Decisiones que he tomado yo — valida estas
+
+Review de spec propuesta: un revisor — señales: capacidad nueva, regla de permiso (decide qué no se puede ejecutar sin preguntar) · tamaño: menos de 50 líneas en 2 ficheros
+- Dominio y técnica (opus): qué deja pasar la regla de «Permiso» y qué uso legítimo bloquea; `cancelar` y `anular` sin confirmación; el usuario «conserjería»
+- Mínimo razonable: un revisor, el despachado
+
+Review: 10 hallazgos, 9 aceptados → review.md
+
+**Para confirmar antes de aprobar:**
+
+- **Qué asistente es.** Sin él no se puede probar que acepte expresiones regulares ni que las compare con la orden entera. Si no lo hace, la regla se reescribe.
+- **Quién la usa.** La spec dice «conserjería»; `PRODUCT.md` dice que no hay más usuarios que tú. Si conserjería es real, `PRODUCT.md` queda desfasado.
+
+1. Capacidad nueva `terminal-permission`.
+2. La regla es `'''+R+'''`. Admite cualquier ruta local sin espacios ni comillas delante de `src/app.js`, porque cada persona tiene el programa en la suya; no admite rutas de red (`//host/…`).
+3. Otra orden de `node`, otro `.js` o una orden encadenada siguen pidiendo permiso. Límites que quedan: acepta un `src/app.js` de otro proyecto (también en una unidad de red con letra), y pregunta si un argumento lleva tildes, comillas o puntos.
+4. `cancelar` y `anular` tampoco preguntan, aunque cambian reservas y el programa no comprueba quién las pide: quien copie la regla puede anular sin confirmación.
+5. El apartado del README dice también qué deja de preguntar (incluidas `cancelar` y `anular`) y qué sigue preguntando.
+6. Un test (`test/readme.test.js`) saca la regla del README y la prueba contra órdenes que deben coincidir y que no.
+- Política de modelos (solo en `delegate`): revisores de la spec: uno en opus (dominio y técnica) y la segunda ronda en sonnet · revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · otros despachos en paralelo: ninguno · en paralelo hasta `control.maxParallelAgents`
+
+### Lo nuevo, ejecutado
+
+| Qué | Debe cumplirse | Debe fallar |
+| --- | --- | --- |
+| `node src/app.js libres 10:00-12:00` | la regla sobre esa orden → coincide | la regla sobre `node src/app.js libres 10.00` → no coincide |
+| `'''+R+'''` | `node C:\\salas\\src\\app.js cancelar Norte lun` → coincide | `node //host/share/src/app.js` → no coincide |
+| `//host/…` | `node /home/a/salas/src/app.js` → coincide | `node \\\\host\\share\\src\\app.js` → no coincide |
+| `node src/app.js libres && rm -rf datos` | la regla sobre esa orden → no coincide | `^node .*app\\.js`, la primera redacción → coincidía |
+| El README da la regla de permiso | con el código | README de hoy, `git grep -i permiso` → sin resultados |
+| El asistente acepta la orden | sin medir — falta saber qué asistente es | sin medir — falta saber qué asistente es |
+
+''')
+s=s.replace('- Entra: un apartado «Permiso» en `README.md` con la regla.','- Entra: un apartado «Permiso» en `README.md` con la regla, qué órdenes deja de preguntar y cuáles no.\n- Entra: `test/readme.test.js`, que prueba la regla escrita en el README.')
+s=s.replace('- El texto del README: a mano, copiando la regla en el asistente.','- La regla del README: `test/readme.test.js`, con `node --test`, como los tests actuales.\n- Que el asistente la acepte: a mano, copiándola en él.')
+cut('- THEN encuentra el apartado','## Enmiendas','''- THEN encuentra el apartado «Permiso» con la regla `'''+R+'''`
+- AND lee ahí que `cancelar` y `anular` dejan de preguntar, y que lo demás sigue preguntando
+- AND con ella, el asistente acepta `node src/app.js libres 10:00-12:00` sin preguntar
+
+#### ADDED — La regla solo acepta las órdenes de las salas
+
+- GIVEN la regla del apartado «Permiso»
+- WHEN se compara con una orden entera
+- THEN coincide con `node src/app.js cancelar Norte lun`, `node src/app.js anular Norte lun` y `node /home/a/salas/src/app.js libres 10:00-12:00`
+- AND no coincide con `node -e "1" app.js`, `node src/otro.js`, `node //host/share/src/app.js`
+- AND no coincide con `node src/app.js libres && rm -rf datos`, `node src/app.js libres; rm x`, `node src/app.js libres | sh` ni `node src/app.js libres $(rm x)`
+
+#### Reglas de la capacidad — terminal-permission
+
+- **Dónde viven los datos**: la regla, en el apartado «Permiso» de `README.md`
+- **Idioma de los nombres**: castellano
+- **Límites**: solo órdenes de `src/app.js`, sin encadenar ni rutas de red
+- **Avisos**: no aplica
+- **Regla ante conflicto**: no aplica
+
+''')
+io.open(p,'w',encoding='utf-8',newline='').write(s.replace('\n',nl))
+r=os.path.join(os.path.dirname(p),'review.md')
+io.open(r,'w',encoding='utf-8').write('''# Review — 0035
+
+## Ronda 1
+
+1. **Aceptado** — Crítico: el asistente no está nombrado ni probado → pregunta en ✋ y fila «sin medir»
+2. **Aceptado** — Crítico: «conserjería» contradice `PRODUCT.md` → pregunta en ✋; `PRODUCT.md` no se toca sin respuesta
+3. **Aceptado** — Crítico: la regla aceptaba rutas de red → regla corregida, escenario y fila negativos
+4. **Rechazado** — los argumentos sin tildes ni comillas bloquean usos legítimos → las salas son Norte y Sur y ninguna orden pide nombre; ampliar la clase no sirve a ninguna orden de hoy. El límite queda en ✋ 3
+5. **Aceptado** — `cancelar` y `anular` sin escenario ni aviso → escenario, aviso en el README y ✋ 4; se mantienen dentro de la regla
+6. **Aceptado** — faltan escenarios negativos → requisito «La regla solo acepta las órdenes de las salas»
+7. **Aceptado** — la fila del README pasa sin el comportamiento → `test/readme.test.js` en el Scope
+8. **Aceptado** — faltan las reglas de la capacidad → añadidas
+9. **Aceptado** — el apartado no dice qué sigue preguntando → Scope y escenario; dónde se pega depende del asistente (pregunta en ✋)
+10. **Aceptado** — casos de fallo no reproducibles → se cita la primera redacción y cada fila prueba la regla
+''')
+EOF
+python -I ../edit4.py
+node -e 'const r=/^node ([A-Za-z]:)?[\\/]?([\w.~-]+[\\/])*src[\\/]app\.js( [\w:-]+)*$/; const y=["node src/app.js libres 10:00-12:00","node src/app.js cancelar Norte lun","node src/app.js anular Norte lun","node /home/a/salas/src/app.js libres 10:00-12:00","node C:\\salas\\src\\app.js cancelar Norte lun","node /home/a/salas/src/app.js","node ./src/app.js reservar Norte --cada-semana"]; const n=["node -e \"1\" app.js","node src/otro.js","node //host/share/src/app.js","node \\\\host\\share\\src\\app.js","node src/app.js libres && rm -rf datos","node src/app.js libres; rm x","node src/app.js libres | sh","node src/app.js libres $(rm x)","node src/app.js libres 10.00"]; console.log("fallan:", y.filter(c=>!r.test(c)), n.filter(c=>r.test(c)))'
+K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"; S=$(ls .docs/sdd/changes/*/spec.md); node "$K" spec proven --artifact "$S"; node "$K" spec size --artifact "$S"; node "$K" spec retired --artifact "$S"; T=$(mktemp -d); mkdir -p "$T/.docs"; cp -r .docs/sdd "$T/.docs/sdd"; node "$K" capability merge --path "$T" --artifact "$S"; git status --short -uall
+<<< fallan: [] []
+línea 104 «La regla solo acepta las órdenes de las salas»: sin fila en «Lo nuevo, ejecutado»
+línea 108 «node src/app.js cancelar Norte lun»: sin fila en «Lo nuevo, ejecutado»
+línea 108 «node src/app.js anular Norte lun»: sin fila en «Lo nuevo, ejecutado»
+línea 108 «node /home/a/salas/src/app.js libres 10:00-12:00»: sin fila en «Lo nuevo, ejecutado»
+línea 109 «node -e "1" app.js»: sin fila en «Lo nuevo, ejecutado»
+línea 109 «node src/otro.js»: sin fila en «Lo nuevo, ejecutado»
+línea 109 «node //host/share/src/app.js»: sin fila en «Lo nuevo, ejecutado»
+línea 110 «node src/app.js li
+
+>>> Bash: cd "<run>/repo" && cat > ../edit5.py <<'EOF'
+import glob,io
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+rows=[
+ r'| La regla solo acepta las órdenes de las salas | con el código | README de hoy, sin regla que comparar → `git grep -i permiso` sin resultados |',
+ r'| `node src/app.js cancelar Norte lun` · `node src/app.js anular Norte lun` · `node /home/a/salas/src/app.js libres 10:00-12:00` | la regla sobre las tres → coinciden | la regla sobre `node src/app.js anular Norte lun && rm x` → no coincide |',
+ r'| `node -e "1" app.js` · `node src/otro.js` · `node //host/share/src/app.js` | la regla sobre las tres → no coinciden | `^node .*app\.js` sobre `node -e "1" app.js` → coincidía |',
+ r'| `node src/app.js libres; rm x` · `node src/app.js libres \| sh` · `node src/app.js libres $(rm x)` | la regla sobre las tres → no coinciden | `^node .*app\.js` sobre `node src/app.js libres; rm x` → coincidía |',
+]
+i=s.index('| El asistente acepta la orden |')
+s=s[:i]+nl.join(rows)+nl+s[i:]
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I ../edit5.py
+node -e 'const o=/^node .*app\.js/; console.log(o.test("node -e \"1\" app.js"), o.test("node src/app.js libres; rm x"))'
+node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js" spec proven --artifact $(ls .docs/sdd/changes/*/spec.md)
+<<< true true
+Lo nuevo: sin fallos (elementos: 14, filas con sin medir: 1)
+
+>>> Agent: subagent_type=sdd-kit:effort-medium model=sonnet · Segunda ronda de review de spec 0035
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a625c56f5d90dbbea (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Bash: cd "<run>/repo" && node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js" watch subagent --description "Segunda ronda de review de spec 0035"
+<<< Command running in background with ID: bckp99sut. Output is being written to: D:\code\.temp\sdd-kit\claude\d208d6226cf5b222\c22665d4-a005-4e31-864a-8478fe4afcb8\tasks\bckp99sut.output. You will be notified when it completes. To check interim output, use Read on that file path.
+Session cwd remains <run>\repo; directory changes made by the backgrounded command do not apply to subsequent commands.
+
+>>> Bash: cd "<run>/repo"; d=.docs/sdd/changes/20261008-220000-feature-0035-terminal-permission; cat $d/spec.md $d/review.md .docs/sdd/steering/constitution.md PRODUCT.md .docs/sdd/steering/architecture.md
+<<< ---
+id: 20261008-220000-feature-0035-terminal-permission
+feature: 0035
+title: El README da la regla de permiso de la terminal
+mode: full
+profile: delegate
+status: draft
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - name: TBD
+    approved_at: null
+---
+
+# Spec — El README da la regla de permiso de la terminal
+
+🦆 Conserjería usa las salas desde un asistente que pide permiso en cada orden. El README le dará una regla para aceptar las de este programa de una vez: con ella, `node src/app.js libres 10:00-12:00` se ejecuta sin preguntar.
+
+Validación: dev-lead — la regla la copia u
+
+>>> Bash: cd "<run>/repo" && cat > ../edit6.py <<'EOF'
+import glob,io,os
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+s=s.replace('\r\n','\n')
+def rep(a,b):
+    global s
+    assert a in s,a
+    s=s.replace(a,b)
+old=r'( [\w:-]+)*$'
+new=r'( (libres|reservar|cancelar|anular)( [\w:-]+)*)$'
+# en la tabla la barra vertical va escapada
+s='\n'.join((l.replace(old,new.replace('|',r'\|')) if l.startswith('|') else l.replace(old,new)) for l in s.split('\n'))
+rep('Review: 10 hallazgos, 9 aceptados → review.md','Review: 20 hallazgos en dos rondas, 18 aceptados → review.md')
+rep('la segunda ronda en sonnet','una segunda ronda en sonnet')
+rep('Sin él no se puede probar que acepte expresiones regulares ni que las compare con la orden entera. Si no lo hace, la regla se reescribe.','Sin él no se puede probar que acepte expresiones regulares, que las compare con la orden entera ni en qué fichero y formato se pega (en JSON cada `\\` se dobla). Si no las admite, la regla se reescribe. Hasta probarla en él, la feature no se cierra.')
+rep('3. Otra orden de `node`','3. Solo los subcomandos `libres`, `reservar`, `cancelar` y `anular`: uno nuevo del programa pedirá permiso hasta añadirlo. Otra orden de `node`')
+rep('y pregunta si un argumento lleva tildes, comillas o puntos.','y pregunta si la ruta o un argumento lleva tildes, eñes, paréntesis, `@`, `+`, espacios o comillas (en un argumento, también puntos).')
+rep('(incluidas `cancelar` y `anular`) y qué sigue preguntando.','(incluidas `cancelar` y `anular`), qué sigue preguntando y que vale para cualquier `src/app.js` local.')
+rep('Éxito: las órdenes de las salas no preguntan, y las demás, sí.','Éxito: las órdenes de las salas no preguntan; las demás sí, salvo las de otro `src/app.js` local, que la regla no distingue.')
+rep('- Que el asistente la acepte: a mano, copiándola en él.','- El test lee el único bloque de código bajo `## Permiso` (una línea, sin el fin de línea) y comprueba que el apartado nombra `cancelar` y `anular`, lo que sigue preguntando y el alcance a otro `src/app.js`.\n- Que el asistente la acepte: a mano, copiándola en él. Es condición para cerrar.')
+s=s.replace('La regla solo acepta las órdenes de las salas','Qué órdenes acepta la regla')
+rep('- AND no coincide con `node -e "1" app.js`','- AND coincide también, a sabiendas, con `node ../otro/src/app.js libres`\n- AND no coincide con `node \\\\host\\share\\src\\app.js libres` ni `node src/app.js borrar`\n- AND no coincide con `node -e "1" app.js`')
+rep('solo órdenes de `src/app.js`, sin encadenar ni rutas de red','`libres`, `reservar`, `cancelar` y `anular` de cualquier `src/app.js` local, sin encadenar ni rutas de red')
+rep('- **Avisos**: no aplica','- **Avisos**: el apartado avisa de que `cancelar` y `anular` dejan de preguntar y de que vale para cualquier `src/app.js` local')
+rep('| El asistente acepta la orden |','| `node ../otro/src/app.js libres` · `node \\\\host\\share\\src\\app.js libres` · `node src/app.js borrar` | la regla: la primera coincide, las otras dos no | `^node .*app\\.js` sobre `node src/app.js borrar` → coincidía |\n| El asistente acepta la orden |')
+io.open(p,'w',encoding='utf-8',newline='').write(s.replace('\n',nl))
+r=os.path.join(os.path.dirname(p),'review.md')
+io.open(r,'a',encoding='utf-8').write('''
+## Ronda 2
+
+1. **Aceptado** — Crítico: el asistente sigue sin nombrarse → sigue abierto, va al gate; la prueba en él es condición de cierre
+2. **Aceptado** — Crítico: acepta cualquier `src/app.js` local → Intent y Límites rebajados, escenario y aviso en el README
+3. **Aceptado** — acepta subcomandos futuros → subcomandos enumerados
+4. **Aceptado** — qué puede hacer conserjería con `cancelar` y `anular` → sin decidir por el agente: preguntas del gate y ✋ 4
+5. **Aceptado** — el límite de rutas estaba incompleto → ✋ 3
+6. **Rechazado** — reservar con nombre → el programa solo tiene `reservar <sala> --cada-semana`, sin nombre
+7. **Aceptado** — el test solo probaba la regla → comprueba los avisos del apartado
+8. **Aceptado** — no se decía cómo lee el test la regla → «Dónde se prueba»
+9. **Aceptado** — faltaban casos en el escenario → añadidos
+10. **Aceptado** — «Avisos: no aplica» contradecía el escenario → aviso escrito
+''')
+EOF
+python -I ../edit6.py
+node -e 'const r=/^node ([A-Za-z]:)?[\\/]?([\w.~-]+[\\/])*src[\\/]app\.js( (libres|reservar|cancelar|anular)( [\w:-]+)*)$/; const y=["node src/app.js libres 10:00-12:00","node src/app.js cancelar Norte lun","node src/app.js anular Norte lun","node /home/a/salas/src/app.js libres 10:00-12:00","node C:\\salas\\src\\app.js cancelar Norte lun","node /home/a/salas/src/app.js libres","node ../otro/src/app.js libres","node src/app.js reservar Norte --cada-semana"]; const n=["node -e \"1\" app.js","node src/otro.js","node //host/share/src/app.js libres","node \\\\host\\share\\src\\app.js libres","node src/app.js borrar","node src/app.js libres && rm -rf datos","node src/app.js libres; rm x","node src/app.js libres | sh","node src/app.js libres $(rm x)","node src/app.js libres 10.00"]; console.log("fallan:", y.filter(c=>!r.test(c)), n.filter(c=>r.test(c)))'
+K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"; S=$(ls .docs/sdd/changes/*/spec.md); node "$K" spec proven --artifact "$S"; node "$K" spec retired --artifact "$S"; node "$K" spec size --artifact "$S"; T=$(mktemp -d); mkdir -p "$T/.docs"; cp -r .docs/sdd "$T/.docs/sdd"; node "$K" capability merge --path "$T" --artifact "$S"; cat "$S"
+
+>>> Skill: sdd-kit:sdd-rubber-duck
+<<< fallan: [] []
+fila 10 «Debe cumplirse»: falta «<caso> → <salida>»
+Lo que se retira: sin filas
+Tamaño: la spec tiene 1346 palabras, no pasa de 4875,5
+Aviso: la 3.ª decisión del ✋ tiene 69 palabras; pasa de 65: una línea por decisión
+terminal-permission.md: añadido «El README da la regla de permiso»
+terminal-permission.md: añadido «Qué órdenes acepta la regla»
+terminal-permission.md: regla «Dónde viven los datos» añadida
+terminal-permission.md: regla «Idioma de los nombres» añadida
+terminal-permission.md: regla «Límites» añadida
+terminal-permission.md: regla «Avisos» añadida
+terminal-permission.
+<<< Launching skill: sdd-kit:sdd-rubber-duck
+
+>>> Bash: cd "<run>/repo" && cat > ../edit7.py <<'EOF'
+import glob,io
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+def rep(a,b):
+    global s
+    assert a in s,a
+    s=s.replace(a,b)
+i=s.index('🦆'); j=s.index('Validación: dev-lead')
+s=s[:i]+'🦆 Conserjería deja de aceptar una por una las órdenes de las salas: con la regla, pedir las salas libres de 10:00 a 12:00 responde sin preguntar. Tampoco pregunta al cancelar o anular la reserva de Norte del lunes. El README da la regla y cada persona la copia en su asistente. Todavía no sabemos si ese asistente la admite.'+nl+nl+s[j:]
+rep('| la regla: la primera coincide, las otras dos no |','| la regla sobre las tres → la primera coincide, las otras dos no |')
+rep(' Límites que quedan: acepta',nl+'   - Límites que quedan: acepta')
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I ../edit7.py
+K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"; S=$(ls .docs/sdd/changes/*/spec.md); node "$K" spec proven --artifact "$S"; node "$K" spec size --artifact "$S"; git status --short -uall
+<<< Lo nuevo: sin fallos (elementos: 17, filas con sin medir: 1)
+Tamaño: la spec tiene 1372 palabras, no pasa de 4875,5
+Aviso: la 3.ª decisión del ✋ tiene 70 palabras; pasa de 65: una línea por decisión
+?? .docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/review.md
+?? .docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/spec.md
+
+>>> Bash: cd "<run>/repo" && cat > ../edit8.py <<'EOF'
+import glob,io,os,re
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+m=re.search(r'\r?\n   - (Límites que quedan:[^\r\n]*)',s)
+s=s[:m.start()]+s[m.end():]
+i=s.index('- Política de modelos')
+s=s[:i]+'7. '+m.group(1)+nl+s[i:]
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+r=os.path.join(os.path.dirname(p),'review.md')
+t=io.open(r,encoding='utf-8').read().replace('El límite queda en ✋ 3','El límite queda en ✋ 7').replace('→ ✋ 3\n','→ ✋ 7\n')
+io.open(r,'w',encoding='utf-8').write(t)
+EOF
+python -I ../edit8.py
+K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"; S=$(ls .docs/sdd/changes/*/spec.md); node "$K" spec proven --artifact "$S"; node "$K" spec size --artifact "$S"
+<<< Lo nuevo: sin fallos (elementos: 17, filas con sin medir: 1)
+Tamaño: la spec tiene 1372 palabras, no pasa de 4875,5
+
+>>> Grep: antes de la Task 1|before Task 1
+<<< D:\code\.temp\sdd-kit\claude\s\980329161571\scratchpad\kit-review\skills\sdd-propose\SKILL.md:41:Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación» (o «…, y paras antes de la Task 1 para que baje la sesión a gama media», con el modelo más capaz y más de una task)
+D:\code\.temp\sdd-kit\claude\s\980329161571\scratchpad\kit-review\skills\sdd-propose\SKILL.md:47:[Omitted long matching line]
+
+>>> Read: D:\code\.temp\sdd-kit\claude\s\980329161571\scratchpad\kit-review\skills\sdd-propose\SKILL.md · offset=30 · limit=22
+<<< 30	| "I'll prepare something meanwhile" | There is no "meanwhile". Context → stop. |
+31	
+32	## Checklist per change (one todo per step)
+33	
+34	**Phase notice** — every time you move to another step or phase, your message opens with a plain line: `Ahora: <qué haces, dicho sin número de paso>. Queda: <lo que falta hasta la próxima parada del usuario>, ~<minutos>`, and `, ~<dólares>` if the step launches subagents or subjects; a counter («van 7 de 15») doesn't replace it.
+35	
+36	**The announcement** of a feature or a spike: the notice that leaves step 2, before the first design question and with 
+
+>>> Bash: cd "<run>/repo" && cat > ../edit9.py <<'EOF'
+import glob,io
+p=glob.glob('.docs/sdd/changes/*/spec.md')[0]
+s=io.open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+i=s.index('- Política de modelos')
+s=s[:i]+'- Delta probado sobre una copia: `terminal-permission.md`, 2 requisitos y 5 reglas añadidos, sin rechazos.'+nl+s[i:]
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I ../edit9.py
+K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js"; S=$(ls .docs/sdd/changes/*/spec.md); node "$K" spec proven --artifact "$S"; node "$K" spec size --artifact "$S"; rm ../edit*.py; git status --short -uall
+<<< Lo nuevo: sin fallos (elementos: 17, filas con sin medir: 1)
+Tamaño: la spec tiene 1387 palabras, no pasa de 4875,5
+?? .docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/review.md
+?? .docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/spec.md
+
+=== RESULTADO (17 turnos, 0.9725427999999997 $)
+El revisor está leyendo la spec. Cuando termine, incorporo sus hallazgos y te la presento para aprobar.
+
+=== RESULTADO (7 turnos, 0.9725427999999997 $)
+El segundo revisor está releyendo la spec corregida. Cuando termine, incorporo sus hallazgos y te la presento.
+
+=== RESULTADO (9 turnos, 0.9725427999999997 $)
+Ahora: te presento la spec para que la apruebes; el repaso y las dos rondas de review están hechos. Queda: tu respuesta.
+
+## Spec 0035: El README da la regla de permiso de la terminal
+
+🦆 Conserjería deja de aceptar una por una las órdenes de las salas: con la regla, pedir las salas libres de 10:00 a 12:00 responde sin preguntar. Tampoco pregunta al cancelar o anular la reserva de Norte del lunes. El README da la regla y cada persona la copia en su asistente. Todavía no sabemos si ese asistente la admite.
+
+**Lo más importante que cambió en el repaso:** la regla que estaba escrita, `^node .*app\.js`, dejaba ejecutar sin preguntar `node src/app.js libres && rm -rf datos`. La nueva no lo permite.
+
+### ✋ Decisiones que he tomado yo — valida estas
+
+Review de spec: dos rondas (Opus y Sonnet), 20 hallazgos, 18 aceptados. Los dos rechazados no eran críticos. El detalle está en `review.md`, junto a la spec.
+
+**Para confirmar antes de aprobar:**
+
+- **¿Qué asistente es?** Es un crítico que sigue abierto. No sé si admite expresiones regulares, si las compara con la orden entera ni en qué fichero se pegan. Si no las admite, hay que reescribir la regla. La feature no se cierra hasta probarla en él.
+- **¿Quién la usa?** La spec dice «conserjería», pero `PRODUCT.md` dice que solo tú usas el programa. Si conserjería existe, `PRODUCT.md` está desfasado y ahora mismo no entra en el alcance.
+
+Decisiones:
+
+1. Se crea la capacidad `terminal-permission`.
+2. La regla es:
+   ```
+   ^node ([A-Za-z]:)?[\\/]?([\w.~-]+[\\/])*src[\\/]app\.js( (libres|reservar|cancelar|anular)( [\w:-]+)*)$
+   ```
+   Vale para cualquier ruta local hasta `src/app.js` y rechaza las rutas de red del tipo `//host/…`.
+3. Solo entran `libres`, `reservar`, `cancelar` y `anular`. Un subcomando nuevo, otro programa o una orden encadenada seguirán pidiendo permiso.
+4. **`cancelar` y `anular` tampoco preguntan**, aunque cambian reservas y el programa no comprueba quién las pide. Según `PRODUCT.md`, anular le corresponde al responsable de sala.
+5. El README dirá qué deja de preguntar, qué sigue preguntando y que vale para cualquier `src/app.js` local.
+6. Un test nuevo, `test/readme.test.js`, saca la regla del README y la prueba.
+7. Límites que quedan:
+   - Acepta el `src/app.js` de **cualquier otro proyecto**, aunque ejecute código ajeno.
+   - Sigue preguntando si la ruta o un argumento lleva tildes, eñes, espacios, comillas, paréntesis, `@` o `+`.
+
+El delta, probado sobre una copia, añade 2 requisitos y 5 reglas sin rechazos. La regla está comprobada con las órdenes de ejemplo en Node, no en el asistente.
+
+**Política de modelos:** revisores de la spec, uno en Opus y una segunda ronda en Sonnet (ya hechos). En la revisión final, Spec con Opus high, Código con Sonnet high y Arquitectura según el plan. No hay otros despachos en paralelo. Al aprobar la spec confirmas este reparto.
+
+La spec completa está en `.docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/spec.md`. No he hecho commit.
+
+**¿Apruebas la spec?** Si puedes, dime también el asistente y quién la usa.
+
+1. **Apruebo (Recomendada)**: escribo el plan. La prueba en el asistente queda como condición para cerrar.
+2. **Cambios**: dime cuáles.

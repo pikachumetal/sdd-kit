@@ -1,0 +1,78 @@
+--- [2]
+Ahora: repaso de coherencia de la spec. Queda: repaso, revisión y presentártela para aprobar, ~8 minutos.
+
+--- [19]
+Ahora: revisión de la spec con un revisor. Queda: incorporar sus hallazgos (con segunda ronda si sale algo crítico) y presentártela, ~6 minutos, ~1 dólar.
+
+--- [22]
+Estoy esperando al revisor. Cuando responda, incorporo sus hallazgos a la spec y te la presento para aprobar.
+
+--- [25]
+1. Crítico · Delta de comportamiento / «Reglas de la capacidad» (no existe) · El delta trae un límite (final > inicio), un aviso y una condición de rechazo, pero la spec no declara las cinco reglas. La constitución tampoco tiene «Reglas de producto» de donde heredarlas. · Añadir «Reglas de la capacidad» con una línea para cada una: dónde vive el dato, idioma de los nombres, límites (final estrictamente posterior al inicio), avisos (texto literal) y regla ante conflicto. La que no toque, «no aplica».
+2. Importante · Scope / «Lo que se retira o cambia de forma» / Approach · Scope mete `freeRooms` en lo que entra y la tabla la lista como pieza que cambia. El enfoque elegido comprueba en `run('libres', …)` y deja `freeRooms` igual. El implementador no sabe si tocarla, y quien la llame directamente seguirá recibiendo salas para una franja inválida. · Dejar en Scope solo `run('libres', …)`, quitar `freeRooms` de la tabla (o poner «no cambia») y decir que llamada directamente no valida.
+3. Importante · «Lo nuevo, ejecutado» · La batería está mal planteada: «Debe cumplirse» recoge la salida defectuosa de hoy (`Norte, Sur`), no el rechazo esperado. «Debe fallar» recoge el caso válido, `10:00-12:00` → `Sur`, que ya pasa sin el cambio. Ninguna celda exige el mensaje nuevo. · Poner en «Debe cumplirse» que `12:00-10:00` y `10:00-10:00` → «franja no válida: el final va después del inicio», anotando aparte que hoy dan `Norte, Sur`. Dejar `10:00-12:00` → `Sur` como control de no regresión.
+4. Importante · Scope («No entra: el formato `HH:MM`») · La comparación nueva depende del formato que se deja fuera. Si se comparan textos, `9:00-10:00` se rechazaría con un mensaje falso, porque «9:00» > «10:00». La spec no dice cómo se compara ni qué pasa con una hora sin cero o ilegible. · Fijar que se compara en minutos, añadir el escenario `libres 9:00-10:00` (no se rechaza) y decir qué ocurre con una franja no interpretable.
+5. Importante · Capacidades / Decisión 3 / Términos · El slug `rooms` choca con PRODUCT.md («Sala … _Evitar_: room») y con el art. 4 de la constitución (documentos en castellano). «Términos resueltos: ninguno» no lo recoge. · Usar `salas` en Capacidades, en la decisión 3 y en el delta, o justificar la excepción en la decisión.
+6. Importante · Frontmatter (`mode: full`) / Intent · Lo descrito es un fallo determinista y el art. 1 de la constitución manda esos fallos al carril patch. La spec va en `full` sin explicarlo ni declararlo como decisión. · Pasarlo a patch, o añadir a «✋ Decisiones» por qué va en `full` (por ejemplo, porque abre la primera capacidad).
+7. Importante · Decisión 1 · Atribuye el caso a «conserjería», pero PRODUCT.md dice que solo hay un usuario («No hay más usuarios ni más desarrolladores»), y no se cita ninguna fuente. Además no es una decisión, y limita el cierre a `10:00-10:00` cuando el delta también cierra `12:00-10:00`. · Citar la fuente real o quitar la atribución, y mover el caso a Intent con las dos franjas.
+8. Importante · Approach / «✋ Decisiones que he tomado yo» · Validar en `run` y no en `freeRooms` se decide en el cuerpo y no figura entre las decisiones a validar. Tampoco figura que se rechacen las franjas que cruzan medianoche (`22:00-00:00`), consecuencia directa de la regla. · Añadir ambas como decisiones numeradas.
+9. Importante · Delta, escenario de «Ver las salas libres» · El GIVEN fija una reserva «del lunes», pero ningún `libres` indica día. No se sabe por qué `10:00-12:00` responde `Sur`, y el resultado podría depender del día en que corra el test. Al requisito le falta también el enunciado de la regla y mezcla tres WHEN en un escenario. · Escribir la regla en una frase, decir qué día consulta `libres` (o poner el comando completo) y separar tres escenarios: invertida, vacía y válida.
+10. Menor · Scope («No entra») · No dice si reservar con una franja invertida o vacía también se rechaza. `libres` rechazaría `12:00-10:00` y la reserva podría aceptarla, sin que quede constancia de que es a propósito. · Añadir a «No entra» la validación de la franja al reservar, con su fila de deuda, o incluirla en el alcance.
+
+--- [27]
+Ahora: incorporo los hallazgos del primer revisor. Queda: segunda revisión (hubo un crítico aceptado) y presentarte la spec, ~4 minutos.
+
+--- [30]
+Ahora: segunda revisión de la spec ya corregida. Queda: incorporar lo que salga y presentártela, ~3 minutos, ~0,5 dólares.
+
+--- [33]
+Espero al segundo revisor. Después te presento la spec.
+
+--- [36]
+1. Importante · Delta (escenarios), batería y ✋5 · «Una franja que no se puede leer como hora (`abc`) se comporta como hoy» no tiene escenario ni fila. Una implementación natural como `!(fin > inicio)` rechaza `NaN`, cambia ese comportamiento y pasa el gate. · Añadir `libres abc` al delta y a la batería, con la salida literal de hoy.
+2. Importante · Delta «Límites» y «Avisos» frente a ✋5 · El límite exige final posterior al inicio y el aviso salta cuando la franja «no cumple el límite». `abc` no lo cumple, pero ✋5 dice que no avisa, así que la verdad viva quedaría contradiciendo el código. · Acotar límite y aviso a franjas cuyos inicio y final se leen como hora, y anotar que las demás no se validan.
+3. Importante · ✋5 y Approach · No se define qué es «leerse como hora» y faltan los casos `libres` sin franja, `10:00` sin guion, `abc-10:00`, `10-12`, `25:00-26:00` y `10:00-24:00`. Si la conversión a minutos parte la cadena sin comprobarla, puede lanzar una excepción o rechazar entradas que hoy responden. · Fijar el patrón que se compara y que todo lo demás, incluida la franja ausente, sigue como hoy, con al menos un caso probado de franja ausente y otro de franja a medias.
+4. Importante · ✋4, Delta y batería · El rechazo de `22:00-00:00` está decidido, pero ningún escenario ni fila lo exige. Una implementación que sume 24 h al final cuando cruza la medianoche pasa los cuatro casos actuales. · Añadir `libres 22:00-00:00` → «franja no válida: el final va después del inicio».
+5. Menor · Batería «Lo nuevo, ejecutado» · La columna «Debe fallar» recoge casos que deben responder con normalidad («sin rechazo»), y «(con el código)» está truncado. Quien ejecute el gate puede leerlo al revés o no saber qué comparar. · Redactar la columna como lo que delataría el fallo (por ejemplo, «`9:00-10:00` responde "franja no válida"») y completar o quitar el paréntesis.
+6. Menor · Delta (GIVEN), batería y Validación · La reserva de Norte de 10:00 a 12:00 no dice cómo se crea. `review.md` afirma que `reservar` no recibe franja y los datos viven «en memoria», así que no se ve cómo prepararla en la prueba ni en la validación por terminal. La batería además omite esa precondición, sin la cual `10:00-12:00` no da `Sur`. · Indicar de dónde sale la reserva (dato sembrado o fixture) y repetirlo en la batería.
+7. Menor · «✋ Decisiones» frente a Scope y Reglas de la capacidad · Dejar los solapes sin detectar y fijar «datos en memoria» son decisiones que pasan a la capacidad nueva y no figuran en ✋. Por eso `libres 9:00-11:00` seguirá dando Norte por libre con la reserva de 10:00 a 12:00. · Añadir a ✋ una línea con la exclusión por franja idéntica y las reglas de `rooms` que se aprueban.
+
+--- [38]
+Ahora: incorporo la segunda ronda, sin críticos. Queda: las comprobaciones finales y presentarte la spec, ~1 minuto.
+
+--- [43]
+🦆 Hoy, si pides las salas libres de 10:00 a 10:00 o de 12:00 a 10:00, la respuesta dice que Norte y Sur están libres. Con el cambio, responde «franja no válida: el final va después del inicio». Pedir de 10:00 a 12:00 sigue respondiendo Sur. Antes de buscar salas, se comprueba que el final va después del inicio.
+
+La spec está en `.docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md`, sin commit.
+
+**Lo que he corregido en el repaso y la revisión**
+- La spec modificaba una capacidad `rooms` que aún no existe. Ahora la crea.
+- El escenario no cubría `10:00-10:00`, el caso que decía cerrar. Ahora sí.
+- He quitado que el caso lo reportó «conserjería», porque `PRODUCT.md` dice que no hay más usuarios que tú. Si ese origen es real, dímelo y lo repongo.
+- He añadido las secciones que faltaban y las reglas de la capacidad.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+**Revisión:** dos rondas de un revisor, 17 hallazgos y 14 aceptados. No queda ningún crítico rechazado; el detalle está en `review.md`, junto a la spec.
+
+1. **Texto de la respuesta:** «franja no válida: el final va después del inicio».
+2. **Capacidad nueva:** se llama `rooms`, en inglés como pide el kit.
+3. **Franja de cero minutos:** `10:00-10:00` se rechaza igual que `12:00-10:00`.
+4. **Medianoche:** `22:00-00:00` también se rechaza.
+5. **Qué se comprueba:** solo franjas con forma `H:MM-H:MM` o `HH:MM-HH:MM`, comparadas en minutos y sin mirar rangos. `abc`, `10:00` o no dar franja siguen como hoy.
+6. **Dónde va:** en el comando `libres`; la función que busca salas no cambia.
+7. **Reglas de `rooms` y solapes:** los datos viven en memoria. Los solapes quedan fuera, así que `libres 9:00-11:00` **seguirá dando Norte por libre** aunque está reservada de 10:00 a 12:00.
+8. **Carril:** sigue en `full`, como estaba. La constitution manda los bugs deterministas al carril patch y este lo parece; si prefieres patch, elige «Cambios».
+
+**Política de modelos:**
+- **Revisores de la spec (ya hechos):** uno Opus y otro Sonnet.
+- **Revisión final:** Spec con Opus y effort high, Código con Sonnet y effort high, y Arquitectura según el plan.
+- **Paralelo:** no hay otros despachos. Al aprobar confirmas estos, hasta el máximo de agentes en paralelo configurado.
+
+**Validación:** la haces tú, porque la respuesta la lee una persona en la terminal.
+
+¿Apruebas la spec?
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**
+

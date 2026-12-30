@@ -30,7 +30,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ## Capacidades
 
-> Una línea por capacidad, con el nombre exacto de `sdd capability index`; las mismas que las subsecciones `### Capacidad:` del delta. Una nueva va también en «Decisiones que he tomado yo»; una que el delta vacía, en «Retiradas», y la fusión borra su fichero. Sin comportamiento observable, solo «Ninguna, porque <refactor | herramientas | docs>» y no escribas delta.
+> Una línea por capacidad, con el nombre exacto de `sdd capability index`; las mismas que las subsecciones `### Capacidad:` del delta. Una nueva va también en «Decisiones que he tomado yo»; una que el delta vacía, en «Retiradas», y la fusión borra su fichero. Sin comportamiento observable, solo «Ninguna, porque <refactor | herramientas | docs>», sin delta.
 
 - Nuevas: `<nombre>` — <qué cubre>
 - Modificadas: `<nombre>` — <qué requisito cambia>
@@ -47,7 +47,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 ### Lo nuevo, ejecutado
 
-> Una fila por elemento que nombra `sdd spec proven`; lo no ejecutable, `sin medir — falta <qué>`. En un `ADDED`, el GIVEN con el código de hoy no da el THEN; el otro, `con el código`. En un objetivo, valores entre umbrales y el tramo que medir más no resuelve: `<a>-<b> → siempre <veredicto>`; regla y decisión se quedan: otra, propuesta en ✋.
+> Una fila por elemento de `sdd spec proven`; lo no ejecutable, `sin medir — falta <qué>`. En un `ADDED`, el GIVEN con el código de hoy no da el THEN; el otro, `con el código`. En un objetivo, una orden corre la regla entre sus umbrales; el tramo que medir más no resuelve: `<a>-<b> → siempre <veredicto>`; la medida, con dato real por columna o `la medida, sin medir — falta <qué>`; regla y decisión se quedan: otra, propuesta en ✋.
 
 | Qué | Debe cumplirse | Debe fallar |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ Validación: <dev-lead | agente> — <porqué>
 
 #### MODIFIED — <título estable> (antes: "<la cláusula que cambia>" — opcional)
 
-> Copia entero el requisito vigente con los cambios: `sdd capability merge` lo sustituye y rechaza perder una línea. La que quitas va como `- REMOVED <línea>` (`- REMOVED AND el aviso sale por correo`). El título es la clave de fusión: un renombrado es `REMOVED` del título viejo + `ADDED` del nuevo.
+> Copia entero el requisito vigente con los cambios: `sdd capability merge` lo sustituye y rechaza perder una línea. La que quitas va como `- REMOVED <línea>` (`- REMOVED AND el aviso sale por correo`). Renombrar es `REMOVED` del título viejo + `ADDED` del nuevo.
 
 - GIVEN <contexto>
 - WHEN <acción>

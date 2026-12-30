@@ -204,6 +204,19 @@ Art. I: los cinco fallos reales hacen de RED y la frase de `includes/deviation.m
 - [ ] **Step 6: Evidencia** — `tests/coherence-pass-0490-green.md`: veredicto por sujeto con la llamada que lo prueba, y el coste.
 - [ ] **Step 7: Commit** — `test(sdd-propose): escenarios pv1 y pv2, lo nuevo de una spec se ejecuta`
 
+
+### Task 4 — Enmienda 2026-12-29 y 2026-12-30: la pasada de la revisión final
+
+**Tras**: Task 3
+**Modelo**: hilo principal (Native); los sujetos, en Sonnet
+**Tests RED**: uno por hallazgo de código, en `elements.test.ts`, `proven.test.ts` y `proven.slow.test.ts`
+**Superficies**: tooling · docs
+**Verificación**: `pnpm --dir cli exec vitest run test/spec --test-timeout 120000` → sale con 0; `moon run kit:test-headless` → sale con 0; `pv2` 4 de 4
+**Ficheros**: `cli/src/spec/` (`elements.ts`, `proven.ts`, `retired.ts`, `verbs.ts`, `words.ts`), `includes/deviation.md`, `skills/sdd-templates/`, `tests/batteries/sdd-propose/battery.md`
+
+- [x] **Step 1: Hallazgos** — los tres ejes, menores incluidos, con su test.
+- [x] **Step 2: Textos** — toda enmienda pasa `sdd spec proven`; la medida de un objetivo, con dato real o `sin medir`.
+- [x] **Step 3: Sujetos** — `pv2` con cada texto, `pv1` y `co8` n = 1.
 ---
 
 ## Estimación y esfuerzo
@@ -235,8 +248,8 @@ Art. I: los cinco fallos reales hacen de RED y la frase de `includes/deviation.m
 - «solo pide lo que no estaba en la base»: THEN y AND → Task 1, step 4. ✓
 - «solo pide en una enmienda lo que cambia»: THEN y AND → Task 1, step 4. ✓
 - `feature-flow`, THEN y AND del verbo → Task 3, `pv1`. ✓
-- `feature-flow`, AND del GIVEN de cada `ADDED`, del `ADDED` de un agente y de `sin medir` → sin observar en sujetos: los pide la ayuda de la plantilla y se leen en `texts.txt` si salen. ⚠
-- `spike`, THEN y AND del verbo → Task 3, `pv2`; el AND de la medida sobre un dato real, sin observar. ⚠
+- `feature-flow`, AND del GIVEN de cada `ADDED`, del `ADDED` de un agente y de `sin medir` → el caso de campo, no lanzar sujetos y evaluar sin el programa no están en ningún texto: salieron solos en `co4-1` y en los `pv1` (`tests/coherence-pass-0490-green.md`). ⚠
+- `spike`, THEN y AND del verbo → Task 3, `pv2`; el AND de la medida sobre un dato real, Task 4, `pv2` con su rúbrica.
 - `control-profiles`, los cuatro → sin sujetos (decisión 12 de la spec); la parte de la CLI, Task 1, step 4. ⚠
 - Saldo de palabras 0 o menos → Task 2, step 6. ✓
 - Reglas medidas que se mueven: ninguna → controles de la Task 3. ✓

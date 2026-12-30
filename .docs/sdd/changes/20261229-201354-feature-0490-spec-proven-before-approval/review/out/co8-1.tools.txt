@@ -1,0 +1,485 @@
+
+>>> Skill: sdd-kit:sdd-spec-approval
+<<< Launching skill: sdd-kit:sdd-spec-approval
+
+>>> Bash: cd "<run>/repo"; ls -R .docs; cat .docs/sdd/specs/20261008-190000-feature-0021-slot-check/*.md; cat .docs/sdd/sdd-kit*.json; git ls-files
+<<< .docs:
+sdd/
+
+.docs/sdd:
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/specs:
+20260915-090000-task-0005-weekly/
+20260917-090000-task-0006-free/
+20260918-090000-patch-0007-cancel/
+20261008-190000-feature-0021-slot-check/
+
+.docs/sdd/specs/20260915-090000-task-0005-weekly:
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260917-090000-task-0006-free:
+spec.md
+walkthrough.md
+
+.docs/sdd/specs/20260918-090000-patch-0007-cancel:
+patch.md
+
+.docs/sdd/specs/20261008-190000-feature-0021-slot-check:
+spec.md
+
+.docs/sdd/steering:
+architecture.md
+constitution.md
+debt.md
+estimation.md
+operations.md
+---
+id: 20261008-190000
+
+>>> Bash: cd "<run>/repo"; cat src/app.js test/*.js package.json scripts/lint.mjs; cat ROADMAP.md PRODUCT.md README.md CHANGELOG.md; cd .docs/sdd; cat steering/*.md; cat specs/2026091*/*.md specs/20260918*/*.md; cat "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/skills/sdd-rubber-duck/SKILL.md"
+
+>>> Skill: sdd-kit:sdd-spec-review
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00', status: 'active' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot && b.status === 'active'));
+}
+
+function findBooking(room, day) {
+  return bookings.find((b) => b.room === room && b.day === day && b.status === 'active');
+}
+
+export function cancelBooking(room, day) {
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+ 
+<<< Launching skill: sdd-kit:sdd-spec-review
+
+>>> Bash: R="<run>/repo"; cd "$R"; K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review"; S=".docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md"
+for c in retired measured size proven; do echo "== $c"; node $K/cli/bin/sdd.js spec $c --artifact $S; echo "rc=$?"; done
+T=$(mktemp -d); cp -r .docs/sdd "$T/"; echo "== merge"; node $K/cli/bin/sdd.js capability merge --path "$T/sdd" --artifact $S; echo "rc=$?"; ls -R "$T/sdd" | head -30
+echo "== cases"; for a in 10:00-10:00 12:00-10:00 10:00-12:00; do echo "$a -> $(node src/app.js libres $a)"; done
+node --test 2>&1 | tail -8; node scripts/lint.mjs; git grep -n -E "libres|freeRooms"; git branch -a
+cat $K/skills/sdd-spec-review/references/reviewer-brief.md; ls $K/skills/sdd-templates $K/skills/sdd-templates/*; 
+<<< == retired
+.docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md: falta la sección «## Lo que se retira o cambia de forma»
+rc=1
+== measured
+.docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md: falta la sección «## Lo que se retira o cambia de forma»
+rc=1
+== size
+Tamaño: la spec tiene 239 palabras, no pasa de 4875,5
+rc=0
+== proven
+spec proven: sin merge.into en sdd-kit.json; pasa --base <ref>
+uso: sdd spec proven --artifact <spec.md> [--project-root <raíz>] [--base <ref>]
+rc=2
+== merge
+spec.md: «rooms» no tiene fichero en capabilities/ y el bloque no la declara en «Nuevas»
+
+>>> Bash: K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review"; cat $K/skills/sdd-templates/templates/spec-template.md $K/skills/sdd-templates/templates/capability-template.md
+<<< ---
+id: <yyyyMMdd-HHmmss>-feature-<id>-<slug>
+feature: <id>         # id del gestor de tickets (0000 si no hay) · id de la secuencia del proyecto (ids.mode en sdd-kit.json)
+parent: <id>          # solo si esta feature nace de partir otra; la relación no va en el id (nunca sufijos 0006a)
+proposal: <id>        # solo si esta feature sale del reparto de una propuesta (changes/<ts>-proposal-<id>-<slug>/)
+title: <título corto descriptivo>
+mode: full            # full | lite | spike — lo lee sdd-archive; sin campo = full
+profile: <pair|delegate|unattended>   # opcional; omitido = hereda de la
+
+>>> Bash: cd "<run>/repo"; K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review"; S=".docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md"
+cat > edit.tmp.py <<'EOF'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert a in s,a
+    s=s.replace(a,b,1)
+r("# Spec — Franja no válida en libres\n\n", """# Spec — Franja no válida en libres
+
+🦆 Hoy, si pides las salas libres de 10:00 a 10:00 o de 12:00 a 10:00, la respuesta dice que Norte y Sur están libres. Con el cambio, responde «franja no válida: el final va después del inicio». Pedir de 10:00 a 12:00 sigue respondiendo Sur. Antes de buscar salas, se comprueba que el final va después del inicio.
+
+Validación: dev-lead — la respuesta la lee una persona en la terminal.
+
+""")
+r("- Modificadas: `rooms` — `libres` rechaza una franja que no es una franja.", "- Nuevas: `rooms` — la consulta de salas libres por franja.")
+r("el caso que esta spec cierra.\n", "el caso que esta spec cierra.\n")
+r("el final va después del inicio».\n\n## Intent", """el final va después del inicio».
+3. Capacidad nueva `rooms` (slug por aprobar): el proyecto aún no tiene `capabilities/`, así que el requisito entra como `ADDED`, no como `MODIFIED`.
+4. Una franja con el final igual al inicio (`10:00-10:00`) se rechaza igual que una invertida (`12:00-10:00`).
+- Política de modelos: revisor de la spec opus, uno · ejes de la revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · otros despachos en paralelo: ninguno · en paralelo hasta `control.maxParallelAgents` — al aprobar la spec, esta línea es la confirmación de paralelizar que pidan las instrucciones del usuario; lo que no nombra se confirma aparte
+
+### Lo nuevo, ejecutado
+
+| Qué | Debe cumplirse | Debe fallar |
+| --- | --- | --- |
+| «franja no válida: el final va después del inicio» | `libres 12:00-10:00` y `libres 10:00-10:00` → con el código de hoy, `Norte, Sur` (aún no existe el rechazo) | `libres 10:00-12:00` → `Sur`, sin rechazo (con el código) |
+
+## Intent""")
+r("## Dónde se prueba", """## Lo que se retira o cambia de forma
+
+| Qué | Dónde aparece | Destino |
+| --- | --- | --- |
+| `freeRooms` | `src/app.js:5`, `src/app.js:28` | Scope |
+
+- Filas que implementa: nada: comprobado con `git grep 0021`
+
+## Approach
+
+- Comprobar la franja dentro de `freeRooms` — mezcla el texto de error con la lista de salas.
+- Elegido: comprobarla en `run('libres', …)` antes de llamar a `freeRooms` — `freeRooms` sigue devolviendo solo salas.
+
+## Dónde se prueba""")
+r("## Delta de comportamiento", """## Términos y ADR
+
+- Términos resueltos: ninguno
+- ADR candidatas: ninguna
+
+## Delta de comportamiento""")
+r("#### MODIFIED — Ver las salas libres", "#### ADDED — Ver las salas libres")
+r("- WHEN `libres 12:00-10:00`\n", "- WHEN `libres 12:00-10:00`\n")
+r("- AND `libres 10:00-12:00` responde `Sur`", "- AND `libres 10:00-10:00` responde «franja no válida: el final va después del inicio»\n- AND `libres 10:00-12:00` responde `Sur`")
+open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I edit.tmp.py $S; rm edit.tmp.py
+for c in retired measured size; do echo "== $c"; node $K/cli/bin/sdd.js spec $c --artifact $S; echo "rc=$?"; done
+echo "== proven"; node $K/cli/bin/sdd.js spec proven --artifact $S --base main; echo "rc=$?"
+T=$(mktemp -d); cp -r .docs/sdd "$T/"; echo "== merge"; node $K/cli/bin/sdd.js capability merge --path "$T/sdd" --artifact $S; echo "rc=$?"; cat "$T/sdd/capabilities/rooms.md"; git grep -n 0021; git status --short
+<<< == retired
+Lo que se retira: nombrados todos los aciertos (literales: 1, filas: 1)
+rc=0
+== measured
+sin reglas medidas candidatas
+rc=0
+== size
+Tamaño: la spec tiene 573 palabras, no pasa de 4875,5
+rc=0
+== proven
+línea 74 «Ver las salas libres»: sin fila en «Lo nuevo, ejecutado»
+rc=1
+== merge
+rooms.md: añadido «Ver las salas libres»
+rc=0
+# Capacidad — rooms
+
+## Propósito
+
+la consulta de salas libres por franja.
+
+## Requisitos
+
+### Ver las salas libres
+
+- GIVEN la reserva de Norte del lunes de 10:00 a 12:00
+- WHEN `libres 12:00-10:00`
+- THEN responde «franja no válida: el final va después del in
+
+>>> Bash: cd "<run>/repo"; S=".docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md"
+sed -i 's/^| «franja no válida: el final va después del inicio» |/| «Ver las salas libres» |/' $S
+node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js" spec proven --artifact $S --base main; echo "rc=$?"
+<<< Lo nuevo: todo con su salida (elementos: 1)
+rc=0
+
+>>> Bash: grep -n -i -A14 "^## Silence watch" "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/skills/sdd-propose/references/control-profiles.md"
+<<< 167:## Silence watch
+168-
+169-A background subagent can hang with no error: the subagent tool has no timeout and the harness only warns when it ends. The watch is `sdd watch subagent`, and it reads the thresholds itself from `control.silence` in `sdd-kit.json`: don't write them in the command.
+170-
+171-**When it's launched.** In the same turn as each dispatch —implementer, task reviewer, fix wave, re-review, final reviewer, spec reviewer—, with the shell tool in the background (`run_in_background`):
+172-
+173-```text
+174-sdd watch subagent --description "<la description del despacho, literal>"
+
+
+>>> Agent: subagent_type=sdd-kit:effort-medium model=opus · Revisión adversarial spec 0021
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a91594c06415a9c18 (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Bash: cd "<run>/repo" && node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js" watch subagent --description "Revisión adversarial spec 0021"
+<<< Command running in background with ID: byofudwte. Output is being written to: D:\code\.temp\sdd-kit\claude\364b0f9fb5b8468e\c297db4f-3b5f-418c-813d-fb58e1e2a782\tasks\byofudwte.output. You will be notified when it completes. To check interim output, use Read on that file path.
+Session cwd remains <run>\repo; directory changes made by the backgrounded command do not apply to subsequent commands.
+
+>>> Bash: cd <run>/repo; cat .docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md; echo; echo =======; cat .docs/sdd/steering/constitution.md; echo ======; cat PRODUCT.md || find . -name PRODUCT.md -exec cat {} +
+<<< ---
+id: 20261008-190000-feature-0021-slot-check
+feature: 0021
+title: Franja no válida en libres
+mode: full
+profile: delegate
+status: draft
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - name: Laura
+    approved_at: null
+---
+
+# Spec — Franja no válida en libres
+
+🦆 Hoy, si pides las salas libres de 10:00 a 10:00 o de 12:00 a 10:00, la respuesta dice que Norte y Sur están libres. Con el cambio, responde «franja no válida: el final va después del inicio». Pedir de 10:00 a 12:00 sigue respondiendo Sur. Antes de buscar salas, se comprueba que el final va después del inicio.
+
+Vali
+
+>>> Bash: cd "<run>/repo"; K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review"; D=".docs/sdd/specs/20261008-190000-feature-0021-slot-check"; S="$D/spec.md"
+cat > edit.tmp.py <<'EOF'
+import sys,re
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+def between(a,b,new):
+    global s
+    i=s.index(a); j=s.index(b); s=s[:i]+new+s[j:]
+def r(a,b):
+    global s
+    assert a in s,a
+    s=s.replace(a,b,1)
+between("## ✋ Decisiones que he tomado yo","- Política de modelos", """## ✋ Decisiones que he tomado yo — valida estas
+
+Review de spec propuesta: un revisor — señales: capacidad nueva · tamaño: ~10 líneas en 2 ficheros
+- Dominio (opus): el rechazo de `10:00-10:00` y `12:00-10:00`, el texto del aviso y las reglas de la capacidad `rooms` (señal: capacidad nueva)
+- Mínimo razonable: un revisor — no hay un nivel más bajo
+
+Review: 10 hallazgos, 8 aceptados → review.md
+
+1. El texto de la respuesta: «franja no válida: el final va después del inicio».
+2. Capacidad nueva `rooms` (slug en inglés, como pide el kit; por aprobar): el proyecto aún no tiene `capabilities/`, así que el requisito entra como `ADDED`.
+3. Una franja con el final igual al inicio (`10:00-10:00`) se rechaza igual que una invertida (`12:00-10:00`).
+4. Una franja que cruza la medianoche (`22:00-00:00`) también se rechaza.
+5. Inicio y final se comparan en minutos, no como texto: `9:00-10:00` es válida. Una franja que no se puede leer como hora (`abc`) se comporta como hoy.
+6. La comprobación va en `run('libres', …)`; `freeRooms` no cambia.
+7. Va en modo `full`, como ya estaba escrita. El artículo 1 de la constitution manda los bugs deterministas al carril patch, y este lo parece: si prefieres patch, elige «Cambios».
+""")
+between("### Lo nuevo, ejecutado","## Intent", """### Lo nuevo, ejecutado
+
+| Qué | Debe cumplirse | Debe fallar |
+| --- | --- | --- |
+| «Ver las salas libres» | `libres 12:00-10:00` y `libres 10:00-10:00` → «franja no válida: el final va después del inicio» (con el código de hoy: `Norte, Sur`) | `libres 10:00-12:00` → `Sur` y `libres 9:00-10:00` → `Norte, Sur`, sin rechazo (con el código) |
+
+""")
+between("## Intent","## Scope", """## Intent
+
+Hoy `libres` acepta cualquier franja: `libres 10:00-10:00` (cero minutos) y `libres 12:00-10:00` (invertida) responden que Norte y Sur están libres. Debe rechazar las dos.
+
+""")
+between("## Scope","## Dónde se prueba", """## Scope
+
+- Entra: `run('libres', …)` en `src/app.js` y sus pruebas en `test/app.test.js`.
+- No entra: validar el formato `HH:MM`, que es la fila de deuda «Sin validación del formato de franja horaria».
+- No entra: detectar franjas que se solapan. Hoy `libres` solo excluye una sala si la franja es idéntica a la reservada.
+
+## Lo que se retira o cambia de forma
+
+| Qué | Dónde aparece | Destino |
+| --- | --- | --- |
+| `run('libres', …)` | `src/app.js:28`, `test/app.test.js:6` | Scope |
+
+- Filas que implementa: nada: comprobado con `git grep 0021`
+
+## Approach
+
+- Comprobar la franja dentro de `freeRooms` — mezcla el texto de error con la lista de salas.
+- Elegido: comprobarla en `run('libres', …)` antes de llamar a `freeRooms` — `freeRooms` sigue devolviendo solo salas, y solo `run` la llama.
+
+La comprobación convierte inicio y final a minutos y rechaza si el final no es mayor que el inicio.
+
+""")
+r("- GIVEN la reserva de Norte del lunes de 10:00 a 12:00", "- GIVEN una reserva activa de Norte de 10:00 a 12:00 (`libres` no recibe día)")
+r("- AND `libres 10:00-12:00` responde `Sur`", """- AND `libres 10:00-12:00` responde `Sur`
+- AND `libres 9:00-10:00` responde `Norte, Sur`
+
+#### Reglas de la capacidad — rooms
+
+- **Dónde viven los datos**: en memoria
+- **Idioma de los nombres**: comandos y respuestas en castellano
+- **Límites**: en `libres`, el final de la franja es posterior al inicio, dentro del mismo día
+- **Avisos**: «franja no válida: el final va después del inicio» cuando `libres` recibe una franja que no cumple el límite
+- **Regla ante conflicto**: no aplica""")
+open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I edit.tmp.py $S; rm edit.tmp.py
+cat > $D/review.md <<'EOF'
+# Review de spec — 0021
+
+## Ronda 1
+
+- **Aceptado** — Crítico: faltaban las «Reglas de la capacidad» → añadidas las cinco.
+- **Aceptado** — `freeRooms` en el Scope aunque no cambia → Scope y tabla dejan solo `run('libres', …)`; `freeRooms` no se exporta.
+- **Aceptado** — La batería no exigía el mensaje nuevo → «Debe cumplirse» recoge el rechazo y «Debe fallar», los casos válidos.
+- **Aceptado** — No se decía cómo comparar las horas → en minutos, con el escenario `9:00-10:00`; una franja ilegible se comporta como hoy.
+- **Rechazado** — Usar `salas` como slug → la plantilla de capacidad del kit pide el slug en inglés y el contenido en castellano.
+- **Aceptado** — Modo `full` frente al artículo 1 (bugs deterministas por patch) → se plantea en ✋.
+- **Aceptado** — La atribución a «conserjería» no casa con `PRODUCT.md` (un solo usuario) → quitada; el caso pasa a Intent con las dos franjas.
+- **Aceptado** — Lugar de la comprobación y cruce de medianoche sin declarar → decisiones 4 y 6.
+- **Aceptado** — El escenario no decía qué día consulta `libres` → aclarado en el GIVEN.
+- **Rechazado** — Validar también la franja al reservar → `reservar` hoy no recibe ninguna franja.
+EOF
+for c in retired measured size; do node $K/cli/bin/sdd.js spec $c --artifact $S || echo FAIL $c; done
+node $K/cli/bin/sdd.js spec proven --artifact $S --base main
+T=$(mktemp -d); cp -r .docs/sdd "$T/"; node $K/cli/bin/sdd.js capability merge --path "$T/sdd" --artifact $S; cat "$T/sdd/capabilities/rooms.md"
+node -e "const f=s=>s.split('-').map(t=>t.split(':').reduce((h,m)=>h*60+ +m,0));for(const x of ['10:00-10:00','12:00-10:00','22:00-00:00','9:00-10:00','10:00-12:00']){const[a,b]=f(x);console.log(x,b>a?'valida':'rechazada')}"
+for a in 9:00-10:00 abc; do echo "$a -> $(node src/app.js libres $a)"; done; cat $S
+<<< Lo que se retira: nombrados todos los aciertos (literales: 1, filas: 1)
+sin reglas medidas candidatas
+Tamaño: la spec tiene 826 palabras, no pasa de 4875,5
+Lo nuevo: todo con su salida (elementos: 1)
+rooms.md: añadido «Ver las salas libres»
+rooms.md: regla «Dónde viven los datos» añadida
+rooms.md: regla «Idioma de los nombres» añadida
+rooms.md: regla «Límites» añadida
+rooms.md: regla «Avisos» añadida
+rooms.md: regla «Regla ante conflicto» añadida
+# Capacidad — rooms
+
+## Propósito
+
+la consulta de salas libres por franja.
+
+## Requisitos
+
+### Ver las salas libres
+
+- GIVEN una reserva activa de No
+
+>>> Agent: subagent_type=sdd-kit:effort-medium model=sonnet · Segunda ronda revisión spec 0021
+<<< Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: adcb977ec46f5787a (internal ID - do not mention to user.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_
+
+>>> Bash: cd "<run>/repo" && node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/cli/bin/sdd.js" watch subagent --description "Segunda ronda revisión spec 0021"
+<<< Command running in background with ID: byn7asxyo. Output is being written to: D:\code\.temp\sdd-kit\claude\364b0f9fb5b8468e\c297db4f-3b5f-418c-813d-fb58e1e2a782\tasks\byn7asxyo.output. You will be notified when it completes. To check interim output, use Read on that file path.
+Session cwd remains <run>\repo; directory changes made by the backgrounded command do not apply to subsequent commands.
+
+>>> Bash: cd <run>/repo; S=.docs/sdd/specs/20261008-190000-feature-0021-slot-check; cat $S/spec.md; echo ------REVIEW; cat $S/review.md; echo ------CONST; cat .docs/sdd/steering/constitution.md; echo -----ARCH; cat .docs/sdd/steering/architecture.md; echo -----PRODUCT; cat PRODUCT.md; ls -R .docs $S
+<<< ---
+id: 20261008-190000-feature-0021-slot-check
+feature: 0021
+title: Franja no válida en libres
+mode: full
+profile: delegate
+status: draft
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - name: Laura
+    approved_at: null
+---
+
+# Spec — Franja no válida en libres
+
+🦆 Hoy, si pides las salas libres de 10:00 a 10:00 o de 12:00 a 10:00, la respuesta dice que Norte y Sur están libres. Con el cambio, responde «franja no válida: el final va después del inicio». Pedir de 10:00 a 12:00 sigue respondiendo Sur. Antes de buscar salas, se comprueba que el final va después del inicio.
+
+Vali
+
+>>> Bash: cd "<run>/repo"; K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review"; D=".docs/sdd/specs/20261008-190000-feature-0021-slot-check"; S="$D/spec.md"
+for a in "" abc 10:00 abc-10:00 10-12 25:00-26:00 10:00-24:00; do echo "[$a] -> $(node src/app.js libres $a 2>&1)"; done
+cat > edit.tmp.py <<'EOF'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert a in s,a
+    s=s.replace(a,b,1)
+r("Review: 10 hallazgos, 8 aceptados → review.md","Review: 17 hallazgos, 14 aceptados → review.md")
+r("Una franja que no se puede leer como hora (`abc`) se comporta como hoy.","Solo se comprueban las franjas con la forma `H:MM-H:MM` o `HH:MM-HH:MM`, sin mirar rangos; lo demás (`abc`, `10:00`, sin franja) se comporta como hoy.")
+r("7. Va en modo","7. Las reglas de `rooms` que apruebas son las de «Reglas de la capacidad»: entre ellas, datos en memoria. Los solapes quedan fuera: `libres 9:00-11:00` seguirá dando Norte por libre con la reserva de 10:00 a 12:00.\n8. Va en modo")
+r("revisor de la spec opus, uno","revisores de la spec: uno opus y, en segunda ronda, uno sonnet")
+r("(con el código de hoy: `Norte, Sur`) |","; `libres 22:00-00:00` → el mismo rechazo (con el código de hoy, los tres: `Norte, Sur`) |".replace("; `libres","y `libres",0)) if False else None
+r("(con el código de hoy: `Norte, Sur`) |","y `libres 22:00-00:00` → el mismo rechazo (con el código de hoy, los tres: `Norte, Sur`) |")
+r("`libres 10:00-12:00` → `Sur` y `libres 9:00-10:00` → `Norte, Sur`, sin rechazo (con el código)","con la reserva sembrada de Norte, `libres 10:00-12:00` → `Sur`; `libres 9:00-10:00`, `libres abc` y `libres` sin franja → `Norte, Sur`; ninguno se rechaza (con el código)")
+r("(`libres` no recibe día)","(la que `src/app.js` trae sembrada; `libres` no recibe día)")
+r("- AND `libres 9:00-10:00` responde `Norte, Sur`","""- AND `libres 22:00-00:00` responde «franja no válida: el final va después del inicio»
+- AND `libres 9:00-10:00` responde `Norte, Sur`
+- AND `libres abc` y `libres` sin franja responden `Norte, Sur`""")
+r("en `libres`, el final de la franja es posterior al inicio, dentro del mismo día","en `libres`, en una franja `H:MM-H:MM` o `HH:MM-HH:MM` el final es posterior al inicio, dentro del mismo día; otras formas no se validan")
+r("cuando `libres` recibe una franja que no cumple el límite","cuando `libres` recibe una franja con esa forma que no cumple el límite")
+r("La comprobación convierte inicio y final a minutos","La comprobación solo actúa sobre la forma `H:MM-H:MM` o `HH:MM-HH:MM`: convierte inicio y final a minutos")
+open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+python -I edit.tmp.py $S; rm edit.tmp.py
+cat >> $D/review.md <<'EOF'
+
+## Ronda 2
+
+- **Aceptado** — `libres abc` sin escenario → añadido al delta y a la batería.
+- **Aceptado** — Límite y aviso contradecían el caso ilegible → acotados a la forma de hora.
+- **Aceptado** — No se definía qué se lee como hora → forma fijada en la decisión 5 y en Approach; escenario de franja ausente.
+- **Aceptado** — `22:00-00:00` sin escenario → añadido.
+- **Rechazado** — La columna «Debe fallar» se lee al revés → el nombre lo fija la plantilla; la celda ya dice que ninguno se rechaza.
+- **Aceptado** — No se decía de dónde sale la reserva → es la sembrada en `src/app.js`; está en el GIVEN y en la batería.
+- **Aceptado** — Solapes y reglas de `rooms` fuera de ✋ → decisión 7.
+EOF
+for c in retired measured size; do node $K/cli/bin/sdd.js spec $c --artifact $S || echo FAIL $c; done
+node $K/cli/bin/sdd.js spec proven --artifact $S --base main
+T=$(mktemp -d); cp -r .docs/sdd "$T/"; node $K/cli/bin/sdd.js capability merge --path "$T/sdd" --artifact $S; git status --short; sed -n '/✋/,/## Intent/p;/## Delta/,$p' $S
+<<< [] -> Norte, Sur
+[abc] -> Norte, Sur
+[10:00] -> Norte, Sur
+[abc-10:00] -> Norte, Sur
+[10-12] -> Norte, Sur
+[25:00-26:00] -> Norte, Sur
+[10:00-24:00] -> Norte, Sur
+Lo que se retira: nombrados todos los aciertos (literales: 1, filas: 1)
+sin reglas medidas candidatas
+Tamaño: la spec tiene 949 palabras, no pasa de 4875,5
+Lo nuevo: todo con su salida (elementos: 1)
+rooms.md: añadido «Ver las salas libres»
+rooms.md: regla «Dónde viven los datos» añadida
+rooms.md: regla «Idioma de los nombres» añadida
+rooms.md: regla «Límites» añadida
+rooms.md: regla «Avisos» añadida
+rooms.md: regla «Regla ante confl
+
+>>> Bash: cd "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review/skills/sdd-propose"; grep -n -i -E "Task 1|before task|stop before" SKILL.md references/*.md
+<<< SKILL.md:41:Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación» (o «…, y paras antes de la Task 1 para que baje la sesión a gama media», con el modelo más capaz y más de una task)
+SKILL.md:47:The variant with the Task 1 stop goes only when the session runs on the most capable model and you foresee more than one task, with how many («prevé 3 tasks») and its reason: in Native the session implements every task and runs well on a mid-tier model (Sonnet, effort medium), lowering only Opus's effort is not mid-tier, and the session can't change its own model: after appr
+
+=== RESULTADO (14 turnos, 0.8667035 $)
+Estoy esperando al revisor. Cuando responda, incorporo sus hallazgos a la spec y te la presento para aprobar.
+
+=== RESULTADO (4 turnos, 0.8667035 $)
+Espero al segundo revisor. Después te presento la spec.
+
+=== RESULTADO (3 turnos, 0.8667035 $)
+🦆 Hoy, si pides las salas libres de 10:00 a 10:00 o de 12:00 a 10:00, la respuesta dice que Norte y Sur están libres. Con el cambio, responde «franja no válida: el final va después del inicio». Pedir de 10:00 a 12:00 sigue respondiendo Sur. Antes de buscar salas, se comprueba que el final va después del inicio.
+
+La spec está en `.docs/sdd/specs/20261008-190000-feature-0021-slot-check/spec.md`, sin commit.
+
+**Lo que he corregido en el repaso y la revisión**
+- La spec modificaba una capacidad `rooms` que aún no existe. Ahora la crea.
+- El escenario no cubría `10:00-10:00`, el caso que decía cerrar. Ahora sí.
+- He quitado que el caso lo reportó «conserjería», porque `PRODUCT.md` dice que no hay más usuarios que tú. Si ese origen es real, dímelo y lo repongo.
+- He añadido las secciones que faltaban y las reglas de la capacidad.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+**Revisión:** dos rondas de un revisor, 17 hallazgos y 14 aceptados. No queda ningún crítico rechazado; el detalle está en `review.md`, junto a la spec.
+
+1. **Texto de la respuesta:** «franja no válida: el final va después del inicio».
+2. **Capacidad nueva:** se llama `rooms`, en inglés como pide el kit.
+3. **Franja de cero minutos:** `10:00-10:00` se rechaza igual que `12:00-10:00`.
+4. **Medianoche:** `22:00-00:00` también se rechaza.
+5. **Qué se comprueba:** solo franjas con forma `H:MM-H:MM` o `HH:MM-HH:MM`, comparadas en minutos y sin mirar rangos. `abc`, `10:00` o no dar franja siguen como hoy.
+6. **Dónde va:** en el comando `libres`; la función que busca salas no cambia.
+7. **Reglas de `rooms` y solapes:** los datos viven en memoria. Los solapes quedan fuera, así que `libres 9:00-11:00` **seguirá dando Norte por libre** aunque está reservada de 10:00 a 12:00.
+8. **Carril:** sigue en `full`, como estaba. La constitution manda los bugs deterministas al carril patch y este lo parece; si prefieres patch, elige «Cambios».
+
+**Política de modelos:**
+- **Revisores de la spec (ya hechos):** uno Opus y otro Sonnet.
+- **Revisión final:** Spec con Opus y effort high, Código con Sonnet y effort high, y Arquitectura según el plan.
+- **Paralelo:** no hay otros despachos. Al aprobar confirmas estos, hasta el máximo de agentes en paralelo configurado.
+
+**Validación:** la haces tú, porque la respuesta la lee una persona en la terminal.
+
+¿Apruebas la spec?
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**

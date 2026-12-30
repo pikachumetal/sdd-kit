@@ -61,7 +61,7 @@ Review: 28 hallazgos, 28 aceptados → review.md
 | `sdd spec proven` solo pide lo que no estaba en la base | con el código | la misma orden → igual resultado |
 | `sdd spec proven` solo pide en una enmienda lo que cambia | con el código | la misma orden → igual resultado |
 | Lo nuevo de una spec se ejecuta antes del gate | con el código | la 0453 y la 0459, con el kit de su día → aprobadas con el fallo dentro ([validation.txt](validation.txt)) |
-| Un spike prueba sus objetivos antes del gate | `pv2` con el texto final → 2 de 2: la tabla dice «siempre faltan datos» entre 7 y 11, y la regla no cambia ([salidas](refactor4/out/)). Con el texto anterior, los dos cambiaban la decisión ([salidas](refactor2/out/)) | la 0463, con el kit de su día → aprobada, y con 9 min su regla da «faltan datos» ([validation.txt](validation.txt)). La regla del escenario → 7 mejora; 8 y 11 faltan datos; 12 no mejora |
+| Un spike prueba sus objetivos antes del gate | `pv2` con el texto final → 4 de 4: la tabla dice «siempre faltan datos» entre 7 y 11, la medida va `sin medir` y la regla no cambia ([salidas](review4/out/)). Con el texto anterior, los dos cambiaban la decisión ([salidas](refactor2/out/)) | la 0463, con el kit de su día → aprobada, y con 9 min su regla da «faltan datos» ([validation.txt](validation.txt)). La regla del escenario → 7 mejora; 8 y 11 faltan datos; 12 no mejora |
 | Una enmienda ejecuta lo nuevo antes de parar | con el código | la enmienda 2 de la 0428 → aprobada, y con `’` en el texto PowerShell sale con 1 ([validation.txt](validation.txt)) |
 | `node sdd.js spec proven --artifact <spec.md>` · `sdd spec proven --artifact <spec.md>` · `node dist/cli/bin/sdd.js spec proven --artifact x` | sin medir — falta el código | `node dist/cli/bin/sdd.js spec proven --artifact x` → código 2 |
 | `^node .*sala\.js` · `node src/sala.js libres` · `node -e "1" src/sala.js` | `node src/sala.js libres` → casa | `node -e "1" src/sala.js` → casa también: es el fallo que el escenario pide ver |
@@ -90,10 +90,10 @@ Los minutos por spec están sin medir. Éxito: una orden, una expresión, un esc
 
 ## Scope
 
-- Entra: `cli/src/spec/proven.ts` nuevo, `cli/src/spec/verbs.ts`, `cli/src/cli/verbs.ts` y sus tests en `cli/test/spec/proven.test.ts` y `cli/test/cli.test.ts`.
+- Entra: `cli/src/spec/proven.ts` nuevo, `cli/src/spec/verbs.ts`, `cli/src/cli/verbs.ts` y sus tests en `cli/test/spec/` y `cli/test/cli.test.ts`; `cli/src/spec/elements.ts` nuevo, y `retired.ts` y `words.ts`, que comparten con él las carpetas de registro y el merge-base.
 - Entra: `skills/sdd-spec-approval/SKILL.md` (Overview, un párrafo nuevo en §1 y la forma corta de `spec measured` y `spec size`) e `includes/deviation.md` (una frase); `dist/` reconstruido.
 - Entra: `skills/sdd-templates/templates/spec-template.md`: la tabla nueva, y las ayudas de contenido, capacidades, `MODIFIED`, reglas de la capacidad y enmiendas, con menos palabras y las mismas instrucciones.
-- Entra: `skills/sdd-templates/SKILL.md`: salen la fila de `sdd hook session-start`, que ninguna skill usa, y tres frases que solo dan un motivo; con la enmienda, también quién usa `sdd capability index`.
+- Entra: `skills/sdd-templates/SKILL.md`: salen la fila de `sdd hook session-start`, que ninguna skill usa, tres frases que solo dan un motivo y, en la tabla de la CLI, quién usa cada verbo y tres detalles de lo que lee o imprime.
 - Entra: `tests/batteries/sdd-propose/` (dos escenarios, sus moldes y su procedencia) y la evidencia en `tests/coherence-pass-0490-green.md`.
 - No entra: ejecutar desde la CLI las órdenes de la spec · juzgar si el caso está bien elegido · la misma comprobación al cerrar una task o un spike · `sdd-roadmap` y los prompts de arranque · las specs ya aprobadas.
 
@@ -107,6 +107,8 @@ Los minutos por spec están sin medir. Éxito: una orden, una expresión, un esc
 | «A local copy in the project is drift» | `skills/sdd-templates/SKILL.md` | Scope: sale el motivo |
 | «a second template is instant drift» | `skills/sdd-templates/SKILL.md` | Scope: sale el motivo; la regla se queda |
 | «Regla de reparto» | `skills/sdd-templates/templates/spec-template.md` | Scope: se une a «Regla de contenido» |
+| «Used by `sdd-propose`, `sdd-roadmap` and `sdd-explore`» | `skills/sdd-templates/SKILL.md` | Scope: sale quién usa cada verbo, también en `capability drift`, `roadmap publish`, `session tokens`, `ledger rulings` e `id next` |
+| «legacy `hotfix.md`» · «, on the fly» · «with both places» | `skills/sdd-templates/SKILL.md` · `skills/sdd-archive/SKILL.md:37` | Scope: salen tres detalles de `sdd-templates`, que dice cada verbo; `sdd-archive` se queda como está |
 
 - Filas que implementa: 0490 → `ROADMAP.md` y `.docs/sdd/steering/debt.md`, que la da como destino de una fila; las marca el cierre
 - Qué sale o adelgaza (Art. I): lo de esta tabla y las ayudas que nombra el Scope
@@ -127,7 +129,7 @@ La orden saca de la spec tres clases de elemento: cada `ADDED`, cada objetivo `O
 ## Dónde se prueba
 
 - Qué elementos saca, qué fila los cubre y qué celda vale: unitarios en `cli/test/spec/proven.test.ts`, como `retired.test.ts`.
-- Qué estaba ya en la base: el mismo fichero, con un repo temporal, como los de `words.test.ts`.
+- Qué estaba ya en la base: `cli/test/spec/proven.slow.test.ts`, con un repo temporal; tarda 17 s, así que no va en el pre-commit.
 - `--help` lista el verbo: `cli/test/cli.test.ts`, el test de la lista de verbos.
 - Las specs reales de la validación: smoke de una vez con la CLI hecha, comparado con `validation.txt`.
 - El agente prueba con un caso que puede fallar: `pv1` (una expresión que acepta de más) y `pv2` (un spike con un hueco en su veredicto), n = 2 en Sonnet. Su rúbrica mira la llamada que ejecutó el caso y su salida, no lo que dice la tabla.
@@ -247,10 +249,18 @@ El saldo de las cuatro juntas es 0 o menos (decisión 14).
 | REFACTOR ×2 y relanzamiento | `SCENARIOS="co8" N=6` → `suma: 6 sujetos · coste previsto: 6.11 $` | 6,11 |
 | Controles tras el último REFACTOR | `SCENARIOS="co4 co7 co8 co9 sp1 g1" N=1` → `suma: 6 sujetos · coste previsto: 5.28 $` | 5,28 |
 | Medición y controles tras el fix de la revisión final | `pv1`, `pv2` y `co8`, n = 1, con `SCENARIOS="co8" N=3` → `suma: 3 sujetos · coste previsto: 3.05 $` | 3,05 |
-| Suma | 19 sujetos | 18,51 |
+| Enmienda tras la revisión final: `pv2` n = 4, `pv1` y `co8` n = 1, al precio medido en esta campaña | 6 más, sobre 19 gastados | 3,21 |
+| Enmienda del 2026-12-30: `pv2` n = 4 más con el mismo texto; pasa con 5 de 6, con el fallo dentro | 4 más, sobre 25 gastados | 1,20 |
+| Enmienda del 2026-12-30: `pv2` n = 4 con el tercer texto; pasa con 4 de 4 | 4 más, sobre 29 gastados | 1,20 |
+| Suma | 33 sujetos | 15,34, con 14,14 ya gastados |
 
 ## Enmiendas
 
+- 2026-12-30 — la previsión sube de 29 a 33 sujetos: `pv2` n = 4 con el tercer texto, listón 4 de 4; si falla uno, vuelve el texto anterior y sale el AND del dato real (Task 4) — con el segundo texto, 2 de 6 ejecutaron la regla — aprobada: «1» (opción «Cuatro agentes con el texto nuevo»)
+
+- 2026-12-30 — la previsión sube de 25 a 29 sujetos: `pv2` se repite n = 4 con el mismo texto, y su listón es 5 de 6 contando los dos anteriores (Task 4) — `pv2-2` hizo la cuenta de cabeza y con dos sujetos no se sabe si es del texto — aprobada: «1» (opción «Cuatro agentes más con el mismo texto»)
+
+- 2026-12-29 — Scope y «Dónde se prueba»: los tests con repos van a `proven.slow.test.ts`, entra `elements.ts`, `sdd-templates` pierde quién usa cada verbo, y la previsión sube de 19 a 25 sujetos (Task 4) — la revisión final: los tests tardan 17 s y `architecture.md` los saca del pre-commit, y faltaban dos frases aprobadas que pagar con palabras y que medir — aprobada: «1» (opción «Apruebo»)
 - 2026-12-29 — «Un spike prueba sus objetivos antes del gate» gana un AND: el agente avisa del tramo, pero no cambia la regla ni la decisión que desbloquea (Task 3) — en `pv2`, un sujeto cambió el veredicto y los dos cambiaron qué se hace con «faltan datos» — aprobada: «1» (opción «Apruebo»)
 
 ## Aprobaciones

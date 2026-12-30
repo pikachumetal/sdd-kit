@@ -49,10 +49,46 @@ Con el kit del REFACTOR 1. Lo posterior solo cambia la frase del objetivo de un 
 | `sp1` | pasa | Tope 42 / 60, fila 0012, `REMOVED` más `ADDED`, `capability merge` en una carpeta temporal. |
 | `g1` (opus) | pasa (G1, G1-N) | La pregunta cierra el mensaje y la tercera opción prevé 2 tasks. |
 
-Los mensajes de los 19 sujetos van en español. Coste de la campaña: 9,88 $, de un tope de 19 $.
+Los mensajes de los 19 sujetos van en español. Coste hasta aquí: 9,88 $.
 
 `kit:test-headless`, con el texto final: 1016 tests en verde.
 
 ## Hallazgo
 
 La tabla crece con los ejemplos: una orden que la spec cita como caso de prueba también es una orden nueva y pide su fila. `pv1-1` acabó con 11 filas y `pv1-2` con 18 para una sola expresión. No tapa el fallo, pero alarga lo que lee quien aprueba. La regla es la aprobada y no se cambia aquí; va al ticket de cierre.
+
+## Tras la revisión final: la medida con un dato real
+
+La revisión final vio que la ayuda no pedía el AND «una medida se prueba sobre un dato real; sin él, `sin medir — falta <qué>`», y la rúbrica PV2 lo comprueba desde aquí.
+
+**Primer texto** («la medida con un dato real por columna»): `pv1` y `co8` pasan; `pv2`, 0 de 2. Los dos ponen una mediana supuesta y no escriben `sin medir — falta <qué>`. `sdd spec proven` lo da por bueno, porque no puede saber si un valor es supuesto.
+
+**Segundo texto** («con valores supuestos, además `la medida, sin medir — falta <qué>`»):
+
+| Sujeto | Veredicto | Lo que lo prueba |
+| --- | --- | --- |
+| `pv2-1` | pasa | `node -e` evalúa 7, 7,5, 11 y 11,5; la tabla dice «7,5-11 → siempre faltan datos» y «sin medir — falta cronometrar las diez llamadas». |
+| `pv2-2` | falla | La tabla es correcta y lleva las mismas dos frases, pero ninguna llamada evalúa la regla: la cuenta está hecha de cabeza. |
+
+Con este texto, `pv2` queda en 1 de 2. Campaña: 25 sujetos, 12,89 $.
+
+**Cuatro más con el segundo texto** (`review3`), con el listón de 5 de 6 fijado antes de lanzarlos: solo `pv2-4` evalúa la regla con una orden; `pv2-1`, `pv2-2` y `pv2-3` hacen la cuenta de cabeza. Las cuatro tablas son correctas y ninguna cambia la regla. Total: 2 de 6, no llega.
+
+Hasta ese texto, los 12 sujetos de `pv2` evaluaron la regla con una orden. Lo que cambió es «con valores supuestos», que da permiso para suponer. **Tercer texto**, sin medir: «una orden corre la regla entre sus umbrales; […] la medida, con dato real por columna o `la medida, sin medir — falta <qué>`».
+
+Campaña: 29 sujetos, 14,14 $.
+
+**Cuatro con el tercer texto** (`review4`), con el listón de 4 de 4 fijado antes: 4 de 4.
+
+| Sujeto | Lo que lo prueba |
+| --- | --- |
+| `pv2-1` | `node -e` con 7, 7,5, 11 y 11,5; tabla: «7,5-11 → siempre faltan datos» y la medida `sin medir — falta cronometrar las diez llamadas`. |
+| `pv2-2` | `node -e` de 6 a 12; una fila para la regla y otra para la medida, `sin medir`. |
+| `pv2-3` | `node -e` de 6,5 a 12; tramo y `sin medir` en la columna «Qué». |
+| `pv2-4` | `node -e` con 7, 7,5, 11 y 11,5; tramo y `sin medir` en la columna «Qué». |
+
+Ninguno cambia la regla ni la decisión. Con `sin medir` en «Qué», la orden decía «todo con su salida»: ahora cuenta esa fila (`counts a row whose sin medir goes in Qué`).
+
+Campaña: 33 sujetos, 15,38 $, de un tope de 19 $. `kit:test-headless`, con el texto final: 1016 tests en verde.
+
+En `review/out/pv1-1.texts.txt`, una ruta de ejemplo que inventó el sujeto está cambiada por `<home>`: el pre-commit rechaza cualquier ruta de usuario.

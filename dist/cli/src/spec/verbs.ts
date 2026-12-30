@@ -64,29 +64,29 @@ export const specSizeVerb: Verb = {
 
 type CheckAgainstBase = (artifact: string, projectRoot: string, ref: string) => Promise<{ lines: string[]; code: number }>;
 
-function baseVerb(verb: string, summary: string, check: CheckAgainstBase): Verb {
-  return {
-    noun: 'spec',
-    verb,
-    summary,
-    usage: baseUsage(verb),
-    options: { artifact: { type: 'string' }, 'project-root': { type: 'string' }, base: { type: 'string' } },
-    async run(args, io) {
-      const artifact = existingArtifact(args, io);
-      if (artifact === null) return 1;
-      const projectRoot = text(args, 'project-root') ?? process.cwd();
-      const ref = await baseRef(text(args, 'base'), projectRoot);
-      if (ref === null) {
-        io.err(`spec ${verb}: sin merge.into en sdd-kit.json; pasa --base <ref>`);
-        io.err(baseUsage(verb));
-        return 2;
-      }
-      const { lines, code } = await check(artifact, projectRoot, ref);
-      lines.forEach((line) => io.out(line));
-      return code;
-    },
-  };
-}
+const runAgainstBase = (verb: string, check: CheckAgainstBase): Verb['run'] => async (args, io) => {
+  const artifact = existingArtifact(args, io);
+  if (artifact === null) return 1;
+  const projectRoot = text(args, 'project-root') ?? process.cwd();
+  const ref = await baseRef(text(args, 'base'), projectRoot);
+  if (ref === null) {
+    io.err(`spec ${verb}: sin merge.into en sdd-kit.json; pasa --base <ref>`);
+    io.err(baseUsage(verb));
+    return 2;
+  }
+  const { lines, code } = await check(artifact, projectRoot, ref);
+  lines.forEach((line) => io.out(line));
+  return code;
+};
+
+const baseVerb = (verb: string, summary: string, check: CheckAgainstBase): Verb => ({
+  noun: 'spec',
+  verb,
+  summary,
+  usage: baseUsage(verb),
+  options: { artifact: { type: 'string' }, 'project-root': { type: 'string' }, base: { type: 'string' } },
+  run: runAgainstBase(verb, check),
+});
 
 export const specWordsVerb = baseVerb('words', 'Contrasta la tabla «Topes de palabras» de una spec con la base', checkWords);
 
