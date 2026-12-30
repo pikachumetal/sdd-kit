@@ -11,5 +11,5 @@ created: 2026-12-30
 | Task | Estado | Commit |
 | --- | --- | --- |
 | 1 — Arrancar publica siempre la fila y quien la arrancó la retoma | hecha | `a3aae9b5b` |
-| 2 — Aviso de una fila en curso sin commits | hecha | — |
-| 3 — El agente retoma la fila, y los documentos lo cuentan | pendiente | — |
+| 2 — Aviso de una fila en curso sin commits | hecha | `9c524df5e` |
+| 3 — El agente retoma la fila, y los documentos lo cuentan | hecha | — |
