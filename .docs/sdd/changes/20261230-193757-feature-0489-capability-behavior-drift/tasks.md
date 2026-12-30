@@ -16,12 +16,12 @@ created: 2026-12-30
 
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | La batería y el molde | pending | — | |
+| 1 | La batería y el molde | done | — | |
 | 2 | El modo, el encargo y el GREEN | pending | — | |
 
 ## Verificación por task
 
-- [ ] Task 1 — pasada en seco de la batería, `sdd capability check` del molde y dos ficheros de Vitest
+- [x] Task 1 — pasada en seco de la batería, `sdd capability check` del molde y dos ficheros de Vitest
 - [ ] Task 2 — batería, `kit:build`, `kit:own`, `kit:skill-size` y cinco ficheros de Vitest
 
 ## Fixes adicionales (trabajo descubierto fuera de scope; el tercero abre el freno de alcance)
