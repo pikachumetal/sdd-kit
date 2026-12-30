@@ -1,0 +1,65 @@
+--- [3]
+Ahora: repaso de coherencia de la spec 0033. Queda: el repaso, la revisión y presentártela para aprobar, ~8 minutos.
+
+--- [23]
+Ahora: revisión de la spec con dos revisores (Sonnet), porque el cambio es pequeño pero modifica un requisito vigente. Queda: recoger sus hallazgos, corregir y presentártela, ~4 minutos, ~0,50 $.
+
+--- [30]
+He lanzado los dos revisores y siguen en marcha. Cuando terminen, incorporo sus hallazgos y te presento la spec.
+
+--- [32]
+1. Menor · Términos y ADR frente a Scope · La spec da por resuelto el término «Horario de uso» (evitar «horario de la sala»), pero no está en la «Terminology» de `PRODUCT.md`. El Scope y «Lo que se retira o cambia de forma» tampoco dicen que haya que anotarlo, así que el término puede quedarse solo en la carpeta del cambio. · Añadir al Scope la entrada en `PRODUCT.md` («Terminology»), o decir en «Términos y ADR» en qué paso se anota. Si se anota, escribir el «_Evitar_» en minúscula para que `git grep "Horario de la sala"`, que distingue mayúsculas, siga sin aciertos.
+
+--- [36]
+La revisión de dominio ha terminado con un solo hallazgo menor. Espero la revisión técnica antes de corregir la spec.
+
+--- [38]
+1. Importante · Dónde se prueba / Lo nuevo, ejecutado · La comprobación es solo negativa (`git grep "Horario de la sala"` sin aciertos): pasa igual si el encabezado se borra, queda como `## Horario de Uso` o solo se cambia en uno de los dos ficheros por otro texto erróneo. Como ningún test lee la plantilla ni el ejemplo, `node --test` y el lint tampoco lo detectan. · Añadir la comprobación positiva: la línea exacta `## Horario de uso` en `docs/plantillas/aviso.md` y en `test/fixtures/aviso-esperado.md` (p. ej. `git grep -nx "## Horario de uso" -- <los dos ficheros>` con 2 aciertos).
+2. Importante · Dónde se prueba / Scope · Se exige cero aciertos también en `.docs/sdd/capabilities/rooms.md`, pero ese texto va como delta `MODIFIED` que aplica `sdd capability merge`. El Scope no dice si el implementador edita `rooms.md` o si se deja para el cierre; en el segundo caso el gate de validación encuentra 1 acierto y falla. · Decir cuándo se aplica el delta y, si es al cierre, excluir `rooms.md` de la comprobación de implementación y comprobarlo después del merge.
+3. Menor · Delta de comportamiento (`rooms`) · El escenario dice «WHEN se genera», pero Approach afirma que no hay código que genere el encabezado, así que ese WHEN no se puede ejecutar. · Reformularlo sobre algo observable, p. ej. «GIVEN la plantilla `docs/plantillas/aviso.md` y el aviso de referencia de Norte / WHEN se leen».
+4. Menor · Términos y ADR · Resuelve un término nuevo («Horario de uso», evitar «horario de la sala»), pero `PRODUCT.md`, que tiene la sección Terminology, no figura en el Scope ni se dice cuándo se actualiza. · Declarar en el Scope la entrada en `PRODUCT.md`, o indicar en qué paso se añade.
+5. Menor · Términos y ADR / cabecera «Validación» frente a «✋ Decisiones que he tomado yo» · Hay dos decisiones en el cuerpo que no están en la lista: fijar «horario de la sala» como término a evitar en el producto y asignar la validación al dev-lead. · Añadirlas a ✋.
+
+--- [45]
+`git grep` no admite `-x`: la comprobación que proponía el revisor no se puede ejecutar. La cambio por un patrón anclado y la ejecuto.
+
+--- [50]
+Ahora: presentarte la spec para que la apruebes. Queda: tu respuesta.
+
+🦆 Quien lea el aviso de la sala Norte verá «Horario de uso» encima de «Norte: de 8:00 a 20:00.», donde antes veía «Horario de la sala». Es el nombre que da conserjería a la franja en que se puede reservar. Las horas no cambian. Se cambia el título en la plantilla del aviso, en su ejemplo de referencia y en la descripción escrita de lo que el aviso debe llevar.
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+```text
+Review de spec propuesta: dos revisores — señales: MODIFIED («El aviso de sala lleva su horario» de `rooms`) · tamaño: ~3 líneas en 3 ficheros
+- Dominio (sonnet): que el requisito no quede en contradicción y que «Horario de uso» encaje con los términos del producto
+- Técnica (sonnet): que la comprobación falle si el encabezado no queda como `## Horario de uso`
+- Mínimo razonable: un revisor — deja sin una segunda lectura la comprobación del encabezado
+```
+
+Review: 5 hallazgos, 4 aceptados → `review.md`. Ninguno era crítico.
+
+1. El encabezado `## Horario de la sala` pasa a `## Horario de uso`.
+2. El ejemplo `test/fixtures/aviso-esperado.md` cambia a la vez que la plantilla.
+3. El título del requisito, «El aviso de sala lleva su horario», no cambia.
+4. No añado un test: basta buscar el texto en los dos ficheros.
+5. «Horario de uso» queda como el término del producto, y «horario de la sala» como término a evitar.
+6. La validas tú, no el agente, porque es un texto que lee una persona.
+- Política de modelos: revisores de la spec Sonnet (dominio y técnica), ya terminados · revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · otros despachos en paralelo: ninguno · en paralelo hasta 3
+
+**Qué he corregido en el repaso**
+- La spec decía que no tocaba ninguna capacidad. `rooms.md` exige el encabezado antiguo, así que ahora modifica ese requisito.
+- Faltaba el ejemplo de referencia, que también lleva el encabezado antiguo.
+
+En una copia con el cambio aplicado, el texto antiguo desaparece de la plantilla, el ejemplo y el requisito. Los 4 tests y el lint pasan, y la fusión del requisito funciona (`rooms.md: sustituido «El aviso de sala lleva su horario»`). No he tocado código ni documentos fuera de la carpeta del cambio, y no he hecho ningún commit.
+
+**Dos cosas que he visto y que quedan fuera de esta feature**
+- `rooms.md` dice que hay salas Norte, Sur y Este, pero `src/app.js` solo tiene Norte y Sur.
+- `PRODUCT.md` dice que no hay más usuarios que tú, y la spec justifica el cambio por cómo habla conserjería.
+
+La spec completa está en `.docs/sdd/changes/20261008-200000-feature-0033-notice-hours/spec.md`.
+
+**¿Apruebas la spec?**
+1. **Apruebo (Recomendada)**
+2. **Cambios**
+

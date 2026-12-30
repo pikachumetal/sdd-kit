@@ -9,7 +9,7 @@ export const RETIRED_HEADING = '## Lo que se retira o cambia de forma';
 export const MIN_LITERAL = 4;
 const MAX_UNNAMED_FILES = 20;
 const CHECK_ATTR_MAX_CHARS = 8000;
-const EVENT_FOLDERS = [...CHANGE_FOLDER_NAMES, DECISIONS_FOLDER, 'field-reports', 'kit-feedback', 'releases'];
+export const EVENT_FOLDERS = [...CHANGE_FOLDER_NAMES, DECISIONS_FOLDER, 'field-reports', 'kit-feedback', 'releases'];
 
 export interface RetiredRow {
   index: number;

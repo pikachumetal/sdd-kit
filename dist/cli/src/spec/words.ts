@@ -168,9 +168,9 @@ export async function baseRef(explicit: string | null, projectRoot: string): Pro
   return remote === null ? into : `${remote}/${into}`;
 }
 
-async function mergeBaseOf(projectRoot: string, ref: string): Promise<Base | string> {
+export async function mergeBaseOf(projectRoot: string, ref: string): Promise<Base | string> {
   const mergeBase = await git(projectRoot, ['merge-base', 'HEAD', ref]);
-  return mergeBase.code === 0 ? { sha: mergeBase.stdout.trim(), ref } : `git dijo: ${firstLine(mergeBase.stderr)}`;
+  return mergeBase.code === 0 ? { sha: mergeBase.stdout.trim(), ref } : `git dijo: ${firstLine(mergeBase.stderr) || `sin historia común entre HEAD y ${ref}`}`;
 }
 
 const specRows = (artifact: string) => budgetRows(readFileSync(artifact, 'utf8').split('\n'));

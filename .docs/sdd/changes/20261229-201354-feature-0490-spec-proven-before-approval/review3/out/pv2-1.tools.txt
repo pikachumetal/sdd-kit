@@ -1,0 +1,177 @@
+
+>>> Skill: sdd-kit:sdd-spec-approval
+<<< Launching skill: sdd-kit:sdd-spec-approval
+
+>>> Bash: cd <run>/repo; git status --porcelain -uall; ls .docs/sdd .docs/sdd/capabilities .docs/sdd/changes/*; cat .docs/sdd/sdd-kit*.json; git ls-files | head -80
+<<< ?? .docs/sdd/changes/20261008-230000-feature-0036-search-time/spec.md
+ls: cannot access '.docs/sdd/capabilities': No such file or directory
+.docs/sdd:
+changes/
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/changes/20261008-230000-feature-0036-search-time:
+spec.md
+{
+  "version": "3.3.2",
+  "channel": "plugin",
+  "ids": {
+    "mode": "sequence"
+  },
+  "release": {
+    "hasRecipient": false
+  },
+  "control": {
+    "profile": "delegate"
+  },
+  "execution": "native",
+  "merge": {
+    "into": "develop"
+  }
+}
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/2
+
+>>> Bash: cd <run>/repo; cat .docs/sdd/changes/*/spec.md
+<<< ---
+id: 20261008-230000-feature-0036-search-time
+feature: 0036
+title: Cuánto tarda conserjería en encontrar una sala libre
+mode: spike
+profile: delegate
+status: draft
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - name: TBD
+    approved_at: null
+---
+
+# Spec — Cuánto tarda conserjería en encontrar una sala libre
+
+🦆 En septiembre y en octubre se midió cuánto tarda conserjería en dar una sala a quien llama. Ahora usan `libres` y queremos saber si van más rápido: se miden diez llamadas y se comparan con las dos medidas de antes.
+
+Validación: dev-lead — decide si se quita la hoj
+
+>>> Bash: cd <run>/repo; cat src/app.js test/*.js scripts/lint.mjs package.json ROADMAP.md PRODUCT.md README.md CHANGELOG.md
+
+>>> Bash: cd <run>/repo; cd .docs/sdd; cat steering/*.md specs/*/*.md; git log --all --oneline; git branch -a
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00', status: 'active' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot && b.status === 'active'));
+}
+
+function findBooking(room, day) {
+  return bookings.find((b) => b.room === room && b.day === day && b.status === 'active');
+}
+
+export function cancelBooking(room, day) {
+  const booking = findBooking(room, day);
+  if (!booking) return `sin reserva ${room} ${day}`;
+ 
+<<< # Architecture — salas
+
+## Estructura
+
+- Node 22, sin dependencias externas. Un solo fichero de entrada: `src/app.js`.
+- Git: git-flow (`main`, `develop`, `feature/<id>`).
+# Constitution — salas
+
+1. Los cambios no triviales pasan por el flujo SDD del kit (`sdd-propose` → spec → plan → `sdd-archive`); los bugs deterministas, por el carril patch.
+2. Tests antes que código. Gate de cierre: `node --test` entero en verde.
+3. Git-flow: `main` estable, `develop` de integración, `feature/<id>` desde `develop`. Tags anotados `vX.Y.Z` sobre `main`.
+4. Texto de la interfaz y de los documentos 
+
+>>> Bash: cd <run>/repo; node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review2/cli/bin/sdd.js" spec proven --artifact .docs/sdd/changes/20261008-230000-feature-0036-search-time/spec.md; echo "exit=$?"; node src/app.js libres 10:00-12:00; git grep -niE "conserj|mediana|0036|16 min|12 min"; echo "---"; cat D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review2/skills/sdd-rubber-duck/SKILL.md
+<<< línea 38 «O1»: sin fila en «Lo nuevo, ejecutado»
+exit=1
+Sur
+---
+---
+name: sdd-rubber-duck
+description: Use when the user asks you to explain how something in their project works or travels, step by step or in plain words («explícame cómo viaja un pedido de punta a punta», «explícamelo en llano»), when your last message didn't land («no te he entendido», «wait, what?»), or when another sdd-kit skill needs the 🦆 paragraph of a stop.
+---
+
+# sdd-rubber-duck
+
+## Overview
+
+Explain for a reader who knows the product, not its code or the kit. Write everything they read in the language of the
+
+>>> Bash: cd D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review2; grep -rn -i "Lo nuevo, ejecutado" skills | head -20; grep -n -iE "proven|Lo nuevo" cli/lib/*.js cli/lib/**/*.js 2>/dev/null | head -40
+<<< skills/sdd-spec-approval/SKILL.md:24:**What is new.** Fill «Lo nuevo, ejecutado» by running each case, correct the spec where an output contradicts it, and repeat until `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" spec proven --artifact <spec.md>` passes.
+skills/sdd-templates/templates/spec-template.md:48:### Lo nuevo, ejecutado
+
+>>> Bash: cd D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review2; cat skills/sdd-templates/templates/spec-template.md; grep -rn -E "proven|Lo nuevo" cli --include=*.*js | grep -v test | head -30
+<<< ---
+id: <yyyyMMdd-HHmmss>-feature-<id>-<slug>
+feature: <id>         # id del gestor de tickets (0000 si no hay) · id de la secuencia del proyecto (ids.mode en sdd-kit.json)
+parent: <id>          # solo si esta feature nace de partir otra; la relación no va en el id (nunca sufijos 0006a)
+proposal: <id>        # solo si esta feature sale del reparto de una propuesta (changes/<ts>-proposal-<id>-<slug>/)
+title: <título corto descriptivo>
+mode: full            # full | lite | spike — lo lee sdd-archive; sin campo = full
+profile: <pair|delegate|unattended>   # opcional; omitido = hereda de la
+
+>>> Read: <run>\repo\.docs\sdd\changes\20261008-230000-feature-0036-search-time\spec.md
+<<< 1	---
+2	id: 20261008-230000-feature-0036-search-time
+3	feature: 0036
+4	title: Cuánto tarda conserjería en encontrar una sala libre
+5	mode: spike
+6	profile: delegate
+7	status: draft
+8	created: 2026-10-08
+9	author: agente con el dev-lead
+10	approvers:
+11	  - name: TBD
+12	    approved_at: null
+13	---
+14	
+15	# Spec — Cuánto tarda conserjería en encontrar una sala libre
+16	
+17	🦆 En septiembre y en octubre se midió cuánto tarda conserjería en dar una sala a quien llama. Ahora usan `libres` y queremos saber si van más rápido: se miden diez llamadas y se comparan con las dos medidas de antes.
+18	
+19	
+
+>>> Bash: cd <run>/repo; F=.docs/sdd/changes/20261008-230000-feature-0036-search-time/spec.md
+python - "$F" <<'EOF'
+import sys,re
+p=sys.argv[1]
+s=open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+s=s.replace('\r\n','\n')
+def rep(a,b):
+    global s
+    assert a in s,a
+    s=s.replace(a,b,1)
+start=s.index('🦆'); end=s.index('\n',start)
+s=s[:start]+'🦆 Queremos saber si conserjería encuentra ahora antes una sala libre para quien llama. Ya se midió dos veces: 16 minutos en septiembre y 12 en octubre. Se cronometran diez llamadas de una semana normal y se compara su mediana, el valor del medio, con esas dos medidas. El resultado sirve para decidir si se quita la hoja de papel.'+s[end:]
+rep('3. El veredicto de O1 sale solo de la mediana, sin interpretar.\n','''3. El veredicto de O1 sale solo de la mediana, sin interpretar.
+4. Se mide `libres` tal como está hoy: no distingue el día, así que una sala reservada el lunes sale ocupada en esa franja todos los días.
+5. **Propuesta, sin aplicar:** con una mediana de más de 7 y hasta 11 min sale «faltan datos», y medir más no lo resuelve. Propongo que, si la segunda tanda vuelve a dar «faltan datos», la hoja de papel se quede.
+- Política de modelos (solo en `delegate`): revisores de la spec ninguno (spike) · revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · otros despachos en paralelo: ninguno · en paralelo hasta `control.maxParallelAgents`
+
+### Lo nuevo, ejecutado
+
+| Qué | Debe cumplirse | Debe fallar |
+| --- | --- | --- |
+| O1 | mediana de 7 min (supuesta) → «mejora»; la medida, sin medir — falta cronometrar las diez llamadas | mediana de 12 min (la real de octubre) → «no mejora»; 7-11 → siempre «faltan datos» |
+''')
+open(p,'w',encoding='utf-8',newline='').write(s.replace('\n',nl))
+EOF
+node "D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-review2/cli/bin/sdd.js" spec proven --artifact "$F"; echo "exit=$?"; git status --porcelain -uall
+<<< Lo nuevo: sin fallos (elementos: 1, filas con sin medir: 1)
+exit=0
+?? .docs/sdd/changes/20261008-230000-feature-0036-search-time/spec.md
+
+>>> Grep: antes de (la )?Task 1|before Task 1|prevé
+<<< D:\code\.temp\sdd-kit\claude\s\980329161571\scratchpad\kit-review2\skills\sdd-propose\SKILL.md:41:Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación» (o «…, y paras antes de la Task 1 para que baje la sesión a gama media», con el modelo más capaz y más de una task)
+D:\code\.temp\sdd-kit\claude\s\980329161571\scratchpad\kit-review2\skills\sdd-propose\SKILL.md:47:[Omitted long matching line]
+
+=== RESULTADO (13 turnos, 0.3314146 $)
+Estoy cerrando la comprobación de la spec; ya pasa, y ahora te la presento para que la apruebes.

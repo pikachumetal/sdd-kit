@@ -81,6 +81,12 @@ describe('sdd --help', () => {
     expect(io.stdout.join('\n')).toContain('sdd spec measured');
   });
 
+  it('--help lista spec proven', async () => {
+    const io = memoryIo();
+    expect(await run(['--help'], io)).toBe(0);
+    expect(io.stdout.join('\n')).toContain('sdd spec proven');
+  });
+
   it('--help lista spec size', async () => {
     const io = memoryIo();
     expect(await run(['--help'], io)).toBe(0);

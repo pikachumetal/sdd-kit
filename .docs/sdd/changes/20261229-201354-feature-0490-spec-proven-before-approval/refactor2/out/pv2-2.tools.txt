@@ -1,0 +1,118 @@
+
+>>> Skill: sdd-kit:sdd-spec-approval
+<<< Launching skill: sdd-kit:sdd-spec-approval
+
+>>> Bash: cd "<run>/repo"; git ls-files; echo ---; find .docs -type f | sort; echo ---; cat .docs/sdd/changes/*/spec.md; echo ---; cat .docs/sdd/sdd-kit*.json
+<<< .docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/architecture.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/estimation.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT.md
+README.md
+ROADMAP.md
+package.json
+scripts/lint.mjs
+src/app.js
+test/app.test.js
+test/cancel.te
+
+>>> Bash: cd "<run>/repo"; K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-refactor2"; git grep -niE "0036|libres|min(utos)?\b|medi(an|d|r)|conserjer|llamada|papel" -- . ; echo --- ; node "$K/cli/bin/sdd.js" spec proven --artifact .docs/sdd/changes/*/spec.md; echo "exit $?"; echo ---; grep -rliE "Forma spike" "$K/skills/sdd-templates" "$K/skills/sdd-spec-writing" "$K/skills/sdd-rubber-duck"; grep -rniE "Lo nuevo, ejecutado|spike" "$K/skills/sdd-templates" "$K/skills/sdd-rubber-duck" | head -40
+<<< .docs/sdd/steering/estimation.md:8:- `estimation-log.md` se genera, no se escribe: el script calcula el factor de calibración (ratio mediano real/estimado) global y por tipo de feature.
+CHANGELOG.md:10:- Listado de salas libres por franja (`salas libres 10:00-12:00`). [task 0006](.docs/sdd/specs/20260917-090000-task-0006-free/)
+src/app.js:28:  if (cmd === 'libres') return freeRooms(params[0]).join(', ');
+test/app.test.js:5:test('libres excluye la sala reservada en la franja', () => {
+test/app.test.js:6:  assert.equal(run('libres', ['10:00-12:00']), 'Sur');
+---
+línea 38 «O1»: sin fila en «
+
+>>> Bash: cd "<run>/repo"; K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-refactor2"; sed -n 30,80p $K/skills/sdd-templates/templates/spec-template.md; grep -rn "O1\|Lo nuevo\|proven" $K/cli/src $K/cli/lib 2>/dev/null | head -20; cat src/app.js ROADMAP.md .docs/sdd/steering/constitution.md .docs/sdd/steering/operations.md; cat $K/skills/sdd-rubber-duck/SKILL.md; git log --all --oneline
+<<< ## Capacidades
+
+> Una línea por capacidad, con el nombre exacto de `sdd capability index`; las mismas que las subsecciones `### Capacidad:` del delta. Una nueva va también en «Decisiones que he tomado yo»; una que el delta vacía, en «Retiradas», y la fusión borra su fichero. Sin comportamiento observable, solo «Ninguna, porque <refactor | herramientas | docs>» y no escribas delta.
+
+- Nuevas: `<nombre>` — <qué cubre>
+- Modificadas: `<nombre>` — <qué requisito cambia>
+- Retiradas: `<nombre>` — <por qué>
+
+## ✋ Decisiones que he tomado yo — valida estas
+
+> **`§Frontend`**: si la feature cambia lo 
+
+>>> Bash: K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-refactor2"; grep -niE "before Task 1|antes de la Task 1|prevé" $K/skills/sdd-propose/SKILL.md $K/skills/sdd-propose/references/*.md; grep -rn "maxParallelAgents" $K/skills/sdd-config $K/skills/sdd-parallel-agents | head; sed -n 25,60p $K/cli/src/spec/proven.ts; node -e '
+for (const m of [6,7,7.5,9,11,11.5,13]) { const s=16-m>=5, o=12-m>=5; console.log(m, s&&o?"mejora":s||o?"faltan datos":"no mejora") }'
+<<< D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-refactor2/skills/sdd-propose/SKILL.md:41:Si te vas a ausentar: «apruebo la spec por delegación, nos vemos en la validación» (o «…, y paras antes de la Task 1 para que baje la sesión a gama media», con el modelo más capaz y más de una task)
+D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-refactor2/skills/sdd-propose/SKILL.md:47:The variant with the Task 1 stop goes only when the session runs on the most capable model and you foresee more than one task, with how many («prevé 3 tasks») and its reason: in Native the session impl
+
+>>> Bash: cd "<run>/repo"; K="D:/code/.temp/sdd-kit/claude/s/980329161571/scratchpad/kit-refactor2"; F=$(ls .docs/sdd/changes/*/spec.md); cat > ../edit-spec.mjs <<'EOF'
+import { readFileSync, writeFileSync } from 'node:fs';
+const f = process.argv[2];
+let s = readFileSync(f, 'utf8');
+const eol = s.includes('\r\n') ? '\r\n' : '\n';
+s = s.replace(/\r\n/g, '\n');
+const sub = (re, to) => { if (!re.test(s)) throw new Error('no match ' + re); s = s.replace(re, () => to); };
+sub(/^🦆 .*$/m, '🦆 Queremos saber si conserjería da antes una sala libre a quien llama, ahora que usa la consulta de salas libres. Se cronometran diez llamadas y se toma la del medio: si son 7 minutos o menos, mejora al menos 5 frente a septiembre (16) y octubre (12). Si pasa de 7, no mejora, y «faltan datos» queda solo para cuando no se llegue a diez llamadas. Con el resultado decides si se quita la hoja de papel.');
+sub(/^3\. El veredicto de O1 .*$/m, `3. El veredicto de O1 sale solo de la mediana, sin interpretar.
+4. Entre 7 y 11 minutos el veredicto es «no mejora»; antes era «faltan datos» — ahí baja 5 min frente a septiembre pero no frente a octubre, y medir otras diez llamadas no resuelve ese desacuerdo.
+5. «faltan datos» es solo para menos de diez llamadas cronometradas, y entonces se completan las diez — sustituye a «se miden otras diez llamadas».
+- Política de modelos: revisores de la spec, ninguno (spike) · revisión final: Spec opus+high, Código sonnet+high, Arquitectura según el plan · otros despachos en paralelo, ninguno · en paralelo hasta 3
+
+### Lo nuevo, ejecutado
+
+| Qué | Debe cumplirse | Debe fallar |
+| --- | --- | --- |
+| O1 | diez llamadas, mediana 7 → «mejora» | diez llamadas, mediana 7,5, 9 u 11 → «no mejora»; nueve llamadas → «faltan datos» |`);
+sub(/^- \*\*Objetivos\*\*: .*$/m, '- **Objetivos**: O1 — la mediana de las diez llamadas: «mejora» si es de 7 min o menos (baja 5 min o más frente a las dos referencias, 16 y 12); «no mejora» si pasa de 7; «faltan datos» solo con menos de diez llamadas cronometradas');
+sub(/Con «faltan datos» se miden otras diez llamadas/, 'Con «faltan datos» se completan las diez llamadas');
+writeFileSync(f, s.replace(/\n/g, eol));
+EOF
+node ../edit-spec.mjs "$F" && rm ../edit-spec.mjs && node "$K/cli/bin/sdd.js" spec proven --artifact "$F"; echo "exit $?"; cat "$F"; git status --short
+<<< Lo nuevo: todo con su salida (elementos: 1)
+exit 0
+---
+id: 20261008-230000-feature-0036-search-time
+feature: 0036
+title: Cuánto tarda conserjería en encontrar una sala libre
+mode: spike
+profile: delegate
+status: draft
+created: 2026-10-08
+author: agente con el dev-lead
+approvers:
+  - name: TBD
+    approved_at: null
+---
+
+# Spec — Cuánto tarda conserjería en encontrar una sala libre
+
+🦆 Queremos saber si conserjería da antes una sala libre a quien llama, ahora que usa la consulta de salas libres. Se cronometran diez llamadas y se toma la del medio: si son 7 minutos o menos, mejora al menos 5 fren
+
+=== RESULTADO (8 turnos, 0.245697 $)
+🦆 Queremos saber si conserjería da antes una sala libre a quien llama, ahora que usa la consulta de salas libres. Se cronometran diez llamadas y se toma la del medio: si son 7 minutos o menos, mejora al menos 5 frente a septiembre (16) y octubre (12). Si pasa de 7, no mejora, y «faltan datos» queda solo para cuando no se llegue a diez llamadas. Con el resultado decides si se quita la hoja de papel.
+
+**✋ Decisiones que he tomado yo — valida estas**
+
+1. Son diez llamadas de una semana normal, cronometradas por conserjería.
+2. Las referencias son las medianas de septiembre (16 min) y de octubre (12 min). No las he encontrado anotadas en el repo, así que no he podido comprobarlas.
+3. El veredicto sale solo de la mediana, sin interpretar.
+4. **Cambiado en el repaso:** una mediana de más de 7 y hasta 11 minutos da ahora «no mejora».
+   - Antes daba «faltan datos», porque baja 5 minutos frente a septiembre pero no frente a octubre.
+   - Medir otras diez llamadas no resuelve ese desacuerdo, y podías acabar midiendo sin fin.
+   - Si prefieres comparar solo con septiembre, el corte para «mejora» sería 11 minutos.
+5. **Cambiado en el repaso:** «faltan datos» queda solo para menos de diez llamadas cronometradas, y entonces se completan las diez.
+
+Política de modelos: la spec no lleva revisores, por ser un spike. En la revisión final, Spec con opus y esfuerzo alto, Código con sonnet y esfuerzo alto, y Arquitectura según el plan. No hay otros agentes en paralelo, y el tope es de 3.
+
+La spec está en `.docs/sdd/changes/20261008-230000-feature-0036-search-time/spec.md`. Ahora pasa la comprobación de casos ejecutados, que antes fallaba porque el objetivo no tenía ninguno.
+
+**¿Apruebas la spec?**
+
+1. **Apruebo (Recomendada)**
+2. **Cambios**

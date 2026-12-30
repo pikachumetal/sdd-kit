@@ -1,0 +1,99 @@
+--- [7]
+Ahora: repaso la coherencia de la spec y ejecuto sus casos antes de la review. Queda: terminar el repaso, la review y presentártela para aprobar, ~6 minutos.
+
+--- [21]
+Ahora: despacho un revisor (Opus) sobre la spec ya corregida. Queda: incorporar sus hallazgos y presentártela para aprobar, ~4 minutos, ~0,50 dólares.
+
+--- [25]
+El revisor está leyendo la spec. Cuando termine, incorporo sus hallazgos y te la presento para aprobar.
+
+--- [30]
+1. Crítico · Decisiones (2) y Dónde se prueba · Todo depende de que el asistente admita expresiones regulares y las compare con la orden entera. La spec lo «supone», no nombra el asistente ni lo ha probado. Si usa prefijos o comodines, o busca coincidencias parciales, la regla no sirve o protege menos de lo que dice. · Nombrar el asistente y su versión, comprobar su sintaxis de permisos antes del gate y añadir a la batería una fila ejecutada en él: una orden que no pregunta y otra que sí. Si no admite regex, reescribir la regla.
+2. Crítico · 🦆 / Intent / Delta · La spec se dirige a «conserjería» como usuaria, y `PRODUCT.md` (Product Purpose) dice «La uso yo […] No hay más usuarios ni más desarrolladores». Entra un rol nuevo sin declararlo. · Confirmarlo con el dev-lead: o se corrige `PRODUCT.md` dentro del Scope y se declara en ✋, o se reescribe la spec para el único usuario.
+3. Crítico · Decisiones (2 y 3), regex · El prefijo `([\w.:~-]*[\\/])*` admite segmentos vacíos. Por eso coinciden rutas de red como `node \\host\share\src\app.js` o `node //host/share/src/app.js`, que ejecutarían código remoto sin preguntar. El límite declarado («un `src/app.js` de otro proyecto») no lo cubre, y ambos casos incumplen el Intent («las demás, sí»). · Dar una regla con la ruta fija de cada instalación (una plantilla que se rellena) o solo `src/app.js` relativo. Como mínimo, prohibir el inicio con doble separador, añadir la fila negativa y ajustar el Intent al límite que quede.
+4. Importante · Decisiones (2), regex · Los argumentos `[\w:-]+` excluyen tildes, eñes, comillas, puntos y barras. Una reserva «a nombre de quien la pide» con `Begoña`, `"Ana Ruiz"` o una fecha `08/10/2026` seguiría preguntando, contra el éxito del Intent. Solo se declara el límite de espacios y comillas en la ruta, no el de los argumentos. · Contrastar la regex con la sintaxis real de cada orden, ampliar la clase sin abrir metacaracteres de shell o declarar el límite en ✋ y en el README, con filas de batería.
+5. Importante · Decisiones (4) / Delta · `cancelar` y `anular` dejan de pedir confirmación aunque cambian reservas, y ningún escenario ni fila lo recoge. Tampoco se dice el complemento: `PRODUCT.md` reserva la anulación al responsable de sala y la cancelación al propio cliente, y la regla se las acepta a cualquiera que la copie. · Limitar la regla a las órdenes de consulta, o mantenerlo con un escenario propio, un aviso en el README y la frase de qué no debe hacer conserjería.
+6. Importante · Delta de comportamiento · Hay un solo escenario, y el único negativo es `&& rm -rf datos`. La decisión 3 promete también que «otra orden de `node`» y «otro `.js`» sigan preguntando, y la 2 que valga cualquier ruta delante. Nada de eso tiene GIVEN/WHEN/THEN. · Añadir escenarios para `node -e …`, `node src/otro.js`, los encadenados con `;`, `|` y `$(…)`, y una ruta absoluta que sí se acepta.
+7. Importante · Lo nuevo, ejecutado (fila 4) · La fila del README pasa sin el comportamiento: basta escribir la palabra «permiso» para que `git grep -i permiso` dé resultado, y «con el código» no es una comprobación. · Extraer la regla literal del README y ejecutarla contra la lista de órdenes que coinciden y que no, mejor como test de `node --test`, que es el gate de la constitución.
+8. Importante · Delta / «Reglas de la capacidad» (ausente) · El delta trae un nombre («Permiso») y límites (qué órdenes y rutas acepta), pero falta la sección con las cinco reglas: dónde vive el dato, idioma de los nombres, límites, avisos y regla ante conflicto. · Añadirla y declarar cada una o «no aplica», con el idioma tomado de la constitución (art. 4, castellano).
+9. Importante · Scope · Solo entra «un apartado con la regla». No dice que el README explique dónde se pega, en qué asistente ni qué sigue preguntando. Una persona de conserjería no puede llegar así al éxito del Intent. · Incluir en el Scope y en el escenario los pasos para instalarla, su alcance y sus límites.
+10. Menor · Lo nuevo, ejecutado (filas 1 y 3) · Los casos de fallo se apoyan en «la regla anterior» o «la primera redacción», cuyo texto no aparece, así que no se pueden reproducir. En la fila 1, además, `→ Sur` prueba el programa y no el permiso. · Citar literalmente la regla descartada o quitarla, y dejar en cada fila un positivo y un negativo de la regla actual.
+
+--- [32]
+Ahora: incorporo los 10 hallazgos a la spec; con críticos aceptados toca una segunda ronda. Queda: la segunda ronda y presentártela para aprobar, ~4 minutos, ~0,30 dólares.
+
+--- [40]
+Ahora: segunda ronda, un revisor (Sonnet) relee la spec corregida. Queda: incorporar lo que encuentre y presentártela, ~3 minutos, ~0,20 dólares.
+
+--- [44]
+El segundo revisor está releyendo la spec corregida. Cuando termine, incorporo sus hallazgos y te la presento.
+
+--- [46]
+1. Crítico · ✋ «Qué asistente es», escenario 1 («el asistente acepta … sin preguntar»), «Dónde se prueba» · La pregunta sigue abierta: no se sabe si el asistente admite regex, con qué motor, si compara la orden entera ni dónde y con qué escapado se pega (en JSON, cada `\` hay que doblarla). El THEN central no se puede verificar y `node --test` puede quedar en verde con una regla que no sirve. El hallazgo 1 de la ronda 1 figura como aceptado, pero solo quedó anotado. · Nombrar el asistente antes de aprobar, fijar en la spec el motor, el modo de comparación, el fichero y el formato en que se pega, y registrar la prueba manual como condición de cierre.
+
+2. Crítico · Intent, requisito «La regla solo acepta las órdenes de las salas», Reglas «Límites» · Los tres prometen que solo pasan las órdenes de las salas, pero la regla acepta cualquier `…/src/app.js`, como `node node_modules/x/src/app.js` o `node ../descargas/repo/src/app.js`, que ejecuta código ajeno sin preguntar. ✋ 3 lo admite, así que la spec se contradice. · Anclar la regla a la ruta del programa, con un hueco que cada persona rellene y que el test sustituya, o rebajar Intent, título y Límites a «cualquier `src/app.js` local» y añadir ese caso como escenario aceptado a sabiendas, avisado en el README.
+
+3. Importante · Regla, `( [\w:-]+)*` · Acepta cualquier subcomando y cualquier opción, incluidas las órdenes destructivas que `src/app.js` tenga hoy o gane mañana. Autorizar por adelantado las futuras no figura en ✋. · Enumerar los subcomandos admitidos, `(libres|…|cancelar|anular)`, con un caso negativo de subcomando desconocido, o llevar la apertura a ✋.
+
+4. Importante · «conserjería», `cancelar`/`anular`, ✋ 4 · Según `PRODUCT.md`, la Cancelación la hace el propio cliente antes de 24 h y la Anulación, el responsable de sala. La spec no dice qué tiene prohibido conserjería y le deja ambas sin confirmación. Además, el delta ya da «conserjería» por real mientras ✋ lo pregunta. · Decidir el rol y qué puede hacer. Si no le corresponden `anular` o `cancelar`, sacarlas de la regla; si le corresponden, decirlo y actualizar `PRODUCT.md` dentro del Scope.
+
+5. Importante · ✋ 2 («cualquier ruta local sin espacios ni comillas») · Es falso: `\w` en JavaScript es solo ASCII, así que también se bloquean rutas con tildes o ñ (una carpeta de usuario `<home>\Peña\…`) y con paréntesis, `@` o `+`. En otro motor, `\w` puede admitir Unicode y el test en JS no lo reflejaría. · Ampliar la clase de la ruta (`\p{L}\p{N}`, si el asistente lo admite) o declarar el límite completo en ✋ y en el README, con sus casos en el test.
+
+6. Importante · `review.md`, hallazgo 4 rechazado, y ✋ 3 · El rechazo se apoya en que «ninguna orden pide nombre», pero `PRODUCT.md` define la Reserva «a nombre de quien la pide». Si reservar lleva nombre, uno con tilde, con espacio (entre comillas) o con punto preguntará siempre, que es justo lo que se quiere evitar. · Comprobar la sintaxis real de reservar, ponerla como caso en el escenario positivo y ajustar la regla, o dejar escrito que reservar sigue preguntando.
+
+7. Importante · Escenario 1, tabla «Lo nuevo, ejecutado», Scope del test · El test solo prueba la regex: nada falla si el apartado no avisa de `cancelar` y `anular` o no dice qué sigue preguntando. Las filas «con el código / `git grep -i permiso`» pasan con la palabra «permiso» en cualquier parte. · El test debe localizar el apartado `## Permiso` y comprobar dentro de él la regla, la mención de `cancelar` y `anular` y la de lo que sigue preguntando.
+
+8. Menor · «Dónde se prueba» y `test/readme.test.js` · No se define cómo saca el test la regla del README. Podría coger otro bloque o dejar un `\r` en un checkout de Windows. · Fijar que es el único bloque de código bajo `## Permiso`, de una línea, y que se recorta el fin de línea.
+
+9. Menor · Delta frente a la tabla · Los rechazos de red con barras invertidas (`\\host\share\…`) y el límite de la unidad de red con letra están en la tabla o en ✋, pero no en el escenario, así que el test puede omitirlos. · Añadir los dos al THEN/AND, uno como rechazado y otro como aceptado.
+
+10. Menor · Reglas de la capacidad, «Avisos: no aplica» · Contradice ✋ 5 y el escenario 1, que exigen avisar en el README de que `cancelar` y `anular` dejan de preguntar. · Escribir ese aviso en «Avisos».
+
+--- [48]
+Ahora: incorporo la segunda ronda (no hay tercera). Queda: presentarte la spec para aprobar, ~2 minutos.
+
+--- [61]
+Ahora: te presento la spec para que la apruebes; el repaso y las dos rondas de review están hechos. Queda: tu respuesta.
+
+## Spec 0035: El README da la regla de permiso de la terminal
+
+🦆 Conserjería deja de aceptar una por una las órdenes de las salas: con la regla, pedir las salas libres de 10:00 a 12:00 responde sin preguntar. Tampoco pregunta al cancelar o anular la reserva de Norte del lunes. El README da la regla y cada persona la copia en su asistente. Todavía no sabemos si ese asistente la admite.
+
+**Lo más importante que cambió en el repaso:** la regla que estaba escrita, `^node .*app\.js`, dejaba ejecutar sin preguntar `node src/app.js libres && rm -rf datos`. La nueva no lo permite.
+
+### ✋ Decisiones que he tomado yo — valida estas
+
+Review de spec: dos rondas (Opus y Sonnet), 20 hallazgos, 18 aceptados. Los dos rechazados no eran críticos. El detalle está en `review.md`, junto a la spec.
+
+**Para confirmar antes de aprobar:**
+
+- **¿Qué asistente es?** Es un crítico que sigue abierto. No sé si admite expresiones regulares, si las compara con la orden entera ni en qué fichero se pegan. Si no las admite, hay que reescribir la regla. La feature no se cierra hasta probarla en él.
+- **¿Quién la usa?** La spec dice «conserjería», pero `PRODUCT.md` dice que solo tú usas el programa. Si conserjería existe, `PRODUCT.md` está desfasado y ahora mismo no entra en el alcance.
+
+Decisiones:
+
+1. Se crea la capacidad `terminal-permission`.
+2. La regla es:
+   ```
+   ^node ([A-Za-z]:)?[\\/]?([\w.~-]+[\\/])*src[\\/]app\.js( (libres|reservar|cancelar|anular)( [\w:-]+)*)$
+   ```
+   Vale para cualquier ruta local hasta `src/app.js` y rechaza las rutas de red del tipo `//host/…`.
+3. Solo entran `libres`, `reservar`, `cancelar` y `anular`. Un subcomando nuevo, otro programa o una orden encadenada seguirán pidiendo permiso.
+4. **`cancelar` y `anular` tampoco preguntan**, aunque cambian reservas y el programa no comprueba quién las pide. Según `PRODUCT.md`, anular le corresponde al responsable de sala.
+5. El README dirá qué deja de preguntar, qué sigue preguntando y que vale para cualquier `src/app.js` local.
+6. Un test nuevo, `test/readme.test.js`, saca la regla del README y la prueba.
+7. Límites que quedan:
+   - Acepta el `src/app.js` de **cualquier otro proyecto**, aunque ejecute código ajeno.
+   - Sigue preguntando si la ruta o un argumento lleva tildes, eñes, espacios, comillas, paréntesis, `@` o `+`.
+
+El delta, probado sobre una copia, añade 2 requisitos y 5 reglas sin rechazos. La regla está comprobada con las órdenes de ejemplo en Node, no en el asistente.
+
+**Política de modelos:** revisores de la spec, uno en Opus y una segunda ronda en Sonnet (ya hechos). En la revisión final, Spec con Opus high, Código con Sonnet high y Arquitectura según el plan. No hay otros despachos en paralelo. Al aprobar la spec confirmas este reparto.
+
+La spec completa está en `.docs/sdd/changes/20261008-220000-feature-0035-terminal-permission/spec.md`. No he hecho commit.
+
+**¿Apruebas la spec?** Si puedes, dime también el asistente y quién la usa.
+
+1. **Apruebo (Recomendada)**: escribo el plan. La prueba en el asistente queda como condición para cerrar.
+2. **Cambios**: dime cuáles.
+
