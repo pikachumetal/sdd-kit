@@ -7,15 +7,17 @@ import { git } from '../git/git.ts';
 import { sortRoadmap } from '../roadmap/sort.ts';
 import { abortMerge } from './abort.ts';
 import type { MergeAttempt } from './attempt.ts';
+import { completed, headerOf, mergeCompleted, mixesColumns } from './columns.ts';
 import { dedupeRows, idColumn, lineKey, mergeKeyedHunk, TABLE_SEPARATOR, tableHeaders, type KeyedMerge } from './keyed.ts';
 import { MARKER, mergirafRuns, solveWithMergiraf } from './mergiraf.ts';
 import { mergeRequirementLines } from './requirement-lines.ts';
 import { failureReport } from './verify.ts';
 
+const ROADMAP_FILE = 'ROADMAP.md';
 const LOG = /estimation-log\.md$/i;
 const HUNK = /^<<<<<<< [^\n]*\n(.*?)^\|\|\|\|\|\|\| [^\n]*\n(.*?)^=======\r?\n(.*?)^>>>>>>> [^\n]*(?:\n|(?![\s\S]))/gms;
 
-export const KEYED_REGISTRIES = ['.docs/sdd/roadmap.md', '.docs/sdd/changelog.md', 'ROADMAP.md', 'CHANGELOG.md', '.docs/sdd/steering/debt.md'];
+export const KEYED_REGISTRIES = ['.docs/sdd/roadmap.md', '.docs/sdd/changelog.md', ROADMAP_FILE, 'CHANGELOG.md', '.docs/sdd/steering/debt.md'];
 
 export function isRegistry(file: string): boolean {
   return KEYED_REGISTRIES.includes(file) || basename(file).toLowerCase() === 'estimation-log.md';
@@ -31,19 +33,29 @@ interface Conflict {
   isRoadmap: boolean;
 }
 
+const staged = async (worktree: string, stage: number, file: string) => (await git(worktree, ['show', `:${stage}:${file}`])).stdout;
+
+// null: los dos lados tienen las mismas columnas y vale el conflicto de git.
+async function completedConflict(worktree: string, base: string): Promise<Pick<Conflict, 'content' | 'base'> | null> {
+  const versions = { ours: await staged(worktree, 2, ROADMAP_FILE), base, theirs: await staged(worktree, 3, ROADMAP_FILE) };
+  if (!mixesColumns(versions)) return null;
+  return { content: await mergeCompleted(versions), base: completed(base).split(/\r?\n/) };
+}
+
 async function readConflict(worktree: string, file: string): Promise<Conflict | null> {
   // Sin versión en la base (los dos lados crean el fichero) no hay líneas existentes que respetar: decide una persona.
   if ((await git(worktree, ['rev-parse', '--verify', '--quiet', `:1:${file}`])).code !== 0) return null;
   // diff3 y no zdiff3: zdiff3 saca las líneas comunes del trozo, y unir los dos lados dejaría un bloque sin cerrar; mergiraf tampoco lee zdiff3.
   if ((await git(worktree, ['checkout', '--conflict=diff3', '--', file])).code !== 0) return null;
   const path = join(worktree, file);
-  const content = readFileSync(path, 'utf8');
+  const original = await staged(worktree, 1, file);
+  const isRoadmap = file === ROADMAP_FILE;
+  const widened = isRoadmap ? await completedConflict(worktree, original) : null;
+  const { content, base } = widened ?? { content: readFileSync(path, 'utf8'), base: original.split(/\r?\n/) };
   const hunks = [...content.matchAll(HUNK)];
   // Un binario no lleva marcas: no hay nada que unir.
-  if (hunks.length === 0) return null;
-  const base = await git(worktree, ['show', `:1:${file}`]);
-  const lines = base.stdout.split(/\r?\n/);
-  return { path, content, hunks, headers: tableHeaders(lines), base: lines, isRoadmap: file === 'ROADMAP.md' };
+  if (hunks.length === 0 && widened === null) return null;
+  return { path, content, hunks, headers: tableHeaders(base), base, isRoadmap };
 }
 
 function rowsById(lines: string[]): Map<string, string[]> {
@@ -118,7 +130,7 @@ function mergeHunkById(attempt: MergeAttempt, hunk: RegExpMatchArray, conflict: 
 // null: «roadmap sort» no puede con el fichero.
 function sortedRoadmap(text: string): string | null {
   try {
-    return sortRoadmap(text.split('\n')).join('\n');
+    return sortRoadmap(text.split('\n'), headerOf(text)).join('\n');
   } catch (error) {
     if (error instanceof DomainError) return null;
     throw error;
