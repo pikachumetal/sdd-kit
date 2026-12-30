@@ -42,23 +42,23 @@ describe('markStarted', () => {
 
   it('keeps the owner and groups it', () => {
     const lines = roadmap(
-      [row({ id: '0401', state: '🔄 Ana María' }), row({ id: '0402', state: '🔄 Ana María' }), row({ id: '0403', state: '🔄 Bea' })],
-      [row({ id: '0427', state: '⏳ Ana María' })],
+      [row({ id: '0401', state: '🔄', assignee: 'Ana María' }), row({ id: '0402', state: '🔄', assignee: 'Ana María' }), row({ id: '0403', state: '🔄', assignee: 'Bea' })],
+      [row({ id: '0427', state: '⏳', assignee: 'Ana María' })],
     );
     const result = marked(lines, '0427');
     expect(idsIn(result, '## Now')).toEqual(['0401', '0402', '0427', '0403']);
-    expect(stateOf(result, '0427')).toBe('🔄 Ana María');
+    expect(stateOf(result, '0427')).toBe('🔄');
   });
 
   it('goes after the last ✅/🧪/🔄 without owner rows', () => {
-    const lines = roadmap([row({ id: '0401', state: '✅' }), row({ id: '0402', state: '🔄 Bea' })], [row({ id: '0427', state: '⏳ Ana' })]);
+    const lines = roadmap([row({ id: '0401', state: '✅' }), row({ id: '0402', state: '🔄', assignee: 'Bea' })], [row({ id: '0427', state: '⏳', assignee: 'Ana' })]);
     expect(idsIn(marked(lines, '0427'), '## Now')).toEqual(['0401', '0402', '0427']);
   });
 
   it('goes before the 🔄 rows without owner when its owner has none', () => {
-    const alone = roadmap([row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳ Ana' })]);
+    const alone = roadmap([row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳', assignee: 'Ana' })]);
     expect(idsIn(marked(alone, '0427'), '## Now')).toEqual(['0427', '0399']);
-    const mixed = roadmap([row({ id: '0401', state: '✅' }), row({ id: '0402', state: '🔄 Bea' }), row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳ Ana' })]);
+    const mixed = roadmap([row({ id: '0401', state: '✅' }), row({ id: '0402', state: '🔄', assignee: 'Bea' }), row({ id: '0399', state: '🔄' })], [row({ id: '0427', state: '⏳', assignee: 'Ana' })]);
     expect(idsIn(marked(mixed, '0427'), '## Now')).toEqual(['0401', '0402', '0427', '0399']);
   });
 

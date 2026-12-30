@@ -1,7 +1,8 @@
+import { assigneeOf } from './columns.ts';
 import { cells, parseSections, tableBlocks } from './parse.ts';
 import type { Block } from './parse.ts';
 import { kindOf } from './now-next-later.ts';
-import { canonicalState, ownerOf } from './sort.ts';
+import { canonicalState } from './sort.ts';
 import { rowsOf } from './tables.ts';
 import type { Row } from './tables.ts';
 
@@ -41,7 +42,7 @@ function rowsWithId(lines: string[], id: string): Located[] {
   });
 }
 
-const startedBy = (row: Row, owner: string) => canonicalState(row.cells[3] ?? '') === STARTED && ownerOf(row.cells[3] ?? '') === owner;
+const startedBy = (row: Row, owner: string) => canonicalState(row.cells[3] ?? '') === STARTED && assigneeOf(row.cells) === owner;
 
 // Donde `sort` la pondría: tras la última 🔄 de su persona o, sin ella, por delante de las 🔄 sin persona; las demás no se mueven.
 function insertionIndex(lines: string[], owner: string): number {
@@ -58,7 +59,7 @@ function moveToNow(lines: string[], { row }: Located): string[] {
   const started = `${STARTED}${pending.slice(PENDING.length)}`;
   const moved = lines[row.index]!.replace(`| ${pending} |`, `| ${started} |`);
   const rest = lines.filter((_, index) => index !== row.index);
-  const at = insertionIndex(rest, ownerOf(started) ?? '');
+  const at = insertionIndex(rest, assigneeOf(row.cells));
   return [...rest.slice(0, at), moved, ...rest.slice(at)];
 }
 

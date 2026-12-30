@@ -56,7 +56,7 @@ const at = (path) => join(s.R, path);
 const OPS = '.docs/sdd/steering/operations.md';
 const CONSTITUTION = '.docs/sdd/steering/constitution.md';
 // Una fila de Now de la 3.0.0, con su brief de cinco etiquetas; va delante de la fila 0008 (avisos por correo), la última del molde.
-const nowRow = (id, title, oneLiner, lane = 'feature') => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M |`;
+const nowRow = (id, title, oneLiner, lane = 'feature') => `| ${id} | — | **${title}**<br>*${oneLiner}*<details><summary>Brief</summary>**Carril:** ${lane}<br>**Requisitos:** —<br>**Decisiones ya tomadas:** —<br>**Salda:** nada<br>**Toca:** —</details> | ⏳ | — | M | — | — |`;
 const addNow = (row) => edit('ROADMAP.md', (text) => text.replace(/^\| 0008 \|/m, `${row}\n| 0008 |`));
 
 s.copy(join(HERE, 'mold-reservas'));

@@ -7,9 +7,13 @@ import type { Verb } from '../cli/verbs.ts';
 import { configuredMergeInto } from '../merge/policy.ts';
 import { VERSION, causesReport, previousRetro, renderCauses } from './causes.ts';
 import { checkRoadmap } from './check.ts';
+import { assigneeOf, completeRoadmap } from './columns.ts';
 import { debtPath } from './debt.ts';
+import { signerNames } from '../git/people.ts';
+import { parseSections, tableBlocks } from './parse.ts';
 import { publish, resolveProjectRoot } from './publish.ts';
-import { sortRoadmap } from './sort.ts';
+import { canonicalState, sortRoadmap } from './sort.ts';
+import { rowsOf } from './tables.ts';
 
 export const roadmapCheckVerb: Verb = {
   noun: 'roadmap',
@@ -44,10 +48,28 @@ export const roadmapCausesVerb: Verb = {
   },
 };
 
+function pendingByPerson(lines: string[]): Map<string, string[]> {
+  const pending = new Map<string, string[]>();
+  for (const row of tableBlocks(lines, parseSections(lines)).flatMap((block) => rowsOf(lines, block))) {
+    const person = assigneeOf(row.cells);
+    if (person === '' || canonicalState(row.cells[3] ?? '') !== '⏳') continue;
+    pending.set(person, [...(pending.get(person) ?? []), row.cells[0] ?? '']);
+  }
+  return pending;
+}
+
+async function assignmentLines(projectRoot: string, lines: string[]): Promise<string[]> {
+  const signers = await signerNames(projectRoot);
+  return [...pendingByPerson(lines)].map(([person, ids]) => {
+    const unknown = signers.size > 0 && !signers.has(person) ? `; nadie firma commits como «${person}»` : '';
+    return `${person}: ${ids.length} ⏳ ${ids.length === 1 ? 'asignada' : 'asignadas'} (${ids.join(', ')})${unknown}`;
+  });
+}
+
 export const roadmapSortVerb: Verb = {
   noun: 'roadmap',
   verb: 'sort',
-  summary: 'Recoloca cada fila en la sección de su estado y ordena Now, Next y Later en ROADMAP.md',
+  summary: 'Recoloca cada fila en la sección de su estado, ordena Now, Next y Later en ROADMAP.md y completa sus columnas',
   options: { 'project-root': { type: 'string' } },
   positionals: ['ROADMAP.md'],
   async run(args, io) {
@@ -57,8 +79,10 @@ export const roadmapSortVerb: Verb = {
     if (basename(file) !== 'ROADMAP.md') throw new UsageError('sdd roadmap sort: el fichero debe ser ROADMAP.md');
     const full = resolve(projectRoot, file);
     const before = readFileSync(full, 'utf8');
-    const sorted = sortRoadmap(before.split('\n')).join('\n');
+    const lines = sortRoadmap(completeRoadmap(before.split('\n')));
+    const sorted = lines.join('\n');
     if (sorted !== before) writeFileSync(full, sorted);
+    (await assignmentLines(projectRoot, lines)).forEach((line) => io.out(line));
     io.out('Roadmap ordenado');
     return 0;
   },

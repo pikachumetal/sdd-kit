@@ -1,6 +1,7 @@
 import { lineAt, parseSections, tableBlocks } from './parse.ts';
 import type { Block, Section } from './parse.ts';
 import { namesId } from './changelog.ts';
+import { HEADER, stateExtra } from './columns.ts';
 import { formProseProblems, formSectionProblems } from './structure.ts';
 import type { FormRules } from './structure.ts';
 import { STATE_HELP, STATE_PREFIXES, headerIs, headerProblem, rowsOf, tableBlockProblems } from './tables.ts';
@@ -8,7 +9,6 @@ import type { Row } from './tables.ts';
 import { canonicalState, orderedRows, targetKind } from './sort.ts';
 import type { Kind, StateSymbol } from './sort.ts';
 
-export const HEADER = '| Id | Externo | Tarea | Estado | Tras | Tamaño |';
 const NOW_TITLE = /^## Now( — \S+ · (en preparación|comprometida))?$/;
 const NOW_TITLE_HELP = '«## Now» ni «## Now — <versión> · en preparación|comprometida»';
 const PROFILE_LINE = /^Perfil de control: \S/;
@@ -44,6 +44,11 @@ function stateProblems(row: Row, kind: string): string[] {
   if ((later ? LATER_STATE_PREFIXES : STATE_PREFIXES).some((prefix) => state.startsWith(prefix))) return [];
   const place = later ? ' en «Later»' : '';
   return [`estado «${state}» no admitido${place}: ${later ? LATER_STATE_HELP : STATE_HELP}`];
+}
+
+function personProblems(row: Row): string[] {
+  const state = row.cells[3] ?? '';
+  return stateExtra(state) === '' ? [] : [`estado «${state}» con texto de más: la persona va en «Asignada a»`];
 }
 
 const SECTION_LABEL: Record<StateSymbol, string> = { '⏳': '⏳', '🔄': '🔄', '✅': '✅', '🧪': '🧪', '⏸️': '⏸️ aparcada' };
@@ -86,6 +91,7 @@ function rowProblems(row: Row, kind: string, { known, changelogText, mode }: Row
   const problems = [
     ...idProblems(row.cells[0] ?? '', mode),
     ...stateProblems(row, kind),
+    ...personProblems(row),
     ...sectionProblems(row, kind),
     ...taskProblems(row, kind),
     ...afterProblems(row, known, changelogText),
