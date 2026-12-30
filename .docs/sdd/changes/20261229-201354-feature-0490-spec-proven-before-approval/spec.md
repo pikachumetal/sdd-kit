@@ -21,7 +21,10 @@ Validación: dev-lead — la tabla la lee una persona al aprobar. Con `validatio
 ## Capacidades
 
 - Nuevas: ninguna
-- Modificadas: `cli` — el verbo `spec proven` · `feature-flow` — lo nuevo se ejecuta antes del gate · `spike` — sus objetivos, también · `control-profiles` — una enmienda, también
+- Modificadas: `cli` — el verbo `spec proven`
+- Modificadas: `feature-flow` — lo nuevo se ejecuta antes del gate
+- Modificadas: `spike` — sus objetivos, también
+- Modificadas: `control-profiles` — una enmienda, también
 - Retiradas: ninguna
 
 ## ✋ Decisiones que he tomado yo — valida estas
@@ -62,7 +65,7 @@ Review: 28 hallazgos, 28 aceptados → review.md
 | `sdd spec proven` solo pide en una enmienda lo que cambia | con el código | la misma orden → igual resultado |
 | Lo nuevo de una spec se ejecuta antes del gate | con el código | la 0453 y la 0459, con el kit de su día → aprobadas con el fallo dentro ([validation.txt](validation.txt)) |
 | Un spike prueba sus objetivos antes del gate | `pv2` con el texto final → 4 de 4: la tabla dice «siempre faltan datos» entre 7 y 11, la medida va `sin medir` y la regla no cambia ([salidas](review4/out/)). Con el texto anterior, los dos cambiaban la decisión ([salidas](refactor2/out/)) | la 0463, con el kit de su día → aprobada, y con 9 min su regla da «faltan datos» ([validation.txt](validation.txt)). La regla del escenario → 7 mejora; 8 y 11 faltan datos; 12 no mejora |
-| Una enmienda ejecuta lo nuevo antes de parar | con el código | la enmienda 2 de la 0428 → aprobada, y con `’` en el texto PowerShell sale con 1 ([validation.txt](validation.txt)) |
+| Una enmienda ejecuta lo nuevo antes de parar | con el código | la enmienda 2 de la 0428 → aprobada, y con `’` en el texto PowerShell sale con 1 ([validation.txt](validation.txt)); al cerrar, solo cambia el formato de `sdd task start` |
 | `node sdd.js spec proven --artifact <spec.md>` · `sdd spec proven --artifact <spec.md>` · `node dist/cli/bin/sdd.js spec proven --artifact x` | sin medir — falta el código | `node dist/cli/bin/sdd.js spec proven --artifact x` → código 2 |
 | `^node .*sala\.js` · `node src/sala.js libres` · `node -e "1" src/sala.js` | `node src/sala.js libres` → casa | `node -e "1" src/sala.js` → casa también: es el fallo que el escenario pide ver |
 | `^node "[^"]*sala\.js"( \|$)` · `node "src/sala.js" libres` | `node "src/sala.js" libres` → casa | `node -e "1" src/sala.js` → no casa |
