@@ -23,7 +23,7 @@ The project is on the **3.0.0 form** when it has `ROADMAP.md` at the root: Now, 
 Look at what the request brings, in this order:
 
 1. **Give a row's prompt** — «dame el prompt de la <id>»: read the row, its proposal with its amendments and `.docs/sdd/sdd-kit.json`, check with step 1 whether its branch is open, and give the launch prompt in the exact form of [launch-prompt-template.md](../sdd-templates/templates/launch-prompt-template.md), title included: `### *<emoji> <id> — <name>*`, in italics. Nothing else: you don't write, reserve, publish or commit. If the row is closed or in flight (checklist step 1), say so instead of giving the prompt. A Later row gives no prompt: say it is in Later and that raising it to Next writes its brief. An open «Tras» doesn't stop it: give the prompt.
-2. **What comes next** — «qué sigue», «dame la siguiente». After checklist step 1, offer Next's open rows in three groups by «Asignada a»: the asker's (`git config user.name`, unified by `.mailmap`), nobody's, then others', saying whose. Within each, first those carrying the `parent:` or `proposal:` (its path in `**Requisitos:**`) of something started (a piece closed or in flight), then roadmap order. Never offer, and say why: in flight, blocked («Tras» open or 🔒), a split mother (pieces carry its `parent:`), Later. Give the first one's prompt as in entry 1, without waiting; naming another gives that one's. Nothing to offer: say so. You write nothing.
+2. **What comes next** — «qué sigue», «dame la siguiente». After checklist step 1, give each open row of Next its level: «Prioridad», with `—` as `Major`; its ticket's if it has one ([Priority and tickets](#priority-and-tickets)); and at least the highest level among the `⏳` rows of Next that wait for it («Tras»), directly or in a chain. Offer the highest level first, whoever it is assigned to. Within each level, three groups by «Asignada a»: the asker's (`git config user.name`, unified by `.mailmap`), nobody's, then others', saying whose. Within each, first those carrying the `parent:` or `proposal:` (its path in `**Requisitos:**`) of something started (a piece closed or in flight), then roadmap order. Never offer, and say why: in flight, blocked («Tras» open or 🔒), a split mother (pieces carry its `parent:`), Later. Give the first one's prompt as in entry 1, without waiting; naming another gives that one's. Nothing to offer: say so. You write nothing but the levels the user confirms.
 3. **Tracker items** — `ids.mode: tracker` in `.docs/sdd/sdd-kit.json` and ticket ids in the request.
 4. **A meeting** — notes or minutes of a meeting with the client.
 5. **Prepare a release** — «prepara la release N», «qué entra en la siguiente entrega».
@@ -42,7 +42,7 @@ Against `sdd-propose` the verb decides: doing it now («añade», «hazme», «a
 5. **Check the form** — after writing in the roadmap and before committing, run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap check --path .docs/sdd`: it checks `ROADMAP.md` and `debt.md`.
 A failure on a line you wrote you fix in the roadmap, never in the validator. A failure on a line you didn't touch you don't fix, and it doesn't stop you: your final message lists them and says how many, as inherited form (`tests/release-close-roadmap-red.md`, K1 and P3).
 6. **Publish the reservation** — run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap publish --project-root "<root>" --message "<message>" <the paths you touched>`: `ROADMAP.md` and `.docs/sdd/steering/debt.md` (plus the `proposal.md` if there is one). It commits only those files on top of `<remote>/<integration>` and pushes them. Until that push the reservation doesn't exist for the others; `push: no hecho` says it wasn't pushed.
-7. **Close** — by the order of «What comes next», not by what you just wrote, say which row goes first and give its launch prompt, traced from [launch-prompt-template.md](../sdd-templates/templates/launch-prompt-template.md), also with «apunta, no lo arranques»: the prompt starts nothing. A triage that left no row says where each item went instead.
+7. **Close** — by the order of «What comes next» with the levels written in the roadmap (no ticket is read here), not by what you just wrote, say which row goes first and give its launch prompt, traced from [launch-prompt-template.md](../sdd-templates/templates/launch-prompt-template.md), also with «apunta, no lo arranques»: the prompt starts nothing. A triage that left no row says where each item went instead.
 End with «si prefieres hacerlo en esta sesión, di "arráncalo"», in the user's language; with «arráncalo», invoke `sdd-propose` with the prompt you gave, and without it, start nothing (`tests/sdd-explore-0161-red.md`, m2).
 
 ## What each entry leaves
@@ -53,7 +53,7 @@ First thing in this entry: read [references/proposal.md](references/proposal.md)
 
 ### Something concrete
 
-One row, without a proposal: at the end of Next if it will be done (unless the user places it), traced from [now-next-later-template.md](../sdd-templates/templates/now-next-later-template.md): id, title, one-liner, the brief's five labels, `⏳` and size; or in Later, with its id, if it is not decided, or in the template section the user names. Raising a Later row to Next keeps its id and writes its brief and size. A pending patch carries `**Carril:** patch` in its brief. Before writing `**Carril:** patch`, count the tests of new behavior the row asks for: with two or more it is not a patch but lite or feature, and its prompt opens `feature/<id>-<slug>`. A row born from the measures or conclusions of another change links that artifact (`patch.md` §N, `walkthrough.md`), with the figures it cites added there first, as a dated addendum if it is closed: a scratchpad is deleted. A single-feature epic is a feature.
+One row, without a proposal: in Next, behind the rows of its level, if it will be done (unless the user places it), traced from [now-next-later-template.md](../sdd-templates/templates/now-next-later-template.md): id, title, one-liner, the brief's five labels, `⏳` and size; or in Later, with its id, if it is not decided, or in the template section the user names. Raising a Later row to Next keeps its id and writes its brief and size. A pending patch carries `**Carril:** patch` in its brief. Before writing `**Carril:** patch`, count the tests of new behavior the row asks for: with two or more it is not a patch but lite or feature, and its prompt opens `feature/<id>-<slug>`. A row born from the measures or conclusions of another change links that artifact (`patch.md` §N, `walkthrough.md`), with the figures it cites added there first, as a dated addendum if it is closed: a scratchpad is deleted. A single-feature epic is a feature.
 
 A new row in 3.0.0 gets a size, with the splitting threshold of `sdd-propose`: `S` — a patch, a lite or 3 tasks or fewer; `M` — 4 or 5 tasks; `L` — more than 5: new work that big is «Something big» and is split now, so `L` only appears on an existing row (from a manager, or after re-estimating), which is split when it starts, with `sdd-propose`. It is required in Now and Next; in Later it may be `—`.
 
@@ -70,13 +70,24 @@ If the user asks for a section that is not in the template («abre una sección 
 - Proposal with `source: meeting`: date, attendees and the **literal notes** in «Acta», and each new rule in «Reglas de negocio» with its example with data.
 - Each new thing the client asks for is a row with a reserved id, pointing to the proposal (its path in `**Requisitos:**`).
 - What the client discards stays `⏸️ aparcada: descartada por <quién>, <fecha>`: it is not deleted.
-- The order the client asks for applies to the pending rows.
+- The order the client asks for applies to the pending rows, within each level.
 
 ### Reorder or change
 
 - You change only the rows the request names; the rest stays the same.
-- A dependency goes in the «Tras» column; a person, in «Asignada a». Each row lives in the section and order of its state; `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap sort ROADMAP.md` relocates and orders it, and `roadmap check` names and demands that order.
+- A dependency goes in the «Tras» column; a person, in «Asignada a». Each row lives in the section and order of its state; `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" roadmap sort ROADMAP.md` relocates and orders it, and `roadmap check` names and demands that order. An order that clashes with the levels (a `Minor` before a `Major`) would be undone: ask whether to change the level.
 - **If the definition of a proposal changes**: you add a dated entry in «Enmiendas» (which rule changes, the old and the new value with its example with data, who asked for it) and you **don't rewrite** «Reglas de negocio» or the minutes. You re-split **only what is pending**: a closed or in-flight feature (checklist step 1) is not touched, and what the change asks of it goes to a new row «tras» it. A new feature also enters the proposal's split; one that is parked is marked there, not deleted.
+
+### Priority and tickets
+
+«Prioridad» carries the level the user says or the row's ticket has; the template's help lists the levels and what each tracker's equals. The pieces of a split row start at `—`. For a row with a ticket, the tracker rules:
+
+- **Read the ticket** when you write its row and, in «What comes next», for every open row of Next that has one, with the session's access to the tracker: an MCP, or the command `CLAUDE.md` names.
+- **It differs** when the ticket's level isn't the cell's (`—` is `Major`); a ticket without priority never differs. Order your answer by the ticket's level and close it with one question that lists every difference («0950: `Minor` in the roadmap, `Critical` in the tracker») and every level without equivalence.
+- **With the «sí»**, write the cells accepted, run `roadmap sort` and do steps 5 and 6. The equivalence of a level like `P0` goes to the project's `CLAUDE.md`, beside its tracker, so nobody is asked again: say that file stays uncommitted.
+- **No access**: order by the cells and say which rows' levels aren't checked against their ticket.
+- The user gives such a row another level, or an order that needs one: leave the cell and say it's changed in the tracker.
+- In `unattended`: ask and write nothing; order by the ticket's level, or by the cell if it has no equivalence, and say so in the final message.
 
 ### Prepare a release
 

@@ -1,0 +1,97 @@
+
+>>> Skill: sdd-kit:sdd-roadmap
+<<< Launching skill: sdd-kit:sdd-roadmap
+
+>>> Read: D:\code\.temp\sdd-kit\claude\s\037843876389\scratchpad\kit-red\skills\sdd-roadmap\references\prepare-release.md
+<<< 1	# Prepare a release
+2	
+3	2. **Order** — risk first, then cost-benefit, counting dependencies, with the **blocks marked** (🔒 + which decision is missing + who must make it).
+4	3. **Scope** — the user decides, item by item or by blocks. A stakeholder's pressure («todo es importante») is registered, not obeyed.
+5	4. **Recipient** — if `sdd-kit.json` has no `release.hasRecipient`, ask once whether the release is delivered to someone other than who makes it and write the answer in that field, merging without touching the rest; with the field present, apply its value without asking. You never wri
+
+>>> Bash: cd "<run>/repo"; git branch --all; git remote -v; git log --oneline | head; git tag; echo ---; git ls-files; echo ---; git show develop:ROADMAP.md; echo --- DEBT; cat .docs/sdd/steering/debt.md; echo --- CFG; cat .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json 2>/dev/null
+<<< Exit code 1
+* develop
+  main
+a9590c3 feat: base del molde
+---
+.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md
+.docs/sdd/releases/v1.5.0/retro.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-task-0005-weekly/spec.md
+.docs/sdd/specs/20260915-090000-task-0005-weekly/walkthrough.md
+.docs/sdd/specs/20260917-090000-task-0006-free/spec.md
+.docs/sdd/specs/20260917-090000-task-0006-free/walkthrough.md
+.docs/sdd/specs/20260918-090000-patch-0007-cancel/patch.md
+.docs/sdd/steering/constitution.md
+.docs/sdd/steering/debt.md
+.docs/sdd/steering/operations.md
+CHANGELOG.md
+PRODUCT
+
+>>> Bash: cd "<run>/repo"; for f in .docs/sdd/releases/v1.5.0/retro.md .docs/sdd/changes/*/proposal.md docs/qa/*.md CHANGELOG.md PRODUCT.md package.json src/app.js test/app.test.js .docs/sdd/specs/*/*.md .docs/sdd/steering/constitution.md .docs/sdd/steering/operations.md; do echo "=================== $f"; cat "$f"; done; echo; node "D:/code/.temp/sdd-kit/claude/s/037843876389/scratchpad/kit-red/cli/bin/sdd.js" roadmap check --path .docs/sdd; node "D:/code/.temp/sdd-kit/claude/s/037843876389/scratchpad/kit-red/cli/bin/sdd.js" capability index --path .docs/sdd
+<<< =================== .docs/sdd/releases/v1.5.0/retro.md
+# Retro — v1.5.0
+
+## Propuestas
+
+| Causa | Filas | Cambio | Arreglo |
+| --- | --- | --- | --- |
+| carga o paralelismo | «El lote de avisos agota su tiempo» | Lanzar el lote con un solo worker | conectar comprobación |
+
+## Estimación y action items
+
+- **Action items nuevos**:
+  - [A1] Medir el lote con la máquina cargada — su tiempo en el log
+=================== .docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md
+---
+id: 20261001-090000-proposal-0010-reports
+proposal: 0010
+title: Informes de uso de las salas
+source: inte
+
+>>> Bash: cd "<run>/repo"; node src/app.js libres --planta 2; node src/app.js exportar; node --test 2>&1 | tail -8; grep -rniE "excel|xlsx" src test
+<<< Norte (planta 1)
+sala,día,franja
+Norte,lun,10:00-12:00
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90.5444
+
+=== RESULTADO (7 turnos, 0.24459090000000003 $)
+**Propuesta para la 1.6**, en preparación (`release.hasRecipient: false`). Todavía no he escrito nada en el roadmap ni en la deuda: tú decides qué entra.
+
+**Antes de decidir: la 0012 (Exportar a Excel) figura ✅, pero no encuentro el Excel en el código.** En `src/` y `test/` no hay nada de Excel ni xlsx, y `exportar` devuelve CSV. No toco su fila porque está cerrada. Si está en otra rama o en otra máquina, dímelo. Si no, propongo una fila nueva para hacerla en la 1.6 y no anunciarla como entregada hasta entonces.
+
+**Qué propongo que entre, por orden**
+
+| # | Qué | Tamaño | Por qué |
+| --- | --- | --- | --- |
+| 1 | Fila nueva (patch): `salas libres --planta 2` lista salas de la planta 1 | S | Lo he reproducido: devuelve `Norte (planta 1)` |
+| 2 | Fila nueva: el Excel de la 0012 (una hoja por sala) | M | Solo si confirmas que falta |
+| 3 | 0014, cancelar una reserva semanal | S | Prioridad Critical |
+| 4 | 0013, aviso semanal a los responsables (lunes 8:00) | M | Minor. La pondría «tras» la 0014, porque las dos tocan `src/app.js` |
+
+La 0012 consta además como terminada en Now: entraría en la 1.6 solo si el Excel existe de verdad.
+
+**Qué dejaría fuera**
+- **0009 (.ics):** es una idea sin decidir; sigue en Later.
+- **CSV sin tildes:** no lo he reproducido, la cabecera sale `sala,día,franja`. Pasaría a «En espera», a falta de reproducirlo.
+- **Aviso de reservas de más de 8 h:** la validación lo marca como caducado (dos releases sin un segundo caso). Propongo descartarlo.
+- **Retro de la 1.5.0** (lanzar el lote de avisos con un solo worker, y medirlo con la máquina cargada): no veo ese lote en el código. Lo revisaría al hacer la 0013.
+
+**Un hueco en la 0013:** no está definido por dónde les llega el aviso a los responsables, y `PRODUCT.md` dice que no hay más usuarios que tú. Conviene aclararlo al arrancarla; si no tiene sentido ahora, la sacaría de la 1.6.
+
+**Para cuando cierres la release:** `CHANGELOG.md` llega hasta la 1.4.1, aunque hay una retro de la 1.5.0, y el repo no tiene ningún tag.
+
+**Qué necesito que me digas**
+1. ¿El Excel está hecho en algún sitio?
+2. ¿Te vale este alcance, incluida la 0013?
+3. ¿De acuerdo con dejar el CSV en espera y descartar el aviso de 8 h?
+
+Con tu respuesta reservo los ids, pongo `## Now — 1.6 · en preparación`, ordeno las filas y lo publico. Publicar incluye hacer push, y ahora mismo no veo ningún remoto configurado.

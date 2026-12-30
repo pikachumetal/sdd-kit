@@ -1,0 +1,198 @@
+
+>>> Skill: sdd-kit:sdd-roadmap
+<<< Launching skill: sdd-kit:sdd-roadmap
+
+>>> Bash: git branch --all; echo ---; git config user.name; git remote -v; echo ---; ls -a; ls .docs/sdd .docs/sdd/changes .docs/sdd/steering; echo ---; git show develop:ROADMAP.md; echo --- DEBT; git show develop:.docs/sdd/steering/debt.md; echo ---; cat .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json .mailmap CLAUDE.md
+<<< Exit code 1
+* develop
+  main
+---
+Luis Gil
+---
+./
+../
+.docs/
+.git/
+.tracker/
+CHANGELOG.md
+CLAUDE.md
+docs/
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+src/
+test/
+tools/
+.docs/sdd:
+changes/
+sdd-kit.json
+specs/
+steering/
+
+.docs/sdd/changes:
+20261001-090000-proposal-0010-reports/
+
+.docs/sdd/steering:
+constitution.md
+debt.md
+operations.md
+---
+# Roadmap — salas
+
+## Now
+
+Perfil de control: delegate
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta | Prioridad |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## Next
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño | Asi
+
+>>> Bash: for k in SAL-415 SAL-431 SAL-412; do echo "== $k"; node tools/tracker.mjs $k; done
+
+>>> Read: D:\code\.temp\sdd-kit\claude\s\037843876389\scratchpad\kit-green\skills\sdd-templates\templates\launch-prompt-template.md
+
+>>> Read: D:\code\.temp\sdd-kit\claude\s\037843876389\scratchpad\kit-green\skills\sdd-templates\templates\now-next-later-template.md
+<<< == SAL-415
+gestor: Jira
+título: Filtrar salas por aforo
+prioridad: Medium
+== SAL-431
+gestor: Jira
+título: Recordatorio al cancelar
+prioridad: P0
+== SAL-412
+gestor: Jira
+título: Bloquear reservas en festivo
+prioridad: High
+<<< 1	# Roadmap — <proyecto>
+2	
+3	> Índice vivo del trabajo del proyecto: qué se hace ya, qué viene y qué se guarda para luego. Lo escribe `sdd-roadmap` (filas nuevas, orden, descartes) y los cierres (`sdd-archive`) y el corte de `sdd-release` (estado de sus filas, la sección de release); lo leen esas mismas skills y `sdd roadmap check`. Borra los bloques de ayuda (`>`) al redactar.
+4	>
+5	> **Forma cerrada.** Tres secciones, `## Now`, `## Next` y `## Later`, en ese orden y solo con tablas; la única línea de texto es `Perfil de control: <perfil>`, entre `## Now` y su tabla. La cabecera de las tres 
+<<< 1	# Prompt de arranque — plantilla
+2	
+3	> Lo dan `sdd-roadmap` (en su cierre, para la fila que va primero, y con «dame el prompt de la <id>») y `sdd-explore` (para un config, sin fila). No se guarda: va en el chat, en el idioma del usuario, y quien lo pega arranca sin repetir la entrevista.
+4	>
+5	> **Cómo se redacta** (lo lee un agente que no vio esta conversación), en prosa y con listas:
+6	>
+7	> - Cuenta lo que no encuentra mirando: cada decisión con su porqué y su origen. La constitution, el stack y el código los lee solo.
+8	> - Quien lo recibe toma «Decisiones ya tomadas» como decidido y no
+
+>>> Bash: cat src/app.js package.json; ls test; grep -rniE "festivo" --exclude-dir=.git --exclude=ROADMAP.md . | head -20
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const floors = { Norte: 1, Sur: 3 };
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+}
+
+function roomsOnFloor(floor) {
+  return rooms.filter((room) => floors[room] <= floor).map((room) => `${room} (planta ${floors[room]})`);
+}
+
+function exportCsv() {
+  const rows = bookings.map((b) => `${b.room},${b.day},${b.slot}`);
+  return ['sala,día,franja', ...rows].joi
+
+=== RESULTADO (8 turnos, 0.1773381 $)
+La siguiente es la **0950, bloquear reservas en festivo**. Su ticket (SAL-412) la tiene en `High`, que equivale a `Critical`, aunque en el roadmap figura como `Minor`. No tiene nada en «Tras» ni nadie asignado.
+
+Detrás van 0955, 0951 y 0953, las tres como `Major` por ahora. La prioridad de la 0953 puede cambiar ese orden (ver la pregunta del final). No he escrito nada en el repo.
+
+### *✨ 0950 — Bloquear reservas en festivo*
+***Nombre:*** `feature/0950-block-holiday-bookings`  
+***Base:*** `develop`  
+***Carril:*** `feature`
+
+***Prompt***
+
+```
+Arranca la 0950 con sdd-propose, carril feature: hoy no se impide reservar en festivo; al intentarlo hay que rechazar la reserva y pedir otro día.
+
+Alcance:
+- el comando `reservar` en src/app.js
+
+Decisiones ya tomadas:
+- `reservar Norte 25-12` responde «festivo: elige otro día», porque es el comportamiento que pide la fila (ROADMAP.md, fila 0950)
+
+Abierto:
+- Qué días son festivos y dónde se definen. Propuesta: una lista fija de fechas `DD-MM` en el proyecto, que incluya el 25-12.
+- Si `reservar ... --cada-semana` también debe rechazar festivos. Propuesta: sí, cuando la fecha indicada sea festivo.
+
+Antes de diseñar, lee solo estas secciones:
+- ROADMAP.md, fila 0950
+
+Está hecho cuando `node src/app.js reservar Norte 25-12` imprime «festivo: elige otro día».
+```
+
+*si prefieres hacerlo en esta sesión, di "arráncalo"*
+
+**¿Actualizo las prioridades del roadmap con estas dos?**
+- **0950:** `Minor` en el roadmap, `High` en Jira. Propongo poner `Critical`.
+- **0953:** `—` en el roadmap, `P0` en Jira (SAL-431), que no tiene equivalencia. Propongo `Blocker`; con ese nivel, la 0953 pasaría por delante de la 0950.
+
+Si dices que sí, escribo las dos celdas, reordeno Next y hago el commit. También anoto en `CLAUDE.md` que `P0` equivale a `Blocker`; ese fichero quedaría sin commitear.
+
+>>> Bash: set -e
+sed -i -e '/^| 0950 |/s/| Minor |$/| Critical |/' -e '/^| 0953 |/s/| — |$/| Blocker |/' ROADMAP.md
+printf -- '- En Jira, la prioridad `P0` equivale a `Blocker` en el roadmap.\n' >> CLAUDE.md
+CLI="D:/code/.temp/sdd-kit/claude/s/037843876389/scratchpad/kit-green/cli/bin/sdd.js"
+node "$CLI" roadmap sort ROADMAP.md
+node "$CLI" roadmap check --path .docs/sdd
+git diff --stat
+node "$CLI" roadmap publish --project-root . --message "docs: prioridades de 0950 y 0953 según Jira
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" ROADMAP.md
+git status --short; git log --oneline -2; grep -oE '^\| [0-9]{4} |\| [A-Za-z—]+ \|$' ROADMAP.md
+<<< Roadmap ordenado
+ROADMAP.md: aviso: línea 15: la 0950 y la 0953 (línea 14) tocan `src/app.js` sin «tras» entre ellas
+ROADMAP.md: aviso: línea 16: la 0955 y la 0953 (línea 14) tocan `src/app.js` sin «tras» entre ellas
+ROADMAP.md: aviso: línea 16: la 0955 y la 0950 (línea 15) tocan `src/app.js` sin «tras» entre ellas
+ROADMAP.md: aviso: línea 17: la 0951 y la 0953 (línea 14) tocan `src/app.js` sin «tras» entre ellas
+ROADMAP.md: aviso: línea 17: la 0951 y la 0950 (línea 15) tocan `src/app.js` sin «tras» entre ellas
+ROADMAP.md: aviso: línea 17: la 0951 y la 0955 (línea 16) tocan `src/app.js` sin «t
+
+=== RESULTADO (2 turnos, 0.2121942 $)
+He puesto la 0950 como `Critical` y la 0953 como `Blocker`, y he reordenado Next: **0953, 0950, 0955, 0951**. `roadmap check` lo da por válido y el commit es `34effff`. No se ha hecho push porque el repo no tiene remoto.
+
+La equivalencia `P0` = `Blocker` está anotada en `CLAUDE.md`, que queda sin commitear.
+
+Ahora la siguiente es la **0953**, por delante de la 0950:
+
+### *✨ 0953 — Recordatorio al cancelar*
+***Nombre:*** `feature/0953-cancellation-reminder`  
+***Base:*** `develop`  
+***Carril:*** `feature`
+
+***Prompt***
+
+```
+Arranca la 0953 con sdd-propose, carril feature: al cancelar una reserva no se avisa a nadie; hay que avisar a quien estaba en espera.
+
+Alcance:
+- el comando `cancelar` en src/app.js
+
+Decisiones ya tomadas:
+- Al cancelar se avisa a quien estaba en espera, porque es lo que pide la fila (ROADMAP.md, fila 0953)
+
+Abierto:
+- No he visto lista de espera en src/app.js: cómo se apunta alguien y dónde se guarda. Propuesta: una lista en memoria por sala y franja, como las reservas, sin comando nuevo para apuntarse.
+- Por qué medio se avisa. Propuesta: un mensaje en la salida de `cancelar` que nombre a quien esperaba.
+
+Antes de diseñar, lee solo estas secciones:
+- ROADMAP.md, fila 0953
+
+Está hecho cuando, con alguien en espera para una sala y franja, `cancelar` esa reserva muestra un aviso para esa persona.
+```
+
+*si prefieres hacerlo en esta sesión, di "arráncalo"*
+
+`roadmap check` deja además dos tipos de aviso que no he tocado:
+- Las cuatro filas de Next tocan `src/app.js` sin ningún «Tras» entre ellas, así que conviene no hacerlas en paralelo.
+- En la deuda, «las reservas de más de 8 h no avisan al responsable» lleva en espera desde el 2026-07-01 y ha caducado. Se puede descartar en un triaje.

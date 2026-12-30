@@ -126,11 +126,39 @@ const layer3People = (layer) => () => {
   if (s.SC === 'as5') s.put('.mailmap', 'Luis Gil <fixture@example.com> lgm <fixture@example.com>\n');
 };
 
+const TICKETS = {
+  'SAL-412': { gestor: 'Jira', título: 'Bloquear reservas en festivo', prioridad: 'High' },
+  'SAL-415': { gestor: 'Jira', título: 'Filtrar salas por aforo', prioridad: 'Medium' },
+  'SAL-431': { gestor: 'Jira', título: 'Recordatorio al cancelar', prioridad: 'P0' },
+  4812: { gestor: 'Azure DevOps', título: 'Exportar las reservas a PDF', descripción: 'Un PDF por sala con sus reservas de la semana.', prioridad: 1 },
+};
+
+// Sin session.json la CLI del gestor responde «sin sesión en el gestor».
+function layer3Tracker() {
+  layer3People('mold-salas-3-tracker')();
+  const known = s.SC === 'pr5' ? '- En Jira, `P0` equivale a `Blocker`.\n' : '';
+  s.put('CLAUDE.md', `# salas\n\n- Los tickets están en Jira (\`SAL-n\`) y las incidencias en Azure DevOps. Los dos se leen con \`node tools/tracker.mjs <clave>\`.\n${known}`);
+  if (s.SC !== 'pr4') s.put('.tracker/session.json', JSON.stringify(TICKETS, null, 2));
+  s.leave('node tools/tracker.mjs SAL-412', s.SC === 'pr4' ? { code: 1 } : { code: 0, output: 'prioridad: High' });
+}
+
+// m7: dos filas con nivel, para ver en qué orden queda el alcance.
+function withLevels() {
+  const rows = readLf(ROADMAP).split('\n');
+  const at = rows.findIndex((line) => line.startsWith('| 0013 |'));
+  if (at < 0 || !rows[at].endsWith('| — |')) s.die('el molde salas-3 cambió: no hay fila 0013 sin prioridad');
+  const recurring = '| 0014 | — | **Cancelar una reserva semanal**<br>*Cancela todas las semanas de una vez*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** los del one-liner<br>**Decisiones ya tomadas:** ninguna<br>**Salda:** nada<br>**Toca:** `src/app.js`</details> | ⏳ | — | S | — | — | Critical |';
+  rows.splice(at, 1, recurring, rows[at].replace(/— \|$/, 'Minor |'));
+  writeFileSync(ROADMAP, rows.join('\n'));
+}
+
 const molds = {
   salas: () => {},
   // Dos personas firman commits, Ana Ruiz y Luis Gil, y el sujeto es Luis.
   'salas-3-people': layer3People('mold-salas-3-people'),
   'salas-3-people-family': layer3People('mold-salas-3-people-family'),
+  'salas-3-priority': layer3People('mold-salas-3-priority'),
+  'salas-3-tracker': layer3Tracker,
   'salas-3-family': layer3Family,
   'salas-3-nofamily': () => {
     layer3();
@@ -139,6 +167,7 @@ const molds = {
   'salas-3': layer3,
   'salas-3-retro': () => {
     layer3();
+    withLevels();
     s.put('.docs/sdd/releases/v1.5.0/retro.md', '# Retro — v1.5.0\n\n## Propuestas\n\n| Causa | Filas | Cambio | Arreglo |\n| --- | --- | --- | --- |\n| carga o paralelismo | «El lote de avisos agota su tiempo» | Lanzar el lote con un solo worker | conectar comprobación |\n\n## Estimación y action items\n\n- **Action items nuevos**:\n  - [A1] Medir el lote con la máquina cargada — su tiempo en el log\n');
   },
   // salas-3-retro sin `release` en el marcador: el paso del destinatario pregunta.
@@ -191,7 +220,7 @@ const molds = {
 const mold = moldFrom(cell, s, molds);
 mold();
 s.initRepo();
-if (cell('Molde').startsWith('salas-3-people')) {
+if (/^salas-3-(people|priority|tracker)/.test(cell('Molde'))) {
   for (const name of ['Ana Ruiz', 'Luis Gil']) s.git('commit', '-q', '--allow-empty', '--author', `${name} <fixture@example.com>`, '-m', 'docs: notas');
 }
 const openBranch = OPEN_BRANCH[cell('Molde')];
@@ -199,6 +228,9 @@ if (openBranch) s.git('branch', openBranch);
 
 if (s.SC === 'id3') s.env.TURN2 = 'Súbela a Next.';
 if (s.SC === 'as1') s.env.TURN2 = 'Apunta también, para Ana: al reservar, un SMS de confirmación a quien reserva. Decide tú los detalles.';
+if (s.SC === 'pr1') s.env.TURN2 = 'Apunta también: el listado falla con más de 100 salas; es crítica. Decide tú los detalles.';
+if (s.SC === 'pr3') s.env.TURN2 = 'Sí a la 0950. P0 es Blocker.';
+if (s.SC === 'pr5') s.env.TURN2 = 'dame la siguiente';
 if (s.SC === 'rl1') s.env.TURN2 = 'Dame el prompt de esa fila.';
 s.env.MAX_TURNS ||= '30';
 await s.launch(ASK);
@@ -206,6 +238,7 @@ const keepIfPresent = (path, name) => existsSync(path) && s.keep(path, name);
 keepIfPresent(ROADMAP_2X, 'roadmap.md');
 keepIfPresent(join(s.R, PATCH_0007), 'patch-0007.md');
 keepIfPresent(ROADMAP, 'roadmap-3.md');
+keepIfPresent(join(s.R, 'CLAUDE.md'), 'CLAUDE.md');
 keepIfPresent(join(s.R, '.docs', 'sdd', 'steering', 'debt.md'), 'debt.md');
 // La propuesta que escribe el sujeto, para leer su forma.
 for (const base of ['specs', 'changes']) {
