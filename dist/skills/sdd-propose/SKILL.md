@@ -19,7 +19,7 @@ Write everything the user reads in the language of their message —announcement
 
 Invoking this skill does NOT mean "run the whole SDD now". It is step 0: prime the SDD context. Two paths, depending on how the invocation arrives:
 
-- **Alone** (`/sdd-propose` with no statement, or the skill triggered before the user says what they want): read the SDD context. If the branch is `feature/<id>` and `<id>` has a pending roadmap row, that row is the statement: go on to step 2. Otherwise **STOP** until they state the change. Don't spend a turn asking «which task?» when the branch already says it.
+- **Alone** (`/sdd-propose` with no statement, or the skill triggered before the user says what they want): read the SDD context. If the branch is `feature/<id>` and `<id>` has a pending roadmap row, that row is the statement: go on to step 2. Otherwise **STOP** until they state the change.
 - **With a statement** (`/sdd-propose <change>`, or the change in the same message that triggers the skill): read the SDD context and **continue** to step 2 without stopping to ask what to do — the statement is there.
 
 **Before the statement, DO NOT** explore the feature's code (grep / `semble` / Read of the implementation). The SDD context is the **docs**, not the code — and you don't know the task yet. With the statement, step 2 looks at the code only to classify.
@@ -63,7 +63,7 @@ The variant with the Task 1 stop goes only when the session runs on the most cap
    - In `unattended` nothing is asked: patch, config and spike go on, lite goes as full.
 
    **The lane only goes up.** If doing the change brings in what its predicate excludes —a behavior change in config, a visible decision nobody fixed in a patch, a lite condition that falls—, stop, say it and move up: config to patch or feature, patch to feature, lite to full. Never down.
-3. **Branch** — `feature/<id>` from `develop` (id per mode, red flags of ids and folders: [nombrado.md](references/nombrado.md)), or the convention the project's constitution sets. **In `sequence` without a roadmap row: the branch with the script's id is created BEFORE the folder** — it is the act of reserving. **Right after the branch, run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" id claim --project-root "<root>"`**: it moves the row to Now as `🔄` and, in `sequence`, checks the reserved id against the remote integration and publishes it. If it prints `la <id> pasa a <nuevo>`, it already renamed the branch: the folder and everything after use the new id, and you repeat that line to the user.
+3. **Branch** — **a row assigned to someone else** takes, before the branch, only one yes/no question: «La <id> está asignada a <persona>. ¿La coges tú?»; with the «sí», the `id claim` below carries `--reassign "<persona>"`. In `unattended`, no question and no branch: your final message says «la <id> no se ha arrancado: está asignada a <persona>». `feature/<id>` from `develop` (ids and folders: [nombrado.md](references/nombrado.md)), or the convention the project's constitution sets. **In `sequence` without a roadmap row: the branch with the script's id is created BEFORE the folder**. **Right after the branch, run `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" id claim --project-root "<root>"`**: it marks the row `🔄` and publishes it. If it prints `la <id> pasa a <nuevo>`, it already renamed the branch: the folder and everything after use the new id, and you repeat that line to the user.
 4. **Spec** *(feature, lite, spike)* — in the same turn as the announcement or the answer to the lane question, with the phase notice, invoke `sdd-spec-writing` with `Skill`, and ask nothing of the interview before: it interviews and writes `spec.md`, then hands off to `sdd-spec-approval`, which takes it through its gate and on to the plan or to `sdd-implement`. Resuming mid-chain: with an unapproved `spec.md` in the branch's folder, invoke `sdd-spec-approval` instead; with the spec approved in full or spike and no `plan.md`, `sdd-plan-writing`.
 5. **Hand-off** — a confirmed patch goes on in `sdd-implement`, with its class (failure, adjustment or removal, closed request) and, if there are any, the estimate and the approved row with its phrase. Config ends in its own lane; its `sdd merge` runs as `node "${CLAUDE_PLUGIN_ROOT}/cli/bin/sdd.js" merge`.
 
@@ -72,7 +72,6 @@ The variant with the Task 1 stop goes only when the session runs on the most cap
 - You're about to ask a design question or write `spec.md` without invoking `sdd-spec-writing`, because "you've already explored the code".
 - You're treating the change as small without citing the predicate's conditions, or without the user confirming lite mode.
 - You're about to ask a full feature to confirm its lane, or to start a patch, a lite or a config change without asking.
-- You're about to ask the first design question of a feature or a spike without the announcement.
 
 | Rationalization | Reality |
 | --- | --- |

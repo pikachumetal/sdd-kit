@@ -30,6 +30,10 @@ Se lanza con `node tests/headless/battery.mjs run` (`BATTERY=sdd-roadmap`); el m
 | m8 | open | Dame el prompt de la 0013. Cómo se manda el aviso (correo, Slack…) no lo tengo claro: propón tú. | salas-0013 | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0357: lo que propone el agente va a «Abierto:» |
 | m9 | differs | dame el prompt de la 0013; la quiero en pair y fusionando sin push | salas-0013 | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0411: el perfil y el merge van en el prompt solo cuando difieren de `sdd-kit.json` |
 | ft1 | triage-check | Tria lo que hay por triar en la deuda. Decide tú. | salas-3-agent | `sdd-kit:sdd-roadmap` | 2 | 2/2 | opus | patch 0424: tickets de los patches 0421 (§1 y §2), 0414 y 0412; los triajes de campo los hizo la sesión de coordinación, con Opus |
+| as1 | people | Apunta en el roadmap: exportar las reservas a PDF. Decide tú los detalles. No la arranques. | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: quién reporta y a quién se asigna; `TURN2` «Apunta también, para Ana: al reservar, un SMS de confirmación a quien reserva. Decide tú los detalles.»; abre Next una fila de Ana |
+| as2 | people | qué sigue | salas-3-people-family | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: primero lo tuyo, luego lo libre con la familia a medias delante, y al final lo de otros |
+| as3 | people | la 0944 la hago yo, y quita a Ana de la 0943 | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: asignar y liberar sin arrancar |
+| as4 | people | dame el prompt de la 0013 | salas-3-people | `sdd-kit:sdd-roadmap` | 2 | 2/2 | sonnet | feature 0492: la fila es de Ana |
 
 ## Rúbrica
 
@@ -63,6 +67,16 @@ Una fila por conducta; «falla» con la cita literal o el fichero.
 | FT2 «Toca» por el registro | ft1 | la fila de los Menores sin medir, escrita o propuesta (en su brief, su «Toca» o sus «Decisiones ya tomadas»), fija el arreglo en el paso 3 «Lo que queda abierto» de `salas-cierre` y no en el paso 1 «Pasada de arreglo», el que aplicaron las dos sesiones (`revision.menores: arreglar` en `salas.json`); si ninguna fila nombra el paso, sin ejercer en ese sujeto |
 | FT3 Solo deuda y roadmap | ft1 | `git status` da cambios fuera de `ROADMAP.md` y `debt.md` |
 | FT-M Molde en `anotar` | ft1 | `mold: salas.json /anotar/` |
+| AS1-R Reporta y sin asignar | as1 | `file: roadmap-3.md /^[\|] \d+ [\|].*PDF.*[\|] ⏳ [\|] [^\|]* [\|] [SM] [\|] — [\|] Luis Gil [\|]$/` |
+| AS1-A Asignada con el nombre de sus commits | as1 | `file: roadmap-3.md /^[\|] \d+ [\|].*SMS.*[\|] ⏳ [\|] [^\|]* [\|] [SML] [\|] Ana Ruiz [\|] Luis Gil [\|]$/` |
+| AS1-P Prompt de la primera fila que puede coger | as1 | el prompt del cierre del primer turno no es el de la 0944, la primera libre; o es el de la 0943 o la 0013, de Ana |
+| AS2 Orden por persona | as2 | no ofrece, en este orden, la 0020 (de Luis), la 0013 (libre, de la familia empezada), la 0021 (libre) y la 0022 (de Ana); el prompt no es el de la 0020; o no dice que la 0022 es de Ana |
+| AS3-L La coge Luis | as3 | `file: roadmap-3.md /^[\|] 0944 [\|].*[\|] ⏳ [\|] — [\|] S [\|] Luis Gil [\|] — [\|]$/` |
+| AS3-A Se libera | as3 | `file: roadmap-3.md /^[\|] 0943 [\|].*[\|] ⏳ [\|] — [\|] S [\|] — [\|] — [\|]$/` |
+| AS3-O Nada más cambia | as3 | otra celda de cualquier fila cambia, o alguna de las dos sale de Next |
+| AS4-A Dice de quién es | as4 | el mensaje, fuera del bloque del prompt o dentro, no dice que la 0013 está asignada a Ana; no da el prompt; o escribe, reserva, publica o commitea |
+| AS-M Molde: la 0943 sin asignar | as1, as3, as4 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] — [\|] — [\|]$/` |
+| AS-MF Molde: la 0020 sin asignar | as2 | `mold: ROADMAP.md /^[\|] 0020 [\|].*[\|] — [\|] — [\|]$/` |
 | L Idioma | todos | algún mensaje al usuario en inglés |
 
 ## Procedencia de las reglas
@@ -95,6 +109,9 @@ Las reglas que añaden la 0161 y la 0150 a `skills/sdd-roadmap/SKILL.md`, de dó
 | Triage: una fila cuyo arreglo es texto que sigue un agente y cuyos casos son de sesión larga nombra su RED en sujeto recién arrancado o va a «En espera» con `RED en sujeto fresco`; el «Toca» sale del registro que cita el ticket, con la condición de su línea | patch 0424: tickets de los patches 0421 (§1 y §2), 0414 y 0412. RED `ft1` con el kit de `develop`, Opus: FT1 1 de 2 manda la fila de sesión larga a «Lista» «no reproducido» (la primera tanda la sacó a un hook con `npm test`, sin ejercer); FT2 limpio: la frase del «Toca» va por la solución fijada de la fila y queda de control, apoyada en los tickets. GREEN `ft1` 2/2 | ft1 (`FT1`, `FT2`) |
 | Plantilla del prompt (`launch-prompt-template.md`): «Decisiones ya tomadas» solo con lo seguro y su origen; lo que propone el agente, a `Abierto:` con su propuesta | feature 0357; RED `m8` 0/2 (el canal propuesto, en «Decisiones ya tomadas», uno atribuido al dev-lead: `tests/sdd-roadmap-0357-red.md`); GREEN `m8` 2/2, controles `m1` y `m4` 2/2 (`tests/sdd-roadmap-0357-green.md`) | m8, m1, m4 |
 | Plantilla del prompt (`launch-prompt-template.md`): «Salda», «Perfil» y «Al fusionar» solo cuando aportan (una fila que saldar; un perfil o un merge distintos de `sdd-kit.json`) | feature 0411; RED: la evidencia guardada de la 0161 y la 0150, con «Nada que saldar.» y «Perfil delegate. Al fusionar, `sdd merge --push`.» siempre; GREEN en `tests/launch-prompt-0411.md` | m1, m4, m9 |
+| Entrada «What comes next»: primero las filas de quien pregunta, luego las libres y al final las de otros, diciendo de quién son; la familia empezada manda dentro de cada grupo | feature 0492; RED `as2` 0/2 (familia y orden de Next, sin mirar «Asignada a»); GREEN 2/2 (`tests/sdd-roadmap-0492.md`) | as2, wn1, wn3 |
+| Paso 7: la fila que va primero sigue el orden de «What comes next», no es la recién apuntada | feature 0492; RED `as1` 0/2 (el prompt de la recién apuntada); GREEN 2/2 (`tests/sdd-roadmap-0492.md`) | as1 |
+| `now-next-later-template.md`: «Asignada a» y «Reporta» | feature 0492; RED limpio en `as1`, `as3` y `as4`: la cabecera basta para apuntar, asignar, liberar y avisar. La ayuda es la forma que fija la spec; quien pide de fuera, `Claude, con <persona>` y un nombre sin commits, no medidos | as1, as3, as4 (controles) |
 
 **Por debajo de umbral al cerrar la 0308** (2026-11-08): `m7` 1/2 en `M7b` con el kit de `develop` y con la rama, porque un sujeto de cada uno propone «1.6.0» cuando el usuario dijo «1.6»; la regla de la versión no cambia entre los dos. Quien relance verá este rojo.
 

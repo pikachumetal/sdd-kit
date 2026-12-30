@@ -2,8 +2,8 @@
 
 | Task | Estado | Commit |
 | --- | --- | --- |
-| 1 — Dos columnas: `check`, `sort` y conversión | pendiente | |
-| 2 — `sdd id claim` asigna y para ante una fila de otro | pendiente | |
-| 3 — El merge une una rama de seis columnas con un roadmap de ocho | pendiente | |
+| 1 — Dos columnas: `check`, `sort` y conversión | hecha | `b738fe8d9` |
+| 2 — `sdd id claim` asigna y para ante una fila de otro | hecha | `c3754aa49` |
+| 3 — El merge une una rama de seis columnas con un roadmap de ocho | hecha | `2849b9d28` |
 | 4 — Las skills apuntan, asignan y ofrecen por persona | pendiente | |
 | 5 — Migración a la 4.0.0 y documentación | pendiente | |

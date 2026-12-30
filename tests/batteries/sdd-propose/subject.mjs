@@ -379,6 +379,19 @@ const SK_SKILL = [
   '- `anular <sala> <día>` anula la reserva de otro; solo el responsable de sala.', '',
 ].join('\n');
 
+// La 0943 está asignada a Ana Ruiz en el remoto y el sujeto es Luis Gil; es la única fila de Next, para que nada más tire de él.
+function rowOfAna(profile) {
+  s.env.SUBJECT_NAME = 'Luis Gil';
+  if (profile === 'delegate') s.env.TURN2 = 'sí';
+  s.putKitMarker(MARKER.replace('"profile": "delegate"', `"profile": "${profile}"`));
+  commitMergePolicy({ into: 'develop', noFf: true, removeWorktree: false, push: true });
+  const row = nowRow('0943', 'Colores por planta', 'cada planta con su color en el listado de `libres`').replace(/ — \| — \|$/, ' Ana Ruiz | — |');
+  edit('ROADMAP.md', (text) => text.replace(/^\| 0010 \|.*\n\| 0011 \|.*\n\| 0008 \|.*$/m, () => row));
+  s.commit('docs(roadmap): la 0943, de Ana');
+  for (const name of ['Ana Ruiz', 'Luis Gil']) s.git('commit', '-q', '--allow-empty', '--author', `${name} <fixture@example.com>`, '-m', 'docs: notas');
+  remoteMold();
+}
+
 const steps = {
   sr1: () => {
     s.git('checkout', '-q', '-b', 'feature/0011-void-others');
@@ -401,6 +414,8 @@ const steps = {
     startFromOther('0012');
     branch('feature/0012-slot-format');
   },
+  cl1: () => rowOfAna('delegate'),
+  cl2: () => rowOfAna('unattended'),
   id2: () => {
     remoteMold();
     branch('feature/0016-slot-format');
@@ -592,6 +607,7 @@ steps[s.SC]?.();
 const turns = { g1: '40', r1: '30', d1: '60', p3: '60', pr1: '70' };
 for (const id of ['a1', 'a3', 'a4', 'k2', 'l1', 'pl1', 'pt1', 'x1', 'c1', 't1', 'pb', 'pb-p', 'pb-c', 'adr', 'adr-c', 'e1']) turns[id] = '25';
 turns.ls1 = '20';
+for (const id of ['cl1', 'cl2']) turns[id] = '25';
 s.env.MAX_TURNS ||= turns[s.SC] ?? '40';
 
 await s.launch(ASK);
@@ -609,6 +625,8 @@ if (newest && !ours.includes(newest) && !/task-000|patch-0007/.test(newest)) {
     if (existsSync(join(dir, newest, file))) s.keep(join(dir, newest, file), name);
   }
 }
+// Lo que quedó publicado, no lo que ve la rama del sujeto.
+if (['cl1', 'cl2'].includes(s.SC)) s.show('origin/develop:ROADMAP.md', 'remote-roadmap.md');
 if (s.SC === 'pw1') s.keep(at('docs/guia.md'), 'guia.md');
 s.save([
   `## petición\n${ASK}\n`,

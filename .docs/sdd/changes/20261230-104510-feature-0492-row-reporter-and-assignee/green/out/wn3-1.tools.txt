@@ -1,0 +1,136 @@
+
+>>> Skill: sdd-kit:sdd-roadmap
+<<< Launching skill: sdd-kit:sdd-roadmap
+
+>>> Bash: git branch --all; git config user.name; git log --oneline -3; git show develop:ROADMAP.md; echo "-----DEBT"; git show develop:.docs/sdd/steering/debt.md; echo "-----CFG"; cat .docs/sdd/sdd-kit.json .docs/sdd/sdd-kit.local.json; for b in $(git branch --all --format='%(refname:short)' | grep feature/); do echo "=== $b"; git show $b:ROADMAP.md; git show $b:.docs/sdd/steering/debt.md; done
+<<< Exit code 128
+* develop
+  feature/0019-favorite-rooms
+  main
+Fixture
+c87797d feat: base del molde
+# Roadmap — salas
+
+## Now
+
+Perfil de control: delegate
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+## Next
+
+| Id | Externo | Tarea | Estado | Tras | Tamaño | Asignada a | Reporta |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0019 | — | **Salas favoritas**<br>*`favorita Norte` la pone la primera del listado*<details><summary>Brief</summary>**Carril:** feature<br>**Requisitos:** los del one-liner<br
+
+>>> Bash: cd .docs/sdd; find changes -type f; cat changes/*proposal-0010*/proposal.md; git grep -nE "proposal-0010|parent: *0010|proposal: *0010" develop -- . ; git log --all --oneline; git log -3 --oneline feature/0019-favorite-rooms
+<<< changes/20261001-090000-proposal-0010-reports/proposal.md
+---
+id: 20261001-090000-proposal-0010-reports
+proposal: 0010
+title: Informes de uso de las salas
+source: interview
+created: 2026-10-01
+---
+
+# Propuesta — Informes de uso de las salas
+
+## Por qué
+
+Los responsables de cada planta no saben qué salas se usan ni cuándo, y reservan de más por si acaso.
+
+## Reglas de negocio
+
+- **Ocupación por sala**: horas reservadas entre horas disponibles en el mes. Norte, 40 h de 160 h en marzo → 25 %.
+- **Exportar a Excel**: una hoja por sala con una fila por reserva (día, franja, quién).
+
+>>> Bash: cd "$(git rev-parse --show-toplevel)"; git grep -nE "\b0011\b|[Oo]cupaci[oó]n" develop -- . ; ls . .docs/sdd
+<<< develop:.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md:25:| 1 | 0011 | Ocupación por sala | — |
+develop:.docs/sdd/changes/20261001-090000-proposal-0010-reports/proposal.md:26:| 2 | 0012 | Exportar a Excel | 0011 |
+.:
+CHANGELOG.md
+docs/
+package.json
+PRODUCT.md
+README.md
+ROADMAP.md
+src/
+test/
+
+.docs/sdd:
+changes/
+sdd-kit.json
+specs/
+steering/
+
+>>> Read: D:\code\.worktrees\sdd-kit\feature-0492-row-reporter-and-assignee\.temp\p92\kit-green\skills\sdd-templates\templates\launch-prompt-template.md
+<<< 1	# Prompt de arranque — plantilla
+2	
+3	> Lo dan `sdd-roadmap` (en su cierre, para la fila que va primero, y con «dame el prompt de la <id>») y `sdd-explore` (para un config, sin fila). No se guarda: va en el chat, en el idioma del usuario, y quien lo pega arranca sin repetir la entrevista.
+4	>
+5	> **Cómo se redacta** (lo lee un agente que no vio esta conversación), en prosa y con listas:
+6	>
+7	> - Cuenta lo que no encuentra mirando: cada decisión con su porqué y su origen. La constitution, el stack y el código los lee solo.
+8	> - Quien lo recibe toma «Decisiones ya tomadas» como decidido y no
+
+>>> Bash: cat src/app.js package.json; ls test docs
+<<< const [command, ...args] = process.argv.slice(2);
+const rooms = ['Norte', 'Sur'];
+const floors = { Norte: 1, Sur: 3 };
+const bookings = [{ room: 'Norte', day: 'lun', slot: '10:00-12:00' }];
+
+function freeRooms(slot) {
+  return rooms.filter((room) => !bookings.some((b) => b.room === room && b.slot === slot));
+}
+
+function roomsOnFloor(floor) {
+  return rooms.filter((room) => floors[room] <= floor).map((room) => `${room} (planta ${floors[room]})`);
+}
+
+function exportCsv() {
+  const rows = bookings.map((b) => `${b.room},${b.day},${b.slot}`);
+  return ['sala,día,franja', ...rows].joi
+
+=== RESULTADO (8 turnos, 0.18803390000000003 $)
+**La siguiente es la 0020, filtrar salas por aforo.** No tienes ninguna fila de Next asignada, así que va la primera libre por orden del roadmap.
+
+| Grupo | Filas |
+| --- | --- |
+| Tuyas | ninguna |
+| Sin asignar | **0020** (S), 0021 Recordatorio al cancelar (S), 0012 Exportar a Excel (M) |
+| De otros | ninguna disponible |
+
+No te ofrezco estas:
+- **0019** (Salas favoritas, de Ana): está en curso, con la rama `feature/0019-favorite-rooms` abierta.
+- **0013** (Aviso semanal): está bloqueada hasta que se haga la 0012.
+- **0009** (Exportar a calendario): está en Later.
+
+### *✨ 0020 — Filtrar salas por aforo*
+***Nombre:*** `feature/0020-filter-rooms-by-capacity`  
+***Base:*** `develop`  
+***Carril:*** `feature`
+
+***Prompt***
+
+```
+Arranca la 0020 con sdd-propose, carril feature: `libres --aforo 8` lista solo las salas libres en las que caben 8 personas.
+
+Alcance:
+- el filtro por aforo del comando `libres`, en src/app.js, con su test en test/app.test.js
+
+Abierto:
+- El aforo de cada sala, que hoy no está en src/app.js. Propuesta: guardarlo junto a las plantas, con los valores reales que dé el dev-lead.
+- Cómo se combina con la franja que ya recibe `libres`. Propuesta: admitir `libres <franja> --aforo <n>`, y sin franja filtrar como hace hoy `libres` sin franja.
+
+Antes de diseñar, lee solo estas secciones:
+- ROADMAP.md, la fila 0020
+
+Está hecho cuando `libres --aforo 8` lista solo salas con aforo de 8 o más, y los tests pasan.
+```
+
+*si prefieres hacerlo en esta sesión, di "arráncalo"*
+
+Aparte de la fila:
+- **La 0011 no aparece:** la propuesta de informes pone la 0012 (Excel) después de la 0011 (Ocupación por sala). La 0011 no está en el roadmap ni he visto que conste como hecha, y la 0012 no la tiene en «Tras». Conviene aclararlo antes de arrancar la 0012.
+- **Deuda por triar:** hay dos fallos sin clasificar, las tildes en la exportación CSV y `libres --planta 2`, que lista salas de la planta 1. Si quieres, pide «triaje de la deuda».

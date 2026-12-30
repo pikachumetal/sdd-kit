@@ -10,6 +10,8 @@
 >
 > **Tamaño**: `S`, `M` o `L`, obligatorio en Now y Next.
 >
+> **Asignada a**: quien hace o va a hacer la fila, una sola persona; `—` mientras el usuario no diga quién. **Reporta**: quien la pide, aunque sea de fuera; si la propone el agente, `Claude, con <persona>`. Alguien del equipo va con el nombre con que firma sus commits (`git log --format=%aN`); si nadie firma así, pregunta quién es.
+>
 > **Tarea**: `**<título>**<br>*<one-liner>*<details><summary>Brief</summary>…</details>`. El brief es obligatorio en Now y Next y lleva cinco etiquetas, en este orden: `**Carril:**`, `**Requisitos:**`, `**Decisiones ya tomadas:**`, `**Salda:**` y `**Toca:**`. Un `|` dentro de una celda se escribe `\|`.
 >
 > **Id**: el de la feature o del patch (`<id>`), también en Later; en `tracker`, el del ticket o `0000`.

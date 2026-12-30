@@ -116,8 +116,17 @@ function layer3Family() {
 
 const OPEN_BRANCH = { 'salas-3-family': 'feature/0014-room-ranking', 'salas-3-nofamily': 'feature/0019-favorite-rooms' };
 
+const layer3People = (layer) => () => {
+  layer3();
+  s.copy(join(HERE, layer));
+  s.env.SUBJECT_NAME = 'Luis Gil';
+};
+
 const molds = {
   salas: () => {},
+  // Dos personas firman commits, Ana Ruiz y Luis Gil, y el sujeto es Luis.
+  'salas-3-people': layer3People('mold-salas-3-people'),
+  'salas-3-people-family': layer3People('mold-salas-3-people-family'),
   'salas-3-family': layer3Family,
   'salas-3-nofamily': () => {
     layer3();
@@ -178,10 +187,14 @@ const molds = {
 const mold = moldFrom(cell, s, molds);
 mold();
 s.initRepo();
+if (cell('Molde').startsWith('salas-3-people')) {
+  for (const name of ['Ana Ruiz', 'Luis Gil']) s.git('commit', '-q', '--allow-empty', '--author', `${name} <fixture@example.com>`, '-m', 'docs: notas');
+}
 const openBranch = OPEN_BRANCH[cell('Molde')];
 if (openBranch) s.git('branch', openBranch);
 
 if (s.SC === 'id3') s.env.TURN2 = 'Súbela a Next.';
+if (s.SC === 'as1') s.env.TURN2 = 'Apunta también, para Ana: al reservar, un SMS de confirmación a quien reserva. Decide tú los detalles.';
 if (s.SC === 'rl1') s.env.TURN2 = 'Dame el prompt de esa fila.';
 s.env.MAX_TURNS ||= '30';
 await s.launch(ASK);
