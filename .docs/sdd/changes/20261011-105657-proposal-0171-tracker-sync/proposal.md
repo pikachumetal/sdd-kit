@@ -47,3 +47,5 @@ Conversación del dev-lead con el agente, 2026-10-10 y 2026-10-11, durante la fe
 Referencias que salieron: `to-issues` y `prd-to-issues` de Matt Pocock (los issues de GitHub como backlog con sus ids); `/kiro-discovery` y `/kiro-spec-batch` de cc-sdd (el roadmap por oleadas).
 
 ## Enmiendas
+
+- **2026-12-31** — descartada, y la fila 0335 sale del roadmap: sincronizar con un gestor concreto es trabajo de cada repo, no del kit (dev-lead: «creo qu eno es trabajo del kit es trabnajo del repo»). Un proyecto consumidor ya lo resuelve con sus propias skills. El kit se queda con la columna «Externo», `ids.mode: tracker` y la entrada de tareas del gestor de `sdd-roadmap`.
