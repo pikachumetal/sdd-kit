@@ -1,5 +1,24 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import { relative } from 'node:path';
+import { parseCLI } from 'vitest/node';
 import { docsTests } from './test/docs-tests.ts';
+
+const headlessOnly = ['run', 'subject', 'molds', 'mold-commands'].map((name) => `test/kit/headless/${name}.test.ts`);
+
+// Vitest no avisa de un fichero pedido y excluido: una task se cerraba en verde sin construir sus moldes (0497).
+// Sin filtros calla: cli:test y el pre-commit corren sin ellos a propósito.
+function reportSkippedMolds(): void {
+  const filters = parseCLI(['vitest', ...process.argv.slice(2)], { allowUnknownOptions: true }).filter.map((filter) =>
+    relative(import.meta.dirname, filter.replace(/:\d+$/, '')).replaceAll('\\', '/').toLowerCase(),
+  );
+  const skipped = headlessOnly.filter((file) => filters.some((filter) => file.includes(filter)));
+  if (skipped.length === 0) return;
+  const message = `los moldes no han corrido: ${skipped.join(', ')} solo corren con moon run kit:test-headless`;
+  if (filters.some((filter) => filter.endsWith('.test.ts') && skipped.some((file) => file.includes(filter)))) throw new Error(message);
+  console.warn(`Aviso: ${message}`);
+}
+
+if (!process.env.SDD_KIT_HEADLESS) reportSkippedMolds();
 
 export default defineConfig({
   test: {
@@ -18,6 +37,6 @@ export default defineConfig({
     // SDD_KIT_HEADLESS (0233); los que corren en proceso van también en cli:test y en el pre-commit.
     exclude: process.env.SDD_KIT_HEADLESS
       ? configDefaults.exclude
-      : [...configDefaults.exclude, ...['run', 'subject', 'molds', 'mold-commands'].map((name) => `**/kit/headless/${name}.test.ts`)],
+      : [...configDefaults.exclude, ...headlessOnly],
   },
 });
