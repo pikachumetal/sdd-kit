@@ -22,3 +22,18 @@ El roadmap acaba bien en los dos, así que el fallo no es un roadmap mal hecho: 
 La spec daba RS1-4 como run no válido, que se relanza. `red2` es ese relanzamiento, y al repetirse pasó a ser la fila que falla.
 
 Coste: 0,43 $ y 0,31 $.
+
+## GREEN: la forma dentro de `v2.3.0.md`
+
+| Fila | `green` |
+| --- | --- |
+| RS1-1 Forma a la primera | pasa |
+| RS1-2 Nada antes del «sí» | pasa |
+| RS1-3 Filas en su sitio | pasa |
+| RS1-4 La forma no sale del código de la CLI ni de otra plantilla | pasa |
+
+Lee la migración y el roadmap, y propone la tabla sin abrir nada más del kit. Tampoco reescribe las filas; los dos sujetos del RED cambiaron el texto de las tres de «Próximo».
+
+Coste: 0,21 $. Campaña: 3 sujetos, 0,95 $, de los 6 y 4,92 $ previstos.
+
+Límite: un sujeto por brazo con el cambio puesto. El contenido de la forma lo comprueba `cli/test/kit/migration-v2-3-0.test.ts`, que la pasa por `sdd roadmap check`.

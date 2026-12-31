@@ -82,13 +82,6 @@ async function check(content: string[], eol = '\n') {
   return runSdd(['roadmap', 'check', '--path', sddFolder({ 'roadmap.md': content.join(eol) + eol })]);
 }
 
-function templateLines(): string[] {
-  const text = readFileSync(fileURLToPath(new URL('../../../skills/sdd-templates/templates/roadmap-template.md', import.meta.url)), 'utf8');
-  const all = text.split(/\r?\n/);
-  if (all.at(-1) === '') all.pop();
-  return all;
-}
-
 describe('sdd roadmap check: secciones', () => {
   it('a valid roadmap passes', async () => {
     const result = await check(lines());
@@ -416,17 +409,6 @@ describe('sdd roadmap check: entradas', () => {
     const result = await runSdd(['roadmap', 'check', '--path', sddFolder({})]);
     expect(result.lines).toEqual(['Sin roadmap que validar']);
     expect(result.code).toBe(0);
-  });
-
-  it('the template without its help blocks passes', async () => {
-    const result = await check(templateLines().filter((line) => !line.startsWith('>')));
-    expect(result.lines).toEqual(['Roadmap válido']);
-  });
-
-  it('the untouched template only fails because of its help', async () => {
-    const result = await check(templateLines());
-    expect(result.code).toBe(1);
-    expect(result.lines.filter((line) => !line.includes('prosa en'))).toEqual([]);
   });
 
   it('--json reports validity, errors and warnings', async () => {

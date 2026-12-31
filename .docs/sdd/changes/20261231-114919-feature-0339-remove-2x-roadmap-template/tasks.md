@@ -17,12 +17,12 @@ created: 2026-12-31
 | # | Task | Status | Commit | Notas |
 | --- | --- | --- | --- | --- |
 | 1 | El escenario `rs1` y su RED | done | — | |
-| 2 | La forma dentro de `v2.3.0.md` y la plantilla fuera | pending | — | |
+| 2 | La forma dentro de `v2.3.0.md` y la plantilla fuera | done | — | |
 
 ## Verificación por task
 
 - [x] Task 1 — los comandos de su campo «Verificación» del plan
-- [ ] Task 2 — los comandos de su campo «Verificación» del plan
+- [x] Task 2 — los comandos de su campo «Verificación» del plan
 
 ## Fixes adicionales (trabajo descubierto fuera de scope; el tercero abre el freno de alcance)
 

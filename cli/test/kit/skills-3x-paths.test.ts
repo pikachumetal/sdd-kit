@@ -12,7 +12,6 @@ const ALLOWED: Record<string, string> = {
   'skills/sdd-init/SKILL.md': 'el predicado de un template o de documentos 2.x sin marcador',
   'skills/sdd-init/references/structure.md': 'un template 2.x conserva su forma hasta migrar',
   'skills/sdd-roadmap/SKILL.md': 'la puerta de forma',
-  'skills/sdd-templates/SKILL.md': 'la plantilla 2.x del roadmap, que solo lee la migración v2.3.0',
 };
 const MIGRATING = 'skills/sdd-upgrade/';
 

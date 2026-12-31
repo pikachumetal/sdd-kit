@@ -140,3 +140,4 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | Aviso de un gate que `sdd merge --verify` no admite (operadores que encadenan o redirigen, variables) | feature 0235 | g1 |
 | El procedimiento heredado de `migrations/README.md` (predicados, gates pendientes sin tocar, qué no es migrar, commit por versión) | `tests/migracion-red.md` y `tests/migracion-green.md` | m1, m2 |
 | Las reglas de prioridad del proyecto, también las de sus skills, se buscan siempre y se propone el texto y el nivel | feature 0493 (dev-lead, 2026-12-30); `tests/sdd-upgrade-0493.md`: RED mg2 0/2; GREEN 2/2 | mg2 |
+| La forma del roadmap 2.x va dentro del paso 1 de la v2.3.0 | feature 0339; `tests/sdd-upgrade-0339.md`: sin ella, 2 de 2 la sacan del código de la CLI | rs1 |
