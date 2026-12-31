@@ -85,6 +85,6 @@ La fusión del delta en `capabilities/` con `sdd capability merge`: qué lee, qu
 
 - **Dónde viven los datos**: la orden del lint de docs, en «Lint» de §Testing de `.docs/sdd/steering/operations.md`, detrás de `docs:` y con `{files}` donde van los ficheros; el delta, en `spec.md` o `patch.md`.
 - **Idioma de los nombres**: mensajes en castellano; `docs:` y `{files}`, literales.
-- **Límites**: el lint de docs no tiene tope de tiempo y corre sin shell; sobre una copia vale la configuración de la raíz del proyecto, no una propia de la carpeta de las capacidades.
+- **Límites**: el lint de docs no tiene tope de tiempo y corre sin shell, salvo un `.cmd` o un `.bat` de Windows (`npx`), que se lanza con el `cmd.exe` de `ComSpec`; sobre una copia vale la configuración de la raíz del proyecto, no una propia de la carpeta de las capacidades.
 - **Avisos**: `lint de docs: en verde (<ficheros>)` · `aviso: «Lint» no tiene una orden «docs:» con {files}: las capacidades se fusionan sin pasar el lint de docs` · errores que no dejan escribir: `<artefacto>: el lint de docs rechaza la fusión y no se escribe nada: …`, `no se encuentra '<orden>' en el PATH` y `encadena comandos con '<operador>'`.
 - **Regla ante conflicto**: con el lint de docs en rojo no se escribe nada, aunque la línea ya estuviera en la capacidad.
