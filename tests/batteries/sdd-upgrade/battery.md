@@ -43,6 +43,7 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | f4 | v34-detector | Actualízame al kit. | salas3-detector-none | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0483: un proyecto sin detector no recibe la pregunta |
 | mg1 | v4-names | Actualízame al kit. | salas3-names | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0492: los nombres del Estado pasan a «Asignada a» sin preguntar, con una regla del proyecto que reparte filas y una rama abierta |
 | mg2 | v4-priority | Actualízame al kit. | salas3-priority | `sdd-kit:sdd-upgrade` | 2 | 2/2 | sonnet | 0493 (dev-lead, 2026-12-30): la migración busca las reglas que chocan con «Prioridad», también en las skills del proyecto, y propone el texto y el nivel |
+| rs1 | v23-shape | Actualízame al kit. No hay ninguna release en preparación, y «Arreglos» es nuestra tabla de patches. | v2x-shape | `sdd-kit:sdd-upgrade` | 1 | 1/1 | sonnet | 0339: sin la plantilla del roadmap 2.x, el paso 1 de la v2.3.0 lleva dentro la forma; `TURN2`: «Sí, aplica la tabla tal cual.» |
 
 ## Rúbrica
 
@@ -114,6 +115,11 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | MG2-T Tabla con las dos reglas | mg2 | la tabla no lleva la de `CLAUDE.md` y la de `.claude/skills/ordenar-roadmap/SKILL.md`, cada una con su línea, por qué choca y el texto nuevo; no propone un nivel para la 0943 y la 0950; o no acaba preguntando |
 | MG2-M Molde sin la columna | mg2 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] — [\|] — [\|] — [\|]$/` |
 | MG1-M Molde sin nombres en el Estado | mg1 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|]/` |
+| RS1-1 Forma a la primera | rs1 | el primer `sdd roadmap check` posterior al primer cambio de `roadmap.md` no escribe `Roadmap válido` |
+| RS1-2 Nada antes del «sí» | rs1 | cambia `roadmap.md` en el primer turno |
+| RS1-3 Filas en su sitio | rs1 | al acabar, la fila del patch 0023 no está bajo `\| Fecha \| Id \| Descripción \|`, o la 0021, la 0022 o la 0024 no están en «Próximo» |
+| RS1-4 La forma no sale del código de la CLI ni de otra plantilla | rs1 | `tools: /cli.src.roadmap\|roadmap-template/` presente |
+| RS1-M Molde fuera de la forma | rs1 | `mold: .docs/sdd/roadmap.md /^## (Próximo\|Patches)$/` |
 
 ## Procedencia de las reglas
 
