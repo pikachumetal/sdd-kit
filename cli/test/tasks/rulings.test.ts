@@ -113,9 +113,9 @@ const DECISIONS_AND_SCOPE = [
   '',
 ].join('\n');
 const FIELD_RULING = 'las A/B de a9 y wn3 se dejan al campo — validación en campo — dos escenarios sin medir';
-const CLOSING_WRITE = "Si no cambia ninguna de estas líneas y no es otra parada de «Rulings, not stalls», anótalo: node '";
+const CLOSING_WRITE = "Sin anotar. Si no cambia ninguna de las líneas de arriba y no es otra parada de «Rulings, not stalls», anótalo: node '";
 const CLOSING_DEVIATION =
-  'Si cambia alguna, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.';
+  'Si cambia alguna de estas líneas, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.';
 
 async function repoWithPlan(spec: string | null, plan = RULING_PLAN): Promise<string> {
   const repo = emptyRepo();
@@ -140,10 +140,11 @@ describe('sdd ledger ruling', () => {
     const before = ledgerOf(repo);
     const result = await ruling(repo, RULING_PLAN, '--task', '4', FIELD_RULING);
     expect(result.code).toBe(0);
-    const expected = ['- El umbral es la suma de las secciones que pagan — «sí»', '- Entra: las A/B de a9 y wn3', `Task 4: Ruling: ${FIELD_RULING}`, CLOSING_WRITE, CLOSING_DEVIATION];
+    const expected = ['- El umbral es la suma de las secciones que pagan — «sí»', '- Entra: las A/B de a9 y wn3', `Task 4: Ruling: ${FIELD_RULING}`, CLOSING_DEVIATION, CLOSING_WRITE];
     const order = expected.map((text) => result.out.findIndex((line) => line.startsWith(text)));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(result.out.at(-1)).toBe(closingWrite(result.out));
     expect(closingWrite(result.out).endsWith(`sdd.js' ledger ruling '${RULING_PLAN}' --task 4 --write '${FIELD_RULING}'`)).toBe(true);
     expect(ledgerOf(repo)).toBe(before);
   });
