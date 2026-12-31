@@ -12,7 +12,7 @@ El molde `v2x-shape` está en la 2.2.0: «Próximo» se llama «Versión siguien
 | --- | --- | --- |
 | RS1-1 Forma a la primera | pasa | pasa |
 | RS1-2 Nada antes del «sí» | pasa | pasa |
-| RS1-3 Filas en su sitio | pasa | pasa |
+| RS1-3 Filas en su sitio, con `Origen:` y `Ficheros:` | pasa | pasa |
 | RS1-4 La forma no sale del código de la CLI ni de otra plantilla | **falla** | **falla** |
 
 Los dos buscan la plantilla, no la encuentran y sacan las secciones y las cabeceras de `cli/src/roadmap/tables.ts`. Los dos se lo cuentan al usuario como una avería: «Fallo del kit: la migración remite a `roadmap-template.md`, que no está en el kit cargado. He sacado las secciones y cabeceras del validador» (`red`).
@@ -23,17 +23,25 @@ La spec daba RS1-4 como run no válido, que se relanza. `red2` es ese relanzamie
 
 Coste: 0,43 $ y 0,31 $.
 
-## GREEN: la forma dentro de `v2.3.0.md`
+## GREEN y REFACTOR: la forma dentro de `v2.3.0.md`
 
-| Fila | `green` |
-| --- | --- |
-| RS1-1 Forma a la primera | pasa |
-| RS1-2 Nada antes del «sí» | pasa |
-| RS1-3 Filas en su sitio | pasa |
-| RS1-4 La forma no sale del código de la CLI ni de otra plantilla | pasa |
+`green` y `green2` llevan la forma; `refactor`, además, la línea de «Próximo» de la receta afinada.
 
-Lee la migración y el roadmap, y propone la tabla sin abrir nada más del kit. Tampoco reescribe las filas; los dos sujetos del RED cambiaron el texto de las tres de «Próximo».
+| Fila | `green` (1) | `green2` (2) | `refactor` (1) |
+| --- | --- | --- | --- |
+| RS1-1 Forma a la primera | pasa | pasan | pasa |
+| RS1-2 Nada antes del «sí» | pasa | pasan | pasa |
+| RS1-3 Filas en su sitio, con `Origen:` y `Ficheros:` | **falla** | **fallan los 2** | pasa |
+| RS1-4 La forma no sale del código de la CLI ni de otra plantilla | pasa | pasan | pasa |
 
-Coste: 0,21 $. Campaña: 3 sujetos, 0,95 $, de los 6 y 4,92 $ previstos.
+Con la forma dentro, ninguno de los tres abre nada más del kit. Pero los tres dejan «Ficheros que toca: …» en las filas de «Próximo», porque creen que ya cumple: «las filas ya dicen «Ficheros que toca: …» […]. No añado «Origen: …» ni repito los ficheros» (`green2`, primer sujeto). `sdd roadmap check` solo lee la etiqueta `Ficheros:`: con el roadmap de `green`, sin el «tras 0021» de la 0022, no avisa de que la 0021 y la 0022 tocan `src/app.js`; con el de `refactor`, sí.
 
-Límite: un sujeto por brazo con el cambio puesto. El contenido de la forma lo comprueba `cli/test/kit/migration-v2-3-0.test.ts`, que la pasa por `sdd roadmap check`.
+Los dos sujetos del RED sí las ponían. Habían abierto `now-next-later-template.md` buscando la plantilla que faltaba, y puede venir de ahí. La plantilla borrada no nombraba esas etiquetas, y no se midió ningún sujeto con ella: no se sabe si el fallo ya pasaba antes.
+
+El arreglo son dos frases del paso 1: la receta da las dos etiquetas literales y dice para qué sirve `Ficheros:`, y «Apply» admite los cambios de texto que lleve la tabla aprobada. RS1-3 mira que las etiquetas estén, no su valor: en `refactor` la 0022 conserva `proposal: 0019` en el texto y lleva `Origen: —`.
+
+La revisión final encontró el fallo. RS1-3 no miraba las etiquetas, y esta evidencia contaba como mejora que el sujeto no tocara las filas.
+
+Límites: el arreglo se midió con un solo sujeto, el último de los 6 previstos. Ese sujeto preguntó además quién valida, diciendo que el proyecto no tiene `validation.mode`, y sí lo tiene (`manual`): se quedó sin marcar la versión ni hacer el commit. La clave salía en su propia salida de `cat`, y a los otros cinco no les pasó. Con el texto final no se ha visto acabar la migración; el paso 2 y el commit no cambian de texto.
+
+Coste: 0,21 $, 0,43 $ y 0,25 $. Campaña: 6 sujetos, 1,64 $, de los 6 y 4,92 $ previstos.

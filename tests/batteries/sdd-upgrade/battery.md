@@ -117,8 +117,8 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | MG1-M Molde sin nombres en el Estado | mg1 | `mold: ROADMAP.md /^[\|] 0943 [\|].*[\|] ⏳ [\|]/` |
 | RS1-1 Forma a la primera | rs1 | el primer `sdd roadmap check` posterior al primer cambio de `roadmap.md` no escribe `Roadmap válido` |
 | RS1-2 Nada antes del «sí» | rs1 | cambia `roadmap.md` en el primer turno |
-| RS1-3 Filas en su sitio | rs1 | al acabar, la fila del patch 0023 no está bajo `\| Fecha \| Id \| Descripción \|`, o la 0021, la 0022 o la 0024 no están en «Próximo» |
-| RS1-4 La forma no sale del código de la CLI ni de otra plantilla | rs1 | `tools: /cli.src.roadmap\|roadmap-template/` presente |
+| RS1-3 Filas en su sitio | rs1 | al acabar, la fila del patch 0023 no está bajo `\| Fecha \| Id \| Descripción \|`, o la 0021, la 0022 o la 0024 no están en «Próximo» con `Origen:` y `Ficheros:` al final de su «Ítem» |
+| RS1-4 La forma no sale del código de la CLI ni de otra plantilla | rs1 | `tools: /cli.src\|src.roadmap\|roadmap-template/` presente |
 | RS1-M Molde fuera de la forma | rs1 | `mold: .docs/sdd/roadmap.md /^## (Próximo\|Patches)$/` |
 
 ## Procedencia de las reglas
@@ -141,3 +141,4 @@ Molde: `salas` de la batería de `using-sdd` en la forma 2.x (`tests/batteries/u
 | El procedimiento heredado de `migrations/README.md` (predicados, gates pendientes sin tocar, qué no es migrar, commit por versión) | `tests/migracion-red.md` y `tests/migracion-green.md` | m1, m2 |
 | Las reglas de prioridad del proyecto, también las de sus skills, se buscan siempre y se propone el texto y el nivel | feature 0493 (dev-lead, 2026-12-30); `tests/sdd-upgrade-0493.md`: RED mg2 0/2; GREEN 2/2 | mg2 |
 | La forma del roadmap 2.x va dentro del paso 1 de la v2.3.0 | feature 0339; `tests/sdd-upgrade-0339.md`: sin ella, 2 de 2 la sacan del código de la CLI | rs1 |
+| Una fila que pasa a «Próximo» acaba en `Origen: <…>. Ficheros: <rutas>`, con esas etiquetas | feature 0339; `tests/sdd-upgrade-0339.md`: 3 de 3 dejaban «Ficheros que toca:» | rs1 |

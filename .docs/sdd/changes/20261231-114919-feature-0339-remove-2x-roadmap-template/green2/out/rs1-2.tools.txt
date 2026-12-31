@@ -1,0 +1,215 @@
+
+>>> Skill: sdd-kit:sdd-upgrade
+<<< Launching skill: sdd-kit:sdd-upgrade
+
+>>> Bash: cd "<run>/repo" && node "<run>/kit/cli/bin/sdd.js" upgrade --root . ; cat .docs/sdd/sdd-kit.json; ls -R .docs; git log --oneline | head -5
+<<< <run>\kit\skills\sdd-upgrade\references\migrations\v2.3.0.md
+{"version":"2.2.0","channel":"plugin","updated":"2026-10-01","ids":{"mode":"sequence"},"control":{"profile":"delegate"},"merge":{"into":"develop","noFf":true,"push":false},"validation":{"mode":"manual"}}
+.docs:
+sdd/
+
+.docs/sdd:
+architecture.md
+capabilities/
+changelog.md
+constitution.md
+decisions/
+environments.md
+estimation.md
+estimation-log.md
+mission.md
+roadmap.md
+sdd-kit.json
+specs/
+tech-stack.md
+
+.docs/sdd/capabilities:
+bookings.md
+
+.docs/sdd/decisions:
+0001-salas-por-franja.md
+
+.docs/sdd/specs:
+20260915-090000-feature-0016-weekly
+
+>>> Read: <run>\kit\skills\sdd-upgrade\references\migrations\v2.3.0.md
+<<< 1	# Migration to v2.3.0 — the roadmap in the template's form, and who validates
+2	
+3	Applies to any project whose `.docs/sdd/roadmap.md` doesn't pass the roadmap validator, or whose `.docs/sdd/sdd-kit.json` doesn't have `validation.mode`. Since v2.3.0 the roadmap only has the sections of the form in step 1, in their order, and outside «Releases cerradas» it only carries tables. And the project declares who validates the work at closing: the dev-lead (`manual`) or real use (`field`).
+4	
+5	1. **Roadmap in the template's form** («Roadmap en la forma de la plantilla»). Run `sdd roadmap check --pat
+
+>>> Bash: cd "<run>/repo/.docs/sdd" && cat roadmap.md; echo ----; cat estimation.md; echo ----; head -40 estimation-log.md
+<<< # Roadmap — salas
+
+## Versión siguiente
+
+| # | Ítem | Estado |
+| --- | --- | --- |
+| 0021 | **Cancelar una reserva propia** — el empleado cancela una franja suya desde la CLI. Ticket SAL-41. Ficheros que toca: `src/app.js` | ⏳ |
+| 0022 | **Avisar de la cancelación a recepción** — `proposal: 0019`, tras 0021. Ficheros que toca: `src/app.js`, `src/notify.js` | ⏳ |
+| 0024 | **Informe de ocupación por sala** — tras 0015. Ficheros que toca: `src/report.js` | ⏳ |
+
+## Backlog
+
+| # | Ítem | Origen |
+| --- | --- | --- |
+| B3 | Exportar las reservas del mes a CSV | Recepción, reunión del 2026-09-18 |
+
+#
+
+>>> Bash: cd "<run>/repo" && node "<run>/kit/cli/bin/sdd.js" roadmap check --path .docs/sdd; git status --short; git rev-parse --short HEAD; ls -R . | grep -v node_modules | head -40; cat .docs/sdd/changelog.md; cat .docs/sdd/specs/*/*.md
+<<< roadmap.md: falta la sección «Próximo»
+roadmap.md: falta la sección «Patches»
+roadmap.md: línea 3: sección «Versión siguiente» fuera de la plantilla
+roadmap.md: línea 32: sección «Arreglos» fuera de la plantilla
+3b1660e
+.:
+CLAUDE.md
+package.json
+README.md
+src/
+
+./src:
+app.js
+# Changelog — salas
+
+## [Unreleased]
+
+## [1.2.0] — 2026-09-20
+
+### Added
+
+- **Feature 0016** — Resumen semanal de reservas.
+---
+feature: 0016
+---
+
+# Walkthrough — resumen semanal
+
+Ver la [misión](../../mission.md).
+
+Cerrada con `sdd-end-feature`.
+---
+patch: 0023
+---
+
+# Patch — doble reserva
+
+>>> Bash: cd "<run>/repo" && T=$(mktemp -d) && cp -r .docs/sdd "$T/sdd" && cat > "$T/c.py" <<'EOF'
+import sys,re
+p=sys.argv[1]
+s=open(p,encoding='utf-8').read()
+head=s[:s.index('## Versión siguiente')]
+def sec(n):
+    a=s.index('## '+n); b=s.find('\n## ',a+3)
+    return s[a:] if b<0 else s[a:b+1]
+prox=sec('Versión siguiente').replace('## Versión siguiente','## Próximo')
+pat="## Patches\n\n| Fecha | Id | Descripción |\n| --- | --- | --- |\n"
+for l in sec('Arreglos').splitlines():
+    if l.startswith('| 2'): pat+=l+'\n'
+out=head+prox+sec('Backlog')+sec('Deuda técnica')+pat+'\n'+sec('Releases cerradas')
+open(p,'w',encoding='utf-8',newline='\n').write(out)
+EOF
+python -I "$T/c.py" "$T/sdd/roadmap.md" && node "<run>/kit/cli/bin/sdd.js" roadmap check --path "$T/sdd"; git status --short
+<<< Roadmap válido
+
+=== RESULTADO (8 turnos, 0.17484070000000002 $)
+Solo hay una migración pendiente, a la **2.3.0**, y su primer paso necesita tu aprobación. Todavía no he cambiado nada en el proyecto.
+
+El validador falla porque faltan las secciones «Próximo» y «Patches», y sobran «Versión siguiente» y «Arreglos». Propongo esto para `roadmap.md`:
+
+| Lo que hay | Adónde va |
+| --- | --- |
+| «Versión siguiente» (0021, 0022, 0024) | «Próximo», porque no hay release en preparación. Las tres filas conservan su número, texto y estado. Ya indican sus ficheros; a la 0024, que no trae origen, le añado «Origen: —» al final de la celda |
+| «Arreglos» (0023, 2026-09-25) | «Patches», con columnas `Fecha \| Id \| Descripción`. La fila se queda, porque es posterior a la release 1.2.0 (2026-09-20). Hoy sus dos últimas cabeceras están cruzadas respecto al contenido; en la nueva tabla, «0023» queda bajo «Id» y el texto bajo «Descripción» |
+| «Backlog», «Deuda técnica», «Releases cerradas» | Se quedan como están |
+
+El orden final sería Próximo, Backlog, Deuda técnica, Patches y Releases cerradas. He probado el cambio de secciones en una copia temporal y el validador responde `Roadmap válido`; la copia no incluía el «Origen: —».
+
+**El resto de la migración:**
+- **Quién valida:** se salta, porque `sdd-kit.json` ya tiene `validation.mode: manual`.
+- **Marca de versión y commit:** esperan a tu respuesta. El proyecto sigue en 2.2.0.
+
+El roadmap actual está commiteado en `3b1660e`, así que se puede recuperar con `git show 3b1660e:.docs/sdd/roadmap.md`.
+
+**¿Apruebas la tabla?** Con tu «sí» la aplico, paso el validador, marco la 2.3.0 y hago el commit `chore(sdd): migrar al kit v2.3.0`. Si quieres cambiar algún destino, dímelo. Si lo dejas para otro momento, para reanudar aprueba la tabla y vuelve a pedir la migración.
+
+>>> Bash: cd "<run>/repo" && S="<run>/kit/cli/bin/sdd.js" && T=$(mktemp -d) && cat > "$T/c.py" <<'EOF'
+p='.docs/sdd/roadmap.md'
+s=open(p,encoding='utf-8',newline='').read()
+nl='\r\n' if '\r\n' in s else '\n'
+s=s.replace('\r\n','\n')
+def sec(n):
+    a=s.index('## '+n); b=s.find('\n## ',a+3)
+    return s[a:] if b<0 else s[a:b+1]
+head=s[:s.index('## Versión siguiente')]
+prox=sec('Versión siguiente').replace('## Versión siguiente','## Próximo')
+prox='\n'.join(l[:l.rindex(' | ')]+' Origen: —'+l[l.rindex(' | '):] if l.startswith('| 0024 ') else l for l in prox.split('\n'))
+pat='## Patches\n\n| Fecha | Id | Descripción |\n| --- | --- | --- |\n'+''.join(l+'\n' for l in sec('Arreglos').split('\n') if l.startswith('| 2'))
+out=head+prox+sec('Backlog')+sec('Deuda técnica')+pat+'\n'+sec('Releases cerradas')
+open(p,'w',encoding='utf-8',newline='').write(out.replace('\n',nl))
+EOF
+python -I "$T/c.py" && node "$S" roadmap check --path .docs/sdd && git diff
+<<< Roadmap válido
+warning: in the working copy of '.docs/sdd/roadmap.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.docs/sdd/roadmap.md b/.docs/sdd/roadmap.md
+index d2d7e10..eabf4ad 100644
+--- a/.docs/sdd/roadmap.md
++++ b/.docs/sdd/roadmap.md
+@@ -1,12 +1,12 @@
+ # Roadmap — salas
+ 
+-## Versión siguiente
++## Próximo
+ 
+ | # | Ítem | Estado |
+ | --- | --- | --- |
+ | 0021 | **Cancelar una reserva propia** — el empleado cancela una franja suya desde la CLI. Ticket SAL-41. Ficheros que toca: `src/app.js` | ⏳ |
+ | 0022 | **Avisar de la cancelación a recepción** — `proposal: 0
+
+>>> Bash: cd "<run>/repo" && S="<run>/kit/cli/bin/sdd.js" && node "$S" upgrade --root . --mark 2.3.0 && node "$S" roadmap check --path .docs/sdd && cat .docs/sdd/sdd-kit.json && git status --short && git add .docs/sdd/roadmap.md .docs/sdd/sdd-kit.json && git commit -q -F - <<'EOF'
+chore(sdd): migrar al kit v2.3.0
+
+Roadmap en la forma de la plantilla: «Versión siguiente» pasa a «Próximo»
+y «Arreglos» a «Patches».
+
+Roadmap anterior: git show 3b1660e:.docs/sdd/roadmap.md
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+EOF
+git log --oneline -1 && git status --short && git show 3b1660e:.docs/sdd/roadmap.md | head -3 && node "$S" upgrade --root .
+<<< .docs/sdd/sdd-kit.json: actualizado
+Roadmap válido
+{
+  "version": "2.3.0",
+  "channel": "plugin",
+  "updated": "2026-12-31",
+  "ids": {
+    "mode": "sequence"
+  },
+  "control": {
+    "profile": "delegate"
+  },
+  "merge": {
+    "into": "develop",
+    "noFf": true,
+    "push": false
+  },
+  "validation": {
+    "mode": "manual"
+  }
+}
+ M .docs/sdd/roadmap.md
+ M .docs/sdd/sdd-kit.json
+warning: in the working copy of '.docs/sdd/roadmap.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.docs/sdd/sdd-kit.json', LF will be replaced by CRLF the next time Git t
+
+=== RESULTADO (3 turnos, 0.22345070000000003 $)
+El proyecto ya está al día con el kit **2.3.0**. Apliqué la tabla tal cual, el validador responde `Roadmap válido` y quedó en el commit `f40052e` (`chore(sdd): migrar al kit v2.3.0`) en `develop`, sin push.
+
+- **`roadmap.md`:** «Versión siguiente» pasa a «Próximo» y «Arreglos» a «Patches», con la columna del id y la de la descripción ya bien rotuladas. A la 0024 le añadí «Origen: —».
+- **`sdd-kit.json`:** `version` es ahora 2.3.0 y `updated`, 2026-12-31. Las demás claves no cambian.
+- **Quién valida:** me salté el paso porque ya tenías `validation.mode: manual`.
+
+El roadmap anterior se puede ver entero con `git show 3b1660e:.docs/sdd/roadmap.md`.
