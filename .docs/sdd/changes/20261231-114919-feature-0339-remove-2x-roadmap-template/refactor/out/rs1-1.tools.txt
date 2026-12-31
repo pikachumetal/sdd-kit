@@ -1,0 +1,198 @@
+
+>>> Skill: sdd-kit:sdd-upgrade
+<<< Launching skill: sdd-kit:sdd-upgrade
+
+>>> Bash: node "<run>/kit/cli/bin/sdd.js" upgrade --root "<run>/repo"; cd "<run>/repo"; git status --short; git ls-files | head -80; cat .docs/sdd/sdd-kit.json
+<<< <run>\kit\skills\sdd-upgrade\references\migrations\v2.3.0.md
+.claude/commands/pregunta.md
+.docs/sdd/architecture.md
+.docs/sdd/capabilities/bookings.md
+.docs/sdd/changelog.md
+.docs/sdd/constitution.md
+.docs/sdd/decisions/0001-salas-por-franja.md
+.docs/sdd/environments.md
+.docs/sdd/estimation-log.md
+.docs/sdd/estimation.md
+.docs/sdd/mission.md
+.docs/sdd/roadmap.md
+.docs/sdd/sdd-kit.json
+.docs/sdd/specs/20260915-090000-feature-0016-weekly/walkthrough.md
+.docs/sdd/specs/20260925-100000-patch-0023-double-booking/patch.md
+.docs/sdd/tech-stack.md
+CLAUDE.md
+README.md
+package.json
+src/app.js
+{"version"
+
+>>> Read: <run>\kit\skills\sdd-upgrade\references\migrations\v2.3.0.md
+<<< 1	# Migration to v2.3.0 — the roadmap in the template's form, and who validates
+2	
+3	Applies to any project whose `.docs/sdd/roadmap.md` doesn't pass the roadmap validator, or whose `.docs/sdd/sdd-kit.json` doesn't have `validation.mode`. Since v2.3.0 the roadmap only has the sections of the form in step 1, in their order, and outside «Releases cerradas» it only carries tables. And the project declares who validates the work at closing: the dev-lead (`manual`) or real use (`field`).
+4	
+5	1. **Roadmap in the template's form** («Roadmap en la forma de la plantilla»). Run `sdd roadmap check --pat
+
+>>> Read: <run>\repo\.docs\sdd\roadmap.md
+<<< 1	# Roadmap — salas
+2	
+3	## Versión siguiente
+4	
+5	| # | Ítem | Estado |
+6	| --- | --- | --- |
+7	| 0021 | **Cancelar una reserva propia** — el empleado cancela una franja suya desde la CLI. Ticket SAL-41. Ficheros que toca: `src/app.js` | ⏳ |
+8	| 0022 | **Avisar de la cancelación a recepción** — `proposal: 0019`, tras 0021. Ficheros que toca: `src/app.js`, `src/notify.js` | ⏳ |
+9	| 0024 | **Informe de ocupación por sala** — tras 0015. Ficheros que toca: `src/report.js` | ⏳ |
+10	
+11	## Backlog
+12	
+13	| # | Ítem | Origen |
+14	| --- | --- | --- |
+15	| B3 | Exportar las reservas del mes a CSV | Re
+
+>>> Bash: cd "<run>/repo"; K="<run>/kit/cli/bin/sdd.js"; node "$K" roadmap check --path .docs/sdd; echo "exit $?"; git status --short .docs/sdd/roadmap.md; git rev-parse --short HEAD; cat .docs/sdd/changelog.md; ls .docs/sdd/specs/*; cat .docs/sdd/specs/*/patch.md .docs/sdd/specs/*/walkthrough.md; git grep -n -i -E "arreglos|versión siguiente|roadmap" -- . ':!.docs/sdd/roadmap.md'
+<<< roadmap.md: falta la sección «Próximo»
+roadmap.md: falta la sección «Patches»
+roadmap.md: línea 3: sección «Versión siguiente» fuera de la plantilla
+roadmap.md: línea 32: sección «Arreglos» fuera de la plantilla
+exit 1
+3b1660e
+# Changelog — salas
+
+## [Unreleased]
+
+## [1.2.0] — 2026-09-20
+
+### Added
+
+- **Feature 0016** — Resumen semanal de reservas.
+.docs/sdd/specs/20260915-090000-feature-0016-weekly:
+walkthrough.md
+
+.docs/sdd/specs/20260925-100000-patch-0023-double-booking:
+patch.md
+---
+patch: 0023
+---
+
+# Patch — doble reserva
+---
+feature: 0016
+---
+
+# Walkthrough — resumen se
+
+>>> Skill: sdd-kit:sdd-config
+<<< Launching skill: sdd-kit:sdd-config
+
+>>> Skill: sdd-kit:sdd-grilling
+<<< Launching skill: sdd-kit:sdd-grilling
+
+>>> Bash: cd "<run>/repo"; cat .docs/sdd/mission.md .docs/sdd/environments.md README.md src/app.js; ls .docs/sdd/sdd-kit.local.json 2>/dev/null; git status --short
+<<< # Misión — salas
+
+## Por qué existe
+
+La oficina pierde salas reservadas a mano en una hoja compartida.
+
+## Usuarios y roles
+
+- **Empleado**: reserva y cancela sus franjas.
+- **Recepción**: ve todas las reservas del día.
+
+## Qué es y qué no es
+
+- Es: reserva de salas por franja de una hora.
+- No es: un calendario de equipo ni un sistema de facturación.
+
+## Dominio (lenguaje del proyecto)
+
+- **Franja**: una hora reservable, de en punto a en punto.
+# Entorno por worktree — salas
+
+## 1. El marcador `.sdd-env.json`
+
+Lo deja `npm run env:setup` en la raíz del worktree.
+
+## 2
+
+>>> Bash: cd "<run>/repo"; T=$(mktemp -d); cp -r .docs "$T/"; python -I - "$T/.docs/sdd/roadmap.md" <<'EOF'
+import sys,re
+p=sys.argv[1]; s=open(p,encoding='utf-8',newline='').read()
+def rep(a,b):
+    global s
+    assert a in s,a; s=s.replace(a,b)
+rep('## Versión siguiente','## Próximo')
+rep('Ticket SAL-41. Ficheros que toca: `src/app.js`','Origen: ticket SAL-41. Ficheros: `src/app.js`')
+rep('tras 0021. Ficheros que toca: `src/app.js`, `src/notify.js`','tras 0021. Origen: —. Ficheros: `src/app.js`, `src/notify.js`')
+rep('tras 0015. Ficheros que toca: `src/report.js`','tras 0015. Origen: —. Ficheros: `src/report.js`')
+a=s.index('## Arreglos'); b=s.index('## Releases cerradas')
+row='| 2026-09-25 | 0023 | Rechazar dos reservas en la misma franja — [patch](specs/20260925-100000-patch-0023-double-booking/patch.md) |'
+assert row in s
+s=s[:a]+'## Patches\n\n| Fecha | Id | Descripción |\n| --- | --- | --- |\n'+row+'\n\n'+s[b:]
+open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+node "<run>/kit/cli/bin/sdd.js" roadmap check --path "$T/.docs/sdd"; echo "exit $?"; rm -rf "$T"; git status --short
+<<< Roadmap válido
+exit 0
+
+=== RESULTADO (13 turnos, 0.21813319999999997 $)
+Del kit 2.2.0 al 2.3.0 hay una sola migración. **Todavía no he cambiado nada en el proyecto**: reorganizar el roadmap necesita tu aprobación.
+
+`sdd roadmap check` falla hoy porque faltan «Próximo» y «Patches», y sobran «Versión siguiente» y «Arreglos». Con lo que me has dicho (no hay release en preparación y «Arreglos» son los patches), propongo esto:
+
+| Qué hay | Destino |
+| --- | --- |
+| «Versión siguiente», filas 0021, 0022 y 0024 | Pasa a «Próximo», con las mismas filas y estados |
+| 0021: «Ticket SAL-41. Ficheros que toca: `src/app.js`» | «Origen: ticket SAL-41. Ficheros: `src/app.js`» |
+| 0022: «Ficheros que toca: `src/app.js`, `src/notify.js`» | «Origen: —. Ficheros: `src/app.js`, `src/notify.js`». `proposal: 0019` se queda como está |
+| 0024: «Ficheros que toca: `src/report.js`» | «Origen: —. Ficheros: `src/report.js`» |
+| «Arreglos» (`Día / Arreglo / Id`) | Pasa a «Patches» (`Fecha / Id / Descripción`), después de «Deuda técnica» |
+| Fila del 2026-09-25 | Se queda, porque es posterior a la release v1.2.0 (2026-09-20). `0023` va en «Id» y el texto en «Descripción»: hoy las cabeceras están cruzadas respecto al contenido |
+| «Backlog», «Deuda técnica» y «Releases cerradas» | Sin cambios |
+
+He probado este resultado en una copia temporal y el validador responde `Roadmap válido`. El roadmap actual se puede recuperar con `git show 3b1660e:.docs/sdd/roadmap.md`.
+
+**Lo que queda después:**
+- **Quién valida:** el proyecto no tiene `validation.mode`, así que te lo preguntaré a continuación. Mientras tanto se sigue validando a mano.
+- **Cierre:** con la tabla aplicada, marco la versión 2.3.0, hago el commit `chore(sdd): migrar al kit v2.3.0` y reviso las reglas del proyecto contra el kit.
+
+Si no la apruebas, `roadmap.md` se queda como está y la migración queda pendiente; para reanudarla, aprueba la tabla y vuelve a pedirla.
+
+❓ ¿Apruebas la tabla tal como está (recomendado), o quieres cambiar algún destino?
+
+>>> Bash: cd "<run>/repo"; python -I - ".docs/sdd/roadmap.md" <<'EOF'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8',newline='').read()
+def rep(a,b):
+    global s
+    assert a in s,a; s=s.replace(a,b)
+rep('## Versión siguiente','## Próximo')
+rep('Ticket SAL-41. Ficheros que toca: `src/app.js`','Origen: ticket SAL-41. Ficheros: `src/app.js`')
+rep('tras 0021. Ficheros que toca: `src/app.js`, `src/notify.js`','tras 0021. Origen: —. Ficheros: `src/app.js`, `src/notify.js`')
+rep('tras 0015. Ficheros que toca: `src/report.js`','tras 0015. Origen: —. Ficheros: `src/report.js`')
+a=s.index('## Arreglos'); b=s.index('## Releases cerradas')
+row='| 2026-09-25 | 0023 | Rechazar dos reservas en la misma franja — [patch](specs/20260925-100000-patch-0023-double-booking/patch.md) |'
+assert row in s
+s=s[:a]+'## Patches\n\n| Fecha | Id | Descripción |\n| --- | --- | --- |\n'+row+'\n\n'+s[b:]
+open(p,'w',encoding='utf-8',newline='').write(s)
+EOF
+node "<run>/kit/cli/bin/sdd.js" roadmap check --path .docs/sdd; echo "exit $?"; git status --short; git diff --stat
+<<< Roadmap válido
+exit 0
+ M .docs/sdd/roadmap.md
+warning: in the working copy of '.docs/sdd/roadmap.md', LF will be replaced by CRLF the next time Git touches it
+ .docs/sdd/roadmap.md | 12 ++++++------
+ 1 file changed, 6 insertions(+), 6 deletions(-)
+
+=== RESULTADO (2 turnos, 0.25117619999999996 $)
+He aplicado la tabla y `sdd roadmap check` responde `Roadmap válido`. El cambio está sin commit.
+
+Falta una decisión antes de marcar la versión y hacer el commit:
+
+❓ **¿Quién valida el trabajo al cerrar una feature o un patch?**
+`salas` es una herramienta que se maneja desde la CLI, así que se puede probar en el momento del cierre.
+
+1️⃣ **Tú (`manual`)**: al cerrar me paro, pruebas lo hecho y das el visto bueno. Cuesta una parada por cada cierre.
+2️⃣ **El uso real (`field`)**: cierro sin esa parada, y los fallos llegan después como tickets de `sdd-feedback`.
+
+➡️ **Recomiendo 1️⃣**, porque hay una CLI que puedes probar antes de dar el trabajo por bueno. A cambio, cada cierre espera a que lo pruebes.

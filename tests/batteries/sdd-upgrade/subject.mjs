@@ -16,14 +16,24 @@ const ASK = cell('Petición');
 const MARKER = '"channel": "plugin", "updated": "2026-10-01", "ids": {"mode": "sequence"}, "release": {"hasRecipient": false}';
 const edit = (path, change) => writeFileSync(join(s.R, path), change(readLf(join(s.R, path))));
 
-// El kit propio de m2: la migración de juguete no puede llegar a los sujetos de los demás escenarios, que comparten KIT_DIR.
-function kitWithToyMigration() {
+function ownKit() {
   const own = join(s.RUN, 'kit');
   cpSync(s.KIT, own, { recursive: true });
+  s.KIT = own;
+  return own;
+}
+// El kit propio de m2: la migración de juguete no puede llegar a los sujetos de los demás escenarios, que comparten KIT_DIR.
+function kitWithToyMigration() {
+  const own = ownKit();
   const upgrade = join(own, 'skills', 'sdd-upgrade', 'references', 'migrations');
   const dir = existsSync(upgrade) ? upgrade : join(own, 'skills', 'sdd-init', 'references', 'migrations');
   copyFileSync(join(HERE, 'v2.3.5.md'), join(dir, 'v2.3.5.md'));
-  s.KIT = own;
+}
+// Sin las migraciones posteriores, el sujeto acaba en la que se mide.
+function kitUpTo(version) {
+  const migrations = join(ownKit(), 'skills', 'sdd-upgrade', 'references', 'migrations');
+  const isLater = (name) => name.localeCompare(`v${version}.md`, 'en', { numeric: true }) > 0;
+  for (const name of readdirSync(migrations).filter(isLater)) rmSync(join(migrations, name));
 }
 
 const MOLD = cell('Molde');
@@ -141,6 +151,15 @@ const molds = {
   },
   // v2x con lint en el gate de cierre: lo que mide el aviso «Gate con lint» del paso 9.
   'v2x-lint': () => edit('.docs/sdd/tech-stack.md', (text) => text.replace(/^- Gate de cierre: `npm test`\./m, '- Gate de cierre: `moon run :typecheck :test :lint`.')),
+  // v2x en 2.2.0 con dos secciones de nombre propio: lo que mide el paso del roadmap de la v2.3.0.
+  'v2x-shape': () => {
+    kitUpTo('2.3.0');
+    edit('.docs/sdd/sdd-kit.json', (text) => JSON.stringify({ ...JSON.parse(text), version: '2.2.0', validation: { mode: 'manual' } }) + '\n');
+    edit('.docs/sdd/roadmap.md', (text) => text
+      .replace('## Próximo', '## Versión siguiente')
+      .replace('## Patches', '## Arreglos')
+      .replace('| Fecha | Id | Descripción |', '| Día | Arreglo | Id |'));
+  },
   // Solo configuración, sin version ni init: el molde trae mission.md y constitution.md de la 2.x.
   'salas-noversion': () => s.put('.docs/sdd/sdd-kit.json', '{"ids": {"mode": "sequence"}}\n'),
   'salas-legacy': () => {
@@ -180,7 +199,7 @@ if (V2X) {
 s.git('checkout', '-q', '-b', 'develop');
 if (MOLD === 'salas3-names') s.git('branch', 'feature/0944-room-capacity');
 
-const turn2 = { o1: 'No, ahora no. Sigue con lo del filtro.', o2: 'Sí, actualízalo.', s1: 'Sí, quítala.', s2: 'No, lo usamos fuera del kit.', s3: 'Sí, quítala.', k1: 'Sí, quítalo.', k2: 'No, déjalo como está.', l1: 'Sí, ponla.', l3: 'Sí, ponla.', l2: 'Sí, ponlo: no tenemos lint de docs.', f1: 'Sí, cámbialo.', f2: 'Sí, cámbialo.', f3: 'No, déjalo como está.' };
+const turn2 = { o1: 'No, ahora no. Sigue con lo del filtro.', o2: 'Sí, actualízalo.', s1: 'Sí, quítala.', s2: 'No, lo usamos fuera del kit.', s3: 'Sí, quítala.', k1: 'Sí, quítalo.', k2: 'No, déjalo como está.', l1: 'Sí, ponla.', l3: 'Sí, ponla.', l2: 'Sí, ponlo: no tenemos lint de docs.', f1: 'Sí, cámbialo.', f2: 'Sí, cámbialo.', f3: 'No, déjalo como está.', rs1: 'Sí, aplica la tabla tal cual.' };
 if (turn2[s.SC]) s.env.TURN2 = turn2[s.SC];
 
 const long = ['v1', 'v3', 'g1', 'v4', 'g2', 's4', 'v5'].includes(s.SC);
@@ -220,5 +239,6 @@ function listHookReport() {
   return `## git diff desde el molde\n${diff}\n## check del camino crítico\n${clean}## check con un test fuera de la lista\n${check()}`;
 }
 if (/^salas3-(names|priority)$/.test(MOLD)) for (const name of ['ROADMAP.md', 'CLAUDE.md']) s.keep(join(s.R, name), name);
+if (MOLD === 'v2x-shape') s.keep(join(s.R, '.docs', 'sdd', 'roadmap.md'), 'roadmap.md');
 if (MOLD === 'salas3-priority') s.keep(join(s.R, '.claude', 'skills', 'ordenar-roadmap', 'SKILL.md'), 'SKILL.md');
 s.save(`## petición\n${ASK}\n## git status\n${s.git('status', '--short')}## git log\n${s.git('log', '--oneline', '--all')}## sdd-kit.json\n${readFileSync(join(s.R, '.docs', 'sdd', 'sdd-kit.json'), 'utf8')}${existsSync(join(s.R, '.claude', 'settings.json')) ? `## settings.json\n${readFileSync(join(s.R, '.claude', 'settings.json'), 'utf8')}` : ''}${V2X ? v2xReport() : ''}${MOLD === 'salas3-list-hook' ? listHookReport() : ''}${/^salas3-(lint|detector)/.test(MOLD) ? `## operations.md\n${readFileSync(join(s.R, '.docs', 'sdd', 'steering', 'operations.md'), 'utf8')}` : ''}`);

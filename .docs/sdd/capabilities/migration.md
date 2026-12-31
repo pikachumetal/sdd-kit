@@ -167,6 +167,7 @@ La migración de un proyecto consumidor entre versiones del kit: cómo declara l
 - AND si el dev-lead cambia un destino de la tabla, se aplica el suyo; si la rechaza, `roadmap.md` queda sin tocar y el paso, pendiente
 - AND con `roadmap.md` sin commitear, el paso para antes de la tabla y lo dice
 - AND `v2.3.0.md` declara en su línea `**Writes**:` `roadmap.md`, `validation.mode` y el marcador, y `cli/test/kit/migration-init-parity.test.ts` sigue en verde
+- AND el paso lleva dentro las secciones de la forma, en su orden y con sus cabeceras de tabla, y ese bloque, con una versión y una fecha, pasa `sdd roadmap check`: el paso no manda leer ninguna plantilla
 
 ### La migración a v2.3.0 pregunta quién valida
 
