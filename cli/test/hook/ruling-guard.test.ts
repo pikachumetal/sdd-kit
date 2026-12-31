@@ -60,6 +60,7 @@ describe('sdd hook ruling-guard', () => {
     expect(reason.startsWith(REASON_START)).toBe(true);
     expect(reason).toContain('- Entra: las A/B de a9 y wn3');
     expect(reason).toContain(`Task 4: Ruling: ${FIELD}`);
+    expect(reason.split('\n').at(-1)).toMatch(/^Sin anotar\. .* --task 4 --write '/);
     expect(reason).toContain(`--task 4 --write '${FIELD}'`);
   });
 

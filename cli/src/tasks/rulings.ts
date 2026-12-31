@@ -9,7 +9,7 @@ const SCOPE = 'Scope';
 const SPIKE_FORM = 'Forma spike';
 const NO_SPEC = 'sin spec.md junto al plan: no hay decisiones ni Scope que contrastar';
 const DEVIATION_LINE =
-  'Si cambia alguna, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.';
+  'Si cambia alguna de estas líneas, es un desvío de la spec aprobada, salvo lo que «Deviations and rulings» de sdd-implement deja salir con un ruling: para y pregúntalo.';
 const FENCE = /^\s*(```|~~~)/;
 const FENCED = '\0';
 const SDD_BIN = fileURLToPath(new URL('../../bin/sdd.js', import.meta.url));
@@ -57,8 +57,9 @@ export function writeCommand(plan: string, task: string | null, text: string): s
 }
 
 export function rulingPreview(plan: string, task: string | null, text: string): string[] {
-  const writeLine = `Si no cambia ninguna de estas líneas y no es otra parada de «Rulings, not stalls», anótalo: ${writeCommand(plan, task, text)}`;
-  return [...specSections(specBeside(plan)), rulingLine(text, task), writeLine, DEVIATION_LINE];
+  // La última: es la única que ve quien corta la salida con `tail -1`.
+  const writeLine = `Sin anotar. Si no cambia ninguna de las líneas de arriba y no es otra parada de «Rulings, not stalls», anótalo: ${writeCommand(plan, task, text)}`;
+  return [...specSections(specBeside(plan)), rulingLine(text, task), DEVIATION_LINE, writeLine];
 }
 
 export function appendRuling(workspace: string, plan: string, line: string): string {
