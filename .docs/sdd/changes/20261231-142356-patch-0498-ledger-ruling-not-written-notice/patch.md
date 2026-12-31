@@ -7,7 +7,7 @@ solution: causa raíz
 status: done
 created: 2026-12-31
 branch: patch/0498-ledger-ruling-not-written-notice
-commit:
+commit: e19f97bd4
 ---
 
 # Patch 0498 — `sdd ledger ruling` sin `--write` dice en su última línea que no ha anotado nada
@@ -42,6 +42,8 @@ La llaman dos sitios: el verbo (`cli/src/tasks/verbs.ts`) y el hook (`cli/src/ho
 
 ## 4. Verificación
 
+Gate: `moon run cli:typecheck cli:test --affected --base develop` → cli:typecheck: corrió, en verde · cli:test: corrió 3672/3686 (14 saltados) · 63 s, sobre `e19f97bd4`
+
 `pnpm exec vitest run test/tasks/rulings.test.ts test/hook/ruling-guard.test.ts` → antes del arreglo, 7 en rojo de 40; después, 40 de 40.
 
 | # | Caso | Antes | Después |
@@ -56,10 +58,16 @@ Reviewer (sonnet), sin Critical ni Important. Confirma la causa raíz:
 - Minor: §4 vacía → rellenada.
 - Minor: el test del hook buscaba `--write` en todo el motivo → lo exige en la última línea.
 
+Validación en campo: 2026-12-31 · gate de cierre verde · los dos ficheros de test, 40 de 40 · la orden y el hook, ejecutados de verdad en un repositorio desechable · no probado: una sesión real que corte la salida con `tail -1`
+
 ## 5. Tiempo (ligero)
 
 - Estimación: 0,4 h, más el gate de cierre (43 s, patch 0491)
 - Inicio: 2026-12-31T14:23Z
+- Esfuerzo real: 0,12 h — reloj de la sesión 0,12 h desde 2026-12-31T14:23Z, sin 0 min de espera al dev-lead (0 esperas)
+- Desviación: −70 %, sin medir la causa: el arreglo era reordenar dos líneas
+- Coste de la sesión: 1,96 $ (hilo 1,66 $ + subagentes 0,30 $), antes del cierre
+- Coste de sujetos: no aplica
 
 ## 6. Delta de capacidad
 
